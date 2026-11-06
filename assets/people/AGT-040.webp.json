@@ -1,0 +1,16 @@
+{
+  "id": "AGT-040",
+  "name": "清账",
+  "role": "GMV 结算与会计对账",
+  "assetType": "fictional-digital-employee-avatar",
+  "updatedAt": "2026-11-05",
+  "source": "Sage approved avatar collection 2026-11-05 (photo style, ID-photo framing D72)",
+  "sourceSha256": "fd2187e678a08950136a6a9a76450e0865993f73944d77f46fa0f932d430151d",
+  "sha256": "e3ad3f8014e40e44ebb160a1469ffec5acfb999864e760e1dfc0717f5c73b272",
+  "width": 512,
+  "height": 512,
+  "bytes": 21758,
+  "framing": "head 60% of height, headroom 8% (crown y=0.08, chin y=0.68), centered",
+  "processing": "Single scale-and-crop from the widest source to the ID-photo standard, then resize and WebP export; no face retouch",
+  "localPath": "assets/people/AGT-040.webp"
+}

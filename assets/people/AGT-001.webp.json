@@ -1,0 +1,16 @@
+{
+  "id": "AGT-001",
+  "name": "衡远",
+  "role": "经营目标与资源统筹",
+  "assetType": "fictional-digital-employee-avatar",
+  "updatedAt": "2026-11-05",
+  "source": "Sage approved avatar collection 2026-11-05 (photo style, ID-photo framing D72)",
+  "sourceSha256": "5d7765b6a40508dead1d3b50986b624f6218ec25f00e00b35208eee59bd00208",
+  "sha256": "007284a076c58c929be3bfc4664853774b6f973539b57cd10001406f39e2efb2",
+  "width": 512,
+  "height": 512,
+  "bytes": 21082,
+  "framing": "head 60% of height, headroom 8% (crown y=0.08, chin y=0.68), centered",
+  "processing": "Single scale-and-crop from the widest source to the ID-photo standard, then resize and WebP export; no face retouch",
+  "localPath": "assets/people/AGT-001.webp"
+}

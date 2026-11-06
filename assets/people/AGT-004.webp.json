@@ -1,0 +1,16 @@
+{
+  "id": "AGT-004",
+  "name": "知人",
+  "role": "组织能力与人事行政",
+  "assetType": "fictional-digital-employee-avatar",
+  "updatedAt": "2026-11-05",
+  "source": "Sage approved avatar collection 2026-11-05 (photo style, ID-photo framing D72)",
+  "sourceSha256": "e668ac86cd127379377896462cdfdb3788034b0af51f2bf9aede18ca7dc84d38",
+  "sha256": "3c2ef6084a8c5e56568184140a11287b71776fdf3945bd26dc0105c69fc3ffba",
+  "width": 512,
+  "height": 512,
+  "bytes": 26150,
+  "framing": "head 60% of height, headroom 8% (crown y=0.08, chin y=0.68), centered",
+  "processing": "Single scale-and-crop from the widest source to the ID-photo standard, then resize and WebP export; no face retouch",
+  "localPath": "assets/people/AGT-004.webp"
+}

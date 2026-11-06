@@ -1,0 +1,16 @@
+{
+  "id": "AGT-026",
+  "name": "衡价",
+  "role": "定价促销与商品组合",
+  "assetType": "fictional-digital-employee-avatar",
+  "updatedAt": "2026-11-05",
+  "source": "Sage approved avatar collection 2026-11-05 (photo style, ID-photo framing D72)",
+  "sourceSha256": "102f69d9b1002fc46a373663e1b8f71a0316444f4d444d02d6796fb87a9b6167",
+  "sha256": "ab459b3b50e6a81fc4d1a76447063bb42a6f75445b3caa3a33592d4f41e2f219",
+  "width": 512,
+  "height": 512,
+  "bytes": 24150,
+  "framing": "head 60% of height, headroom 8% (crown y=0.08, chin y=0.68), centered",
+  "processing": "Single scale-and-crop from the widest source to the ID-photo standard, then resize and WebP export; no face retouch",
+  "localPath": "assets/people/AGT-026.webp"
+}

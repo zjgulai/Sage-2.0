@@ -1,0 +1,16 @@
+{
+  "id": "AGT-044",
+  "name": "安界",
+  "role": "产品合规与隐私",
+  "assetType": "fictional-digital-employee-avatar",
+  "updatedAt": "2026-11-05",
+  "source": "Sage approved avatar collection 2026-11-05 (photo style, ID-photo framing D72)",
+  "sourceSha256": "73f305c537fcb7f15f2fe197b3fd2b0f4415ea241afd4a3cc9bb2cce74c0d098",
+  "sha256": "55a479a82e9cb06cbc6d0f2b3136401be121d5325aa66eb95f31617754312c96",
+  "width": 512,
+  "height": 512,
+  "bytes": 17168,
+  "framing": "head 60% of height, headroom 8% (crown y=0.08, chin y=0.68), centered",
+  "processing": "Single scale-and-crop from the widest source to the ID-photo standard, then resize and WebP export; no face retouch",
+  "localPath": "assets/people/AGT-044.webp"
+}

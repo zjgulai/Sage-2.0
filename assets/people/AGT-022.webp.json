@@ -1,0 +1,16 @@
+{
+  "id": "AGT-022",
+  "name": "觅位",
+  "role": "Amazon 商品与搜索运营",
+  "assetType": "fictional-digital-employee-avatar",
+  "updatedAt": "2026-11-05",
+  "source": "Sage approved avatar collection 2026-11-05 (photo style, ID-photo framing D72)",
+  "sourceSha256": "b6bb6c5036bd2d6f3451826f462f8010baabd0d35497f7942808c13f64e9cac1",
+  "sha256": "1126d4f5ebae3fada3ffa619d6c7c13cf9caf07da5682505ecabf9f4efc845a2",
+  "width": 512,
+  "height": 512,
+  "bytes": 20284,
+  "framing": "head 60% of height, headroom 8% (crown y=0.08, chin y=0.68), centered",
+  "processing": "Single scale-and-crop from the widest source to the ID-photo standard, then resize and WebP export; no face retouch",
+  "localPath": "assets/people/AGT-022.webp"
+}

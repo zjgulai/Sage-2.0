@@ -1,0 +1,16 @@
+{
+  "id": "AGT-031",
+  "name": "绘影",
+  "role": "视觉视频与素材生产",
+  "assetType": "fictional-digital-employee-avatar",
+  "updatedAt": "2026-11-05",
+  "source": "Sage approved avatar collection 2026-11-05 (photo style, ID-photo framing D72)",
+  "sourceSha256": "8311b2f27de784e3be482e6c4c98b589a8ce743947db75a5be202fe6f4ade20d",
+  "sha256": "45cb394d59cf1a409403fcb24400daf97edbdeae7031a3fe7dee157d496607e4",
+  "width": 512,
+  "height": 512,
+  "bytes": 27102,
+  "framing": "head 60% of height, headroom 8% (crown y=0.08, chin y=0.68), centered",
+  "processing": "Single scale-and-crop from the widest source to the ID-photo standard, then resize and WebP export; no face retouch",
+  "localPath": "assets/people/AGT-031.webp"
+}

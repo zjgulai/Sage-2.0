@@ -1,0 +1,16 @@
+{
+  "id": "AGT-027",
+  "name": "守店",
+  "role": "店铺账号健康与规则",
+  "assetType": "fictional-digital-employee-avatar",
+  "updatedAt": "2026-11-05",
+  "source": "Sage approved avatar collection 2026-11-05 (photo style, ID-photo framing D72)",
+  "sourceSha256": "4b66929edf0bc0a91d5d7237a2601b0e2986ea8aada40470ff093f4213134667",
+  "sha256": "a832c2de87aa5f9b13bf6796fb1251c92cc9b393cc5861f1a32bbc6f1976f6c5",
+  "width": 512,
+  "height": 512,
+  "bytes": 23914,
+  "framing": "head 60% of height, headroom 8% (crown y=0.08, chin y=0.68), centered",
+  "processing": "Single scale-and-crop from the widest source to the ID-photo standard, then resize and WebP export; no face retouch",
+  "localPath": "assets/people/AGT-027.webp"
+}

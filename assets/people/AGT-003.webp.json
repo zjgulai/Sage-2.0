@@ -1,0 +1,16 @@
+{
+  "id": "AGT-003",
+  "name": "明镜",
+  "role": "经营分析与决策支持",
+  "assetType": "fictional-digital-employee-avatar",
+  "updatedAt": "2026-11-05",
+  "source": "Sage approved avatar collection 2026-11-05 (photo style, ID-photo framing D72)",
+  "sourceSha256": "ae85c3a5af5e3967ff2d813b8c988bc6d273fb8eb8a6d51205a82a7dfad1572b",
+  "sha256": "d16663f3af8d115a2b0b0ca2615fcb2ee3f332bb761a73f844433ae4bf256ce8",
+  "width": 512,
+  "height": 512,
+  "bytes": 19582,
+  "framing": "head 60% of height, headroom 8% (crown y=0.08, chin y=0.68), centered",
+  "processing": "Single scale-and-crop from the widest source to the ID-photo standard, then resize and WebP export; no face retouch",
+  "localPath": "assets/people/AGT-003.webp"
+}

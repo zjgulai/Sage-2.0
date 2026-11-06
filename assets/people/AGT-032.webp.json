@@ -1,0 +1,16 @@
+{
+  "id": "AGT-032",
+  "name": "点火",
+  "role": "效果广告投放",
+  "assetType": "fictional-digital-employee-avatar",
+  "updatedAt": "2026-11-05",
+  "source": "Sage approved avatar collection 2026-11-05 (photo style, ID-photo framing D72)",
+  "sourceSha256": "e6dd7c4a937228940ef5c0a434dd2cda2db339ee92494d19be4964293ae824d6",
+  "sha256": "8b75ebb9da2b6965a01a5a6c6e18df90e9f281548c05d935c6ab174f215f6fa9",
+  "width": 512,
+  "height": 512,
+  "bytes": 21608,
+  "framing": "head 60% of height, headroom 8% (crown y=0.08, chin y=0.68), centered",
+  "processing": "Single scale-and-crop from the widest source to the ID-photo standard, then resize and WebP export; no face retouch",
+  "localPath": "assets/people/AGT-032.webp"
+}

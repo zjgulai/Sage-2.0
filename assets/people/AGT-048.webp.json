@@ -1,0 +1,16 @@
+{
+  "id": "AGT-048",
+  "name": "积知",
+  "role": "知识技能与 Playbook 治理",
+  "assetType": "fictional-digital-employee-avatar",
+  "updatedAt": "2026-11-05",
+  "source": "Sage approved avatar collection 2026-11-05 (photo style, ID-photo framing D72)",
+  "sourceSha256": "03c31f9cf00eaf775634e45808d6487bf7c84c8ab902deec9cc010985c482ec9",
+  "sha256": "6214129ddb54b6923dc2be0400ecb16a2c2c5d1db241eca1d4adcdf1e9400911",
+  "width": 512,
+  "height": 512,
+  "bytes": 22982,
+  "framing": "head 60% of height, headroom 8% (crown y=0.08, chin y=0.68), centered",
+  "processing": "Single scale-and-crop from the widest source to the ID-photo standard, then resize and WebP export; no face retouch",
+  "localPath": "assets/people/AGT-048.webp"
+}

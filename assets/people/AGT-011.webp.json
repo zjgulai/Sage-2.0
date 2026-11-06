@@ -1,0 +1,16 @@
+{
+  "id": "AGT-011",
+  "name": "砺器",
+  "role": "硬件结构与材料工程",
+  "assetType": "fictional-digital-employee-avatar",
+  "updatedAt": "2026-11-05",
+  "source": "Sage approved avatar collection 2026-11-05 (photo style, ID-photo framing D72)",
+  "sourceSha256": "90dabea5a06149d55ac9b7d87899feb83a7a104fb51378beea0c28a5bbab3b5d",
+  "sha256": "c31b37e3ca80b006bbceae3d8e6feeef182a8ca1643ee866dfd2de4c02529e7d",
+  "width": 512,
+  "height": 512,
+  "bytes": 20662,
+  "framing": "head 60% of height, headroom 8% (crown y=0.08, chin y=0.68), centered",
+  "processing": "Single scale-and-crop from the widest source to the ID-photo standard, then resize and WebP export; no face retouch",
+  "localPath": "assets/people/AGT-011.webp"
+}

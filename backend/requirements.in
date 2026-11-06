@@ -1,0 +1,10 @@
+Django>=5.2,<5.3
+psycopg[binary]>=3.2,<4
+gunicorn>=23,<24
+Pillow>=12,<13
+tencentcloud-sdk-python-ses>=3.0,<4
+tencentcloud-sdk-python-sms>=3.0,<4
+google-auth[requests]>=2,<3
+alipay-sdk-python==3.7.1411
+webauthn>=2.7,<3
+qrcode==8.2

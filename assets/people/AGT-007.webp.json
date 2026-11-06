@@ -1,0 +1,16 @@
+{
+  "id": "AGT-007",
+  "name": "望野",
+  "role": "市场竞争与机会研究",
+  "assetType": "fictional-digital-employee-avatar",
+  "updatedAt": "2026-11-05",
+  "source": "Sage approved avatar collection 2026-11-05 (photo style, ID-photo framing D72)",
+  "sourceSha256": "dc9bc615b6a9d98a237ddc31c2c4f1711d88b9a9e4e93ad5e12325a4c9942f4b",
+  "sha256": "12dc9ce7536636a980a7873abe17c1229cc35f038fd2db4eac96bd6e9b444ba6",
+  "width": 512,
+  "height": 512,
+  "bytes": 22580,
+  "framing": "head 60% of height, headroom 8% (crown y=0.08, chin y=0.68), centered",
+  "processing": "Single scale-and-crop from the widest source to the ID-photo standard, then resize and WebP export; no face retouch",
+  "localPath": "assets/people/AGT-007.webp"
+}

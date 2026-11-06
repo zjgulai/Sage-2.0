@@ -1,0 +1,16 @@
+{
+  "id": "AGT-049",
+  "name": "稳行",
+  "role": "Agent 平台与可靠运行",
+  "assetType": "fictional-digital-employee-avatar",
+  "updatedAt": "2026-11-05",
+  "source": "Sage approved avatar collection 2026-11-05 (photo style, ID-photo framing D72)",
+  "sourceSha256": "749367ef0f021d05523f90aa4af072b8b130b3d46ec02688901748a0a4a93c74",
+  "sha256": "c0012b5531b45933f393d0c7ea84506834e201cf24b3992842e2133abd5ab6d3",
+  "width": 512,
+  "height": 512,
+  "bytes": 17572,
+  "framing": "head 60% of height, headroom 8% (crown y=0.08, chin y=0.68), centered",
+  "processing": "Single scale-and-crop from the widest source to the ID-photo standard, then resize and WebP export; no face retouch",
+  "localPath": "assets/people/AGT-049.webp"
+}

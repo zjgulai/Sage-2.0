@@ -1,0 +1,16 @@
+{
+  "id": "AGT-035",
+  "name": "试真",
+  "role": "增长实验与增量评估",
+  "assetType": "fictional-digital-employee-avatar",
+  "updatedAt": "2026-11-05",
+  "source": "Sage approved avatar collection 2026-11-05 (photo style, ID-photo framing D72)",
+  "sourceSha256": "b343f0940cd5407f2a73d1d318ea30e75714c7b2232bbf6b21e90eed2fcaa433",
+  "sha256": "c2a4517904bee1ce02547a685c426834138d32daa1ec7507fa06af7f50b75fc3",
+  "width": 512,
+  "height": 512,
+  "bytes": 23604,
+  "framing": "head 60% of height, headroom 8% (crown y=0.08, chin y=0.68), centered",
+  "processing": "Single scale-and-crop from the widest source to the ID-photo standard, then resize and WebP export; no face retouch",
+  "localPath": "assets/people/AGT-035.webp"
+}
