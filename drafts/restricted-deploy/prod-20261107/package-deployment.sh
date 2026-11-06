@@ -2,7 +2,7 @@
 # 打包生产部署候选（结构对齐 cfb411f release：candidate.json + sha256-manifest + 镜像 tar + drafts）
 # 用法: package-deployment.sh <anchor-sha> <输出目录>
 set -eu
-SHA="$1"; OUT="$2"; ROOT=$(cd "$(dirname "$0")/../.." && pwd)
+SHA="$1"; OUT="$2"; ROOT=$(cd "$(dirname "$0")/../../.." && pwd)
 APP_TAG="sage-app:$SHA"; WEB_TAG="sage-web:$SHA"
 mkdir -p "$OUT/$SHA/drafts/restricted-deploy/prod-20261107"
 
