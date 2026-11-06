@@ -254,11 +254,21 @@ SELECT 'setting',COALESCE(r.rolname,''),s.setconfig::text FROM pg_db_role_settin
                        if not any(candidate.version == other.version and candidate.overlaps(other)
                                   for other in occupied)), None)
         assert subnet, 'No non-overlapping local audit subnet available'
+        edge_subnet = next((candidate for candidate in candidates
+                            if candidate != subnet
+                            and not any(candidate.version == other.version and candidate.overlaps(other)
+                                        for other in occupied + [subnet])), None)
+        assert edge_subnet, 'No second non-overlapping local audit subnet available'
         with socket.socket() as listener:
             listener.bind(('127.0.0.1', 0))
             port = listener.getsockname()[1]
+        while port == 9444:
+            with socket.socket() as listener:
+                listener.bind(('127.0.0.1', 0))
+                port = listener.getsockname()[1]
         gateway_ip, app_ip = str(subnet.network_address + 2), str(subnet.network_address + 3)
         env.update(SAGE_DOCKER_SECRETS_DIR=str(secret_dir), SAGE_FRONTEND_SUBNET=str(subnet),
+                   SAGE_EDGE_SUBNET=str(edge_subnet),
                    SAGE_GATEWAY_IP=gateway_ip, SAGE_APP_IP=app_ip,
                    SAGE_IMAGE_TAG='audit-' + token, SAGE_HTTPS_PORT=str(port),
                    DOCKER_DEFAULT_PLATFORM='linux/amd64', PYTHONDONTWRITEBYTECODE='1')
@@ -305,12 +315,15 @@ SELECT 'setting',COALESCE(r.rolname,''),s.setconfig::text FROM pg_db_role_settin
         # on loopback with no upstream, then a local process that never responds.
         # TLS/Basic remain covered below by the unmodified production topology.
         probe_config = (ROOT / 'drafts/restricted-deploy/docker-nginx.conf').read_text()
-        default_server = '    server {\n        listen 8443 ssl default_server;\n        ssl_reject_handshake on;\n    }\n'
+        default_server = ('    server {\n        listen 8443 ssl proxy_protocol default_server;\n'
+                          '        listen 8444 ssl default_server;\n        ssl_reject_handshake on;\n    }\n')
         assert default_server in probe_config, 'Log probe default-server fixture drift'
         redirects = re.compile(r'    # public-redirects:begin.*?    # public-redirects:end\n', re.S)
         assert len(redirects.findall(probe_config)) == 1, 'Public redirect block drift'
         probe_config = redirects.sub('', probe_config)
-        probe_config = probe_config.replace(default_server, '').replace('listen 8443 ssl;', 'listen 8080;')
+        probe_config = (probe_config.replace(default_server, '')
+                        .replace('listen 8443 ssl proxy_protocol;', 'listen 8080;')
+                        .replace('    listen 8444 ssl;\n', ''))
         probe_config = '\n'.join(line for line in probe_config.splitlines()
                                  if not line.strip().startswith(('ssl_', 'auth_basic')))
         probe_config = probe_config.replace('http://app:8000', 'http://127.0.0.1:8000')
@@ -591,7 +604,10 @@ with concurrent.futures.ThreadPoolExecutor(max_workers=16) as pool:
                 assert item['readonly'], 'Writable application or gateway root filesystem'
             bindings = [binding for values in item['ports'].values() if values for binding in values]
             if service == 'web':
-                assert bindings == [{'HostIp': '127.0.0.1', 'HostPort': str(port)}], 'Unexpected gateway port binding'
+                assert sorted(bindings, key=lambda binding: binding['HostPort']) == \
+                    sorted([{'HostIp': '127.0.0.1', 'HostPort': str(port)},
+                            {'HostIp': '127.0.0.1', 'HostPort': '9444'}],
+                           key=lambda binding: binding['HostPort']), 'Unexpected gateway port binding'
                 assert item['hosts'] == ['app:' + app_ip], 'Gateway upstream is not pinned to the fixed app address'
                 assert gateway_ip in [network['IPAddress'] for network in item['networks'].values()], 'Gateway IP drift'
             else:
