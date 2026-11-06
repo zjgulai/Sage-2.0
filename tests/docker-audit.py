@@ -277,13 +277,22 @@ SELECT 'setting',COALESCE(r.rolname,''),s.setconfig::text FROM pg_db_role_settin
             (secret_dir / filename).write_bytes((value + suffix).encode())
         apr1 = run(['openssl', 'passwd', '-apr1', '-stdin'], data=basic_password + '\n', private_output=True).stdout.strip()
         (secret_dir / 'preview_htpasswd').write_text('audit:' + apr1 + '\n')
+        # OpenSSL 3.6+ strict verification (Python 3.14 ssl) requires the chain to carry
+        # SKI/AKI; LibreSSL and OpenSSL 4.x both accept -addext here.
         run(['openssl', 'req', '-x509', '-newkey', 'rsa:2048', '-nodes', '-days', '2',
-             '-subj', '/CN=Sage synthetic audit CA', '-keyout', str(directory / 'ca.key'),
+             '-subj', '/CN=Sage synthetic audit CA',
+             '-addext', 'basicConstraints=critical,CA:TRUE',
+             '-addext', 'keyUsage=critical,keyCertSign,cRLSign',
+             '-addext', 'subjectKeyIdentifier=hash',
+             '-addext', 'authorityKeyIdentifier=keyid:always',
+             '-keyout', str(directory / 'ca.key'),
              '-out', str(directory / 'ca.crt')])
         run(['openssl', 'req', '-new', '-newkey', 'rsa:2048', '-nodes', '-subj', '/CN=sagegogo.com',
              '-keyout', str(secret_dir / 'tls.key'), '-out', str(directory / 'tls.csr')])
         extension = directory / 'tls-extensions'
-        extension.write_text('subjectAltName=DNS:sagegogo.com\nbasicConstraints=CA:FALSE\nextendedKeyUsage=serverAuth\n')
+        extension.write_text('subjectAltName=DNS:sagegogo.com\nbasicConstraints=critical,CA:FALSE\n'
+                             'keyUsage=critical,digitalSignature,keyEncipherment\nextendedKeyUsage=serverAuth\n'
+                             'subjectKeyIdentifier=hash\nauthorityKeyIdentifier=keyid,issuer\n')
         run(['openssl', 'x509', '-req', '-in', str(directory / 'tls.csr'), '-CA', str(directory / 'ca.crt'),
              '-CAkey', str(directory / 'ca.key'), '-CAcreateserial', '-days', '2',
              '-extfile', str(extension), '-out', str(secret_dir / 'tls.crt')])
