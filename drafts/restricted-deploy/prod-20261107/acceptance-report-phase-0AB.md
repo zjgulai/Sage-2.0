@@ -69,6 +69,19 @@
   "产品"锚点滚动生效、页脚备案号链接指向 beian.miit.gov.cn、英文入口存在
 - 演示视频：进视口自动加载（readyState=4，52s，缓冲 39.5s），真实播放（1440×900，currentTime 前进）
 
+## 阶段 C 出口代理（2026-11-07 01:35，用户批准执行）
+- 追加 `compose.egress.yaml`（4 文件集运行；`SAGE_EGRESS_UPSTREAM` 留空），app 重建中断约 1 分钟
+- app 网络面：backend + egress_internal(内部) + frontend，**无直连外网**；egress_external 仅 egress 容器
+- 验收矩阵：
+  - `ses.tencentcloudapi.com` 经代理 → HTTP 200 ✅
+  - `example.com` 非白名单 → Tunnel 403 Forbidden ✅
+  - `oauth2.googleapis.com` → 403 拒绝（无香港上游，符合阶段 C 预期）✅
+  - egress 日志仅三类腾讯云主机 + refused reason，无查询参数 ✅
+- cron wrapper 同步为 4 文件集；公网站点复验 200
+- 阶段 E 准备：私有目录 `/opt/sage-docker-preview/shared/auth`（0700）+ 8 键凭据模板
+  （SES×2、CAPTCHA×3、Google×1、SMS×2，含填写说明与权限命令）；非秘密参数已入 deployment.env
+  （SES 广州 / CAPTCHA 197617419 / Google 回调 / 条款 2026-11-05）
+
 ## 已知边界与建议
 - 证书 2027-01-10 到期（TrustAsia DV），需在到期前 30 天内在腾讯云控制台重新申请并替换
   `/etc/sage/tls/` 与容器 secrets（运维手册待补）
