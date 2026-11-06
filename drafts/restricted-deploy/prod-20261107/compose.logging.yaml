@@ -1,0 +1,13 @@
+# 生产日志留存 override（合规：访问日志保存不少于六个月）。
+# 仅服务器部署使用：-f compose.yaml -f compose.offline.yaml -f compose.logging.yaml
+# 10m x 36 按当前增速（约 1KB/天/容器）可保留一年以上；另有 sage-log-archive.sh 月度快照。
+# 本文件不改安全面（端口/网络/用户/cap/secrets 不变），docker-audit 审计的拓扑不含本 override。
+services:
+  db:
+    logging: {driver: json-file, options: {max-size: "10m", max-file: "36"}}
+  app:
+    logging: {driver: json-file, options: {max-size: "10m", max-file: "36"}}
+  web:
+    logging: {driver: json-file, options: {max-size: "10m", max-file: "36"}}
+  migrate:
+    logging: {driver: json-file, options: {max-size: "10m", max-file: "36"}}
