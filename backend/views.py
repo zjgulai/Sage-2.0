@@ -68,7 +68,7 @@ def payload(request, fields, optional=()):
         raise ValueError('JSON_REQUIRED')
     try:
         raw = request.body
-        if len(raw) > 8192:
+        if len(raw) > settings.DATA_UPLOAD_MAX_MEMORY_SIZE:
             raise ValueError('INVALID_BODY_SIZE')
         data = json.loads(raw)
     except (ValueError, UnicodeDecodeError, RequestDataTooBig, RecursionError) as exc:
