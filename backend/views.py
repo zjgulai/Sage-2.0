@@ -368,7 +368,7 @@ def password_reset(request):
             raise ValueError('INVALID_CODE')
         item.attempts += 1
         item.save(update_fields=['attempts'])
-        if not constant_time_compare(item.code_digest, digest(str(item.id) + ':' + data['code'])):
+        if not constant_time_compare(item.code_digest, digest(str(item.pk) + ':' + data['code'])):
             return error(request, 'INVALID_CODE', 422, '验证码无效或已过期，请重新获取。')
     # Persist the attempt before re-locking exact state for business work.
     with transaction.atomic():
