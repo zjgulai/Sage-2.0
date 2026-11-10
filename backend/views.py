@@ -713,7 +713,7 @@ def _api_request(request, path):
             if request.GET:
                 raise ValueError('INVALID_REQUEST')
             from .commerce.models import ServiceRefund, CreditRefund
-            from .commerce.refunds import refund_data
+            from .commerce.refunds import credit_refund_data, refund_data
             try:
                 refund_id = uuid.UUID(path.split('/')[-1])
             except (ValueError, TypeError, AttributeError) as exc:
@@ -722,9 +722,7 @@ def _api_request(request, path):
             if refund:
                 return JsonResponse(refund_data(refund))
             item = commerce._get(CreditRefund.objects, payment__order__account=member.account, pk=refund_id)
-            return JsonResponse({'id': str(item.pk), 'status': 'refunded' if item.state == 'refunded' else
-                'terminated' if item.state == 'released' else item.review_state,
-                'amount_minor': str(item.amount_minor), 'currency': 'CNY'})
+            return JsonResponse(credit_refund_data(item))
         if path in ('billing/organization/invitations', 'billing/organization/invitations/revoke'):
             if request.method == 'GET':
                 raw_offset = request.GET.get('offset', '0')
