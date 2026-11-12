@@ -1,6 +1,8 @@
 # 阶段 A 服务器更新操作单（2026-11-07，操作者按序执行）
-# 锚点：website-launch-20261106 = 95d2e7881a4bb162c19d023eab98d926a3281d96
-# 前置（已完成）：本地 docker-audit.py 13 组全过；pg_dump 备份 + 独立卷恢复核验通过
+# 锚点：website-launch-20261106 = 2e91d5c980b75a64eb80c1e662f5eb276b644b41
+#   （勘误 2026-11-12：初稿误写 95d2e788/13 组——那是边缘方案修订前的锚点；
+#    实际执行锚点 = 2e91d5c、docker-audit 16/16 全过，见同目录 acceptance-report-phase-0AB.md）
+# 前置（已完成）：本地 docker-audit.py 16 组全过；pg_dump 备份 + 独立卷恢复核验通过
 # 禁止动作：全局 prune、down -v、批量停容器；只操作 -p sage-preview 本项目
 
 # 0. 上传部署包（本地完成后）
