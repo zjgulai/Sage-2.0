@@ -1,5 +1,19 @@
 # 受限部署候选与迁移清单
 
+## 当前 compose 文件集（权威 · 2026-11-12）
+
+其他文档与脚本中出现 `docker compose … -f …` 命令串时以本表为准。文件集两周内从 2 文件演进到 3 文件，历史文档快照不逐处更正；发现与下表不符的记载以勘误注记指向本表。
+
+| 场景 | 文件集 |
+|---|---|
+| 生产现行（`2e91d5c` 起，cron wrapper 同款） | `-f compose.yaml -f compose.offline.yaml -f compose.egress.yaml` |
+| 本地从源码构建（非离线） | `-f compose.yaml` |
+| 登录阶段 E/F 启用时叠加 | 上一行 + `-f compose.auth.yaml`（当前生产未部署该文件） |
+| ~~compose.public.yaml~~ | 已被宿主 nginx vhost 取代（2026-11-07），勿在现网执行 |
+| ~~compose.logging.yaml~~ | 未部署为独立文件；日志参数已并入 compose.yaml 与 compose.egress.yaml |
+
+统一参数：`--env-file /dev/null -p sage-preview`；云端禁 build/pull；管理命令经 `exec -T app python /app/deploy/docker-entrypoint.py python manage.py …`（exec 不执行 ENTRYPOINT）。cron 实态见服务器 `/etc/cron.d/sage-prod`（`process_notifications` 以注释预留，阶段 E 启用；`check_operations` 行需补 scope 参数，详见 prod-20261107/acceptance-report-phase-0AB.md 勘误节）。
+
 ## 独立Docker执行入口 · 2026-10-15
 
 用户已批准Sage-2.0深色首屏、A独立三容器/新空库、保留旧宿主机Sage，首个目标为受控部署验收。先读本目录`docker-deployment-acceptance-plan-20261015.md`和`../../docs/BILLING_DEVELOPMENT.md`最新记录。Moby/Compose安装启动已获单独批准并完成保护验收；Task5的新库50项迁移、三容器、运行权限、真实回环HTTPS、重启/DB故障、独立卷恢复及入口安全轮换均通过。轮换后新TAT复验旧服务正常、仅回环9443、迁移50/Session1及其余51张业务表零行。用户确认备案尚未完成，下一步先读执行方案Task6的备案办理清单；公网继续关闭，另批确认。下方systemd/Unix socket配置保留供旧环境使用，不与新容器混装。
