@@ -52,7 +52,7 @@ scope: ins-5ag0h225 上的 sage-preview 项目更新、公网开放、邮箱/Goo
 | `SAGE_CAPTCHA_APP_ID` | `197617419` | 已核验的应用 |
 | `SAGE_GOOGLE_CLIENT_ID` / `SAGE_GOOGLE_REDIRECT_URI` | 正式客户端 ID / `https://sagegogo.com/api/auth/google/callback` | 公网开放后创建正式客户端 |
 | `SAGE_SMS_REGION` / `SAGE_SMS_SDK_APP_ID` / `SAGE_SMS_SIGN` / `SAGE_SMS_ALLOWED_COUNTRY_CODES` / 各用途模板 ID | 待短信资质、签名和模板审核通过 | 用户提供 |
-| `SAGE_AUTH_REGISTRATION_TERMS_*` | 默认指向已发布的条款与隐私政策，版本 `2026-11-05` | 法务审阅后如有修改，更新版本号 |
+| `SAGE_AUTH_REGISTRATION_TERMS_*` | 默认值见 `compose.auth.yaml`（版本号单一来源，勿在文档另记数值） | 法务审阅后如有修改，更新 compose.auth.yaml 中的版本号 |
 | `SAGE_EGRESS_UPSTREAM` | `<香港中转地址>:3128` | 阶段 D |
 
 ## 4. 验收矩阵（阶段 F，真人执行）
