@@ -2,6 +2,12 @@
 
 独立中英文官网，并承接 WorldPilot 数字员工设计素材；不替代已有 Sage 仓库。
 
+## 生产部署实态 · 2026-11-07
+
+sagegogo.com 已于 2026-11-07 公网上线：公网入口为宿主 nginx vhost（80→301 跳主域名，443→proxy_pass https://127.0.0.1:9444），`compose.public.yaml` 直绑方案经实测与宿主 nginx 80/443 冲突、未采用；容器日志轮转 max-size=10m max-file=36（≥180 天）；维护 cron 见服务器 `/etc/cron.d/sage-prod`（`process_notifications` 以注释预留，阶段 E 接通通知渠道后启用）。当前部署实态以 [`drafts/restricted-deploy/prod-20261107/acceptance-report-phase-0AB.md`](drafts/restricted-deploy/prod-20261107/acceptance-report-phase-0AB.md) 为准。
+
+2026-11-12 勘误：release 切换后 cron 脚本丢失执行位，11-07 01:35 起全部定时任务静默失败（每日备份中断），当日已在服务器恢复执行位并补验备份成功；根因与防复发修复见该报告的勘误节。下方 2026-11-05 条目中「宿主机仍只在 127.0.0.1:9443 发布容器…需要配置满足六个月的日志留存」描述的是当时状态，已被本条取代，仅作历史保留。
+
 ## 官网上线优化 · 2026-11-05
 
 上线前剩余工作（状态、影响、优先级、依赖与验证方式）以 [`docs/WEBSITE_LAUNCH_READINESS.md`](docs/WEBSITE_LAUNCH_READINESS.md) 为准；演示视频的不足、补充方案与依赖见 [`tools/app-demo-video/README.md`](tools/app-demo-video/README.md)。
