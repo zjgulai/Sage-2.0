@@ -1,5 +1,23 @@
 # Sage 官网上线验收报告 — 阶段 0/A/B（2026-11-07）
 
+## 勘误与后续实态（2026-11-12，只读服务器核实后补记）
+
+本节更正本报告与服务器实态不符的四点，原文保留不改：
+
+1. 「cron wrapper 同步为 4 文件集」（原阶段 C 一节）——实际为 **3 文件集**
+   （compose.yaml + compose.offline.yaml + compose.egress.yaml）。部署目录从未包含
+   compose.auth.yaml / compose.logging.yaml（日志参数已并入基础 compose.yaml 与
+   compose.egress.yaml）。仓库已按服务器现行版回写，逐字节一致（sha256 `f7b5fce4…`）。
+2. 「cron 安装（… process_notifications@10min …）」——该行在 `/etc/cron.d/sage-prod`
+   中以注释形式预留（注明「阶段E接通通知渠道后取消注释」），未按 10 分钟调度。
+3. 「check_operations」cron 行未带 scope 参数（该命令要求 `--origin` / `--backup-manifest`
+   / `--billing` 至少其一），即使执行位正常也恒以 rc=1 结束，巡检实际未生效。
+4. （重大）三个调度脚本在 git 中为 100644；验收日的 95d2e788 release 靠手工 chmod 才能运行。
+   2026-11-07 01:35 切换到本 release（2e91d5c）后执行位丢失，全部定时任务以
+   Permission denied 静默失败，每日数据库备份自 11-06 后中断。2026-11-12 已在服务器
+   chmod 恢复并补验（`BACKUP OK 20261112-044935 (333959 bytes)`）；仓库侧修复与防复发
+   见体检提交 `bddf185`、`37ba7c5`。
+
 ## 版本锚点
 - 构建锚点：`website-launch-20261106` = `2e91d5c980b75a64eb80c1e662f5eb276b644b41`（git tag，含部署架构修订）
 - 镜像：`sage-app:2e91d5c…`（871MB）、`sage-web:2e91d5c…`（112MB），linux/amd64，经 digest 固定基础镜像构建
