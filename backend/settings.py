@@ -189,7 +189,22 @@ BILLING_APPROVED_CHANNELS = {}
 BILLING_WALLET_TESTS = {}
 # Local SDK URL signing only; all sandbox identity/key/expiry fields are explicit.
 BILLING_ALIPAY_SANDBOX = {}
+# A future production configuration requires independent explicit enablement.
+BILLING_ALIPAY_LIVE_ENABLED = False
+BILLING_ALIPAY_LIVE_REFUND_ENABLED = False
+BILLING_ALIPAY_EGRESS_PROXY = ''
+BILLING_ALIPAY_LIVE = {}
+if ENVIRONMENT == 'production' and os.environ.get('SAGE_ALIPAY_CREDENTIALS_ENABLED') == '1':
+    from backend.alipay_credentials import load_alipay_credentials
+    BILLING_ALIPAY_LIVE = load_alipay_credentials('/run/secrets/alipay_live.json')
 BILLING_WECHAT_NATIVE = {}
+if ENVIRONMENT == 'production' and os.environ.get('SAGE_WECHAT_CREDENTIALS_ENABLED') == '1':
+    from backend.wechat_credentials import load_wechat_credentials
+    BILLING_WECHAT_NATIVE = load_wechat_credentials('/run/secrets/wechat_native.json')
+# Only the reviewed internal egress service may be selected; disabled by default.
+BILLING_WECHAT_EGRESS_PROXY = ''
+# A separate gate for a future reviewed production configuration; default closed.
+BILLING_WECHAT_LIVE_ENABLED = False
 # Approved on 2026-10-16; clients cannot choose their own expiry.
 BILLING_QUOTE_TTL_SECONDS = 600
 BILLING_TOPUP_PRESETS = {}
@@ -211,11 +226,32 @@ SITE_URL = os.environ.get('SAGE_SITE_URL', 'https://sagegogo.com/')
 STORE_LAUNCH_SMS_TEMPLATE_ID = os.environ.get('SAGE_STORE_LAUNCH_SMS_TEMPLATE_ID', '')
 STORE_LAUNCH_SMS_TEMPLATE_APPROVED = os.environ.get('SAGE_STORE_LAUNCH_SMS_TEMPLATE_APPROVED') == '1'
 STORE_LAUNCH_SES_TEMPLATE_ID = os.environ.get('SAGE_STORE_LAUNCH_SES_TEMPLATE_ID', '')
+# Sage Store runs. Uploaded inputs, appeal images and copied report images live here,
+# outside the avatar directory, and are deleted by `store_cleanup` after 30 days.
+STORE_FILE_ROOT = Path(os.environ.get('SAGE_STORE_FILE_ROOT', str(BASE_DIR / 'tmp' / 'store')))
+# Content-review workbench (MCP, Streamable HTTP). The service key is `key_id.secret`
+# and is injected by the operator; with either value empty, runs fail and are refunded.
+STORE_REVIEW_MCP_URL = os.environ.get('SAGE_STORE_REVIEW_MCP_URL', '')
+STORE_REVIEW_KEY = os.environ.get('SAGE_STORE_REVIEW_KEY', '')
+STORE_REVIEW_TIMEOUT = 20
+STORE_REVIEW_CONCURRENT_JOBS = 5
+STORE_REVIEW_DAILY_IMAGES = 200
+STORE_REVIEW_DAILY_SITE_IMAGES = 500
+STORE_APPEAL_SMS_TEMPLATE_ID = os.environ.get('SAGE_STORE_APPEAL_SMS_TEMPLATE_ID', '')
+STORE_APPEAL_SMS_TEMPLATE_APPROVED = os.environ.get('SAGE_STORE_APPEAL_SMS_TEMPLATE_APPROVED') == '1'
+STORE_APPEAL_SES_TEMPLATE_ID = os.environ.get('SAGE_STORE_APPEAL_SES_TEMPLATE_ID', '')
 # Versioned, reviewed plain-text documents supplied before sales approval.
 # Each version: {'approved': True, 'zh': {'title': ..., 'paragraphs': [...]}, 'en': ...}.
 BILLING_TERMS_DOCUMENTS = {}
 # D10 eligibility must be confirmed before exposing paid Credits purchases.
 BILLING_CREDITS_PURCHASE_ENABLED = False
+# The reviewed commercial switches are read last so nothing above can reopen them.
+if ENVIRONMENT == 'production' and os.environ.get('SAGE_BILLING_SALES_CONFIG_ENABLED') == '1':
+    from backend.billing_sales_config import load_billing_sales
+    globals().update(load_billing_sales('/run/secrets/billing_sales.json'))
+# Calendar for new subscription periods and Credits pack expiry: one calendar
+# month (or year) after payment, carried to the next Beijing midnight.
+BILLING_TERM_CALENDAR = {'timezone': 'Asia/Shanghai', 'rule_version': 'next-midnight-v1'}
 # Extra-seat public sales still require approved products and payment-channel verification.
 BILLING_SEAT_PURCHASE_ENABLED = False
 LOGGING = {'version': 1, 'disable_existing_loggers': False,

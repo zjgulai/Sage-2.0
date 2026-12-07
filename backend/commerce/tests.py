@@ -289,6 +289,7 @@ class SharedIncludedBusinessTests(TransactionTestCase):
         from .subscriptions import grant_due_credits
         from .refunds import request_service_refund
         result=self.activate()
+        self.now.return_value+=timedelta(days=2)
         request_service_refund(self.account,self.user,result['id'],'shared-future-refund')
         self.assertEqual(credits_summary(self.account)['available'],'172.5')
         self.now.return_value=month_boundary(self.anchor,1)
@@ -577,6 +578,17 @@ class PublicPurchaseEligibilityTests(TransactionTestCase):
             starts_at=starts,ends_at=ends,snapshot=order['snapshot'])
         return subscription
 
+    def as_business(self):
+        self.account.kind='business'; self.account.personal_owner=None
+        self.account.save(update_fields=['kind','personal_owner'])
+        Membership.objects.create(account=self.account,user=self.user,role='owner')
+        self.product = ProductVersion.objects.create(code='teams',version=1,kind='subscription',
+            audience='business',billing_cycle='monthly',minimum_seats=2,unit_amount_minor=19900,credits_quantity='10',
+            entitlements={'resource_mode':'seat_included','benefits':{'zh':['测试权益'],'en':['Test benefit']}},
+            entitlement_version='fixture-1',credit_rule_version='fixture-1',terms_version='fixture-1',
+            state='published',effective_at=self.now-timedelta(days=1))
+        return fixture_product('business')
+
     def test_existing_paid_period_blocks_public_new_purchase_but_not_internal_quote(self):
         from .billing import purchase_catalog, purchase_quote_detail
         quote = self.quote()
@@ -608,16 +620,28 @@ class PublicPurchaseEligibilityTests(TransactionTestCase):
         self.assertEqual(self.order(first,'first'),order)
         self.assertFalse(purchase_quote_detail(self.account,second['id'])['can_order'])
         self.assertFalse(purchase_catalog(self.account)['items'][0]['quote_available'])
-        with self.assertRaisesRegex(ValueError,'CONFIG_INCOMPLETE'):
+        self.assertEqual(purchase_catalog(self.account)['items'][0]['pending_order_id'],order['id'])
+        with self.assertRaisesRegex(ValueError,'UNPAID_ORDER_EXISTS'):
             self.order(second,'second')
-        with self.assertRaisesRegex(ValueError,'CONFIG_INCOMPLETE'):
+        with self.assertRaisesRegex(ValueError,'UNPAID_ORDER_EXISTS'):
             self.quote()
         Order.objects.filter(pk=order['id']).update(status='closed')
         self.assertIn('id',self.quote())
 
-    def test_public_credits_require_current_paid_period_not_auto_renew_or_future_period(self):
-        from .billing import purchase_catalog
+    def test_free_personal_account_can_buy_credits_without_subscription(self):
+        from .billing import purchase_catalog, purchase_quote_detail
         pack = fixture_product()
+        item = next(item for item in purchase_catalog(self.account)['items'] if item['kind']=='credits')
+        self.assertTrue(item['quote_available'])
+        quote = self.quote(pack)
+        self.assertTrue(purchase_quote_detail(self.account,quote['id'])['can_order'])
+        self.subscribed(active=False)
+        self.assertTrue(purchase_quote_detail(self.account,self.quote(pack)['id'])['can_order'])
+        self.assertIn('id',self.order(quote,'free-pack'))
+
+    def test_business_credits_require_current_paid_period_not_auto_renew_or_future_period(self):
+        from .billing import purchase_catalog
+        pack = self.as_business()
         with self.assertRaisesRegex(ValueError,'CREDITS_SUBSCRIPTION_REQUIRED'):
             self.quote(pack)
         blocked = next(item for item in purchase_catalog(self.account)['items'] if item['kind']=='credits')
@@ -639,10 +663,10 @@ class PublicPurchaseEligibilityTests(TransactionTestCase):
         with self.assertRaisesRegex(ValueError,'CREDITS_SUBSCRIPTION_REQUIRED'):
             self.quote(pack)
 
-    def test_expired_credits_quote_explains_renewal_and_resumes_after_paid_term_returns(self):
+    def test_expired_business_credits_quote_explains_renewal_and_resumes_after_paid_term_returns(self):
         from .billing import purchase_catalog, purchase_quote_detail
         from .models import SubscriptionPeriod
-        pack = fixture_product()
+        pack = self.as_business()
         self.subscribed()
         quote = self.quote(pack)
         SubscriptionPeriod.objects.update(ends_at=self.now-timedelta(seconds=1))
@@ -672,13 +696,14 @@ class PublicPurchaseEligibilityTests(TransactionTestCase):
         from .models import PaymentAttempt
         self.assertEqual(PaymentAttempt.objects.get(pk=attempt['id']).state,'created')
 
-    def test_expiry_rechecked_before_preparing_and_claiming_unpaid_credit_order(self):
+    def test_business_expiry_rechecked_before_preparing_and_claiming_unpaid_credit_order(self):
         from .billing import prepare_payment_attempt, claim_payment_dispatch
         from .models import SubscriptionPeriod, PaymentAttempt
-        pack = fixture_product()
+        pack = self.as_business()
         self.subscribed()
         prepared_order = self.order(self.quote(pack),'before-expiry')
-        unprepared_order = self.order(self.quote(pack),'prepare-after-expiry')
+        with patch('backend.commerce.billing.open_checkout_order', return_value=None):
+            unprepared_order = self.order(self.quote(pack),'prepare-after-expiry')
         expiry = self.now+timedelta(minutes=5)
         attempt = prepare_payment_attempt(self.account,self.user,prepared_order['id'],'before-expiry',expires_at=expiry)
         SubscriptionPeriod.objects.update(ends_at=self.now-timedelta(seconds=1))
@@ -720,10 +745,10 @@ class PublicPurchaseEligibilityTests(TransactionTestCase):
         self.assertEqual(credits_summary(self.account)['consumed'],'1')
         self.assertEqual(CreditBatch.objects.get().source,'purchased')
 
-    def test_service_cutoffs_and_confirmed_signing_failure_share_purchase_eligibility(self):
+    def test_business_service_cutoffs_and_confirmed_signing_failure_share_purchase_eligibility(self):
         from .billing import purchase_catalog
         from .models import Subscription
-        pack = fixture_product()
+        pack = self.as_business()
         subscription = self.subscribed()
         Subscription.objects.filter(pk=subscription.pk).update(mandate={
             'renewal_setup_failure':{'status':'confirmed_failed','evidence_hash':'f'*64}},cancellation_state='none')
@@ -742,15 +767,7 @@ class PublicPurchaseEligibilityTests(TransactionTestCase):
     def test_business_purchase_uses_same_paid_service_rule_without_member_limits(self):
         from .billing import purchase_catalog, purchase_quote_detail, prepare_payment_attempt, claim_payment_dispatch
         from .models import SubscriptionPeriod
-        self.account.kind='business'; self.account.personal_owner=None
-        self.account.save(update_fields=['kind','personal_owner'])
-        Membership.objects.create(account=self.account,user=self.user,role='owner')
-        self.product = ProductVersion.objects.create(code='teams',version=1,kind='subscription',
-            audience='business',billing_cycle='monthly',minimum_seats=2,unit_amount_minor=19900,credits_quantity='10',
-            entitlements={'resource_mode':'seat_included','benefits':{'zh':['测试权益'],'en':['Test benefit']}},
-            entitlement_version='fixture-1',credit_rule_version='fixture-1',terms_version='fixture-1',
-            state='published',effective_at=self.now-timedelta(days=1))
-        pack = fixture_product('business')
+        pack = self.as_business()
         with self.assertRaisesRegex(ValueError,'CREDITS_SUBSCRIPTION_REQUIRED'):
             self.quote(pack)
         self.subscribed()
@@ -819,6 +836,8 @@ class CommerceTests(TransactionTestCase):
 
     def test_credit_refund_assessment_rejects_expiry_freeze_and_spent_balance(self):
         from .billing import credit_refund_assessment, freeze_credits, resolve_credit_freeze
+        # Task use is charged in hundredths, so a task can only spend a whole pack of hundredths.
+        ProductVersion.objects.filter(pk=self.product.pk).update(credits_quantity='10')
         order = self.order()
         record_confirmed_payment(self.account,order['id'],channel='fixture',merchant_reference='fixture-shenzhen',
             transaction_reference='refund-boundaries',amount_minor=731,currency='CNY',paid_at=self.now,evidence_hash='b'*64)
@@ -1711,11 +1730,33 @@ class CommerceTests(TransactionTestCase):
         settle_credits(self.account, reservation["id"], "0.0000000000001")
         settle_credits(self.account, reservation["id"], "0.0000000000001")
         summary = credits_summary(self.account)
-        self.assertEqual(summary["available"], "100000000000000000000000000000.0000000000009")
-        self.assertEqual(summary["consumed"], "0.0000000000001")
+        # The task total rounds once to 0.01, so this tiny use charges nothing.
+        self.assertEqual(summary["available"], "100000000000000000000000000000.000000000001")
+        self.assertEqual(summary["consumed"], "0")
         self.assertEqual(summary["reserved"], "0")
         with self.assertRaisesRegex(ValueError, "IDEMPOTENCY_CONFLICT"):
             settle_credits(self.account, reservation["id"], "0")
+
+    def test_task_settlement_rounds_the_total_once_to_a_hundredth(self):
+        self.grant("100")
+        for key, actual, charged in (("a", "1.234", "1.23"), ("b", "1.235", "1.24"), ("c", "0.004", "0"),
+                                     ("d", "0.005", "0.01"), ("e", "2.675", "2.68"), ("f", "3", "3")):
+            reservation = reserve_credits(self.account, key, "5")
+            settled = settle_credits(self.account, reservation["id"], actual)
+            self.assertEqual(settled["settled_quantity"], charged, actual)
+            self.assertEqual(Reservation.objects.get(pk=reservation["id"]).actual_quantity, actual)
+            self.assertEqual(settle_credits(self.account, reservation["id"], actual), settled)
+        with self.assertRaisesRegex(ValueError, "IDEMPOTENCY_CONFLICT"):
+            settle_credits(self.account, reservation["id"], "3.001")
+        self.assertEqual(credits_summary(self.account)["consumed"], "8.16")
+
+    def test_rounding_never_exceeds_a_hold_that_is_not_a_hundredth(self):
+        self.grant("10")
+        reservation = reserve_credits(self.account, "odd-hold", "0.995")
+        settled = settle_credits(self.account, reservation["id"], "0.995")
+        self.assertEqual(settled["settled_quantity"], "0.995")
+        summary = credits_summary(self.account)
+        self.assertEqual((summary["consumed"], summary["reserved"]), ("0.995", "0"))
 
     def test_expiry_order_tie_subscription_and_insufficient_atomic(self):
         expiry = self.now + timedelta(days=1)
@@ -2145,6 +2186,22 @@ class ProductImportTests(TransactionTestCase):
                     state='published',effective_at=timezone.now()-timedelta(days=1))
                 with self.subTest(code=code,kind=kind), self.assertRaisesRegex(ValueError,'CONFIG_INCOMPLETE'):
                     _sale_gate(product,account,timezone.now(),'fixture','CN','fixture-shenzhen')
+
+    @override_settings(BILLING_SALES_ENABLED=True, BILLING_APPROVED_CHANNELS=FIXTURE_CHANNELS)
+    def test_enterprise_is_contact_sales_only_while_teams_stays_purchasable(self):
+        from .billing import _sale_gate
+        business=BillingAccount.objects.create(kind='business',name='enterprise-contact-only')
+        for code,mode,seats in (('teams','seat_included',1),('enterprise','shared_included',10)):
+            product=ProductVersion(**{**self.product(code),'audience':'business','minimum_seats':seats,
+                'entitlements':{**self.product()['entitlements'],'resource_mode':mode}},
+                state='published',effective_at=timezone.now()-timedelta(days=1))
+            with self.subTest(code=code):
+                if code == 'enterprise':
+                    with self.assertRaisesRegex(ValueError,'SALES_CONTACT_REQUIRED'):
+                        _sale_gate(product,business,timezone.now(),'fixture','CN',public_purchase=True)
+                else:
+                    _sale_gate(product,business,timezone.now(),'fixture','CN',public_purchase=True)
+                _sale_gate(product,business,timezone.now(),'fixture','CN','fixture-shenzhen',historical_subscription=True)
 
 
 @override_settings(BILLING_SALES_ENABLED=True, BILLING_APPROVED_CHANNELS=FIXTURE_CHANNELS)
