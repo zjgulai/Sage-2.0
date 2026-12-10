@@ -89,9 +89,12 @@ def main():
            if key in os.environ}
     synthetic = {name: secrets.token_urlsafe(48) for name in
                  ('django_key', 'db_admin_password', 'db_runtime_password', 'db_migrate_password')}
+    # compose.yaml enables SAGE_AUTH_OIDC_ENABLED for the app; the entrypoint rejects a
+    # credentials file that omits the key that gate requires.
+    credentials = {'SAGE_OIDC_CLIENT_SECRET': secrets.token_urlsafe(48)}
     basic_password = secrets.token_urlsafe(32)
     authorization = 'Basic ' + base64.b64encode(('audit:' + basic_password).encode()).decode()
-    redactions = list(synthetic.values()) + [basic_password, authorization]
+    redactions = list(synthetic.values()) + list(credentials.values()) + [basic_password, authorization]
     checked = []
     containers = {}
     restore_container = project + '-restore-db'
@@ -281,6 +284,8 @@ SELECT 'setting',COALESCE(r.rolname,''),s.setconfig::text FROM pg_db_role_settin
             (secret_dir / filename).write_bytes((value + suffix).encode())
         apr1 = run(['openssl', 'passwd', '-apr1', '-stdin'], data=basic_password + '\n', private_output=True).stdout.strip()
         (secret_dir / 'preview_htpasswd').write_text('audit:' + apr1 + '\n')
+        auth_path = secret_dir / 'auth_credentials.json'
+        auth_path.write_text(json.dumps(credentials))
         # OpenSSL 3.6+ strict verification (Python 3.14 ssl) requires the chain to carry
         # SKI/AKI; LibreSSL and OpenSSL 4.x both accept -addext here.
         run(['openssl', 'req', '-x509', '-newkey', 'rsa:2048', '-nodes', '-days', '2',
@@ -301,8 +306,20 @@ SELECT 'setting',COALESCE(r.rolname,''),s.setconfig::text FROM pg_db_role_settin
              '-CAkey', str(directory / 'ca.key'), '-CAcreateserial', '-days', '2',
              '-extfile', str(extension), '-out', str(secret_dir / 'tls.crt')])
         (directory / 'ca.key').chmod(0o600)
+        # The entrypoint masks group/other bits on the credentials file, so it keeps 0400.
         for path in secret_dir.iterdir():
-            path.chmod(0o444)
+            path.chmod(0o400 if path.name == 'auth_credentials.json' else 0o444)
+        # compose.yaml mounts the released installers from the fixed host path
+        # /opt/sage-downloads. Compose merges volumes by target, so a second file redirects
+        # that mount into the sandbox; the audit needs no sudo-created host directory and no
+        # Docker Desktop file-sharing change.
+        downloads_dir = directory / 'downloads'
+        downloads_dir.mkdir()
+        mount_override = directory / 'downloads-mount-override.yaml'
+        mount_override.write_text('services:\n  web:\n    volumes: [{}]\n'.format(
+            json.dumps(f'{downloads_dir}:/srv/sage/dist/downloads:ro')))
+        mount_override.chmod(0o600)
+        compose_args.extend(['-f', str(mount_override)])
         context = ssl.create_default_context(cafile=str(directory / 'ca.crt'))
 
         def request(path, *, method='GET', body=None, headers=None, auth=True, host='sagegogo.com', sni='sagegogo.com', tls_context=None):
@@ -993,7 +1010,8 @@ print('MOUNTED_VOLUME_AVATAR_FAULT_MATRIX_OK')
                    'evidence': str(directory), 'scope': 'local synthetic Linux/amd64 containers; no provider call',
                    'not_covered': ['real providers and cloud deployment',
                                    'cloud OAuth error-log deployment', 'restored role password authentication',
-                                   'off-host or point-in-time recovery']}
+                                   'off-host or point-in-time recovery',
+                                   'released installer contents: /opt/sage-downloads is remapped to an empty directory']}
         (directory / 'summary.json').write_text(json.dumps(summary, ensure_ascii=False, indent=2) + '\n')
         print(json.dumps(summary, ensure_ascii=False), flush=True)
     return 1 if failure else 0
