@@ -2,6 +2,30 @@
 
 独立中英文官网，并承接 WorldPilot 数字员工设计素材；不替代已有 Sage 仓库。
 
+## Sage Store 对外地址换子域名 store.sagegogo.com · 2026-12-07
+
+- AI 工具调用的地址改为子域名：复制的提示词与 MCP `instructions` 指向 `https://store.sagegogo.com/install/market.md`；接入说明里设备码授权（`/oauth/device`、`/oauth/token`）与远程 MCP（`/mcp/v1`）写子域名；`/oauth/token` 返回的 `mcp_url`、401 的 `install_url` 同步。网页、登录、设备授权页、Key 管理页、充值页仍在 `sagegogo.com`，不做整站搬迁，不跨域共享登录（取代下方 12-05 条目中的安装地址）。
+- 新增环境变量 `SAGE_STORE_PUBLIC_URL`（默认 `https://store.sagegogo.com`，只接受 https 源，配错回落默认值）；`SAGE_SITE_URL` 仍只管网页链接。设备码与 MCP 端点接受来自主站和子域名的 `Origin`，其他来源照旧拒绝。
+- 宿主 nginx（`drafts/restricted-deploy/prod-20261107/nginx-sagegogo.conf`）新增 `store.sagegogo.com` 的 80 / 443 server 块，只放行上述四个路径，反代时把 `Host` 改写为 `sagegogo.com`，其他路径 301 回主站；容器镜像与 `SAGE_ALLOWED_HOSTS` 不变。上线前需给子域名签证书，步骤见 `store-release-procedure.md`。
+## Sage Store 网页端 M1（目录、详情、需求登记、上架通知） · 2026-12-05
+
+- 新增 Store 目录页 `src/pages/store.html` 与五个工作流详情页（`store-content-review`、`store-storyboard`、`store-data-collect`、`store-ad-diagnosis`、`store-viral-remake`），英文页由构建生成；脚本与样式在 `src/pages/store.js`、`src/pages/store.css`。五个工作流现在都是"筹备中"，价格全部是占位价，只能登记需求，不能试用或购买。卡片和详情不显示来源；目录筛选只有场景、计价、状态。
+- Store 页全部 `noindex,nofollow`，不进 `sitemap.xml`；页面随代码合并即公开可访问。导航"产品"切换器里的 Sage Store 改为真实链接，Store 页里它是当前产品（取代下方 12-03 条目中"开发完成前不可点击"的描述）。
+- "复制一句提示词"复制的安装地址是 `https://sagegogo.com/install/market.md`，该文件本期未提供。
+- 登录用户可点"登记需求"，"上架时通知我"默认勾选、可取消；登记后不可修改。个人设置的通知开关改名"产品动态 / Product updates"，`profile.html#notifications` 直接定位到该开关；详情页在开关关闭时提示"去个人设置打开"并链到这里。
+- 服务端：`GET /api/store/workflows`（匿名可看）、`POST /api/store/signups`（登录 + CSRF）；迁移 `0017_store_workflows` 写入五个工作流。上下架只能在服务器运行 `manage.py store_workflow_status`，上架通知用 `manage.py send_store_launch_notices`（默认干跑，`--send` 才发）。绑了手机号只发短信，没绑发注册邮箱。短信、邮件模板和真实实收都未开通，详见 `docs/BILLING_DEVELOPMENT.md` 顶部。
+- 测试：`tests/store-ui.cjs`（浏览器夹具，不连真实接口）与 `backend/store_tests.py`。
+## 账户区接入 Sage Store 入口 · 2026-12-04
+
+- 个人设置左栏（`src/pages/profile.html`）和账单页左栏（`src/pages/billing.js`）在"安全设置"后加 API Key、运行记录、待验收与申诉三项，分别对应 `profile.html#api-keys`、`#runs`、`#review`。Store 服务尚未接入，三页只显示说明和"此服务尚未接入，数据暂不可查询。"，不展示示例数据。
+- 用量明细加"全部明细 / 按工作流 / 按 Key"页签（复用 `.usage-tab` 样式，←→ 键切换）。"全部明细"仍读 `/api/account/usage`；另两个页签在 Store 用量接口接入前显示同一空态。
+- 设计与静态演示页（含示例数据）在 sage-store 仓，不进本仓 `pages/`。
+## 官网导航“产品”切换器 · 2026-12-03
+
+- 导航“产品”改为产品切换器，由 `src/pages/site-shell.js` 在所有导航外壳（首页、内容页、简易页、计费页及移动端菜单）统一生成，样式在 `src/pages/content-pages.css`。触发器固定写“产品”；Sage App 是当前产品（打勾），点击回首页；Sage Store 标“即将上线”，开发完成前不可点击。桌面悬停或点击展开，键盘 ↓ 进入、↑↓ 切换、Esc 关闭并回到触发器；移动端菜单里是折叠项。未启用脚本时仍是指向首页 `#product` 的链接。
+- 产品方案页 `pages/product.html` 下线：源文件只保留跳转首页的空页（noindex），构建不再给它套外壳。`src/pages/catalog.js` 只被该页使用，暂留未删。
+- 价格页方案卡金额与“/月”之间加 8px 间距（`src/pages/billing.css` `.price small`）。
+
 ## 生产部署实态 · 2026-11-07
 
 sagegogo.com 已于 2026-11-07 公网上线：公网入口为宿主 nginx vhost（80→301 跳主域名，443→proxy_pass https://127.0.0.1:9444），`compose.public.yaml` 直绑方案经实测与宿主 nginx 80/443 冲突、未采用；容器日志轮转 max-size=10m max-file=36（≥180 天）；维护 cron 见服务器 `/etc/cron.d/sage-prod`（`process_notifications` 以注释预留，阶段 E 接通通知渠道后启用）。当前部署实态以 [`drafts/restricted-deploy/prod-20261107/acceptance-report-phase-0AB.md`](drafts/restricted-deploy/prod-20261107/acceptance-report-phase-0AB.md) 为准。
@@ -15,7 +39,7 @@ sagegogo.com 已于 2026-11-07 公网上线：公网入口为宿主 nginx vhost�
 ICP 备案已通过（粤ICP备2026173751号，深圳市众妙之门科技有限公司），本轮把官网从"产品预览"整理为可公开上线的版本；真实支付、注册登录和 App 安装包仍在推进，相关页面的服务端状态提示保持原样。用户已确认：
 
 - 所有静态页脚由 `build.py` 注入运营主体与 ICP 备案号（链接工信部备案系统），账单类页面在 `billing.js` 页脚同步展示；英文页保留中文法定名称与备案号。
-- 去掉"本地产品预览/未接通"一类对外文案。下载按钮保留，点击（`data-app-soon`）弹出"Sage App 即将上线，敬请期待"，不跳转；未启用脚本时仍进入下载页的即将上线说明。
+- 去掉"本地产品预览/未接通"一类对外文案。下载按钮保留，点击（`data-app-soon`）弹出"Sage App 即将上线，敬请期待"，不跳转；未启用脚本时仍进入下载页的即将上线说明。（已作废：0.2.3 安装包开放后，所有下载入口直达下载页，不再弹提示。）
 - 首屏、各节标题按方案 A 重写；两个空白录屏占位替换为"看见 Sage 如何工作"App 演示视频（三段章节可点击跳转）和按 8 个专业域聚合的员工概览（构建时由 `src/data/sage-catalog.js` 生成）。导航"产品"改为链接首页 `#product`。
 - 演示视频由 `tools/app-demo-video/render-demo.cjs` 从 Sage App 设计源文件（与 Figma `dnmr3E1NLP19pX3X3ZSRxo` 一致）逐帧录制：首页 `sage-home-demo.mp4`（6 章，产品体验亮点）与 AI 团队页 `sage-team-collaboration.mp4`（7 章，专家协作）分工不同、不复用画面。只在进入视口时播放，减少动态效果时不自动播放，并提供暂停按钮。详见 `tools/app-demo-video/README.md`。
 - 团队页管理职位统一为首席增长官 CGO、首席治理官 CGOV，与 App 一致。

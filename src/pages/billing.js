@@ -17,13 +17,15 @@
   };
   const amountMarkup = (value, exact = false) => `<span class="money"><span class="sr-only">${money(value, exact)}</span><span class="currency-symbol" aria-hidden="true">¥</span><span aria-hidden="true">${money(value, exact).replace(/^(CN¥|¥)/,'')}</span></span>`;
   const initial = new URLSearchParams(location.search);
+  // The payment provider's return address cannot carry a fragment.
+  if (initial.has('order') && (initial.has('out_trade_no') || initial.has('trade_no')) && !location.hash) history.replaceState(null,'',`${location.pathname}${location.search}#orders`);
   let catalog, online = false;
   let audience = initial.get('audience') === 'business' ? 'business' : 'personal';
   let cycle = initial.get('cycle') === 'annual' ? 'annual' : 'monthly';
   let seats = /^[0-9]+$/.test(initial.get('seats') || '') ? Number(initial.get('seats')) : 1;
   if (!Number.isSafeInteger(seats) || seats < 1 || seats > 10000) seats = 1;
   const boundary = t('订阅服务暂未开放购买。你可以查看方案；开通后将明确展示权益和费用。','Subscriptions are not yet available to purchase. Explore the plans now; full benefits and charges will be shown before purchases open.');
-  let session = null, sessionState = 'loading', sessionBusy = false, accountVersion = 0, sessionVersion = 0;
+  let session = null, sessionState = 'loading', sessionBusy = false, accountVersion = 0, sessionVersion = 0, pendingAccountId = null, checkoutRun = 0;
   let sessionNotice = '', logoutToken = null, logoutPending = false, logoutUserId = null;
   let purchaseRefresh = null, purchaseCatalog = null, closeMemberDialog = null;
   let googlePayScript = null;
@@ -31,7 +33,7 @@
   const accountUnavailable = t('账户服务暂时无法连接，当前数据未知。请重新连接；不会把无法读取的余额当作 0。','Account services cannot be reached. Your data is unknown. Reconnect; unavailable balances are never shown as zero.');
   const authURL = () => `${page('auth')}?${new URLSearchParams({return:location.pathname + location.search + location.hash})}`;
   const creditsSubscriptionRequired=t('当前没有生效的已付套餐；续订后可购买新点数，未过期的已有点数仍可使用。','Your paid service is not active. Renew before purchasing new Credits; existing unexpired Credits remain usable.');
-  const requestError = (error, fallback) => ({CREDITS_SUBSCRIPTION_REQUIRED:creditsSubscriptionRequired,VERIFICATION_CANCELLED:t('已取消身份验证，未提交本次操作。','Identity verification cancelled. This action was not submitted.'),FORBIDDEN:t('你没有办理此操作的权限，请切换有权限的账户或联系管理员。','You do not have permission for this action. Switch to an authorized account or contact your admin.'),CSRF_FAILED:t('页面验证已失效，请重新连接账户服务后再试。','Page verification has expired. Reconnect to account services and retry.'),ACCOUNT_CHANGED:t('计费账户已在其他页面变更，旧账户数据已清除。请重新连接并核对账户；操作不会自动重试。','The billing account changed on another page. Previous account data has been cleared. Reconnect and review the account; the action will not retry automatically.')})[error.message] || fallback;
+  const requestError = (error, fallback) => ({CREDITS_SUBSCRIPTION_REQUIRED:creditsSubscriptionRequired,SALES_CONTACT_REQUIRED:t('Enterprise 方案需联系销售签约，签约后由 Sage 开通，不支持在线购买。','Enterprise is arranged with our sales team. Sage enables it after the contract is signed; it cannot be bought online.'),UNPAID_ORDER_EXISTS:t('你有一笔同类订单还没有付款。请先完成付款或取消该订单，再重新下单。','You have an unpaid order of the same kind. Pay for it or cancel it before ordering again.'),REFUND_PENDING:t('上一笔订阅退款还在处理中，退款完成后才能重新购买。','Your previous subscription refund is still being processed. You can buy again once it is complete.'),VERIFICATION_CANCELLED:t('已取消身份验证，未提交本次操作。','Identity verification cancelled. This action was not submitted.'),FORBIDDEN:t('你没有办理此操作的权限，请切换有权限的账户或联系管理员。','You do not have permission for this action. Switch to an authorized account or contact your admin.'),CSRF_FAILED:t('页面验证已失效，请重新连接账户服务后再试。','Page verification has expired. Reconnect to account services and retry.'),ACCOUNT_CHANGED:t('计费账户已在其他页面变更，旧账户数据已清除。请重新连接并核对账户；操作不会自动重试。','The billing account changed on another page. Previous account data has been cleared. Reconnect and review the account; the action will not retry automatically.')})[error.message] || fallback;
   const activeAccount = () => session?.accounts.find(item => item.id === session.active_account_id);
   const accountName = account => account.kind === 'personal' && account.name === '个人账户' ? t('个人账户','Personal account') : account.name;
   function validSession(value) {
@@ -62,8 +64,32 @@
     }
     return result;
   }
+  // Buyer-initiated close of an unpaid checkout order. The server closes a
+  // dispatched payment only after Alipay confirms, so "pending" stays open.
+  function orderCancelControl(detail, orderId, onDone) {
+    if (detail?.cancelable !== true || !Number.isFinite(Date.parse(detail.payment_deadline))) return null;
+    const box = document.createElement('div');
+    box.className = 'order-cancel';
+    box.innerHTML = `<p data-order-deadline>${t('请在 ','Pay by ')}${dateLabel(detail.payment_deadline)}${t(' 前完成付款；逾期未付款，订单会自动关闭。',' . Unpaid orders close automatically after that.')}</p><div class="action-row"><button type="button" class="button" data-order-cancel>${t('取消订单','Cancel order')}</button></div><p role="status" data-order-cancel-status></p>`;
+    const button = box.querySelector('[data-order-cancel]'), note = box.querySelector('[data-order-cancel-status]');
+    let armed = false, busy = false;
+    button.onclick = async () => {
+      if (busy) return;
+      if (!armed) { armed = true; button.textContent = t('确认取消订单','Confirm cancellation'); note.textContent = t('取消后需要重新下单。如果你已在支付宝完成付款，订单会按已付款处理。','After cancelling you will need to order again. If you already paid in Alipay, the order is treated as paid.'); return; }
+      busy = true; button.disabled = true; note.textContent = t('正在取消订单…','Cancelling the order…');
+      try {
+        const result = await api(`/api/billing/orders/${encodeURIComponent(orderId)}/cancel`, {});
+        note.textContent = ({cancelled:t('订单已取消，未扣款。','The order is cancelled. No payment was taken.'), pending:t('正在向支付宝确认关闭结果，请稍后刷新订单。在确认前不要再次付款。','Waiting for Alipay to confirm the close. Refresh the order later and do not pay again until it is confirmed.'), paid:t('该订单已付款，不能取消。','This order is already paid and cannot be cancelled.')})[result.cancel_status] || t('取消结果未确认，请刷新订单。','The cancellation result is unconfirmed. Refresh the order.');
+        onDone?.(result);
+      } catch (error) {
+        note.textContent = requestError(error, ({ORDER_STATE_CONFLICT:t('订单状态已变化，不能取消。请刷新订单。','The order status changed and it cannot be cancelled. Refresh the order.')})[error.message] || t('取消请求未完成，请刷新订单后再试。','The cancellation did not complete. Refresh the order and try again.'));
+        busy = false; button.disabled = false;
+      }
+    };
+    return box;
+  }
   async function loadSession() {
-    const version = ++sessionVersion; accountVersion++; session = null; sessionBusy = false; logoutToken = null; sessionState = 'loading';
+    const version = ++sessionVersion; accountVersion++; session = null; sessionBusy = false; pendingAccountId = null; logoutToken = null; sessionState = 'loading';
     sessionNotice = logoutPending ? t('本页账户数据已清除，正在重新确认退出状态。','Account data is cleared from this page. Rechecking sign-out status.') : ''; refreshSessionView();
     try {
       const result = await api('/api/auth/session');
@@ -109,21 +135,23 @@
     label.title = label.textContent;
     let identity;
     if (session?.authenticated) {
-      identity = `<p class="account-identifier">${escape(session.user.masked_identifier || '')}</p><label for="billing-account-select">${t('当前计费账户','Current billing account')}</label><select id="billing-account-select" ${sessionBusy ? 'disabled' : ''}>${session.accounts.map(item => `<option value="${escape(item.id)}" ${item.id === session.active_account_id ? 'selected' : ''}>${escape(accountName(item))} · ${item.kind === 'personal' ? t('个人','Personal') : t('企业','Business')}</option>`).join('')}</select><button type="button" class="text-link" id="account-logout" ${sessionBusy ? 'disabled' : ''}>${t('退出登录','Sign out')}</button>`;
+      identity = `<a href="${page('profile')}">${t('个人设置','Personal settings')}</a><button type="button" id="account-logout" ${sessionBusy?'disabled':''}>${t('退出登录','Sign out')}</button>`;
     } else {
       const stateText = sessionState === 'loading' ? t('正在检查登录状态…','Checking sign-in status…') : sessionState === 'signed-out' ? t('登录后查看你的订阅与账单。','Sign in to view your subscriptions and billing.') : accountUnavailable;
       identity = `<p>${stateText}</p><a class="account-login" href="${escape(authURL())}">${t('登录 / 注册','Sign in / Register')}</a>${sessionState === 'unavailable' ? `<button type="button" class="text-link" id="session-retry">${t('重新连接','Reconnect')}</button>` : ''}`;
     }
     document.querySelector('#billing-account-context')?.remove();
+    // While a selection is pending the active id is cleared; keep showing the requested account instead of the first option.
+    const accountOptions = () => session.accounts.map(item => `<option value="${escape(item.id)}" ${item.id === (session.active_account_id ?? pendingAccountId) ? 'selected' : ''}>${escape(accountName(item))}${item.kind === 'personal' ? '' : ' · '+t('企业','Business')}</option>`).join('');
     if(session?.authenticated){
-      const context=document.createElement('section');context.id='billing-account-context';context.className='account-context';context.setAttribute('aria-label',t('计费账户','Billing account'));context.innerHTML=identity.replace(/<button[^>]+id="account-logout"[\s\S]*?<\/button>/,'');(document.querySelector('.billing-center-sidebar') || document.querySelector('#main')).prepend(context);
-      identity=`<a href="${page('profile')}">${t('个人设置','Personal settings')}</a><button type="button" id="account-logout" ${sessionBusy?'disabled':''}>${t('退出登录','Sign out')}</button>`;
+      // The switcher lives at the bottom of the account-area sidebar, only for people with more than one account.
+      const sidebar=document.querySelector('.billing-center-sidebar');
+      if(sidebar&&session.accounts.length>1){const context=document.createElement('section');context.id='billing-account-context';context.className='account-context account-switch';context.setAttribute('aria-label',t('计费账户','Billing account'));context.innerHTML=`<label for="billing-account-select">${t('当前计费账户','Current billing account')}</label><select id="billing-account-select" ${sessionBusy ? 'disabled' : ''}>${accountOptions()}</select>`;sidebar.append(context);}
     }
     menu.innerHTML = `${identity}<p class="field-error" id="session-notice" role="status">${escape(sessionNotice)}</p>${logoutPending ? `<button type="button" class="text-link" id="logout-retry" ${sessionBusy || sessionState === 'loading' ? 'disabled' : ''}>${t('重试退出登录','Retry sign-out')}</button>` : ''}`;
     document.querySelector('#session-retry')?.addEventListener('click', loadSession);
     document.querySelector('#account-logout')?.addEventListener('click', logout);
     document.querySelector('#logout-retry')?.addEventListener('click', logout);
-    document.querySelector('#billing-account-select')?.addEventListener('change', selectAccount);
     document.querySelector('#session-alert')?.remove();
     if (sessionNotice) {
       const alert = document.createElement('div'); alert.id = 'session-alert'; alert.className = 'notice error'; alert.setAttribute('role', 'alert');
@@ -134,12 +162,22 @@
       document.querySelector('main')?.prepend(alert);
     }
     const row = document.querySelector('.billing-identity .identity-row');
-    if (row) row.innerHTML = `${icon('person')}<div><strong>${escape(account ? accountName(account) : t('尚未确认计费账户','Billing account not confirmed'))}</strong><p>${session?.authenticated ? t('当前账户仅用于查看方案；订阅支付尚未开放。','This account is used to review plans; subscription payment is not yet available.') : t('请先登录并确认归属，当前不接受付款。','Sign in to confirm your billing account. No payment is accepted.')}</p>${!session?.authenticated ? `<a class="text-link" href="${escape(authURL())}">${t('登录 / 注册','Sign in / Register')}</a>` : ''}</div>${icon('lock')}`;
+    // Checkout lets people with several accounts choose the paying account in place; the sidebar switcher only exists in the account area.
+    const switchable = Boolean(row && session?.authenticated && session.accounts.length > 1);
+    if (row) row.innerHTML = `${icon('person')}<div>${switchable ? `<label class="identity-switch-label" for="billing-account-select">${t('切换计费账户','Switch billing account')}</label><select id="billing-account-select" ${sessionBusy ? 'disabled' : ''}>${accountOptions()}</select>` : `<strong>${escape(account ? accountName(account) : t('尚未确认计费账户','Billing account not confirmed'))}</strong>`}<p>${session?.authenticated ? t('当前账户仅用于查看方案；订阅支付尚未开放。','This account is used to review plans; subscription payment is not yet available.') : t('请先登录并确认归属，当前不接受付款。','Sign in to confirm your billing account. No payment is accepted.')}</p>${!session?.authenticated ? `<a class="text-link" href="${escape(authURL())}">${t('登录 / 注册','Sign in / Register')}</a>` : ''}</div>${icon('lock')}`;
+    document.querySelector('#billing-account-select')?.addEventListener('change', selectAccount);
+  }
+  // Re-rendering replaces the switcher, so return focus to its replacement unless the person already moved on.
+  function refocusAccountSwitch() {
+    setTimeout(() => {
+      if (document.activeElement && document.activeElement !== document.body) return;
+      (document.querySelector('#billing-account-select-button') || document.querySelector('#billing-account-select'))?.focus();
+    });
   }
   async function selectAccount(event) {
     const id = event.target.value;
     if (sessionBusy || !session?.accounts.some(item => item.id === id)) return;
-    const version = ++sessionVersion; accountVersion++; sessionBusy = true; sessionNotice = '';
+    const version = ++sessionVersion; accountVersion++; sessionBusy = true; sessionNotice = ''; pendingAccountId = id;
     const token = session.csrf_token;
     // Clear the prior account immediately; never keep it visible while a selection is pending.
     session = {...session,active_account_id:null}; refreshSessionView();
@@ -151,7 +189,13 @@
     } catch (error) {
       if (version !== sessionVersion) return;
       session = null; sessionState = 'unavailable'; sessionNotice = requestError(error, t('账户切换未能确认，请重新连接。原账户数据已从本页清除。','Account switching could not be confirmed. Reconnect; the previous account data has been cleared.'));
-    } finally { if (version === sessionVersion) { sessionBusy = false; refreshSessionView(); } }
+    } finally {
+      if (version === sessionVersion) {
+        sessionBusy = false; pendingAccountId = null; refreshSessionView();
+        // Reference checkout has no purchase refresh; re-run it so the amount and any purchasable product follow the new account.
+        if (view === 'checkout' && !purchaseRefresh && catalog && activeAccount()) checkout().catch(() => fail(t('方案信息暂时无法加载。请重新加载，或返回首页。','Plan information could not be loaded. Retry or return to the homepage.'))).finally(refocusAccountSwitch); else refocusAccountSwitch();
+      }
+    }
   }
   async function logout() {
     if (sessionBusy || sessionState === 'loading') return;
@@ -199,17 +243,17 @@
   function shell(content) {
     const other = `${view === 'account' ? 'billing' : view}${en ? '' : '-en'}.html${location.search}${location.hash}`;
     const back = initial.get('return') === 'trial' ? `<a class="back-link task-return" href="${page('trial')}">${icon('arrow-left')}${t('返回体验','Back to trial')}</a>` : '';
-    root.innerHTML = `<a class="skip" href="#main">${t('跳至内容','Skip to content')}</a><header class="billing-nav"><a class="billing-brand" href="../${page('index')}"><img class="sage-logo" src="../assets/brand/sage-logo-product.svg" width="112" height="49" alt="Sage"></a><button id="r-menu-toggle" type="button" aria-expanded="false" aria-controls="r-menu" aria-label="${t('打开导航菜单','Open navigation menu')}">☰</button><nav id="r-menu" aria-label="${t('主导航','Main navigation')}"><a href="../${page('index')}#product">${t('产品','Product')}</a><a href="${page('team')}">${t('AI 团队','AI team')}</a><a href="${page('enterprise')}">${t('企业服务','Enterprise')}</a><a href="${page('pricing')}" ${view === 'pricing' ? 'aria-current="page"' : ''}>${t('价格','Pricing')}</a><a href="${page('docs')}">${t('文档','Docs')}</a></nav><div class="nav-actions"><a href="${escape(other)}" lang="${en ? 'zh-CN' : 'en'}">${en ? '中文' : 'English'}</a><a class="nav-login" href="${escape(authURL())}">${t('登录','Sign in')}</a><details class="nav-account" hidden><summary>${icon('person')}<span>${t('账户','Account')}</span></summary><div class="account-dropdown"><p>${t('账户服务暂未开放，当前无法登录。','Account services are not yet available. Sign-in is unavailable.')}</p><a href="${page('billing')}">${t('订阅与账单','Billing')}</a><a href="${page('billing')}#credits">${t('加购 Sage Credits','Buy Sage Credits')}</a><a href="${page('billing')}#payment-methods">${t('支付方式','Payment methods')}</a></div></details><a class="button primary" href="${page('download')}" data-app-soon>${t('下载','Download')}</a></div></header><main id="main" class="page ${view}-page">${back}${content}</main><footer class="footer"><span>Sage · ${t('你的出海 AI 团队','Your AI team for global commerce')}</span><span>${t('深圳主体 · 人民币计价 · Sage Credits','Shenzhen company · CNY pricing · Sage Credits')}</span><p class="sage-legal"><a href="${page('privacy')}">${t('隐私政策','Privacy Policy')}</a><a href="${page('terms')}">${t('服务条款','Terms of Service')}</a><span lang="zh-CN">© 2026 深圳市众妙之门科技有限公司</span><a href="https://beian.miit.gov.cn/" target="_blank" rel="noopener noreferrer" lang="zh-CN">粤ICP备2026173751号</a></p></footer>`;
+    root.innerHTML = `<a class="skip" href="#main">${t('跳至内容','Skip to content')}</a><header class="billing-nav"><a class="billing-brand" href="../${page('index')}"><img class="sage-logo" src="../assets/brand/sage-logo-product.svg" width="112" height="49" alt="Sage"></a><button id="r-menu-toggle" type="button" aria-expanded="false" aria-controls="r-menu" aria-label="${t('打开导航菜单','Open navigation menu')}">☰</button><nav id="r-menu" aria-label="${t('主导航','Main navigation')}"><a href="../${page('index')}#product">${t('产品','Product')}</a><a href="${page('team')}">${t('AI 团队','AI team')}</a><a href="${page('enterprise')}">${t('企业服务','Enterprise')}</a><a href="${page('pricing')}" ${view === 'pricing' ? 'aria-current="page"' : ''}>${t('价格','Pricing')}</a><a href="${page('docs')}">${t('文档','Docs')}</a></nav><div class="nav-actions"><a href="${escape(other)}" lang="${en ? 'zh-CN' : 'en'}">${en ? '中文' : 'English'}</a><a class="nav-login" href="${escape(authURL())}">${t('登录','Sign in')}</a><details class="nav-account" hidden><summary>${icon('person')}<span>${t('账户','Account')}</span></summary><div class="account-dropdown"><p>${t('账户服务暂未开放，当前无法登录。','Account services are not yet available. Sign-in is unavailable.')}</p><a href="${page('billing')}">${t('订阅与账单','Billing')}</a><a href="${page('billing')}#credits">${t('加购 Sage Credits','Buy Sage Credits')}</a><a href="${page('billing')}#payment-methods">${t('支付方式','Payment methods')}</a></div></details><a class="button primary" href="${page('download')}">${t('下载','Download')}</a></div></header><main id="main" class="page ${view}-page">${back}${content}</main><footer class="footer"><span>Sage · ${t('你的出海 AI 团队','Your AI team for global commerce')}</span><span>${t('深圳主体 · 人民币计价 · Sage Credits','Shenzhen company · CNY pricing · Sage Credits')}</span><p class="sage-legal"><a href="${page('privacy')}">${t('隐私政策','Privacy Policy')}</a><a href="${page('terms')}">${t('服务条款','Terms of Service')}</a><span lang="zh-CN">© 2026 深圳市众妙之门科技有限公司</span><a href="https://beian.miit.gov.cn/" target="_blank" rel="noopener noreferrer" lang="zh-CN">粤ICP备2026173751号</a></p></footer>`;
     renderAccountChrome();
   }
   function faqs() {
     const entries = [
-      [t('Sage Credits 何时发放和到期？','When are Sage Credits granted and when do they expire?'),t('订阅额度按服务月发放，当期有效、不结转；年付也逐月发放。每笔加购自确认到账起 12 个月有效，新购买不延长旧批次。个人账户优先使用最早到期的可用批次，同到期先用订阅额度。Teams 公司任务先用本人企业套餐内含点数，再用企业共享点数；各来源内优先使用最早到期批次。','Subscription credits are granted each service month, expire at its end and do not roll over, including on annual plans. Each purchase lasts 12 months from confirmed payment; new purchases do not extend older batches. Personal accounts use eligible Credits expiring first, with subscription Credits first when expiry matches. Teams company tasks use the member’s business plan allowance before shared business Credits; within each source, earliest expiry comes first.')],
+      [t('Sage Credits 何时发放和到期？','When are Sage Credits granted and when do they expire?'),t('订阅额度按服务月发放，当期有效、不结转；年付也逐月发放。每笔加购自付款确认起 1 个月有效，顺延到次日 0 点（北京时间），新购买不延长旧批次。个人账户优先使用最早到期的可用批次，同到期先用订阅额度。Teams 公司任务先用本人企业套餐内含点数，再用企业共享点数；各来源内优先使用最早到期批次。','Subscription credits are granted each service month, expire at its end and do not roll over, including on annual plans. Each purchase lasts 1 month from confirmed payment, ending at the following midnight Beijing time; new purchases do not extend older batches. Personal accounts use eligible Credits expiring first, with subscription Credits first when expiry matches. Teams company tasks use the member’s business plan allowance before shared business Credits; within each source, earliest expiry comes first.')],
       [t('用完后会自动扣费吗？','Will usage trigger another charge?'),t('个人账户仅主动加购或升级，不自动充值、不透支。企业自动充值默认关闭，管理员需从固定方案中选择并单独授权。只有任务需要使用企业共享点数，且共享可用余额低于触发线时才充值，不因共享余额偏低提前扣费。相关服务尚未开放。','Personal accounts require a manual purchase or upgrade, with no automatic top-ups or overdrafts. Business auto top-up is off by default and needs separate admin authorization of a fixed preset. It triggers only when a task needs shared business Credits and the available shared balance is below the threshold, not just because that balance is low. These services are not yet available.')],
-      [t('Teams 和 Enterprise 如何分配额度？','How do Teams and Enterprise credits work?'),t('Teams 每个付费名额的月内含点数独享，不转给其他成员；企业加购点数共享。Enterprise 套餐内含点数按购买名额汇入企业共享池，每个服务月发放、当月有效；年付也逐月发放。公司任务先用本人企业套餐内含点数，再用企业共享点数，不扣私人点数，也不设置成员共享用量上限。具体额度与权益开售前公布。','Each Teams paid seat has an individual monthly allowance that cannot be transferred. Purchased business Credits are shared. Enterprise included Credits are pooled according to purchased seats, granted each service month and expire at its end, including on annual plans. Company tasks use the member’s business plan allowance before shared Credits, never private Credits. There are no per-member shared usage caps. Allowances and benefits will be published before sales open.')],
+      [t('Teams 和 Enterprise 如何分配额度？','How do Teams and Enterprise credits work?'),t('Teams 每个付费名额的月内含点数独享，不转给其他成员；企业加购点数共享。Enterprise 套餐内含点数按购买名额汇入企业共享池，每个服务月发放、当月有效；年付也逐月发放。公司任务先用本人企业套餐内含点数，再用企业共享点数，不扣私人点数。管理员可以给每位成员设置每个计费周期的企业共享点数使用上限，默认不限；企业 API Key 的用量按 Key 预算管理，不计入成员上限。具体额度与权益开售前公布。','Each Teams paid seat has an individual monthly allowance that cannot be transferred. Purchased business Credits are shared. Enterprise included Credits are pooled according to purchased seats, granted each service month and expire at its end, including on annual plans. Company tasks use the member’s business plan allowance before shared Credits, never private Credits. Administrators can set a per-member limit on shared business Credits for each billing period; the default is no limit, and business API key usage is governed by key budgets rather than member limits. Allowances and benefits will be published before sales open.')],
       [t('订阅结束后，已购买额度还能使用吗？','Can purchased credits be used after a subscription ends?'),t('尚未到期的已购 Sage Credits 仍可用于届时公布的基础任务，但不再发放订阅额度，也不保留原档位专属权益。','Unexpired purchased Sage Credits remain usable for the published basic tasks. Subscription credits stop and exclusive plan benefits do not continue.')],
-      [t('如何关闭自动续费？','How do I stop automatic renewal?'),t('服务开放后，可在“订阅与账单”关闭自动续费。已付款周期内的权益保留；关闭续费不等于退款。企业自动充值独立管理，可单独关闭。','Once available, turn off renewal in Billing. Paid access remains through the current term; cancellation is separate from a refund. Business auto top-up is managed and cancelled separately.')],
-      [t('退款如何计算？','How are refunds calculated?'),t('已开始的月度订阅原则不退，主动升档等约定例外除外。年付可退未来尚未开始的完整服务月，当前服务月保留。加购需在到期前按购买订单申请，退该单全部未用付费余额；按实付与未用比例计算，套餐内含点数不能单独折现。已开票、合同或异常订单由财务审核，法定权利不受影响。','Started monthly terms are generally non-refundable, except for agreed cases such as a paid upgrade. Annual refunds cover future complete service months, preserving the current month. Before expiry, request an order’s entire unused paid credit balance, proportional to its payment and unused amount; included plan Credits cannot be cashed out separately. Invoiced, contract and exceptional orders require finance review. Statutory rights remain unaffected.')]
+      [t('到期会自动续费吗？','Will my plan renew automatically?'),t('不会。订阅按一个月或一年的固定期限购买，到期不自动扣款。到期前可在“订阅与账单”手动续费同一方案，从当前到期时间顺延，可多次续费；到期未续费即恢复为免费方案。','No. Plans are bought for a fixed one-month or one-year term and are never charged automatically at expiry. Before expiry you can renew the same plan manually in Billing; each renewal extends from the current end date and you can renew more than once. If you do not renew, the account returns to the free plan at expiry.')],
+      [t('退款如何计算？','How are refunds calculated?'),t('订阅付款（含新购、续费和升级补差价）后 24 小时内且未使用本期点数，可全额退款；升级补差价退回后恢复升级前的套餐。超过 24 小时，已开始的月度订阅原则不退，主动升档等约定例外除外。年付可退未来尚未开始的完整服务月，当前服务月保留。加购需在到期前按购买订单申请，退该单全部未用付费余额；按实付与未用比例计算，套餐内含点数不能单独折现。已开票、合同或异常订单由财务审核，法定权利不受影响。','Within 24 hours of a subscription payment (a new purchase, a renewal or an upgrade’s difference), with none of that term’s Credits used, you can get a full refund; refunding an upgrade’s difference restores your previous plan. After 24 hours, started monthly terms are generally non-refundable, except for agreed cases such as a paid upgrade. Annual refunds cover future complete service months, preserving the current month. Before expiry, request an order’s entire unused paid credit balance, proportional to its payment and unused amount; included plan Credits cannot be cashed out separately. Invoiced, contract and exceptional orders require finance review. Statutory rights remain unaffected.')]
     ];
     return `<section class="rules"><div><span class="eyebrow">${t('用量与额度','SAGE CREDITS')}</span><h2>${t('订阅与用量，清楚分开','Clear plans. Clear usage.')}</h2><p>${t('了解有效期、企业额度，以及续费和退款规则。','Understand credit validity, business resources, renewals and refunds.')}</p></div><div>${entries.map(([q,a]) => `<details><summary>${q}</summary><p>${a}</p></details>`).join('')}</div></section>`;
   }
@@ -229,11 +273,11 @@
       t('内含点数每月发放，当月有效、不结转','Included Credits refresh monthly and do not roll over'),
       t('管理员可查看成员用量','Admins can view member usage')
     ];
-    return `<div class="plan-benefits business-benefits"><p class="plan-includes">${shared ? t('套餐点数全员共享','Shared included Credits') : t('套餐点数按成员使用','Individual included Credits')}</p><ul>${features.map(text=>`<li>${icon('check2')}<span>${escape(text)}</span></li>`).join('')}</ul><dl class="plan-pending">${[t('每个名额月内含点数','Monthly Credits per seat'),t('同时运行任务数','Concurrent tasks'),t('具体功能清单','Feature details')].map(label=>`<div><dt>${label}</dt><dd>${t('待定','Pending')}</dd></div>`).join('')}</dl><p class="plan-release-note">${t('年付也逐月发点。企业任务不扣员工私人点数；共享用量不设个人上限，仍受企业可用余额约束。','Annual plans also grant Credits monthly. Company tasks never use private Credits. Shared usage has no per-member cap and remains subject to the company’s available balance.')}</p></div>`;
+    return `<div class="plan-benefits business-benefits"><p class="plan-includes">${shared ? t('套餐点数全员共享','Shared included Credits') : t('套餐点数按成员使用','Individual included Credits')}</p><ul>${features.map(text=>`<li>${icon('check2')}<span>${escape(text)}</span></li>`).join('')}</ul><dl class="plan-pending">${[t('每个名额月内含点数','Monthly Credits per seat'),t('同时运行任务数','Concurrent tasks'),t('具体功能清单','Feature details')].map(label=>`<div><dt>${label}</dt><dd>${t('待定','Pending')}</dd></div>`).join('')}</dl><p class="plan-release-note">${t('年付也逐月发点。企业任务不扣员工私人点数；管理员可按计费周期给成员设置共享用量上限，默认不限，仍受企业可用余额约束。','Annual plans also grant Credits monthly. Company tasks never use private Credits. Administrators can set per-member shared usage limits for each billing period (no limit by default); usage remains subject to the company’s available balance.')}</p></div>`;
   }
   function pricing() {
     document.title = t('价格 · Sage','Pricing · Sage');
-    shell(`<header class="page-heading pricing-heading"><span class="eyebrow">${t('Sage 订阅','SAGE MEMBERSHIP')}</span><h1>${t('选择适合你的 Sage 计划','Choose your Sage plan')}</h1><p>${t('从个人经营到企业协作，选择适合你的方案与使用节奏','Find the right plan for individual work or business collaboration.')}</p><div class="segmented audience-control" role="group" aria-label="${t('方案类型','Plan type')}"><button data-audience="personal" aria-pressed="${audience === 'personal'}">${t('个人版','Personal')}</button><button data-audience="business" aria-pressed="${audience === 'business'}">${t('企业版','Business')}</button></div></header><section id="pricing-subscription-status" class="policy-block" aria-live="polite"></section><div class="controls"><h2>${audience === 'personal' ? t('个人方案','Personal plans') : t('企业方案','Business plans')}</h2><div class="segmented" role="group" aria-label="${t('付费周期','Billing cycle')}"><button data-cycle="monthly" aria-pressed="${cycle === 'monthly'}">${t('连续包月','Monthly renewal')}</button><button data-cycle="annual" aria-pressed="${cycle === 'annual'}">${t('连续包年','Annual renewal')}</button></div></div><p class="notice">${icon('info-circle')}${boundary}</p><div id="plans" class="plan-grid ${audience === 'business' ? 'business' : ''}" aria-live="polite"></div><section class="credits-entry"><div>${icon('wallet2')}<div><h2>${t('按需加购 Sage Credits','Buy additional Sage Credits')}</h2><p>${t('每笔购买独立有效 12 个月，不改变订阅周期','Each purchase lasts 12 months and does not change your subscription term.')}</p></div></div><a class="button" href="${page('billing')}#credits">${t('了解加购','Explore add-ons')}</a></section>${faqs()}`);
+    shell(`<header class="page-heading pricing-heading"><h1>${t('选择适合你的 Sage 计划','Choose your Sage plan')}</h1><p>${t('从个人到企业，选择适合你的方案。','Plans for individuals and businesses.')}</p><div class="segmented audience-control" role="group" aria-label="${t('方案类型','Plan type')}"><button data-audience="personal" aria-pressed="${audience === 'personal'}">${t('个人版','Personal')}</button><button data-audience="business" aria-pressed="${audience === 'business'}">${t('企业版','Business')}</button></div></header><div class="controls"><h2>${audience === 'personal' ? t('个人方案','Personal plans') : t('企业方案','Business plans')}</h2><div class="segmented" role="group" aria-label="${t('付费周期','Billing cycle')}"><button data-cycle="monthly" aria-pressed="${cycle === 'monthly'}">${t('月付','Monthly')}</button><button data-cycle="annual" aria-pressed="${cycle === 'annual'}">${t('年付','Annual')}</button></div></div><p class="notice">${icon('info-circle')}${boundary}</p><div id="plans" class="plan-grid ${audience === 'business' ? 'business' : ''}" aria-live="polite"></div><section class="credits-entry"><div>${icon('wallet2')}<div><h2>${t('按需加购 Sage Credits','Buy additional Sage Credits')}</h2><p>${t('每笔购买独立有效 1 个月，不改变订阅周期','Each purchase lasts 1 month and does not change your subscription term.')}</p></div></div><a class="button" href="${page('billing')}#credits">${t('了解加购','Explore add-ons')}</a></section>${faqs()}`);
     for (const button of document.querySelectorAll('[data-audience]')) button.onclick = () => { audience = button.dataset.audience; history.replaceState(null, '', selectionURL('pricing')); pricing(); document.querySelector(`[data-audience="${audience}"]`).focus(); };
     for (const button of document.querySelectorAll('[data-cycle]')) button.onclick = () => { cycle = button.dataset.cycle; history.replaceState(null, '', selectionURL('pricing')); pricing(); document.querySelector(`[data-cycle="${cycle}"]`).focus(); };
     const descriptions = {
@@ -248,7 +292,7 @@
       const trial = p.code === 'trial', price = trial ? 0 : p[`${cycle}_amount_minor`];
       const priced = Number.isSafeInteger(price) && price >= 0;
       const features = [t('VOC 机会洞察 / Shopify 店铺诊断二选一','Choose VOC insights or a Shopify diagnosis'),t('仅一次成功体验；当前可查看示例','One successful trial; examples are currently available'),t('无需银行卡，不自动转付费','No card required. No automatic paid conversion')];
-      return `<article class="plan"><div class="plan-top"><h2>${escape(trial ? t('体验版','Trial') : p.name)}</h2>${p.code === 'pro' ? `<span class="tag">${t('日常经营','Everyday work')}</span>` : ''}</div><p class="plan-description">${descriptions[p.code] || ''}</p><div class="price ${priced ? '' : 'pending'}">${priced ? amountMarkup(price) : t('价格待定','Price pending')}${trial || !priced ? '' : `<small>/${p.audience === 'business' ? t('席位/','seat/') : ''}${cycle === 'annual' ? t('年','year') : t('月','month')}</small>`}</div><p class="price-note">${trial ? t('不绑定支付方式','No payment method required') : priced ? t('参考价 · 正式价格待定','Reference only · Final price pending') : t('未定价，不接受付款','Not priced. No payment accepted.')}</p><div class="plan-actions">${trial ? `<a class="button" href="${page('trial')}">${t('查看体验示例','Explore trial examples')}</a>` : `<a class="button ${priced || p.audience === 'business' ? 'primary' : ''}" data-plan-link="${escape(p.code)}" data-minimum-seats="${p.minimum_seats}" href="${escape(selectionURL('checkout', {plan:p.code, seats:p.audience === 'business' ? Math.max(seats,p.minimum_seats) : 1}))}">${t('查看方案','Review plan')}</a>`}${p.code === 'enterprise' ? `<a class="button" href="${page('billing')}#procurement">${t('联系销售','Contact sales')}</a>` : ''}</div>${trial ? `<div class="plan-benefits"><ul>${features.map(f => `<li>${icon('check2')}<span>${f}</span></li>`).join('')}</ul></div>` : p.audience === 'personal' ? personalBenefits(p.code) : businessBenefits(p)}</article>`;
+      return `<article class="plan"><div class="plan-top"><h2>${escape(trial ? t('体验版','Trial') : p.name)}</h2>${p.code === 'pro' ? `<span class="tag">${t('日常经营','Everyday work')}</span>` : ''}</div><p class="plan-description">${descriptions[p.code] || ''}</p><div class="price ${priced ? '' : 'pending'}">${priced ? amountMarkup(price) : t('价格待定','Price pending')}${trial || !priced ? '' : `<small>/${p.audience === 'business' ? t('席位/','seat/') : ''}${cycle === 'annual' ? t('年','year') : t('月','month')}</small>`}</div><p class="price-note">${trial ? t('不绑定支付方式','No payment method required') : p.code === 'enterprise' ? t('签约后由 Sage 开通，不在线付款','Enabled by Sage after signing a contract. No online payment.') : priced ? t('参考价 · 正式价格待定','Reference only · Final price pending') : t('未定价，不接受付款','Not priced. No payment accepted.')}</p><div class="plan-actions">${trial ? `<a class="button" href="${page('trial')}">${t('查看体验示例','Explore trial examples')}</a>` : p.code === 'enterprise' ? `<a class="button primary" href="${page('billing')}#procurement">${t('联系销售','Contact sales')}</a>` : `<a class="button ${priced || p.audience === 'business' ? 'primary' : ''}" data-plan-link="${escape(p.code)}" data-minimum-seats="${p.minimum_seats}" href="${escape(selectionURL('checkout', {plan:p.code, seats:p.audience === 'business' ? Math.max(seats,p.minimum_seats) : 1}))}">${t('查看方案','Review plan')}</a>`}</div>${trial ? `<div class="plan-benefits"><ul>${features.map(f => `<li>${icon('check2')}<span>${f}</span></li>`).join('')}</ul></div>` : p.audience === 'personal' ? personalBenefits(p.code) : businessBenefits(p)}</article>`;
     }).join('');
     if (purchaseCatalog && purchaseCatalog.account_id === session?.active_account_id) {
       for (const link of document.querySelectorAll('[data-plan-link]')) {
@@ -267,16 +311,15 @@
       }
       if (document.querySelector('[data-purchase-product]')) {
         const notice = document.querySelector('.notice');
-        notice.replaceChildren(document.createTextNode(t('已批准方案可获取报价并创建订单。创建订单不会扣款，支付与续费授权尚未接通。其他方案仍为参考信息。','Approved plans support quotes and order creation, without charging you. Payment and renewal authorization are not connected. Other plans remain reference information.')));
+        notice.replaceChildren(document.createTextNode(t('已批准方案可获取报价并创建订单。创建订单不会扣款，付款需在订单中单独确认；不会授权自动续费。其他方案仍为参考信息。','Approved plans support quotes and order creation, without charging you. Payment is confirmed separately in the order and never authorizes automatic renewal. Other plans remain reference information.')));
       }
     }
-    const subscriptionStatus = document.querySelector('#pricing-subscription-status');
     if (session?.authenticated && activeAccount() && !sessionBusy) {
-      const names = {pro:'Pro',pro_plus:'Pro+',ultra:'Ultra',teams:'Teams',enterprise:'Enterprise'};
       const records = pricingSubscriptions || [];
       const paid = item => item.prepaid_through !== null && Date.parse(item.prepaid_through) > Date.now();
       const protectedRecords = records.filter(item=>paid(item) || item.auto_renew || item.cancellation_state === 'processing');
       const unknownState = pricingSubscriptionState !== 'ready';
+      document.querySelector('.pricing-heading').dataset.subscriptionState = pricingSubscriptionState;
       for (const link of document.querySelectorAll('[data-plan-link]')) if (!link.dataset.purchaseProduct) link.textContent = t('查看方案','Review plan');
       if (unknownState || protectedRecords.length) {
         for (const link of document.querySelectorAll('[data-plan-link]')) {
@@ -287,30 +330,21 @@
           delete link.dataset.purchaseProduct;
         }
       }
-      if (pricingSubscriptionState === 'loading') {
-        subscriptionStatus.innerHTML = `<p>${t('正在确认当前账户的订阅，请稍候…','Checking this account’s subscriptions…')}</p>`;
-      } else if (pricingSubscriptionState !== 'ready') {
-        subscriptionStatus.innerHTML = `<p class="error" role="status">${t('当前订阅读取失败，状态未知。不能据此判断没有订阅，请先重新查询或管理原订阅。','Subscription status could not be loaded and is unknown. This does not mean you have no subscription. Retry or manage your existing subscription.')}</p><button type="button" class="button" id="pricing-subscription-retry">${t('重新查询订阅','Retry subscription status')}</button><a class="text-link" href="${page('billing')}#subscription">${t('管理订阅','Manage subscriptions')}</a>`;
-        subscriptionStatus.querySelector('button').onclick = loadPurchaseCatalog;
-      } else {
-        subscriptionStatus.dataset.ready = 'true';
-        const status = {active:t('生效中','Active'),scheduled:t('已付，待生效','Paid, scheduled'),expired:t('已到期','Expired')};
-        const renewal = item=>item.cancellation_state === 'processing' ? t('取消处理中，尚未确认完成','Cancellation processing; not yet confirmed') : item.cancellation_state === 'completed' ? t('自动续费已取消','Automatic renewal cancelled') : item.auto_renew ? t('自动续费已开启','Automatic renewal on') : t('自动续费未开启','Automatic renewal off');
-        const note = protectedRecords.length ? t('请先在订阅管理核对已付服务和续费状态，不要重复新购。此处不直接升档或切换周期。','First check paid service and renewal status in subscription management. Do not purchase again. This page does not upgrade plans or switch billing cycles.') : t('新购资格仍以服务端正式报价为准。存在未结订单或未完成商品审批时不能新购；请在账单管理核对原订单。','New-purchase eligibility still depends on the server quote. An unsettled order or incomplete product approval can prevent a purchase. Check original orders in Billing.');
-        subscriptionStatus.innerHTML = `<h2>${t('当前账户的订阅','Subscriptions for this account')}</h2>` + (records.length ? `<ul class="record-list">${records.map(item=>`<li><strong>Sage ${escape(names[item.plan_code] || item.plan_code)} · ${item.billing_cycle === 'annual' ? t('连续包年','Annual renewal') : t('连续包月','Monthly renewal')}</strong><span>${status[item.status]} · ${renewal(item)}</span><small>${t('已付服务截止','Paid service through')} ${item.prepaid_through === null ? unknown() : dateLabel(item.prepaid_through)}</small></li>`).join('')}</ul>` : `<p>${t('未查询到当前账户的订阅记录。','No subscription records were returned for this account.')}</p>`) + `<p class="checkout-note">${note}</p><a class="button" href="${page('billing')}#subscription">${t('管理订阅与账单','Manage subscriptions and billing')}</a>`;
-      }
-    } else subscriptionStatus.remove();
+    }
   }
 
   async function checkout() {
     const params = new URLSearchParams(location.search), code = params.get('plan') ?? 'pro', period = params.get('cycle') ?? 'monthly';
     if (params.has('product') || params.has('quote')) return purchaseCheckout(params);
+    const run = ++checkoutRun;
     if (session?.authenticated && activeAccount()) {
       try {
         const data = await api('/api/billing/purchase-catalog');
+        if (run !== checkoutRun) return;
         const product = data.account_id === session.active_account_id && Array.isArray(data.items) ? data.items.find(item=>item.kind === 'subscription' && item.code === code && item.billing_cycle === period && item.quote_available === true) : null;
         if (product) { params.set('product',product.id); return purchaseCheckout(params); }
       } catch (_) { /* Reference-only checkout remains explicitly unavailable. */ }
+      if (run !== checkoutRun) return;
     }
     const plan = catalog.plans.find(p => p.code === code && p.code !== 'trial');
     if (!plan || !['monthly','annual'].includes(period)) return fail(t('方案信息无效，请返回价格页重新选择。','Invalid plan details. Return to Pricing and choose a plan.'));
@@ -321,7 +355,7 @@
     document.title = t('确认方案 · Sage','Review plan · Sage');
     const channelIcon = {alipay:'alipay',card:'credit-card',wechat:'wechat',google_pay:'google',apple_pay:'apple'};
     const channelRow = c => `<button class="channel ${escape(c.code)}" disabled aria-describedby="payment-unavailable">${c.code === 'google_pay' ? '<img class="ui-icon" src="icons/google-color.png" alt="" aria-hidden="true">' : icon(channelIcon[c.code] || 'credit-card')}<span>${escape(({alipay:t('支付宝','Alipay'),card:t('银行卡','Card'),wechat:t('微信支付','WeChat Pay')})[c.code] || c.name)}</span><small>${t('暂不可用','Unavailable')}</small></button>`;
-    shell(`<a class="back-link plan-return" href="${escape(selectionURL('pricing'))}">${icon('arrow-left')}${t('返回方案','Back to plans')}</a><header class="page-heading checkout-heading"><h1>${t('确认你的 Sage 订阅','Review your Sage subscription')}</h1><p>${t('核对方案、席位与计费周期。订阅暂未开放，不会扣款。','Review your plan, seats and billing cycle. Subscriptions are not yet available; no charge will be made.')}</p></header><div class="checkout-grid"><section class="order-summary" aria-labelledby="summary-title"><p class="summary-label" id="summary-title">${t('你选择的方案','Your selected plan')}</p><h2 class="selected-plan">Sage ${escape(plan.name)}</h2><p class="reference-label">${t('方案参考金额 · 正式价格待定','Plan reference amount · Final price pending')}</p><div class="total"><strong id="quote-amount">—</strong><span>${period === 'monthly' ? t('/ 月','/ month') : t('/ 年','/ year')}</span></div><p class="summary-frequency">${period === 'monthly' ? t('连续包月 · 人民币计价','Monthly renewal · CNY') : t('连续包年 · 人民币计价','Annual renewal · CNY')}</p><div class="currency-pill">${icon('wallet2')} CNY <span>${t('人民币','Chinese yuan')}</span></div><div class="order-lines"><div class="line-item"><span>${icon('calendar3')}${t('订阅周期','Billing cycle')}</span><strong>${period === 'monthly' ? t('每月','Monthly') : t('每年','Annually')}</strong></div><div class="line-item seat-line">${audience === 'business' ? `<label for="checkout-seats">${icon('person')}${t('真人席位','Human seats')}</label><input id="checkout-seats" type="number" min="${plan.minimum_seats}" max="10000" step="1" value="${seats}" inputmode="numeric" aria-describedby="checkout-seat-error">` : `<span>${icon('person')}${t('真人席位','Human seats')}</span><strong>1</strong>`}</div><p id="checkout-seat-error" class="field-error" role="status"></p><div class="line-item"><span>${icon('receipt')}${t('费用与发票','Charges & invoices')}</span><strong>${t('含税计价，按实付申请发票','Tax-inclusive; invoice based on actual payment')}</strong></div><div class="line-item"><span>${t('下一次扣款','Next charge')}</span><strong>${t('未开通，无扣款计划','Not subscribed; no charge scheduled')}</strong></div></div>${audience === 'personal' ? personalBenefits(code) : businessBenefits(plan)}<p id="quote-status" class="checkout-note" role="status" aria-live="polite"></p><button type="button" class="button quote-refresh" id="quote-refresh">${t('重新查询方案金额','Refresh plan amount')}</button><div class="summary-assurance">${icon('shield-lock')}<p>${t('深圳主体提供服务并收款。<br>开通时将明确展示签约主体、费用和续费授权。','Service and payment collection by the Shenzhen company.<br>The legal entity, charges and renewal authorization will be shown before purchase.')}</p></div></section><section class="checkout-payment" aria-labelledby="payment-title"><div class="billing-identity"><h2>${t('计费账户','Billing account')}</h2><div class="identity-row">${icon('person')}<div><strong>${t('账户服务暂未开放','Account services unavailable')}</strong><p>${t('暂无法登录或确认本次购买归属，不接受付款','Sign-in and billing-account verification are unavailable; no payment is accepted')}</p></div>${icon('lock')}</div></div><h2 id="payment-title">${t('支付方式','Payment methods')}</h2><p class="payment-hint" id="payment-unavailable">${t('支付服务尚未开放。以下方式正在评估，当前均不能付款或签约自动续费。','Payment services are not yet available. The methods below are being evaluated and cannot accept payments or renewal authorizations.')}</p><div class="express-pay">${catalog.channels.filter(c => ['apple_pay','google_pay'].includes(c.code)).map(channelRow).join('')}</div><div class="payment-divider"><span>${t('银行卡与本地支付','Cards & local payments')}</span></div><div class="channel-list">${catalog.channels.filter(c => !['apple_pay','google_pay'].includes(c.code)).sort((a,b) => a.code === 'card' ? -1 : b.code === 'card' ? 1 : 0).map(channelRow).join('')}</div><label class="consent"><input type="checkbox" disabled><span>${t('购买前需主动同意自动续费条款，并确认后续扣款时间和金额。当前不能授权，也不会保存支付信息。','Before purchase, explicitly accept renewal terms and review future charge dates and amounts. Authorization and payment-detail storage are currently unavailable.')}</span></label><button class="button wide purchase-unavailable" disabled aria-describedby="payment-unavailable">${icon('lock')}${t('暂未开放订阅','Subscriptions not yet available')}</button><div class="checkout-support"><a class="text-link" href="${page('billing')}#procurement">${t('企业采购说明','Enterprise purchasing')}</a><a class="text-link" href="${page('billing')}#payment-methods">${t('支付方式管理说明','Managing payment methods')}</a></div></section></div><p class="notice">${icon('info-circle')}${boundary}</p>`);
+    shell(`<a class="back-link plan-return" href="${escape(selectionURL('pricing'))}">${icon('arrow-left')}${t('返回方案','Back to plans')}</a><header class="page-heading checkout-heading"><h1>${t('确认你的 Sage 订阅','Review your Sage subscription')}</h1><p>${t('核对方案、席位与计费周期。订阅暂未开放，不会扣款。','Review your plan, seats and billing cycle. Subscriptions are not yet available; no charge will be made.')}</p></header><div class="checkout-grid"><section class="order-summary" aria-labelledby="summary-title"><p class="summary-label" id="summary-title">${t('你选择的方案','Your selected plan')}</p><h2 class="selected-plan">Sage ${escape(plan.name)}</h2><p class="reference-label">${t('方案参考金额 · 正式价格待定','Plan reference amount · Final price pending')}</p><div class="total"><strong id="quote-amount">—</strong><span>${period === 'monthly' ? t('/ 月','/ month') : t('/ 年','/ year')}</span></div><p class="summary-frequency">${period === 'monthly' ? t('一个月期 · 到期不自动续费 · 人民币计价','One-month term · No automatic renewal · CNY') : t('一年期 · 到期不自动续费 · 人民币计价','One-year term · No automatic renewal · CNY')}</p><div class="currency-pill">${icon('wallet2')} CNY <span>${t('人民币','Chinese yuan')}</span></div><div class="order-lines"><div class="line-item"><span>${icon('calendar3')}${t('订阅周期','Billing cycle')}</span><strong>${period === 'monthly' ? t('每月','Monthly') : t('每年','Annually')}</strong></div><div class="line-item seat-line">${audience === 'business' ? `<label for="checkout-seats">${icon('person')}${t('真人席位','Human seats')}</label><input id="checkout-seats" type="number" min="${plan.minimum_seats}" max="10000" step="1" value="${seats}" inputmode="numeric" aria-describedby="checkout-seat-error">` : `<span>${icon('person')}${t('真人席位','Human seats')}</span><strong>1</strong>`}</div><p id="checkout-seat-error" class="field-error" role="status"></p><div class="line-item"><span>${icon('receipt')}${t('费用与发票','Charges & invoices')}</span><strong>${t('含税计价，按实付申请发票','Tax-inclusive; invoice based on actual payment')}</strong></div><div class="line-item"><span>${t('下一次扣款','Next charge')}</span><strong>${t('未开通，无扣款计划','Not subscribed; no charge scheduled')}</strong></div></div>${audience === 'personal' ? personalBenefits(code) : businessBenefits(plan)}<p id="quote-status" class="checkout-note" role="status" aria-live="polite"></p><button type="button" class="button quote-refresh" id="quote-refresh">${t('重新查询方案金额','Refresh plan amount')}</button><div class="summary-assurance">${icon('shield-lock')}<p>${t('深圳主体提供服务并收款。<br>开通时将明确展示签约主体、费用和续费授权。','Service and payment collection by the Shenzhen company.<br>The legal entity, charges and renewal authorization will be shown before purchase.')}</p></div></section><section class="checkout-payment" aria-labelledby="payment-title"><div class="billing-identity"><h2>${t('计费账户','Billing account')}</h2><div class="identity-row">${icon('person')}<div><strong>${t('账户服务暂未开放','Account services unavailable')}</strong><p>${t('暂无法登录或确认本次购买归属，不接受付款','Sign-in and billing-account verification are unavailable; no payment is accepted')}</p></div>${icon('lock')}</div></div><h2 id="payment-title">${t('支付方式','Payment methods')}</h2><p class="payment-hint" id="payment-unavailable">${t('支付服务尚未开放。以下方式正在评估，当前均不能付款或签约自动续费。','Payment services are not yet available. The methods below are being evaluated and cannot accept payments or renewal authorizations.')}</p><div class="express-pay">${catalog.channels.filter(c => ['apple_pay','google_pay'].includes(c.code)).map(channelRow).join('')}</div><div class="payment-divider"><span>${t('银行卡与本地支付','Cards & local payments')}</span></div><div class="channel-list">${catalog.channels.filter(c => !['apple_pay','google_pay'].includes(c.code)).sort((a,b) => a.code === 'card' ? -1 : b.code === 'card' ? 1 : 0).map(channelRow).join('')}</div><label class="consent"><input type="checkbox" disabled><span>${t('购买前需主动同意购买条款。订阅到期不自动扣款，也不会保存支付信息。','Before purchase, explicitly accept the purchase terms. Subscriptions do not charge automatically at expiry, and payment details are not stored.')}</span></label><button class="button wide purchase-unavailable" disabled aria-describedby="payment-unavailable">${icon('lock')}${t('暂未开放订阅','Subscriptions not yet available')}</button><div class="checkout-support"><a class="text-link" href="${page('billing')}#procurement">${t('企业采购说明','Enterprise purchasing')}</a><a class="text-link" href="${page('billing')}#payment-methods">${t('支付方式管理说明','Managing payment methods')}</a></div></section></div><p class="notice">${icon('info-circle')}${boundary}</p>`);
     const status = document.querySelector('#quote-status'), amount = document.querySelector('#quote-amount'), refresh = document.querySelector('#quote-refresh'), input = document.querySelector('#checkout-seats');
     let requestId = 0;
     async function refreshQuote(useNetwork = true) {
@@ -396,7 +430,7 @@
       const name = ({pro:'Pro',pro_plus:'Pro+',ultra:'Ultra',teams:'Teams',enterprise:'Enterprise'})[snapshot.code] || snapshot.code;
       const benefits = snapshot.entitlements?.benefits?.[en ? 'en' : 'zh'];
       const features = Array.isArray(benefits) && benefits.length && benefits.every(text=>typeof text === 'string' && text.trim()) ? `<ul>${benefits.map(text=>`<li>${escape(text)}</li>`).join('')}</ul>` : `<p>${t('服务权益尚未完整配置，暂不能确认购买。','Benefits have not been fully configured; purchasing cannot be confirmed.')}</p>`;
-      document.querySelector('#purchase-summary').innerHTML = `<p class="summary-label">${t('服务端确认的方案','Server-confirmed plan')}</p><h2 class="selected-plan">${snapshot.kind === 'credits' ? 'Sage Credits' : `Sage ${escape(name)}`}</h2><div class="total"><strong>${amountMarkup(amount,true)}</strong></div><dl class="order-detail-list"><dt>${t('计费周期','Billing cycle')}</dt><dd>${snapshot.kind === 'credits' ? t('一次购买','One-time purchase') : snapshot.billing_cycle === 'annual' ? t('连续包年','Annual renewal') : t('连续包月','Monthly renewal')}</dd>${snapshot.kind === 'credits' ? `<dt>${t('有效期','Validity')}</dt><dd>${t('确认到账起 12 个月','12 months from confirmed receipt')}</dd>` : `<dt>${t('真人席位','Human seats')}</dt><dd>${escape(snapshot.seat_quantity ?? seats)}</dd>`}<dt>Sage Credits</dt><dd>${escape(snapshot.credits_quantity)}</dd><dt>${t('方案版本','Plan version')}</dt><dd>${escape(snapshot.version)}</dd></dl><div class="policy-block"><h3>${t('服务权益','Benefits')}</h3>${features}</div><p class="checkout-note">${t('创建订单不会扣款或授权自动续费；支付与渠道签约需要后续单独确认。','Creating an order does not charge you or authorize renewal. Payment and channel authorization require a separate confirmation.')}</p>`;
+      document.querySelector('#purchase-summary').innerHTML = `<p class="summary-label">${t('服务端确认的方案','Server-confirmed plan')}</p><h2 class="selected-plan">${snapshot.kind === 'credits' ? 'Sage Credits' : `Sage ${escape(name)}`}</h2><div class="total"><strong>${amountMarkup(amount,true)}</strong></div><dl class="order-detail-list"><dt>${t('计费周期','Billing cycle')}</dt><dd>${snapshot.kind === 'credits' ? t('一次购买','One-time purchase') : snapshot.renewal === 'none' ? (snapshot.billing_cycle === 'annual' ? t('一年，到期不自动续费','One year, no automatic renewal') : t('一个月，到期不自动续费','One month, no automatic renewal')) : snapshot.billing_cycle === 'annual' ? t('连续包年','Annual renewal') : t('连续包月','Monthly renewal')}</dd>${snapshot.kind === 'credits' ? `<dt>${t('有效期','Validity')}</dt><dd>${t('付款后 1 个月，到期日顺延到次日 0 点（北京时间）','1 month from payment, ending at the following midnight (Beijing time)')}</dd>` : `<dt>${t('真人席位','Human seats')}</dt><dd>${escape(snapshot.seat_quantity ?? seats)}</dd>`}<dt>Sage Credits</dt><dd>${escape(snapshot.credits_quantity)}</dd><dt>${t('方案版本','Plan version')}</dt><dd>${escape(snapshot.version)}</dd></dl><div class="policy-block"><h3>${t('服务权益','Benefits')}</h3>${features}</div><p class="checkout-note">${snapshot.renewal === 'none' ? t('这是一次性付款：服务期自确认到账起计算，到期后不会自动续费或再次扣款，需要时请重新购买。创建订单不会扣款，付款需在下一步单独确认。','This is a single payment. The term starts when payment is confirmed and does not renew or charge again; purchase again when needed. Creating an order does not charge you; payment is confirmed separately in the next step.') : t('创建订单不会扣款或授权自动续费；支付与渠道签约需要后续单独确认。','Creating an order does not charge you or authorize renewal. Payment and channel authorization require a separate confirmation.')}</p>`;
       const price = document.querySelector('#purchase-summary .total strong');
       price.style.maxWidth = '100%'; price.style.minWidth = '0';
       price.querySelector('.money').style.maxWidth = '100%';
@@ -425,6 +459,7 @@
       if (!data.can_order || Date.parse(data.expires_at) <= Date.now()) {
         controls.innerHTML = `<button class="button" id="purchase-recover">${t('刷新原报价与订单状态','Refresh original quote and order')}</button>`;
         controls.querySelector('button').onclick = load;
+        if(data.unavailable_reason==='UNPAID_ORDER_EXISTS'&&validId(data.pending_order_id))controls.insertAdjacentHTML('afterbegin',`<a class="button primary" id="purchase-pending-order" href="${escape(orderLink(data.pending_order_id))}">${t('查看未付款订单','View unpaid order')}</a>`);
         if(Date.parse(data.expires_at)<=Date.now()){const renew=document.createElement('button');renew.type='button';renew.className='button primary';renew.id='purchase-renew-quote';renew.textContent=t('更新报价并重新确认','Update quote and review again');renew.onclick=renewQuote;controls.append(renew);}
         status(message(new Error(Date.parse(data.expires_at) <= Date.now() ? 'QUOTE_EXPIRED' : data.unavailable_reason)),true);
         return;
@@ -453,12 +488,15 @@
       const order=detail.order, capability=detail.payment_start;
       if(order?.id!==orderId || order.account_id!==accountId || order.currency!=='CNY' || !Number.isSafeInteger(order.amount_minor) || order.amount_minor<=0 || order.amount_minor!==quoteData?.amount_minor)return;
       const wechat=order.snapshot?.channel==='wechat' || detail.payment_attempt?.channel==='wechat' || capability?.channel==='wechat';
-      const allowedChannel=wechat ? capability?.environment==='LOCAL_TEST' && capability.channel==='wechat' && order.snapshot?.channel==='wechat' : capability?.environment==='SANDBOX' && capability.channel==='alipay';
-      const available=allowedChannel && capability.available===true && capability.order_id===orderId && capability.account_id===accountId && order.status==='pending_payment' && !order.paid_at && order.snapshot?.kind==='credits' && order.snapshot.billing_cycle==='' && (!detail.payment_attempt || detail.payment_attempt.status==='created') && paymentRequested!==orderId;
+      const environment=capability?.environment || detail.payment_qr?.environment;
+      const allowedChannel=wechat ? ['LOCAL_TEST','LIVE'].includes(capability?.environment) && capability.channel==='wechat' && order.snapshot?.channel==='wechat' : ['SANDBOX','LIVE'].includes(capability?.environment) && capability.channel==='alipay' && order.snapshot?.channel==='alipay';
+      const available=allowedChannel && capability.available===true && capability.order_id===orderId && capability.account_id===accountId && order.status==='pending_payment' && !order.paid_at && ((order.snapshot?.kind==='credits' && order.snapshot.billing_cycle==='') || (!wechat && order.snapshot?.kind==='subscription' && order.snapshot.renewal==='none' && ['monthly','annual'].includes(order.snapshot.billing_cycle))) && (!detail.payment_attempt || detail.payment_attempt.status==='created') && paymentRequested!==orderId;
       if(!available && !detail.payment_attempt && paymentRequested!==orderId)return;
       const panel=document.createElement('section');panel.id='purchase-payment';panel.className='policy-block';
-      panel.innerHTML=`<h3>${t('原订单支付状态','Original order payment status')}</h3><p id="purchase-payment-status" role="status" aria-live="polite"></p>${wechat?`<p>${t('隔离本地测试，不是已开通正式微信收款；付款与交付以原订单服务端记录为准。','Isolated local test; not enabled for live WeChat collection. Payment and delivery follow the original server order.')}</p>`:''}${available?`${!wechat?`<p>${t('仅用于获准的一次性 Credits 沙箱测试，不是正式收款或订阅续费。付款与交付状态以原订单服务端记录为准。','Approved one-time Credits sandbox test only; not live collection or subscription renewal. Payment and delivery status come from the original server order.')}</p>`:''}<button type="button" class="button" id="purchase-payment-start">${wechat?t('生成微信本地测试二维码','Generate WeChat local test QR'):t('支付宝沙箱测试付款','Alipay sandbox test payment')}</button>`:''}<button type="button" class="button" id="purchase-payment-refresh">${t('查询原交易状态','Check original payment status')}</button>`;
+      panel.innerHTML=`<h3>${t('原订单支付状态','Original order payment status')}</h3><p id="purchase-payment-status" role="status" aria-live="polite"></p>${wechat?`<p>${environment==='LOCAL_TEST'?t('隔离本地测试，不是已开通正式微信收款；付款与交付以原订单服务端记录为准。','Isolated local test; not enabled for live WeChat collection. Payment and delivery follow the original server order.'):t('付款与交付以原订单服务端记录为准。','Payment and delivery follow the original server order.')}</p>`:''}${available?`${!wechat?`<p>${environment==='SANDBOX'?t('仅用于获准的一次性 Credits 沙箱测试，不是正式收款或订阅续费。付款与交付状态以原订单服务端记录为准。','Approved one-time Credits sandbox test only; not live collection or subscription renewal. Payment and delivery status come from the original server order.'):t('付款与交付状态以原订单服务端记录为准。','Payment and delivery status come from the original server order.')}</p>`:''}<button type="button" class="button" id="purchase-payment-start">${wechat?(environment==='LOCAL_TEST'?t('生成微信本地测试二维码','Generate WeChat local test QR'):t('生成微信支付二维码','Generate WeChat payment QR')):(environment==='SANDBOX'?t('支付宝沙箱测试付款','Alipay sandbox test payment'):t('支付宝付款','Pay with Alipay'))}</button>`:''}<button type="button" class="button" id="purchase-payment-refresh">${t('查询原交易状态','Check original payment status')}</button>`;
       controls.append(panel);
+      const cancelBox=orderCancelControl(detail,orderId,()=>{if(controls.isConnected)setTimeout(()=>{if(controls.isConnected)renderPaymentStart(controls,orderId);},1500);});
+      if(cancelBox)panel.append(cancelBox);
       let operation=0,querying=false;
       const active=()=>current() && panel.isConnected;
       const note=text=>{if(active())panel.querySelector('#purchase-payment-status').textContent=text;};
@@ -467,7 +505,7 @@
         panel.querySelector('#purchase-payment-qr')?.remove();
         clearTimeout(paymentTimer);paymentTimer=null;
         const qr=result.payment_qr, attempt=result.payment_attempt;
-        if(!wechat || !active() || order.status!=='pending_payment' || order.paid_at || detail.delivery?.status!=='not_started' || detail.needs_review===true || !Array.isArray(detail.payments) || detail.payments.length || !attempt || attempt.status!=='pending' || (attempt.channel!==undefined && attempt.channel!=='wechat') || attempt.needs_reconciliation!==false || !validId(attempt.id) || !qr || qr.channel!=='wechat' || qr.account_id!==accountId || qr.order_id!==orderId || qr.attempt_id!==attempt.id || qr.expires_at!==attempt.expires_at || !Number.isFinite(Date.parse(attempt.expires_at)))return;
+        if(!wechat || !active() || order.status!=='pending_payment' || order.paid_at || detail.delivery?.status!=='not_started' || detail.needs_review===true || !Array.isArray(detail.payments) || detail.payments.length || !attempt || attempt.status!=='pending' || (attempt.channel!==undefined && attempt.channel!=='wechat') || attempt.needs_reconciliation!==false || !validId(attempt.id) || !qr || !['LOCAL_TEST','LIVE'].includes(qr.environment) || (environment && qr.environment!==environment) || qr.channel!=='wechat' || qr.account_id!==accountId || qr.order_id!==orderId || qr.attempt_id!==attempt.id || qr.expires_at!==attempt.expires_at || !Number.isFinite(Date.parse(attempt.expires_at)))return;
         const expiry=Date.parse(attempt.expires_at);
         const expired=()=>note(t('二维码已过期，请查询原交易；过期不代表付款失败，不要重新付款。','The QR has expired. Check the original payment; expiry does not mean payment failed. Do not pay again.'));
         if(expiry<=Date.now()){expired();return;}
@@ -483,22 +521,22 @@
           const attributes=new Set(['xmlns','width','height','viewBox','version','d','id','fill','fill-opacity','fill-rule','stroke','x','y']);
           if(svg.documentElement.localName!=='svg' || svg.documentElement.namespaceURI!=='http://www.w3.org/2000/svg' || svg.querySelector('parsererror') || [...svg.querySelectorAll('*')].some(node=>!['svg','path','rect'].includes(node.localName) || node.namespaceURI!=='http://www.w3.org/2000/svg' || [...node.attributes].some(attr=>!attributes.has(attr.name) || (attr.name==='xmlns' ? attr.value!=='http://www.w3.org/2000/svg' : attr.namespaceURI || (['fill','stroke'].includes(attr.name) && !/^(?:#[0-9a-f]{3,8}|black|white|none)$/i.test(attr.value)) || /[<>&"'()\\]|(?:https?|javascript|weixin):/i.test(attr.value)))) || svg.documentElement.textContent.trim())return;
         }catch(_){return;}
-        const img=document.createElement('img');img.id='purchase-payment-qr';img.alt=t('微信原订单隔离本地测试二维码','WeChat original order isolated local test QR');img.setAttribute('aria-describedby','purchase-payment-status');img.width=240;img.height=240;img.style.cssText='display:block;width:240px;max-width:100%;height:auto;background:#fff';img.src=`data:image/svg+xml;base64,${image}`;
+        const img=document.createElement('img');img.id='purchase-payment-qr';img.alt=qr.environment==='LOCAL_TEST'?t('微信原订单隔离本地测试二维码','WeChat original order isolated local test QR'):t('微信原订单支付二维码','WeChat original order payment QR');img.setAttribute('aria-describedby','purchase-payment-status');img.width=240;img.height=240;img.style.cssText='display:block;width:240px;max-width:100%;height:auto;background:#fff';img.src=`data:image/svg+xml;base64,${image}`;
         panel.querySelector('#purchase-payment-refresh').before(img);
-        note(t('请仅核对本地测试二维码；有效至 ','Review the local test QR only; valid until ')+dateLabel(attempt.expires_at)+t('。扫码不代表已付款，请查询原交易确认。','. Scanning does not confirm payment. Check the original payment.'));
+        note((qr.environment==='LOCAL_TEST'?t('请仅核对本地测试二维码；有效至 ','Review the local test QR only; valid until '):t('请使用微信扫码付款；有效至 ','Scan with WeChat to pay; valid until '))+dateLabel(attempt.expires_at)+t('。扫码不代表已付款，请查询原交易确认。','. Scanning does not confirm payment. Check the original payment.'));
         const expire=()=>{if(!active()){clearTimeout(paymentTimer);return;}if(expiry>Date.now()){paymentTimer=setTimeout(expire,Math.min(expiry-Date.now(),2147483647));return;}img.remove();expired();};
         paymentTimer=setTimeout(expire,Math.min(expiry-Date.now(),2147483647));
       }
-      note(available?t('沙箱入口已由服务端允许；尚未发起付款。','The server allows this sandbox entry; payment has not been started.'):detail.payment_attempt?t('服务端已记录原交易，请查询原交易；不重新发起付款。','The server recorded the original payment. Check the original payment; do not start another payment.'):unconfirmed);
+      note(available?(environment==='SANDBOX'?t('沙箱入口已由服务端允许；尚未发起付款。','The server allows this sandbox entry; payment has not been started.'):t('尚未发起付款。','Payment has not been started.')):detail.payment_attempt?t('服务端已记录原交易，请查询原交易；不重新发起付款。','The server recorded the original payment. Check the original payment; do not start another payment.'):unconfirmed);
       if(wechat){
         if(order.status==='fulfilled' || detail.delivery?.status==='completed')note(t('服务端已确认付款与交付，请查看原订单。','The server confirmed payment and delivery. View the original order.'));
         else if(order.paid_at || order.status==='paid')note(t('付款已确认，交付仍在处理中；不要重新付款，请查询原订单。','Payment is confirmed; delivery is processing. Do not pay again. Check the original order.'));
-        else if(available)note(t('服务端已允许隔离本地测试；尚未发起微信付款。','The server allows the isolated local test; WeChat payment has not been started.'));
+        else if(available)note(environment==='LOCAL_TEST'?t('服务端已允许隔离本地测试；尚未发起微信付款。','The server allows the isolated local test; WeChat payment has not been started.'):t('尚未发起微信付款。','WeChat payment has not been started.'));
         showQR(detail);
       }
       panel.querySelector('#purchase-payment-refresh').onclick=async()=>{
         if(!active() || querying)return;
-        if(!wechat){renderPaymentStart(controls,orderId);return;}
+        if(!wechat && (!detail.payment_attempt || detail.payment_attempt.status==='created') && paymentRequested!==orderId){renderPaymentStart(controls,orderId);return;}
         querying=true;operation++;paymentRequested=orderId;
         panel.querySelector('#purchase-payment-qr')?.remove();panel.querySelector('#purchase-payment-start')?.remove();clearTimeout(paymentTimer);paymentTimer=null;
         const refresh=panel.querySelector('#purchase-payment-refresh');refresh.disabled=true;note(unconfirmed);
@@ -510,7 +548,7 @@
         if(!active() || paymentRequested===orderId)return;
         paymentRequested=orderId;button.disabled=true;
         const paymentOperation=++operation;
-        note(wechat?t('正在请求原订单的本地测试二维码，请勿重复点击。','Requesting the original order local test QR. Do not click again.'):t('正在请求沙箱付款入口，请勿重复点击。','Requesting the sandbox payment entry. Do not click again.'));
+        note(wechat?(environment==='LOCAL_TEST'?t('正在请求原订单的本地测试二维码，请勿重复点击。','Requesting the original order local test QR. Do not click again.'):t('正在请求原订单的微信支付二维码，请勿重复点击。','Requesting the original order WeChat payment QR. Do not click again.')):(environment==='SANDBOX'?t('正在请求沙箱付款入口，请勿重复点击。','Requesting the sandbox payment entry. Do not click again.'):t('正在请求支付宝付款入口，请勿重复点击。','Requesting Alipay payment. Do not click again.')));
         try {
           const result=await api(`/api/billing/orders/${encodeURIComponent(orderId)}/pay`,{});
           if(!active() || paymentOperation!==operation)return;
@@ -519,7 +557,7 @@
           if(result.payment_url===undefined || result.payment_attempt.status==='unknown'){note(unconfirmed);return;}
           if(typeof result.payment_url!=='string')throw new Error('INVALID_PAYMENT_URL');
           const url=new URL(result.payment_url);
-          if(url.origin!=='https://openapi.alipaydev.com' || url.pathname!=='/gateway.do' || url.username || url.password || url.hash)throw new Error('INVALID_PAYMENT_URL');
+          if(url.origin!==(environment==='LIVE'?'https://openapi.alipay.com':'https://openapi.alipaydev.com') || url.pathname!=='/gateway.do' || url.username || url.password || url.hash)throw new Error('INVALID_PAYMENT_URL');
           if(active())location.assign(url.href);
         }catch(error){if(active())note(requestError(error,unconfirmed));}
       };
@@ -647,7 +685,9 @@
         if(!Number.isSafeInteger(quantity) || quantity<product.minimum_seats || quantity>10000 || ((product.audience==='personal'||product.kind==='credits')&&quantity!==1))throw new Error('INVALID_SEATS');
         seats=quantity;
         if(product.currency!=='CNY' || typeof product.unit_amount_minor!=='string' || !/^\d+$/.test(product.unit_amount_minor))throw new Error('CONFIG_INCOMPLETE');
-        summary({...product,seat_quantity:quantity},String(BigInt(product.unit_amount_minor)*BigInt(quantity)));
+        summary({...product,seat_quantity:quantity,...(Array.isArray(product.purchase_options)&&product.purchase_options.length&&product.purchase_options.every(item=>item?.renewal==='none')?{renewal:'none'}:{})},String(BigInt(product.unit_amount_minor)*BigInt(quantity)));
+        if(product.quote_available!==true&&product.unavailable_reason==='UNPAID_ORDER_EXISTS'&&validId(product.pending_order_id)){document.querySelector('#purchase-controls').innerHTML=`<a class="button primary" id="purchase-pending-order" href="${escape(orderLink(product.pending_order_id))}">${t('查看未付款订单','View unpaid order')}</a>`;status(requestError(new Error('UNPAID_ORDER_EXISTS'),''),true);return;}
+        if(product.unavailable_reason==='SALES_CONTACT_REQUIRED'){document.querySelector('#purchase-controls').innerHTML=`<a class="button primary" id="purchase-contact-sales" href="${page('billing')}#procurement">${t('联系销售','Contact sales')}</a>`;status(requestError(new Error('SALES_CONTACT_REQUIRED'),''),true);return;}
         if(product.quote_available!==true)throw new Error(product.unavailable_reason||'CONFIG_INCOMPLETE');
         options=product.purchase_options;
         if(!Array.isArray(options)||!options.length||options.some(item=>typeof item.channel!=='string'||typeof item.buyer_region!=='string'))throw new Error('CONFIG_INCOMPLETE');
@@ -658,7 +698,7 @@
           if(!option)return;
           busy=true; document.querySelector('#purchase-prepare').disabled=true;
           try {
-            const result=await api('/api/billing/purchase-quotes',{product_id:product.id,seat_quantity:quantity,...option});
+            const result=await api('/api/billing/purchase-quotes',{product_id:product.id,seat_quantity:quantity,channel:option.channel,buyer_region:option.buyer_region});
             if(!current())return;
             if(!validQuote(result,accountId) || result.snapshot.product_id!==product.id || result.snapshot.seat_quantity!==quantity)throw new Error('INVALID_QUOTE');
             history.replaceState(null,'',`${location.pathname}?${new URLSearchParams({quote:result.id})}`);
@@ -704,19 +744,19 @@
     icons['organization-history'] = 'person';
     const policies = {
       subscription:t('取消自动续费不会退款或提前收回已付服务。Sage 先停止发起新扣款，再确认支付渠道解约；渠道确认前显示处理中。在途交易需另行核实，不代表已被撤回。新购、升级和支付方式变更尚未开放。','Cancelling automatic renewal does not refund or end paid service early. Sage stops initiating new charges, then confirms cancellation with the payment channel; the status remains processing until confirmed. In-flight transactions must be checked separately and are not automatically withdrawn. New purchases, upgrades and payment-method changes are not yet available.'),
-      credits:t('订阅额度按服务月发放、当期有效。加购到账起 12 个月有效。Teams 公司任务先用本人企业套餐内含点数，再用企业共享点数，Enterprise 仅用企业共享点数；不扣员工私人点数。相同可用来源内优先使用最早到期批次。个人仅主动加购；企业自动充值默认关闭，需管理员另行授权。','Subscription Credits are granted by service month and expire at its end. Purchased Credits last 12 months from confirmed receipt. Teams company tasks use the member’s business plan allowance before shared business Credits; Enterprise uses shared business Credits only. Private Credits are never charged. Within each eligible source, earliest expiry comes first. Personal top-ups are manual; business auto top-up is off by default and requires separate admin authorization.'),
+      credits:t('订阅额度按服务月发放、当期有效。加购点数自付款起 1 个月有效，到期日顺延到次日 0 点（北京时间）。Teams 公司任务先用本人企业套餐内含点数，再用企业共享点数，Enterprise 仅用企业共享点数；不扣员工私人点数。相同可用来源内优先使用最早到期批次。个人仅主动加购；企业自动充值默认关闭，需管理员另行授权。','Subscription Credits are granted by service month and expire at its end. Purchased Credits last 1 month from payment, ending at the following midnight (Beijing time). Teams company tasks use the member’s business plan allowance before shared business Credits; Enterprise uses shared business Credits only. Private Credits are never charged. Within each eligible source, earliest expiry comes first. Personal top-ups are manual; business auto top-up is off by default and requires separate admin authorization.'),
       orders:t('订单、支付确认与权益交付是不同状态。付款页面返回不等于支付成功，最终以服务端确认结果为准。','Orders, confirmed payments and benefit delivery have separate states. Returning from a payment page does not prove payment; server confirmation is authoritative.'),
       notifications:t('这里保留服务端确认的账务事件，不代表订单的最新状态。请进入对应订单或订阅管理核对后续结果。邮件、短信与扣款前提醒尚未接入。','This is a record of server-confirmed billing events, not an order’s latest status. Check the order or subscription for later results. Email, SMS and pre-charge reminders are not yet connected.'),
       invoices:t('从实付订单申请发票，财务审核开票后发送至指定邮箱。手机号登录也可填写独立收票邮箱。开票服务尚未接入。','Invoices are requested from paid orders, reviewed by finance and sent to a designated email, independently of phone sign-in. Invoice requests are not yet available.'),
       'payment-methods':t('订阅与企业自动充值分别授权。更换方式不重复收取当期费用；移除前先停止新扣款并查明在途交易。绑定、更换和移除暂不可用。','Renewal and business auto top-up have separate authorizations. Changing a method does not recharge the current term. Removal stops new charges and resolves in-flight payments first. Linking, changing and removal are not yet available.'),
-      organization:t('Teams 1 个付费名额起购，Enterprise 10 个起购。Teams 每个付费名额独享月内含点数，企业加购点数共享；Enterprise 套餐月内含点数按购买名额汇入共享池，年付也逐月发放、当月到期。公司任务不扣员工私人点数，不设成员共享用量上限。仅管理的免费管理员和待分配成员没有付费使用权。移除成员立即撤销企业访问权限，保留个人账号及企业成果；余额不足时暂停任务，补充后手动继续。','Teams starts at 1 paid seat; Enterprise starts at 10. Teams provides an individual monthly allowance per paid seat; purchased business Credits are shared. Enterprise included monthly Credits are pooled by purchased seats, granted monthly even on annual plans and expire at the service month’s end. Company tasks never charge private Credits, and there are no per-member shared usage caps. Free management-only admins and members awaiting a seat have no paid access. Removal revokes business access immediately while retaining the personal account and business work. Tasks pause when Credits run out and continue manually after Credits are added.'),
+      organization:t('Teams 1 个付费名额起购，Enterprise 10 个起购。Teams 每个付费名额独享月内含点数，企业加购点数共享；Enterprise 套餐月内含点数按购买名额汇入共享池，年付也逐月发放、当月到期。公司任务不扣员工私人点数；管理员可以给成员设置每个计费周期的企业共享点数使用上限，默认不限。仅管理的免费管理员和待分配成员没有付费使用权。移除成员立即撤销企业访问权限，保留个人账号及企业成果；余额不足时暂停任务，补充后手动继续。','Teams starts at 1 paid seat; Enterprise starts at 10. Teams provides an individual monthly allowance per paid seat; purchased business Credits are shared. Enterprise included monthly Credits are pooled by purchased seats, granted monthly even on annual plans and expire at the service month’s end. Company tasks never charge private Credits. Administrators can set a per-member limit on shared business Credits for each billing period; the default is no limit. Free management-only admins and members awaiting a seat have no paid access. Removal revokes business access immediately while retaining the personal account and business work. Tasks pause when Credits run out and continue manually after Credits are added.'),
       procurement:t('深圳主体签约与收款；合同明确席位、Sage Credits、服务范围、含税金额和服务期。申请不是订单，也不自动续费；财务确认实际到账后才开通，汇款回单不等于付款确认。','The Shenzhen company contracts and collects payment. Contracts define seats, Sage Credits, scope, tax-inclusive charges and term. An inquiry is not an order and does not renew automatically. Access follows verified bank receipt, not a transfer document alone.')
     };
     const version = ++accountVersion;
     policies['credits-ledger'] = t('这里展示实际记录的额度动作，不是当前余额或人民币账单。预占不代表消耗，释放预占不代表退款；到期余额请在 Sage Credits 查看。','These are recorded credit movements, not current balances or a currency bill. Reservations are not consumption and releases are not refunds. Check Sage Credits for expiring balances.');
     policies['organization-history'] = t('只读展示已记录的席位分配和成员共享上限变更，不代表当前配置。操作人标识已脱敏；缺失的历史版本显示未知，不视为不限制。此处不会修改成员、席位或额度。','This is a read-only record of seat assignments and member shared-limit changes, not the current configuration. Actor identifiers are masked. Missing historical versions are unknown, not unlimited. This page does not change members, seats or Credits.');
     document.title = t('我的账单 · Sage','My bills · Sage');
-    shell(`<div class="account-layout billing-center"><aside class="billing-center-sidebar"><nav class="account-menu" aria-label="${t('个人设置导航','Personal settings navigation')}"><a href="${page('profile')}">${icon('person')}${t('个人信息','Personal information')}</a><a href="${page('profile')}#usage">${icon('bar-chart')}${t('用量明细','Usage details')}</a><a href="${page('billing')}" aria-current="page">${icon('receipt')}${t('我的账单','My bills')}</a><a href="${page('profile')}#organization">${icon('people')}${t('企业管理','Business management')}</a><a href="${page('profile')}#security">${icon('shield-lock')}${t('安全设置','Security')}</a></nav><details class="billing-management" ${selected !== 'overview' ? 'open' : ''}><summary>${t('账务管理','Billing management')}</summary><nav class="account-menu" aria-label="${t('账务管理导航','Billing management navigation')}">${Object.entries(sections).filter(([key]) => !['overview','organization','notifications','my-usage'].includes(key)).map(([key,label]) => `<a href="#${key}" ${selected === key ? 'aria-current="page"' : ''}>${icon(icons[key])}${label}</a>`).join('')}</nav></details></aside><section class="panel billing-center-content" aria-labelledby="account-section-title"><h1 id="account-section-title">${sections[selected]}</h1><div id="account-live" aria-live="polite"></div>${selected !== 'overview' ? `<div class="policy-block"><h3>${t('使用与办理说明','How it works')}</h3><p>${policies[selected]}</p>${selected === 'procurement' ? `<a class="button" href="${page('enterprise')}#contact">${t('查看企业服务与采购说明','View enterprise services and procurement')}</a>` : ''}</div>` : ''}${selected === 'credits' ? `<section id="credit-packs" aria-live="polite"></section>` : ''}</section></div>`);
+    shell(`<div class="account-layout billing-center"><aside class="billing-center-sidebar"><nav class="account-menu" aria-label="${t('个人设置导航','Personal settings navigation')}"><a href="${page('profile')}">${icon('person')}${t('个人信息','Personal information')}</a><a href="${page('profile')}#usage">${icon('file-earmark-text')}${t('用量明细','Usage details')}</a><a href="${page('billing')}" aria-current="page">${icon('credit-card')}${t('我的账单','My bills')}</a><a href="${page('profile')}#organization">${icon('people')}${t('企业管理','Business management')}</a><a href="${page('profile')}#security">${icon('shield-lock')}${t('安全设置','Security')}</a><a href="${page('profile')}#api-keys">${icon('lock')}${t('API Key','API keys')}</a><a href="${page('profile')}#runs">${icon('list-check')}${t('运行记录','Runs')}</a><a href="${page('profile')}#review">${icon('clipboard-check')}${t('待验收与申诉','Acceptance & appeals')}</a></nav><details class="billing-management" ${selected !== 'overview' ? 'open' : ''}><summary>${t('账务管理','Billing management')}</summary><nav class="account-menu" aria-label="${t('账务管理导航','Billing management navigation')}">${Object.entries(sections).filter(([key]) => !['overview','organization','notifications','my-usage'].includes(key)).map(([key,label]) => `<a href="#${key}" ${selected === key ? 'aria-current="page"' : ''}>${icon(icons[key])}${label}</a>`).join('')}</nav></details></aside><section class="panel billing-center-content" aria-labelledby="account-section-title"><h1 id="account-section-title">${sections[selected]}</h1><div id="account-live" aria-live="polite"></div>${selected !== 'overview' ? `<div class="policy-block"><h3>${t('使用与办理说明','How it works')}</h3><p>${policies[selected]}</p>${selected === 'procurement' ? `<a class="button" href="${page('enterprise')}#contact">${t('查看企业服务与采购说明','View enterprise services and procurement')}</a>` : ''}</div>` : ''}${selected === 'credits' ? `<section id="credit-packs" aria-live="polite"></section>` : ''}</section></div>`);
     const target = document.querySelector('#account-live');
     if (!session?.authenticated || sessionBusy || !activeAccount()) {
       const reason = sessionBusy || sessionState === 'loading' ? t('正在确认账户，请稍候…','Confirming your account…') : sessionState === 'signed-out' ? t('登录后查看当前账户的数据。','Sign in to view your account data.') : accountUnavailable;
@@ -738,6 +778,83 @@
     return ({pending_payment:t('待付款','Awaiting payment'),paid_pending_entitlement:t('已付款，权益处理中','Paid; benefits processing'),fulfilled:t('已交付','Fulfilled'),not_started:t('尚未开始','Not started'),received:t('已接收，待跟进','Received; awaiting follow-up'),pending:t('待处理','Pending'),created:t('已创建','Created'),paid:t('已确认支付','Payment confirmed'),completed:t('已完成','Completed'),failed:t('失败','Failed'),cancelled:t('已取消','Cancelled'),expired:t('已过期','Expired'),processing:t('处理中','Processing'),active:t('生效中','Active'),delivered:t('已交付','Delivered'),unavailable:t('暂不可用','Unavailable'),refunded:t('已退款','Refunded'),partially_refunded:t('部分退款','Partially refunded')})[value] || unknown();
   }
   function emptyText(text) { return `<p class="account-empty">${text}</p>`; }
+  const moreLabel = () => `${t('显示更多','Show more')}<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="m4 6 4 4 4-4"/></svg>`;
+  const moreMarkup = name => `<div class="list-more"><button type="button" class="list-more__button" data-${name}-more>${moreLabel()}</button><p role="status"></p></div>`;
+  const focusableSelector = 'a[href],button:not([disabled]),summary,input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])';
+  function appendRows(list, html) {
+    const count = list.children.length;
+    list.insertAdjacentHTML('beforeend', html);
+    return list.children[count] || null;
+  }
+  const LIST_STEP = 20;
+  // Shows LIST_STEP rows at a time. Server pages hold more rows than that, so
+  // rows already loaded are revealed before `fetchPage(offset)` is called;
+  // it must apply the same validation as the first page and resolve {items, next}.
+  // `seen` holds the id of every loaded row: offsets shift when new records
+  // arrive, so an overlapping page must not repeat a row. Returns a function
+  // that re-applies the window after the caller re-renders its rows.
+  function wireMore(scope, name, {next, seen, latest, fetchPage, append, rows, onSync}) {
+    const box = scope.querySelector(`[data-${name}-more]`)?.closest('.list-more');
+    if (!box) return () => {};
+    const button = box.querySelector('button'), note = box.querySelector('[role="status"]');
+    let offset = next, limit = LIST_STEP, done = null;
+    const all = () => [...(rows() || [])].filter(row => !row.matches('.billing-orders-empty-row'));
+    const sync = () => {
+      const list = all();
+      list.forEach((row, index) => { row.hidden = index >= limit; });
+      const more = list.length > limit || offset !== null;
+      box.hidden = !more;
+      if (!more && list.length > LIST_STEP) {
+        if (!done) { done = document.createElement('p'); done.className = 'list-more__done'; done.tabIndex = -1; box.after(done); }
+        done.textContent = t(`已显示全部 ${list.length} 条`, `All ${list.length} shown`); done.hidden = false;
+      } else if (done) done.hidden = true;
+      onSync?.(offset !== null);
+      return list;
+    };
+    const focusFrom = first => {
+      const control = first && (first.matches(focusableSelector) ? first : first.querySelector(focusableSelector));
+      if (control) return control;
+      if (!box.hidden) return button;
+      if (done && !done.hidden) return done;
+      // A list of 20 rows or fewer ends with neither a button nor done text;
+      // focus the new row so focus is not lost with the hidden button.
+      if (first) first.tabIndex = -1;
+      return first;
+    };
+    sync();
+    button.addEventListener('click', async () => {
+      if (button.disabled || !latest()) return;
+      const shown = all();
+      if (shown.length > limit) {
+        const first = shown[limit]; limit += LIST_STEP; note.textContent = ''; sync();
+        focusFrom(first)?.focus();
+        return;
+      }
+      if (offset === null) return;
+      button.disabled = true; button.textContent = t('正在读取…','Loading…'); note.textContent = '';
+      const untouched = () => [null, document.body, button].includes(document.activeElement);
+      let result;
+      try { result = await fetchPage(offset); }
+      catch (_) {
+        if (!latest() || !box.isConnected) return;
+        const refocus = untouched();
+        button.disabled = false; button.innerHTML = moreLabel(); note.textContent = t('没能读取更多，请重试。','Could not load more. Try again.');
+        if (refocus) button.focus();
+        return;
+      }
+      if (!latest() || !box.isConnected) return;
+      const refocus = untouched();
+      const fresh = result.items.filter(item => !seen.has(item.id));
+      for (const item of fresh) seen.add(item.id);
+      offset = result.next;
+      const first = fresh.length ? append(fresh) : null;
+      limit = shown.length + LIST_STEP;
+      button.disabled = false; button.innerHTML = moreLabel();
+      sync();
+      if (refocus) focusFrom(first)?.focus();
+    });
+    return sync;
+  }
   function unavailableModule() { return emptyText(t('此服务尚未接入，数据暂不可查询。','This service is not connected; its records are unavailable.')); }
   async function loadAccountSection(selected, target, version, expectedAccount) {
     const current = () => version === accountVersion && session?.active_account_id === expectedAccount && target.isConnected;
@@ -776,7 +893,7 @@
             summary.querySelector('[data-plan-retry]').onclick = readPlan;
           }
         };
-        await Promise.all([readPlan(),renderOrders(target.querySelector('#billing-overview-orders'), '', current, expectedAccount, version, 0, true)]);
+        await Promise.all([readPlan(),renderOrders(target.querySelector('#billing-overview-orders'), '', current, expectedAccount, version, true)]);
         return;
       } else if (selected === 'credits') {
         const balances = [['available',t('可用','Available')],['reserved',t('任务预占','Reserved')],['frozen',t('退款冻结','Frozen')],['consumed',t('已消耗','Consumed')],['expired',t('已过期','Expired')],['refunded',t('已退款核销','Refunded credits')]];
@@ -812,7 +929,7 @@
             if (items.some(item => typeof item.quote_available !== 'boolean')) throw new Error('INVALID_CREDIT_PACK');
             const available = items.filter(item => item.quote_available);
             for (const item of available) if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(item.id) || item.currency !== 'CNY' || typeof item.unit_amount_minor !== 'string' || !/^\d+$/.test(item.unit_amount_minor) || BigInt(item.unit_amount_minor) <= 0n || typeof item.credits_quantity !== 'string' || !/^\d+(\.\d+)?$/.test(item.credits_quantity) || !/[1-9]/.test(item.credits_quantity) || !Array.isArray(item.purchase_options) || !item.purchase_options.length) throw new Error('INVALID_CREDIT_PACK');
-            packs.innerHTML = `<h3>${t('Sage Credits 一次性加购','One-time Sage Credits purchase')}</h3><p class="checkout-note">${t('加购额度自确认到账起 12 个月有效。查看报价或创建订单不会立即收款，也不会开启自动充值。','Purchased credits last 12 months from confirmed receipt. Viewing a quote or creating an order does not charge you or enable auto top-up.')}</p>` + (available.length ? `<ul class="record-list">${available.map(item => `<li><strong>${escape(item.credits_quantity)} Sage Credits</strong><span>${money(item.unit_amount_minor,true)}</span><a class="button" data-credit-purchase href="${page('checkout')}?${new URLSearchParams({product:item.id,seats:'1'})}">${t('查看加购报价','Review purchase quote')}</a></li>`).join('')}</ul>` : `<p data-credit-packs-empty>${items.some(item=>item.unavailable_reason==='CREDITS_SUBSCRIPTION_REQUIRED')?creditsSubscriptionRequired:t('当前账户暂无可报价的额度包。可能尚未开放加购，或当前订阅不满足购买条件；不能付款。','No credit packs can be quoted for this account. Purchases may not be enabled or your subscription may not be eligible; no payment is available.')}</p>`);
+            packs.innerHTML = `<h3>${t('Sage Credits 一次性加购','One-time Sage Credits purchase')}</h3><p class="checkout-note">${t('加购点数自付款起 1 个月有效，到期日顺延到次日 0 点（北京时间）。查看报价或创建订单不会立即收款，也不会开启自动充值。','Purchased Credits last 1 month from payment, ending at the following midnight (Beijing time). Viewing a quote or creating an order does not charge you or enable auto top-up.')}</p>` + (available.length ? `<ul class="record-list">${available.map(item => `<li><strong>${escape(item.credits_quantity)} Sage Credits</strong><span>${money(item.unit_amount_minor,true)}</span><a class="button" data-credit-purchase href="${page('checkout')}?${new URLSearchParams({product:item.id,seats:'1'})}">${t('查看加购报价','Review purchase quote')}</a></li>`).join('')}</ul>` : `<p data-credit-packs-empty>${items.some(item=>item.unavailable_reason==='CREDITS_SUBSCRIPTION_REQUIRED')?creditsSubscriptionRequired:t('当前账户暂无可报价的额度包。可能尚未开放加购，或当前订阅不满足购买条件；不能付款。','No credit packs can be quoted for this account. Purchases may not be enabled or your subscription may not be eligible; no payment is available.')}</p>`);
           } catch (error) {
             if (!latest()) return;
             packs.innerHTML = `<h3>Sage Credits</h3><p class="error" role="status">${requestError(error,t('额度包读取失败，可购买状态未知，不能据此判断没有额度包。','Credit packs could not be loaded. Availability is unknown; this does not mean there are no packs.'))}</p><button class="button" data-credit-packs-retry>${t('重新查询额度包','Retry credit packs')}</button>`;
@@ -839,7 +956,7 @@
     }
   }
 
-  async function renderCreditTransactions(target, current, accountId, offset = 0) {
+  async function renderCreditTransactions(target, current, accountId) {
     const request = Symbol(); target.creditHistoryRequest = request;
     const latest = () => current() && target.creditHistoryRequest === request;
     target.innerHTML = emptyText(t('正在读取额度流水…','Loading Credits history…'));
@@ -854,9 +971,8 @@
       unknown:[t('未知额度动作','Unknown Credits movement'),t('动作类型未能确认，不显示消耗数量或成功结果。请重新读取或联系支持。','The movement type is unconfirmed. No consumption quantity or success result is shown. Retry or contact support.')]
     };
     const uuid = value => typeof value === 'string' && /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(value);
-    try {
+    const fetchPage = async offset => {
       const data = await api(`/api/billing/credits/transactions?offset=${offset}`);
-      if (!latest()) return;
       if (data.account_id !== accountId || data.offset !== offset || !Number.isSafeInteger(data.total) || data.total < 0 ||
           !Array.isArray(data.items) || data.items.length > 50 || data.items.length > data.total ||
           (data.next_offset !== null && (data.next_offset !== offset+50 || data.items.length !== 50 || data.next_offset >= data.total))) throw new Error('INVALID_CREDIT_HISTORY');
@@ -869,29 +985,35 @@
             typeof item.occurred_at !== 'string' || !Number.isFinite(Date.parse(item.occurred_at))) throw new Error('INVALID_CREDIT_HISTORY');
         seen.add(item.id);
       }
-      target.innerHTML = `<h3 class="records-title" id="credit-history-title" tabindex="-1">${t('额度变动记录','Credits movement history')}</h3>` +
-        (data.items.length ? `<ul class="record-list">${data.items.map(item=>{
+      return {items:data.items,next:data.next_offset};
+    };
+    const row = item => {
           const [title,note] = messages[item.kind], known = item.kind !== 'unknown';
           const refs = known ? `<p><small>${t('批次','Batch')} ${escape(item.batch_id)}</small></p>${item.reservation_id ? `<p><small>${t('任务记录','Task record')} ${escape(item.reservation_id)}</small></p>` : ''}${item.seat_id ? `<p><small>${t('席位','Seat')} ${escape(item.seat_id)}</small></p>` : ''}` : '';
           return `<li class="billing-notification" data-credit-entry="${escape(item.id)}" data-credit-kind="${item.kind}"><div><strong>${title}</strong>${known ? `<span class="notification-amount" data-credit-quantity>${escape(item.quantity)} Sage Credits</span>` : ''}<p>${note}</p><p><small>${t('来源','Source')} ${item.source === 'subscription' ? t('订阅额度','Subscription credits') : item.source === 'purchased' ? t('加购额度','Purchased credits') : unknown()}</small></p>${refs}<p><small>${dateLabel(item.occurred_at)}</small></p></div>${known && item.order_id ? `<a class="text-link" href="${page('billing')}?order=${encodeURIComponent(item.order_id)}#orders">${t('查看原订单','View original order')}</a>` : ''}</li>`;
-        }).join('')}</ul>` : emptyText(offset ? t('此页没有额度流水，请返回上一页。','No Credits movements on this page. Return to the previous page.') : t('暂无额度流水。实际发放、预占与结算后会在这里显示记录。','No Credits movements yet. Actual grants, reservations and settlements will appear here.'))) +
-        `<div class="organization-pagination">${offset ? `<button class="text-link" data-credit-history-prev>${t('上一页','Previous')}</button>` : ''}${data.next_offset !== null ? `<button class="text-link" data-credit-history-next>${t('下一页','Next')}</button>` : ''}<button class="text-link" data-credit-history-refresh>${t('刷新流水','Refresh history')}</button></div>`;
-      const navigate = async next => {
+    };
+    try {
+      const first = await fetchPage(0);
+      if (!latest()) return;
+      const seen = new Set(first.items.map(item=>item.id));
+      target.innerHTML = `<h3 class="records-title" id="credit-history-title" tabindex="-1">${t('额度变动记录','Credits movement history')}</h3>` +
+        (first.items.length ? `<ul class="record-list">${first.items.map(row).join('')}</ul>` : emptyText(t('暂无额度流水。实际发放、预占与结算后会在这里显示记录。','No Credits movements yet. Actual grants, reservations and settlements will appear here.'))) +
+        moreMarkup('credit-history') +
+        `<div class="organization-pagination"><button class="text-link" data-credit-history-refresh>${t('刷新流水','Refresh history')}</button></div>`;
+      wireMore(target,'credit-history',{next:first.next,seen,latest,fetchPage,rows:()=>target.querySelector(':scope > .record-list')?.children,append:items=>appendRows(target.querySelector(':scope > .record-list'),items.map(row).join(''))});
+      target.querySelector('[data-credit-history-refresh]').addEventListener('click',async()=>{
         if (!latest()) return;
-        await renderCreditTransactions(target,current,accountId,next);
+        await renderCreditTransactions(target,current,accountId);
         if (current()) target.querySelector('#credit-history-title')?.focus();
-      };
-      target.querySelector('[data-credit-history-prev]')?.addEventListener('click',()=>navigate(Math.max(0,offset-50)));
-      target.querySelector('[data-credit-history-next]')?.addEventListener('click',()=>navigate(data.next_offset));
-      target.querySelector('[data-credit-history-refresh]').addEventListener('click',()=>navigate(offset));
+      });
     } catch (error) {
       if (!latest()) return;
       target.innerHTML = `<p class="error" role="status">${requestError(error,t('额度流水读取失败，记录状态未知；这不表示没有记录。请重新读取。','Credits history could not be loaded. Its status is unknown; this does not mean there are no records. Retry the read.'))}</p><button class="button" data-credit-history-retry>${t('重新读取流水','Retry history')}</button>`;
-      target.querySelector('[data-credit-history-retry]').addEventListener('click',()=>renderCreditTransactions(target,current,accountId,offset));
+      target.querySelector('[data-credit-history-retry]').addEventListener('click',()=>renderCreditTransactions(target,current,accountId));
     }
   }
 
-  async function renderOrganizationHistory(target, current, accountId, offset = 0) {
+  async function renderOrganizationHistory(target, current, accountId) {
     const request = Symbol(); target.organizationHistoryRequest = request;
     const latest = () => current() && target.organizationHistoryRequest === request;
     target.innerHTML = emptyText(t('正在读取企业变更记录…','Loading business change history…'));
@@ -899,9 +1021,8 @@
     const quantity = value => value === null || (typeof value === 'string' && /^\d+(\.\d+)?$/.test(value));
     const member = value => value === null ? t('未分配','Unassigned') : `${t('成员','Member')} #${escape(value)}`;
     const limit = value => value === null ? t('不限制','Unlimited') : /^0+(\.0+)?$/.test(value) ? t('禁止使用共享池','Shared pool disabled') : `${escape(value)} Sage Credits`;
-    try {
+    const fetchPage = async offset => {
       const data = await api(`/api/billing/organization-history?offset=${offset}`);
-      if (!latest()) return;
       if (data.account_id !== accountId || data.offset !== offset || !Number.isSafeInteger(data.total) || data.total < 0 ||
           !Array.isArray(data.items) || data.items.length > 50 ||
           (data.next_offset !== null && (data.next_offset !== offset+50 || data.items.length !== 50)) ||
@@ -922,8 +1043,9 @@
                    !quantity(item.previous_quantity) || (!item.previous_known && item.previous_quantity !== null)) throw new Error('INVALID_SHARED_LIMIT_CHANGE');
         ids.add(item.id);
       }
-      target.innerHTML = `<h3 class="records-title" id="organization-history-title" tabindex="-1">${t('企业成员与名额历史','Business member and seat history')}</h3>` +
-        (data.items.length ? `<ul class="record-list">${data.items.map(item=>{
+      return {items:data.items,next:data.next_offset};
+    };
+    const row = item => {
           if(item.type==='member_role'){const role=value=>value==='billing_admin'?t('企业管理员','Business administrator'):t('普通员工','Employee');return `<li class="billing-notification" data-organization-change="${escape(item.id)}"><div><strong>${t('成员','Member')} #${item.membership_id} · ${t('管理员权限变更','Administrator permission change')}</strong><p>${t('变更前','Before')}：${role(item.before_role)}<br>${t('变更后','After')}：${role(item.after_role)}</p><small>${t('版本','Version')} ${item.before_version} → ${item.version} · ${dateLabel(item.created_at)}</small><p>${t('操作人','Changed by')}：${escape(item.actor_masked_identifier||unknown())}</p></div></li>`;}
           if(item.type==='member_removal')return `<li class="billing-notification" data-organization-change="${escape(item.id)}"><div><strong>${t('成员','Member')} #${item.membership_id} · ${t('企业权限已撤销','Business access revoked')}</strong><p>${item.handoff_pending?t('工作交接待处理；真实任务执行器尚未接通。','Work handoff pending; no live task executor is connected.'):t('个人账号与企业共有成果保留。','Personal account and shared business work retained.')}</p><small>${dateLabel(item.created_at)}</small><p>${t('操作人','Changed by')}：${escape(item.actor_masked_identifier||unknown())}</p></div></li>`;
           const seat = item.type === 'seat_assignment';
@@ -931,24 +1053,29 @@
           const previous = seat ? member(item.before_membership_id) : item.previous_known ? limit(item.previous_quantity) : unknown();
           const next = seat ? member(item.after_membership_id) : limit(item.quantity);
           return `<li class="billing-notification" data-organization-change="${escape(item.id)}"><div><strong>${title}</strong><p>${t('变更前','Before')}：${previous}<br>${t('变更后','After')}：${next}</p><small>${t('版本','Version')} ${seat ? `${item.before_version} → ` : ''}${item.version} · ${dateLabel(item.created_at)}</small><p>${t('操作人','Changed by')}：${escape(item.actor_masked_identifier || unknown())}</p></div></li>`;
-        }).join('')}</ul>` : emptyText(offset ? t('此页没有企业变更记录，请返回上一页。','There are no business changes on this page. Return to the previous page.') : t('暂无企业变更记录。后续已记录的席位与共享上限变更会展示在这里。','No business changes are recorded yet. Recorded seat and shared-limit changes will appear here.'))) +
-        `<div class="organization-pagination">${offset ? `<button class="text-link" data-organization-history-prev>${t('上一页','Previous')}</button>` : ''}${data.next_offset !== null ? `<button class="text-link" data-organization-history-next>${t('下一页','Next')}</button>` : ''}<button class="text-link" data-organization-history-refresh>${t('刷新记录','Refresh history')}</button><a class="text-link" href="#organization">${t('查看当前企业配置','View current business settings')}</a></div>`;
-      const navigate = async next => {
+    };
+    try {
+      const first = await fetchPage(0);
+      if (!latest()) return;
+      const seen = new Set(first.items.map(item=>item.id));
+      target.innerHTML = `<h3 class="records-title" id="organization-history-title" tabindex="-1">${t('企业成员与名额历史','Business member and seat history')}</h3>` +
+        (first.items.length ? `<ul class="record-list">${first.items.map(row).join('')}</ul>` : emptyText(t('暂无企业变更记录。后续已记录的席位与共享上限变更会展示在这里。','No business changes are recorded yet. Recorded seat and shared-limit changes will appear here.'))) +
+        moreMarkup('organization-history') +
+        `<div class="organization-pagination"><button class="text-link" data-organization-history-refresh>${t('刷新记录','Refresh history')}</button><a class="text-link" href="#organization">${t('查看当前企业配置','View current business settings')}</a></div>`;
+      wireMore(target,'organization-history',{next:first.next,seen,latest,fetchPage,rows:()=>target.querySelector(':scope > .record-list')?.children,append:items=>appendRows(target.querySelector(':scope > .record-list'),items.map(row).join(''))});
+      target.querySelector('[data-organization-history-refresh]').addEventListener('click',async()=>{
         if (!latest()) return;
-        await renderOrganizationHistory(target,current,accountId,next);
+        await renderOrganizationHistory(target,current,accountId);
         if (current()) target.querySelector('#organization-history-title')?.focus();
-      };
-      target.querySelector('[data-organization-history-prev]')?.addEventListener('click',()=>navigate(Math.max(0,offset-50)));
-      target.querySelector('[data-organization-history-next]')?.addEventListener('click',()=>navigate(data.next_offset));
-      target.querySelector('[data-organization-history-refresh]').addEventListener('click',()=>navigate(offset));
+      });
     } catch (error) {
       if (!latest()) return;
       target.innerHTML = `<p class="error" role="status">${requestError(error,t('企业变更记录读取失败，历史状态未知；这不表示没有变更。请重新读取。','Business history could not be loaded. Its status is unknown; this does not mean no changes occurred. Retry the read.'))}</p><button class="button" data-organization-history-retry>${t('重新读取记录','Retry history')}</button>`;
-      target.querySelector('[data-organization-history-retry]').addEventListener('click',()=>renderOrganizationHistory(target,current,accountId,offset));
+      target.querySelector('[data-organization-history-retry]').addEventListener('click',()=>renderOrganizationHistory(target,current,accountId));
     }
   }
 
-  async function renderNotifications(target, current, accountId, offset = 0) {
+  async function renderNotifications(target, current, accountId) {
     const request = Symbol(); target.notificationsRequest = request;
     const latest = () => current() && target.notificationsRequest === request;
     target.innerHTML = emptyText(t('正在读取账务通知…','Loading billing updates…'));
@@ -965,7 +1092,7 @@
       service_period_ended:[t('一个已付款服务期已结束','A paid service term has ended'),t('此记录对应原订单的服务期终点，不表示后续已付款期间结束，也不代表整个账户已停服。请查看订阅当前状态。','This records the end of the original order’s service term. Later paid terms may still be valid; it does not mean the entire account has lost service. Check current subscription status.')],
       seats_purchased:[t('新增使用名额已开通','Additional seats activated'),t('这笔订单新增的名额已在本期生效，原到期日不变。请查看原订单及企业当前名额。','The additional seats from this order are active for the current term, with the original end date unchanged. Check the original order and current business seats.')],
       next_seats_purchased:[t('下一期新增名额已购买','Additional next-term seats purchased'),t('新增名额将在已付的下一期开始时生效，本期名额和点数不变。请查看原订单和企业名额。','The additional seats take effect when the prepaid next term starts. Current-term seats and Credits are unchanged. Check the original order and business seats.')],
-      seats_reduced:[t('本期购买名额已减少','Current-term seats reduced'),t('本期购买名额已调整，已付下一期仍保留原购买数量。如有退款，请查看退款处理结果；这条通知不代表钱已退回。','Current-term capacity has changed; the prepaid next term keeps its purchased quantity. Check the refund status if applicable; this notice does not confirm money has been returned.')],
+      seats_reduced:[t('购买名额已减少','Purchased seats reduced'),t('名额减少已记录。Teams 本期名额保留到期满、不退款，从下一次续费起按新数量扣费；Enterprise 如有退款，请查看退款处理结果，这条通知不代表钱已退回。','The seat reduction is recorded. Teams keeps current seats until the term ends with no refund, and renewals use the new number. For Enterprise, check the refund status if applicable; this notice does not confirm money has been returned.')],
       member_role_changed:[t('成员权限已变更','Member permissions changed'),t('成员的企业管理权限已调整。请查看企业变更记录和当前权限；此操作不会增加购买名额或产生扣款。','The member’s business permissions have changed. Check organization history and current permissions; this action does not buy seats or create a charge.')],
       member_removed:[t('企业成员已移除','Business member removed'),t('该成员已失去企业访问权限，已有企业成果保留。请查看企业变更记录；移除成员不等于退还名额费。','The member no longer has business access; existing business work is retained. Check organization history. Removing a member does not refund seat fees.')],
       renewal_reminder:[t('订阅将在一天后续费','Subscription renews in one day'),t('此金额是本次续费预计扣款金额，不代表已经扣款。请在订阅页核对续费日期或关闭自动续费。','This is the expected renewal charge, not a completed payment. Check the renewal date or cancel automatic renewal on the subscription page.')],
@@ -983,15 +1110,15 @@
       topup_revocation_processing:[t('充值授权撤销处理中','Top-up revocation processing'),t('已在本地停用自动充值，支付渠道尚未确认授权撤销。','Automatic top-up is disabled locally; channel revocation has not yet been confirmed.')],
       topup_revocation_confirmed:[t('充值授权撤销已确认','Top-up revocation confirmed'),t('支付渠道已确认撤销此充值授权；既有充值与在途交易仍以各自结果为准。','The channel has confirmed revocation of this authorization. Existing top-ups and in-flight payments retain their own outcomes.')],
       seat_assignment_changed:[t('席位配置已记录','Seat configuration recorded'),t('席位分配配置已生成新的版本记录。请核对企业当前席位；此记录不代表已向成员发送通知。','A new seat assignment version has been recorded. Check current organization seats; this does not confirm delivery of a notice to members.')],
-      shared_limit_changed:[t('历史共享额度设置记录','Historical shared Credits settings'),t('这是旧版共享额度设置的历史记录。当前企业额度共同使用，没有成员月上限；此记录不会产生新的 Credits 或扣款。','This is a historical record of earlier shared Credits settings. Business Credits are now shared without member monthly caps; this record creates no new Credits or charge.')],
+      shared_limit_changed:[t('成员共享额度上限已变更','Member shared-credit limit changed'),t('管理员修改了一位成员每个计费周期的企业共享 Credits 使用上限。上限只限制用量，此记录不会产生新的 Credits 或扣款。','An administrator changed a member’s per-billing-period limit on shared business Credits. A limit caps usage only; this record creates no new Credits or charge.')],
       credit_refund_reserved:[t('退款处理中','Refund processing'),t('已为此申请冻结对应 Credits，尚未确认资金退款。请查看订单中的后续结果。','The corresponding Credits have been frozen for this request. No money refund has been confirmed; check the order for later results.')],
       credit_refund_refunded:[t('退款已确认','Refund confirmed'),t('已收到退款成功确认；实际到账时间以支付渠道及银行为准。','Refund success has been confirmed. Arrival in your account depends on the payment channel and bank.')],
       credit_refund_released:[t('退款已终止，未退回款项','Refund ended without payment'),t('已确认此次申请未退款并结束处理，对应 Credits 冻结已解除；可用额度仍受批次有效期限制。','The request ended with no refund; its Credits freeze was released. Available Credits remain subject to batch expiry.')],
+      store_appeal_decided:[t('Sage Store 申诉已有结论','Sage Store appeal decided'),t('这个账户的一条 Sage Store 申诉已判定，结论和理由在“待验收与申诉”里查看。申诉成立退回的 credits 已计入余额，12 个月有效；此记录本身不产生扣款。','A Sage Store appeal on this account has been decided; see the decision and reasons under Acceptance & appeals. Credits returned for upheld images are already in the balance and valid for 12 months; this record creates no charge.')],
       unknown:[t('未知账务事件','Unknown billing event'),t('此事件暂无法识别，不能据此判断付款、解约或退款成功。请核对订单及订阅状态。','This event is not recognized. It does not confirm payment, cancellation or a refund. Check your orders and subscription.')]
     };
-    try {
+    const fetchPage = async offset => {
       const data = await api(`/api/billing/notifications?offset=${offset}`);
-      if (!latest()) return;
       const validId = id => typeof id === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id);
       if (data.account_id !== accountId || data.offset !== offset || !Number.isSafeInteger(data.total) || data.total < 0 ||
           !Array.isArray(data.items) || data.items.length > 50 ||
@@ -1007,8 +1134,9 @@
             (monetary ? item.currency !== 'CNY' || typeof item.amount_minor !== 'string' || !/^\d+$/.test(item.amount_minor) || (!zeroAllowed && BigInt(item.amount_minor) === 0n) : item.currency !== null || item.amount_minor !== null)) throw new Error('INVALID_NOTIFICATION');
         ids.add(item.id);
       }
-      target.innerHTML = `<h3 class="records-title" id="notifications-title" tabindex="-1">${t('账务事件记录','Billing event history')}</h3>` +
-        (data.items.length ? `<ul class="record-list">${data.items.map(item=>{
+      return {items:data.items,next:data.next_offset};
+    };
+    const row = item => {
           const [title,note] = messages[item.type];
           const link = item.type === 'unknown' ? '' : (item.type.startsWith('cancellation_') || ['renewal_reminder','renewal_notice_blocked','plan_changed','service_refund_requested','service_refund_refunded','service_refund_failed'].includes(item.type)) ? `<a class="text-link" href="#subscription">${t('查看订阅','View subscription')}</a>` :
             ['seat_assignment_changed','shared_limit_changed','member_role_changed','member_removed'].includes(item.type) ? `<a class="text-link" href="#organization-history">${t('查看企业变更记录','View organization history')}</a>` :
@@ -1016,33 +1144,38 @@
             ['invoice_requested','invoice_sent'].includes(item.type) ? `<a class="text-link" href="#invoices">${t('查看发票','View invoices')}</a>` :
             item.type === 'account_security' ? `<a class="text-link" href="${page('profile')}#security">${t('查看安全设置','View security settings')}</a>` :
             item.type === 'credit_batch_expired' ? `<a class="text-link" href="#credits">${t('查看额度批次','View Credits batches')}</a>` :
+            item.type === 'store_appeal_decided' ? `<a class="text-link" href="${page('profile')}#review">${t('查看申诉','View appeals')}</a>` :
             item.order_id ? `<a class="text-link" href="${page('billing')}?${new URLSearchParams({order:item.order_id})}#orders">${t('查看订单','View order')}</a>` : '';
           return `<li class="billing-notification"><div><strong>${title}</strong>${item.amount_minor === null ? '' : `<span class="notification-amount">${money(item.amount_minor,true)}</span>`}<p>${note}</p><small>${dateLabel(item.occurred_at)}</small></div>${link}</li>`;
-        }).join('')}</ul>` : emptyText(offset ? t('此页没有通知，请返回上一页。','There are no updates on this page. Return to the previous page.') : t('暂无账务通知。后续已确认的付款、解约及退款事件会保留在这里。','No billing updates yet. Confirmed payments, cancellations and refund events will be recorded here.'))) +
-        `<div class="organization-pagination">${offset ? `<button class="text-link" data-notifications-prev>${t('上一页','Previous')}</button>` : ''}${data.next_offset !== null ? `<button class="text-link" data-notifications-next>${t('下一页','Next')}</button>` : ''}<button class="text-link" data-notifications-refresh>${t('刷新通知','Refresh updates')}</button></div>`;
-      const navigate = async next => {
+    };
+    try {
+      const first = await fetchPage(0);
+      if (!latest()) return;
+      const seen = new Set(first.items.map(item=>item.id));
+      target.innerHTML = `<h3 class="records-title" id="notifications-title" tabindex="-1">${t('账务事件记录','Billing event history')}</h3>` +
+        (first.items.length ? `<ul class="record-list">${first.items.map(row).join('')}</ul>` : emptyText(t('暂无账务通知。后续已确认的付款、解约及退款事件会保留在这里。','No billing updates yet. Confirmed payments, cancellations and refund events will be recorded here.'))) +
+        moreMarkup('notifications') +
+        `<div class="organization-pagination"><button class="text-link" data-notifications-refresh>${t('刷新通知','Refresh updates')}</button></div>`;
+      wireMore(target,'notifications',{next:first.next,seen,latest,fetchPage,rows:()=>target.querySelector(':scope > .record-list')?.children,append:items=>appendRows(target.querySelector(':scope > .record-list'),items.map(row).join(''))});
+      target.querySelector('[data-notifications-refresh]').addEventListener('click',async()=>{
         if (!latest()) return;
-        await renderNotifications(target,current,accountId,next);
+        await renderNotifications(target,current,accountId);
         if (current()) target.querySelector('#notifications-title')?.focus();
-      };
-      target.querySelector('[data-notifications-prev]')?.addEventListener('click',()=>navigate(Math.max(0,offset-50)));
-      target.querySelector('[data-notifications-next]')?.addEventListener('click',()=>navigate(data.next_offset));
-      target.querySelector('[data-notifications-refresh]').addEventListener('click',()=>navigate(offset));
+      });
     } catch (error) {
       if (!latest()) return;
       target.innerHTML = `<p class="error" role="status">${requestError(error,t('通知读取失败，记录状态未知；这不表示没有账务事件。请重新读取。','Updates could not be loaded. Their status is unknown; this does not mean there are no billing events. Retry the read.'))}</p><button class="button" data-notifications-retry>${t('重新读取通知','Retry updates')}</button>`;
-      target.querySelector('[data-notifications-retry]').addEventListener('click',()=>renderNotifications(target,current,accountId,offset));
+      target.querySelector('[data-notifications-retry]').addEventListener('click',()=>renderNotifications(target,current,accountId));
     }
   }
 
-  async function renderOrders(target, prefix, current, accountId, version, offset = 0, overview = false) {
+  async function renderOrders(target, prefix, current, accountId, version, overview = false) {
     const request = Symbol(); target.ordersRequest = request;
     const latest = () => current() && target.ordersRequest === request;
     target.innerHTML = prefix + emptyText(t('正在读取订单…','Loading orders…'));
-    try {
+    const validId = id => typeof id === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id);
+    const fetchPage = async offset => {
       const data = await api(`/api/billing/orders?offset=${offset}`);
-      if (!latest()) return;
-      const validId = id => typeof id === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id);
       if (data.account_id !== accountId || !Array.isArray(data.items) || data.items.length > 50 ||
           (data.next_offset !== null && (!Number.isSafeInteger(data.next_offset) || data.next_offset !== offset + 50 || data.items.length !== 50))) throw new Error('INVALID_ORDERS');
       const ids = new Set();
@@ -1053,64 +1186,117 @@
             !Number.isFinite(Date.parse(item.created_at))) throw new Error('INVALID_ORDERS');
         ids.add(item.id);
       }
+      return {items:data.items,next:data.next_offset};
+    };
+    try {
+      const first = await fetchPage(0);
+      if (!latest()) return;
+      const orders = [...first.items], seen = new Set(orders.map(order => order.id));
       const kind = order => ['subscription','credits'].includes(order.snapshot?.kind) ? order.snapshot.kind : 'unknown';
       const kindLabel = value => ({subscription:t('订阅','Subscription'),credits:t('资源包','Credit pack'),unknown:unknown()})[value];
-      const products = [...new Set(data.items.map(order => order.plan_code || ''))].filter(Boolean);
-      const kinds = [...new Set(data.items.map(kind))];
-      const table = `<div class="billing-orders-table-wrap"><table class="billing-orders-table"><thead><tr><th scope="col">${t('日期','Date')}</th><th scope="col">${t('金额','Amount')}</th><th scope="col">${t('状态','Status')}</th><th scope="col"><label>${t('商品','Product')}<select data-order-product aria-label="${t('筛选当前页商品','Filter products on this page')}"><option value="">${t('全部','All')}</option>${products.map(value => `<option value="${escape(value)}">${escape(value)}</option>`).join('')}</select></label></th><th scope="col"><label>${t('订单类型','Order type')}<select data-order-kind aria-label="${t('筛选当前页订单类型','Filter order types on this page')}"><option value="">${t('全部','All')}</option>${kinds.map(value => `<option value="${value}">${kindLabel(value)}</option>`).join('')}</select></label></th><th scope="col"><span class="sr-only">${t('操作','Actions')}</span></th></tr></thead><tbody></tbody></table></div><p class="billing-filter-scope">${t('筛选范围：当前页订单','Filters apply to orders on the current page')}</p>`;
-      target.innerHTML = prefix + `<h3 class="records-title" id="orders-list-title" tabindex="-1">${overview ? t('订单','Orders') : t('付款与订单记录','Payments and orders')}</h3>` + (overview ? table : data.items.length ? `<ul class="record-list">${data.items.map(order => `<li><span>${escape(order.plan_code || t('订单','Order'))}</span><strong>${money(order.amount_minor, true)}</strong><span>${statusLabel(order.status)}</span><small>${dateLabel(order.created_at)}</small><button class="text-link" data-order="${escape(order.id)}">${t('查看详情','View details')}</button></li>`).join('')}</ul>` : emptyText(offset ? t('此页没有订单记录，请返回上一页。','There are no orders on this page. Return to the previous page.') : t('当前账户还没有订单。','This account has no orders.'))) + `<div class="organization-pagination">${offset ? `<button class="text-link" data-orders-prev>${t('上一页','Previous')}</button>` : ''}${data.next_offset !== null ? `<button class="text-link" data-orders-next>${t('下一页','Next')}</button>` : ''}<button class="text-link" data-orders-refresh>${t('刷新订单','Refresh orders')}</button></div><div id="order-detail" tabindex="-1"></div>`;
+      const open = button => { button.onclick = () => loadOrder(button.dataset.order,accountId,version); };
+      const listRow = order => `<li><span>${escape(order.plan_code || t('订单','Order'))}</span><strong>${money(order.amount_minor, true)}</strong><span>${statusLabel(order.status)}</span><small>${dateLabel(order.created_at)}</small><button class="text-link" data-order="${escape(order.id)}">${t('查看详情','View details')}</button></li>`;
+      const table = `<div class="billing-orders-table-wrap"><table class="billing-orders-table"><thead><tr><th scope="col">${t('日期','Date')}</th><th scope="col">${t('金额','Amount')}</th><th scope="col">${t('状态','Status')}</th><th scope="col"><label>${t('商品','Product')}<select data-order-product aria-label="${t('筛选已显示订单的商品','Filter products in the orders shown')}"><option value="">${t('全部','All')}</option></select></label></th><th scope="col"><label>${t('订单类型','Order type')}<select data-order-kind aria-label="${t('筛选已显示订单的类型','Filter order types in the orders shown')}"><option value="">${t('全部','All')}</option></select></label></th><th scope="col"><span class="sr-only">${t('操作','Actions')}</span></th></tr></thead><tbody></tbody></table></div><p class="billing-filter-scope">${t('筛选范围：已显示的订单','Filters apply to the orders shown')}</p>`;
+      target.innerHTML = prefix + `<h3 class="records-title" id="orders-list-title" tabindex="-1">${overview ? t('订单','Orders') : t('付款与订单记录','Payments and orders')}</h3>` + (overview ? table : orders.length ? `<ul class="record-list">${orders.map(listRow).join('')}</ul>` : emptyText(t('当前账户还没有订单。','This account has no orders.'))) + moreMarkup('orders') + `<div class="organization-pagination"><button class="text-link" data-orders-refresh>${t('刷新订单','Refresh orders')}</button></div><div id="order-detail" tabindex="-1"></div>`;
+      let append;
       if (overview) {
-        const rows = () => {
-          const product = target.querySelector('[data-order-product]').value, type = target.querySelector('[data-order-kind]').value;
-          const items = data.items.filter(order => (!product || order.plan_code === product) && (!type || kind(order) === type));
-          target.querySelector('tbody').innerHTML = items.length ? items.map(order => `<tr><td>${dateLabel(order.created_at)}</td><td>${money(order.amount_minor,true)}</td><td>${statusLabel(order.status)}</td><td>${escape(order.plan_code || unknown())}</td><td>${kindLabel(kind(order))}</td><td><button type="button" class="text-link" data-order="${escape(order.id)}">${t('查看详情','View details')}</button></td></tr>`).join('') : `<tr><td colspan="6" class="billing-orders-empty">${data.items.length ? t('没有符合筛选条件的订单。','No orders match these filters.') : t('未找到账单。','No bills found.')}</td></tr>`;
-          for (const button of target.querySelectorAll('[data-order]')) button.onclick = () => loadOrder(button.dataset.order,accountId,version);
+        const productSelect = target.querySelector('[data-order-product]'), kindSelect = target.querySelector('[data-order-kind]');
+        // Options cover every loaded order; the current choice survives each rebuild.
+        const options = (select, values, label) => {
+          const chosen = select.value;
+          select.innerHTML = `<option value="">${t('全部','All')}</option>${values.map(value => `<option value="${escape(value)}">${escape(label(value))}</option>`).join('')}`;
+          select.value = values.includes(chosen) ? chosen : '';
         };
-        target.querySelectorAll('select').forEach(select => select.onchange = rows);
-        rows();
+        const rebuildOptions = () => {
+          options(productSelect, [...new Set(orders.map(order => order.plan_code || ''))].filter(Boolean), value => value);
+          options(kindSelect, [...new Set(orders.map(kind))], kindLabel);
+        };
+        const rows = () => {
+          const product = productSelect.value, type = kindSelect.value;
+          const items = orders.filter(order => (!product || order.plan_code === product) && (!type || kind(order) === type));
+          target.querySelector('tbody').innerHTML = items.length ? items.map(order => `<tr><td>${dateLabel(order.created_at)}</td><td>${money(order.amount_minor,true)}</td><td>${statusLabel(order.status)}</td><td>${escape(order.plan_code || unknown())}</td><td>${kindLabel(kind(order))}</td><td><button type="button" class="text-link" data-order="${escape(order.id)}">${t('查看详情','View details')}</button></td></tr>`).join('') : `<tr class="billing-orders-empty-row"><td colspan="6" class="billing-orders-empty">${orders.length ? t('没有符合筛选条件的订单。','No orders match these filters.') : t('未找到账单。','No bills found.')}</td></tr>`;
+          target.querySelectorAll('tbody [data-order]').forEach(open);
+        };
+        productSelect.onchange = kindSelect.onchange = rows;
+        rebuildOptions(); rows();
+        append = items => {
+          orders.push(...items); rebuildOptions(); rows();
+          // A new order hidden by the active filters has no row to focus.
+          for (const order of items) { const button = target.querySelector(`tbody [data-order="${order.id}"]`); if (button) return button.closest('tr'); }
+          return null;
+        };
+      } else {
+        target.querySelectorAll('[data-order]').forEach(open);
+        append = items => {
+          orders.push(...items);
+          const list = target.querySelector(':scope > .record-list'), firstRow = appendRows(list, items.map(listRow).join(''));
+          for (const order of items) { const button = list.querySelector(`[data-order="${order.id}"]`); if (button) open(button); }
+          return firstRow;
+        };
       }
-      const navigate = async next => {
+      // With older orders still unread, an empty filter result is not final.
+      const onSync = overview ? unread => {
+        const cell = target.querySelector('tbody .billing-orders-empty');
+        if (cell && orders.length) cell.textContent = unread ? t('已显示的订单里没有符合条件的，点“显示更多”读取更早的订单。','None of the orders shown match. Select Show more to load older orders.') : t('没有符合筛选条件的订单。','No orders match these filters.');
+      } : null;
+      const syncMore = wireMore(target,'orders',{next:first.next,seen,latest,fetchPage,append,onSync,rows:()=>overview?target.querySelectorAll('tbody tr'):target.querySelector(':scope > .record-list')?.children});
+      if (overview) target.querySelectorAll('[data-order-product],[data-order-kind]').forEach(select => select.addEventListener('change', syncMore));
+      target.querySelector('[data-orders-refresh]').addEventListener('click', async () => {
         if (!latest()) return;
-        await renderOrders(target, prefix, current, accountId, version, next, overview);
+        await renderOrders(target, prefix, current, accountId, version, overview);
         if (current()) target.querySelector('#orders-list-title')?.focus();
-      };
-      target.querySelector('[data-orders-prev]')?.addEventListener('click', () => navigate(Math.max(0,offset-50)));
-      target.querySelector('[data-orders-next]')?.addEventListener('click', () => navigate(data.next_offset));
-      target.querySelector('[data-orders-refresh]').addEventListener('click', () => navigate(offset));
-      for (const button of target.querySelectorAll('[data-order]')) button.addEventListener('click', () => loadOrder(button.dataset.order,accountId,version));
+      });
       const requestedOrder = initial.get('order');
       // The requested owned order may be older than the first page. The detail
       // endpoint, not membership in a truncated list, verifies its ownership.
-      if (offset === 0 && validId(requestedOrder)) await loadOrder(requestedOrder,accountId,version);
+      if (validId(requestedOrder)) {
+        // A provider redirect is navigation only: drop its parameters and let the
+        // server-side order record decide the result, rechecking a few times.
+        const returned = initial.has('out_trade_no') || initial.has('trade_no');
+        if (returned) { history.replaceState(null,'',`${location.pathname}?${new URLSearchParams({order:requestedOrder})}#orders`); for (const key of [...initial.keys()]) if (key !== 'order') initial.delete(key); }
+        await loadOrder(requestedOrder,accountId,version,returned ? 6 : 0);
+      }
     } catch (error) {
       if (!latest()) return;
       target.innerHTML = prefix + `<p class="error" role="status">${requestError(error,t('订单记录读取失败，当前状态未知。请重新查询，不要重复付款。','Orders could not be loaded. Their status is unknown. Retry the read; do not pay again.'))}</p><button class="button" data-orders-retry>${t('重新读取订单','Retry orders')}</button>`;
-      target.querySelector('[data-orders-retry]').addEventListener('click', () => renderOrders(target,prefix,current,accountId,version,offset,overview));
+      target.querySelector('[data-orders-retry]').addEventListener('click', () => renderOrders(target,prefix,current,accountId,version,overview));
     }
   }
-
-  async function renderOrganization(target, prefix, current, accountId, offset = 0) {
+  async function renderOrganization(target, prefix, current, accountId) {
     const request = Symbol();
     target.organizationRequest = request;
+    const latest = () => current() && target.organizationRequest === request;
     target.innerHTML = prefix + emptyText(t('正在读取成员与席位…','Loading members and seats…'));
-    try {
+    const fetchPage = async offset => {
       const data = await api(`/api/billing/organization?offset=${offset}`);
-      if (!current() || target.organizationRequest !== request) return;
       if (data.account_id !== accountId || !Array.isArray(data.members) || !Number.isInteger(data.total_members) || !Number.isInteger(data.seat_count) || !Number.isInteger(data.assigned_seats)) throw new Error('INVALID_ORGANIZATION');
       for (const item of data.members) {
         if (!Number.isInteger(item.id) || typeof item.masked_identifier !== 'string') throw new Error('INVALID_MEMBER');
         for (const key of ['shared_limit','shared_used','shared_reserved']) if (item[key] !== null && (typeof item[key] !== 'string' || !/^\d+(\.\d+)?$/.test(item[key]))) throw new Error('INVALID_USAGE');
       }
+      // Removal is offered only when the page that returned the member grants it.
+      for (const item of data.members) item.removalOffered = data.capabilities?.member_removal===true&&item.can_remove===true&&item.active&&item.role!=='owner';
+      return {data,items:data.members,next:Number.isInteger(data.next_offset) && data.next_offset > offset ? data.next_offset : null};
+    };
+    try {
+      const first = await fetchPage(0);
+      if (!latest()) return;
+      const data = first.data, seen = new Set(), members = data.members.filter(item => !seen.has(item.id) && seen.add(item.id));
       const quantity = value => value === null ? '—' : `${escape(value)} Sage Credits`;
       const roles = {owner:t('所有者','Owner'),billing_admin:t('账务管理员','Billing admin'),member:t('成员','Member')};
-      target.innerHTML = prefix + `<h3 class="records-title">${t('成员与席位','Members and seats')}</h3><dl class="account-metrics"><div><dt>${t('购买席位','Purchased seats')}</dt><dd>${data.seat_count}</dd></div><div><dt>${t('已分配','Assigned')}</dt><dd>${data.assigned_seats}</dd></div><div><dt>${t('成员总数','Total members')}</dt><dd>${data.total_members}</dd></div></dl><p class="account-context">${data.subscription_active ? `${t('当前额度周期','Current credit period')}：${dateLabel(data.period_start)} – ${dateLabel(data.period_end)}` : t('当前没有生效中的订阅，本期共享用量暂不计算；“—”不表示零。','There is no active subscription. Current-period shared usage is unavailable; “—” does not mean zero.')}</p><p class="account-context">${t('当前为只读视图。席位分配与上限修改尚未开放，不会在此产生变更。','This view is read-only. Seat assignments and limit changes are not available here.')}</p>${data.members.length ? `<ul class="record-list organization-members">${data.members.map(item => `<li><strong>${escape(item.masked_identifier || `${t('成员','Member')} #${item.id}`)}</strong><span>${escape(roles[item.role] || unknown())} · ${item.active ? t('有效成员','Active member') : t('已停用','Inactive')}</span><span>${item.seat_position === null ? t('未分配席位','No seat assigned') : `${t('席位','Seat')} ${escape(item.seat_position)}`}</span><small>${t('累计使用点数','Total Credits used')}：${item.total_credits===undefined?unknown():quantity(item.total_credits)}</small><small>${t('共享已用','Shared used')}：${quantity(item.shared_used)} · ${t('共享预占','Shared reserved')}：${quantity(item.shared_reserved)}</small></li>`).join('')}</ul>` : emptyText(t('此页没有成员记录。','There are no members on this page.'))}<div class="organization-pagination">${offset > 0 ? `<button class="text-link" data-org-offset="${Math.max(0,offset-50)}">${t('上一页','Previous')}</button>` : ''}${data.next_offset !== null && Number.isInteger(data.next_offset) ? `<button class="text-link" data-org-offset="${data.next_offset}">${t('下一页','Next')}</button>` : ''}<a class="text-link" href="#credits">${t('查看 Sage Credits 批次','View Sage Credits batches')}</a></div>`;
-      const policy=target.querySelectorAll('.account-context')[1];
-      if(policy){policy.textContent=t('Teams套餐点数按名额独享，Enterprise套餐点数由企业共享；企业加购点数共享，不设置成员用量上限。名额和管理员权限在企业管理中操作。','Teams plan Credits belong to individual seats; Enterprise plan Credits are shared. Purchased business Credits are shared, without per-member caps. Manage seats and administrator permissions in Business management.');const manage=document.createElement('a');manage.className='button';manage.href=page('profile')+'#organization';manage.textContent=t('打开企业管理','Open Business management');manage.dataset.businessManagement='';policy.after(manage);}
-      for(const [index,item] of data.members.entries()){
-        if(data.capabilities?.member_removal===true&&item.can_remove===true&&item.active&&item.role!=='owner'){
-          const action=document.createElement('button');action.type='button';action.className='button';action.textContent=t('移除成员','Remove member');action.addEventListener('click',()=>removeMember(item,action));target.querySelectorAll('.organization-members>li')[index].append(action);
-        }
+      target.innerHTML = prefix + `<h3 class="records-title">${t('成员与席位','Members and seats')}</h3><dl class="account-metrics"><div><dt>${t('购买席位','Purchased seats')}</dt><dd>${data.seat_count}</dd></div><div><dt>${t('已分配','Assigned')}</dt><dd>${data.assigned_seats}</dd></div><div><dt>${t('成员总数','Total members')}</dt><dd>${data.total_members}</dd></div></dl><p class="account-context">${data.subscription_active ? `${t('当前额度周期','Current credit period')}：${dateLabel(data.period_start)} – ${dateLabel(data.period_end)}` : t('当前没有生效中的订阅，本期共享用量暂不计算；“—”不表示零。','There is no active subscription. Current-period shared usage is unavailable; “—” does not mean zero.')}</p><p class="account-context">${t('当前为只读视图，不会在此产生变更。席位分配和成员共享额度上限请在企业管理中修改。','This view is read-only and makes no changes. Change seat assignments and member shared-credit limits in Business management.')}</p>${members.length || first.next !== null ? `<ul class="record-list organization-members">${members.map(item => memberRow(item)).join('')}</ul>` : emptyText(t('当前没有成员记录。','There are no member records.'))}${moreMarkup('org')}<div class="organization-pagination"><a class="text-link" href="#credits">${t('查看 Sage Credits 批次','View Sage Credits batches')}</a></div>`;
+      function memberRow(item) {
+        return `<li><strong>${escape(item.masked_identifier || `${t('成员','Member')} #${item.id}`)}</strong><span>${escape(roles[item.role] || unknown())} · ${item.active ? t('有效成员','Active member') : t('已停用','Inactive')}</span><span>${item.seat_position === null ? t('未分配席位','No seat assigned') : `${t('席位','Seat')} ${escape(item.seat_position)}`}</span><small>${t('累计使用点数','Total Credits used')}：${item.total_credits===undefined?unknown():quantity(item.total_credits)}</small><small>${t('共享已用','Shared used')}：${quantity(item.shared_used)} · ${t('共享预占','Shared reserved')}：${quantity(item.shared_reserved)}</small></li>`;
       }
+      const policy=target.querySelectorAll('.account-context')[1];
+      if(policy){policy.textContent=t('Teams套餐点数按名额独享，Enterprise套餐点数由企业共享；企业加购点数共享；管理员可以给成员设置每个计费周期的共享用量上限，默认不限。名额、管理员权限和成员共享额度上限在企业管理中操作。','Teams plan Credits belong to individual seats; Enterprise plan Credits are shared. Purchased business Credits are shared; administrators can set per-member shared usage limits for each billing period, with no limit by default. Manage seats, administrator permissions and member shared-credit limits in Business management.');const manage=document.createElement('a');manage.className='button';manage.href=page('profile')+'#organization';manage.textContent=t('打开企业管理','Open Business management');manage.dataset.businessManagement='';policy.after(manage);}
+      const list = target.querySelector('.organization-members');
+      const offerRemoval = (items, rows) => items.forEach((item,index) => {
+        if(item.removalOffered){
+          const action=document.createElement('button');action.type='button';action.className='button';action.textContent=t('移除成员','Remove member');action.addEventListener('click',()=>removeMember(item,action));rows[index].append(action);
+        }
+      });
+      if (list) offerRemoval(members, [...list.children]);
       function removeMember(item,trigger){
         const dialog=document.createElement('dialog');dialog.className='member-removal-dialog';dialog.setAttribute('aria-labelledby','member-removal-title');
         dialog.innerHTML=`<h2 id="member-removal-title">${t('移除企业成员','Remove business member')}</h2><p><strong>${escape(item.masked_identifier)}</strong></p><p>${t('确认后立即撤销此成员的企业访问权限。个人账号、其他企业身份及本企业共有成果不会删除。','Confirmation immediately revokes this member’s business access. Their personal account, other memberships and shared business work are not deleted.')}</p><p>${t('席位和额度按实际记录处理。运行中工作交接将留下待办记录；真实任务执行器尚未接通，不表示任务已完成交接。','Seats and Credits follow recorded state. Active work receives a pending handoff record. The task executor is not connected; this does not confirm completed task handoff.')}</p><label><input type="checkbox" data-remove-consent> ${t('我确认立即撤销该成员的企业权限，并保留其个人账号与企业共有成果。','I confirm immediate business-access revocation while preserving their personal account and shared business work.')}</label><p data-remove-feedback role="status"></p><div class="member-removal-actions"><button type="button" class="button" data-remove-cancel>${t('取消','Cancel')}</button><button type="button" class="button primary" data-remove-confirm disabled>${t('确认移除','Confirm removal')}</button></div>`;
@@ -1122,16 +1308,20 @@
         confirm.addEventListener('click',async()=>{
           if(busy||!consent.checked)return;if(!current()||session?.active_account_id!==accountId){close();return;}busy=true;confirm.disabled=true;cancel.disabled=true;consent.disabled=true;
           try{const result=await api('/api/billing/organization/members/remove',{membership_id:item.id,request_key:key,confirm:true},session.csrf_token,{'X-Billing-Account':accountId});if(!current()){close();return;}if(result.removed!==true||result.membership_id!==item.id||typeof result.removal_id!=='string'||result.executor_connected!==false||typeof result.handoff_pending!=='boolean')throw Error('INVALID_REMOVAL');
-            close();await renderOrganization(target,prefix,current,accountId,offset);if(current()){const note=document.createElement('p');note.setAttribute('role','status');note.className='account-context';note.textContent=result.handoff_pending?t('成员企业权限已撤销。工作交接已记录为待处理，未连接真实任务执行器。','Business access revoked. Work handoff is recorded as pending; no live executor is connected.'):t('成员企业权限已撤销，个人账号与企业共有成果保留。','Business access revoked. Personal account and shared business work retained.');target.prepend(note);note.tabIndex=-1;note.focus();}
+            close();await renderOrganization(target,prefix,current,accountId);if(current()){const note=document.createElement('p');note.setAttribute('role','status');note.className='account-context';note.textContent=result.handoff_pending?t('成员企业权限已撤销。工作交接已记录为待处理，未连接真实任务执行器。','Business access revoked. Work handoff is recorded as pending; no live executor is connected.'):t('成员企业权限已撤销，个人账号与企业共有成果保留。','Business access revoked. Personal account and shared business work retained.');target.prepend(note);note.tabIndex=-1;note.focus();}
           }catch(error){if(!current()){close();return;}feedback.textContent=requestError(error,t('移除结果未能确认。请刷新成员状态，或使用本弹窗重试；不要假定停权已完成。','Removal could not be confirmed. Refresh member status or retry in this dialog; do not assume access has been revoked.'));}
           finally{busy=false;if(dialog.isConnected){confirm.disabled=!consent.checked;cancel.disabled=false;consent.disabled=false;}}
         });document.body.append(dialog);document.body.style.overflow='hidden';dialog.showModal();cancel.focus();
       }
-      for (const button of target.querySelectorAll('[data-org-offset]')) button.addEventListener('click', () => renderOrganization(target,prefix,current,accountId,Number(button.dataset.orgOffset)));
+      wireMore(target,'org',{next:first.next,seen,latest,fetchPage,rows:()=>list?.children,append:items=>{
+        const firstRow = appendRows(list, items.map(item => memberRow(item)).join(''));
+        offerRemoval(items, [...list.children].slice(-items.length));
+        return firstRow;
+      }});
     } catch (error) {
-      if (!current() || target.organizationRequest !== request) return;
+      if (!latest()) return;
       target.innerHTML = prefix + `<p class="error">${requestError(error,t('成员数据读取失败，请重试。','Members could not be loaded. Please retry.'))}</p><button class="text-link" data-org-retry>${t('重试','Retry')}</button>`;
-      target.querySelector('[data-org-retry]').addEventListener('click', () => renderOrganization(target,prefix,current,accountId,offset));
+      target.querySelector('[data-org-retry]').addEventListener('click', () => renderOrganization(target,prefix,current,accountId));
     }
   }
   async function renderInvoices(target,current,accountId,orders){
@@ -1200,19 +1390,19 @@
     }
   }
 
-  async function renderPaymentMethods(target, prefix, current, accountId, offset = 0, focusAfterRead = false) {
+  async function renderPaymentMethods(target, prefix, current, accountId, focusAfterRead = false) {
     const request = Symbol();
     target.paymentMethodsRequest = request;
+    const latest = () => current() && target.paymentMethodsRequest === request;
     target.innerHTML = prefix + emptyText(t('正在读取支付方式状态…','Loading payment-method status…'));
-    try {
+    const states = {active:t('已记录','Recorded'),removing:t('移除处理中','Removal in progress'),removed:t('已移除','Removed')};
+    const cancellation = {none:t('授权未撤销','Authorization not revoked'),processing:t('撤销处理中','Revocation in progress'),completed:t('撤销已确认','Revocation confirmed')};
+    const topupStates = {authorized:t('授权已记录','Authorization recorded'),paused:t('已暂停','Paused'),superseded:t('已被新授权替代，未确认撤销','Superseded; revocation not confirmed'),revoking:t('撤销处理中','Revocation in progress'),revoked:t('撤销已确认','Revocation confirmed')};
+    const channels = {alipay:t('支付宝','Alipay'),card:t('银行卡','Card'),wechat:t('微信支付','WeChat Pay'),google_pay:'Google Pay',apple_pay:'Apple Pay'};
+    const icons = {alipay:'alipay',card:'credit-card',wechat:'wechat',apple_pay:'apple'};
+    const validDate = value => value === null || (typeof value === 'string' && Number.isFinite(Date.parse(value)));
+    const fetchPage = async offset => {
       const data = await api(`/api/billing/payment-methods?offset=${offset}`);
-      if (!current() || target.paymentMethodsRequest !== request) return;
-      const states = {active:t('已记录','Recorded'),removing:t('移除处理中','Removal in progress'),removed:t('已移除','Removed')};
-      const cancellation = {none:t('授权未撤销','Authorization not revoked'),processing:t('撤销处理中','Revocation in progress'),completed:t('撤销已确认','Revocation confirmed')};
-      const topupStates = {authorized:t('授权已记录','Authorization recorded'),paused:t('已暂停','Paused'),superseded:t('已被新授权替代，未确认撤销','Superseded; revocation not confirmed'),revoking:t('撤销处理中','Revocation in progress'),revoked:t('撤销已确认','Revocation confirmed')};
-      const channels = {alipay:t('支付宝','Alipay'),card:t('银行卡','Card'),wechat:t('微信支付','WeChat Pay'),google_pay:'Google Pay',apple_pay:'Apple Pay'};
-      const icons = {alipay:'alipay',card:'credit-card',wechat:'wechat',apple_pay:'apple'};
-      const validDate = value => value === null || (typeof value === 'string' && Number.isFinite(Date.parse(value)));
       if (data.account_id !== accountId || !Array.isArray(data.items) || !Number.isInteger(data.total) || data.total < 0 || typeof data.has_unbound_authorizations !== 'boolean' || typeof data.can_edit !== 'boolean' || typeof data.automatic_topup_supported !== 'boolean') throw new Error('INVALID_PAYMENT_METHODS');
       const ids = new Set();
       for (const item of data.items) {
@@ -1235,43 +1425,52 @@
         }
         if (item.subscriptions.some(sub => typeof sub.id !== 'string' || !Object.hasOwn(cancellation,sub.cancellation_state)) || item.unresolved_payments.some(payment => typeof payment.id !== 'string' || typeof payment.status !== 'string')) throw new Error('INVALID_PAYMENT_METHODS');
       }
-      target.innerHTML = prefix + `<p class="account-context">${t('当前可查看状态，新增、更换与移除操作尚未开放。已记录支付方式不代表已允许扣款。','Status is available to view. Adding, replacing and removing methods are not yet available. A recorded method does not mean charges are enabled.')}</p>${data.has_unbound_authorizations ? `<p class="notice" role="status">${t('部分订阅授权尚未关联支付方式，当前列表不完整。请在订阅管理中核对，不能据此判断全部授权已解除。','Some subscription authorizations are not linked to a payment method. This list is incomplete; check subscription management before assuming all authorizations are revoked.')}</p>` : ''}${data.items.length ? data.items.map(item => `<article class="subscription-card"><header><h3>${item.channel === 'google_pay' ? '<img class="ui-icon" src="icons/google-color.png" alt="">' : icon(icons[item.channel] || 'credit-card')} ${escape(channels[item.channel] || item.channel)}</h3><span>${states[item.state]}</span></header><p class="account-context">${t('记录编号','Record ID')} · ${escape(item.id.slice(0,8))}</p>${item.state === 'removing' ? `<p>${t('已停止关联订阅的新续费扣款；授权撤销或在途交易尚待确认。已付服务不受影响。','New renewal charges for linked subscriptions have been stopped. Revocation or in-flight payments still need confirmation. Paid service is unaffected.')}</p>` : ''}${item.removal_requested_at ? `<p>${t('提交移除','Removal requested')} · ${dateLabel(item.removal_requested_at)}</p>` : ''}${item.removed_at ? `<p>${t('完成移除','Removal completed')} · ${dateLabel(item.removed_at)}</p>` : ''}<h4>${t('关联订阅','Linked subscriptions')}</h4>${item.subscriptions.length ? `<ul class="record-list">${item.subscriptions.map(sub => `<li><span>${escape(sub.id.slice(0,8))}</span><span>${cancellation[sub.cancellation_state]}</span></li>`).join('')}</ul>` : emptyText(t('没有已关联的订阅记录。','No linked subscriptions are recorded.'))}${item.unresolved_payments.length ? `<h4>${t('待核对交易','Payments requiring review')}</h4><ul class="record-list">${item.unresolved_payments.map(payment => `<li><span>${escape(payment.id.slice(0,8))}</span><span>${statusLabel(payment.status)}</span></li>`).join('')}</ul><p>${t('等待原交易查明，不会在这里重新扣款。','The original payment needs to be resolved. This page will not charge again.')}</p>` : ''}</article>`).join('') : emptyText(t('当前没有已关联的支付方式记录。','There are no linked payment-method records.'))}<div class="organization-pagination">${offset > 0 ? `<button data-method-offset="${Math.max(0,offset-50)}">${t('上一页','Previous')}</button>` : ''}${Number.isInteger(data.next_offset) && data.next_offset > offset ? `<button data-method-offset="${data.next_offset}">${t('下一页','Next')}</button>` : ''}<a class="text-link" href="#subscription">${t('查看关联订阅状态','View subscription status')}</a><button data-method-refresh>${t('刷新状态','Refresh status')}</button></div>${!data.automatic_topup_supported ? `<p class="checkout-note">${t('自动扣款尚未启用；这里只读取授权记录，不会扣款或更改授权。','Automatic charges are not enabled. This page only reads authorization records; it does not charge or change authorizations.')}</p>` : ''}`;
-      target.querySelectorAll('.subscription-card').forEach((card,index) => {
-        const topups = data.items[index].topup_authorizations;
-        card.insertAdjacentHTML('beforeend', `<h4>${t('自动充值授权','Automatic top-up authorizations')}</h4><p class="account-context">${t('以下为此支付方式关联的独立授权记录，不代表已允许自动扣款。旧授权被替代不等于已撤销。','These independent authorizations are linked to this payment method; their presence does not enable automatic charges. A superseded authorization is not necessarily revoked.')}</p>${topups.length ? `<ul class="record-list">${topups.map(authorization=>`<li data-method-topup="${escape(authorization.id)}"><strong>${t('版本','Version')} ${authorization.version}</strong><span>${topupStates[authorization.state]}</span><small>${t('记录时间','Recorded')} · ${dateLabel(authorization.created_at)}</small>${authorization.revocation_requested_at ? `<small>${t('申请撤销','Revocation requested')} · ${dateLabel(authorization.revocation_requested_at)}</small>` : ''}${authorization.revoked_at ? `<small>${t('确认撤销','Revocation confirmed')} · ${dateLabel(authorization.revoked_at)}</small>` : ''}</li>`).join('')}</ul>` : emptyText(t('此支付方式没有已关联的自动充值授权记录。','No automatic top-up authorizations are linked to this payment method.'))}`);
-        const retired = data.items[index].retired_authorizations;
-        if (!retired.length) return;
-        card.insertAdjacentHTML('beforeend', `<h4>${t('更换前的授权','Previous authorizations')}</h4><p class="account-context">${t('新支付方式生效，不代表旧授权已撤销。以下记录独立核对，不影响新授权及已付服务。','Activating a new payment method does not confirm revocation of the previous authorization. These records are checked separately without changing the new authorization or paid service.')}</p><ul class="record-list">${retired.map(change => `<li><span>${t('订阅','Subscription')} · ${escape(change.subscription_id.slice(0,8))}</span><span>${cancellation[change.state]}</span></li>`).join('')}</ul>`);
-      });
+      return {data,items:data.items,next:Number.isInteger(data.next_offset) && data.next_offset > offset ? data.next_offset : null};
+    };
+    const card = item => {
+      const topups = item.topup_authorizations, retired = item.retired_authorizations;
+      return `<article class="subscription-card"><header><h3>${item.channel === 'google_pay' ? '<img class="ui-icon" src="icons/google-color.png" alt="">' : icon(icons[item.channel] || 'credit-card')} ${escape(channels[item.channel] || item.channel)}</h3><span>${states[item.state]}</span></header><p class="account-context">${t('记录编号','Record ID')} · ${escape(item.id.slice(0,8))}</p>${item.state === 'removing' ? `<p>${t('已停止关联订阅的新续费扣款；授权撤销或在途交易尚待确认。已付服务不受影响。','New renewal charges for linked subscriptions have been stopped. Revocation or in-flight payments still need confirmation. Paid service is unaffected.')}</p>` : ''}${item.removal_requested_at ? `<p>${t('提交移除','Removal requested')} · ${dateLabel(item.removal_requested_at)}</p>` : ''}${item.removed_at ? `<p>${t('完成移除','Removal completed')} · ${dateLabel(item.removed_at)}</p>` : ''}<h4>${t('关联订阅','Linked subscriptions')}</h4>${item.subscriptions.length ? `<ul class="record-list">${item.subscriptions.map(sub => `<li><span>${escape(sub.id.slice(0,8))}</span><span>${cancellation[sub.cancellation_state]}</span></li>`).join('')}</ul>` : emptyText(t('没有已关联的订阅记录。','No linked subscriptions are recorded.'))}${item.unresolved_payments.length ? `<h4>${t('待核对交易','Payments requiring review')}</h4><ul class="record-list">${item.unresolved_payments.map(payment => `<li><span>${escape(payment.id.slice(0,8))}</span><span>${statusLabel(payment.status)}</span></li>`).join('')}</ul><p>${t('等待原交易查明，不会在这里重新扣款。','The original payment needs to be resolved. This page will not charge again.')}</p>` : ''}` + `<h4>${t('自动充值授权','Automatic top-up authorizations')}</h4><p class="account-context">${t('以下为此支付方式关联的独立授权记录，不代表已允许自动扣款。旧授权被替代不等于已撤销。','These independent authorizations are linked to this payment method; their presence does not enable automatic charges. A superseded authorization is not necessarily revoked.')}</p>${topups.length ? `<ul class="record-list">${topups.map(authorization=>`<li data-method-topup="${escape(authorization.id)}"><strong>${t('版本','Version')} ${authorization.version}</strong><span>${topupStates[authorization.state]}</span><small>${t('记录时间','Recorded')} · ${dateLabel(authorization.created_at)}</small>${authorization.revocation_requested_at ? `<small>${t('申请撤销','Revocation requested')} · ${dateLabel(authorization.revocation_requested_at)}</small>` : ''}${authorization.revoked_at ? `<small>${t('确认撤销','Revocation confirmed')} · ${dateLabel(authorization.revoked_at)}</small>` : ''}</li>`).join('')}</ul>` : emptyText(t('此支付方式没有已关联的自动充值授权记录。','No automatic top-up authorizations are linked to this payment method.'))}` + (retired.length ? `<h4>${t('更换前的授权','Previous authorizations')}</h4><p class="account-context">${t('新支付方式生效，不代表旧授权已撤销。以下记录独立核对，不影响新授权及已付服务。','Activating a new payment method does not confirm revocation of the previous authorization. These records are checked separately without changing the new authorization or paid service.')}</p><ul class="record-list">${retired.map(change => `<li><span>${t('订阅','Subscription')} · ${escape(change.subscription_id.slice(0,8))}</span><span>${cancellation[change.state]}</span></li>`).join('')}</ul>` : '') + '</article>';
+    };
+    try {
+      const first = await fetchPage(0);
+      if (!latest()) return;
+      const data = first.data, seen = new Set(data.items.map(item => item.id));
+      target.innerHTML = prefix + `<p class="account-context">${t('当前可查看状态，新增、更换与移除操作尚未开放。已记录支付方式不代表已允许扣款。','Status is available to view. Adding, replacing and removing methods are not yet available. A recorded method does not mean charges are enabled.')}</p>${data.has_unbound_authorizations ? `<p class="notice" role="status">${t('部分订阅授权尚未关联支付方式，当前列表不完整。请在订阅管理中核对，不能据此判断全部授权已解除。','Some subscription authorizations are not linked to a payment method. This list is incomplete; check subscription management before assuming all authorizations are revoked.')}</p>` : ''}${data.items.length ? data.items.map(card).join('') : first.next === null ? emptyText(t('当前没有已关联的支付方式记录。','There are no linked payment-method records.')) : ''}${moreMarkup('method')}<div class="organization-pagination"><a class="text-link" href="#subscription">${t('查看关联订阅状态','View subscription status')}</a><button data-method-refresh>${t('刷新状态','Refresh status')}</button></div>${!data.automatic_topup_supported ? `<p class="checkout-note">${t('自动扣款尚未启用；这里只读取授权记录，不会扣款或更改授权。','Automatic charges are not enabled. This page only reads authorization records; it does not charge or change authorizations.')}</p>` : ''}`;
       target.insertAdjacentHTML('afterbegin', `<h3 class="records-title" id="payment-methods-title" tabindex="-1">${t('支付方式记录','Payment-method records')}</h3>`);
       if (focusAfterRead) target.querySelector('#payment-methods-title').focus();
-      for (const button of target.querySelectorAll('[data-method-offset]')) button.addEventListener('click', () => renderPaymentMethods(target,prefix,current,accountId,Number(button.dataset.methodOffset),true));
-      target.querySelector('[data-method-refresh]').addEventListener('click', () => renderPaymentMethods(target,prefix,current,accountId,offset,true));
+      wireMore(target,'method',{next:first.next,seen,latest,fetchPage,rows:()=>target.querySelectorAll(':scope > .subscription-card'),append:items=>{
+        const count = target.querySelectorAll(':scope > .subscription-card').length;
+        target.querySelector('.list-more').insertAdjacentHTML('beforebegin', items.map(card).join(''));
+        return target.querySelectorAll(':scope > .subscription-card')[count] || null;
+      }});
+      target.querySelector('[data-method-refresh]').addEventListener('click', () => renderPaymentMethods(target,prefix,current,accountId,true));
     } catch (error) {
-      if (!current() || target.paymentMethodsRequest !== request) return;
+      if (!latest()) return;
       target.innerHTML = prefix + `<p class="error" id="payment-methods-error" tabindex="-1" role="status">${requestError(error,t('支付方式状态未知，读取失败。请重试。','Payment-method status is unknown because loading failed. Please retry.'))}</p><button class="button" data-method-retry>${t('重试','Retry')}</button>`;
       if (focusAfterRead) target.querySelector('#payment-methods-error').focus();
-      target.querySelector('[data-method-retry]').addEventListener('click', () => renderPaymentMethods(target,prefix,current,accountId,offset,true));
+      target.querySelector('[data-method-retry]').addEventListener('click', () => renderPaymentMethods(target,prefix,current,accountId,true));
     }
   }
+
   function validSubscription(item) {
     const date = value => value === null || (typeof value === 'string' && Number.isFinite(Date.parse(value)));
     const setup=item?.renewal_setup;
-    if(setup!=null&&(typeof setup!=='object'||Array.isArray(setup)||setup.status!=='failed'||setup.separate_authorization_required!==true||item.auto_renew!==false||item.can_cancel!==false))return false;
-    if (item?.renewal != null && (!['created','pending','unknown','succeeded','failed','expired','cancelled','review','missing'].includes(item.renewal.status) || !item.renewal.manual_payment_deadline || !date(item.renewal.manual_payment_deadline) || !['manual_payment_eligible','new_subscription_payment_eligible','query_original_payment','reauthorization_required'].every(key => typeof item.renewal[key] === 'boolean'))) return false;
+    if(setup!=null&&(typeof setup!=='object'||Array.isArray(setup)||!['failed','not_offered'].includes(setup.status)||setup.separate_authorization_required!==true||item.auto_renew!==false||item.can_cancel!==false))return false;
+    if (item?.renewal != null && (!['created','pending','unknown','succeeded','failed','expired','cancelled','review','missing'].includes(item.renewal.status) || !item.renewal.service_ends_at || !date(item.renewal.service_ends_at) || !['new_subscription_payment_eligible','query_original_payment','reauthorization_required'].every(key => typeof item.renewal[key] === 'boolean'))) return false;
     return item && typeof item.id === 'string' && /^[0-9a-f-]{36}$/i.test(item.id) && typeof item.plan_code === 'string' && item.plan_code.length > 0 && ['monthly','annual'].includes(item.billing_cycle) && ['active','expired','scheduled'].includes(item.status) && ['none','processing','completed'].includes(item.cancellation_state) && typeof item.auto_renew === 'boolean' && typeof item.can_cancel === 'boolean' && ['period_start','period_end','next_credit_grant_at','prepaid_through'].every(key => date(item[key])) && item.capabilities && typeof item.capabilities.cancel === 'boolean' && !(item.cancellation_state !== 'none' && item.auto_renew);
   }
   function annualRefund(target,item,current){
     const accountId=session?.active_account_id,subscriptionId=item.id,active=()=>current()&&target.isConnected&&session?.active_account_id===accountId;
-    target.innerHTML=`<h4>${t('年度订阅退款','Annual subscription refund')}</h4><p>${t('退回未来尚未开始的完整服务月，包括已付款的下一期；当前服务月保留。提交申请立即关闭续费，到账需以退款记录为准。','Refund future full service months, including paid future terms; retain the current month. Submitting stops renewal immediately. Receipt of funds depends on the refund record.')}</p><button type="button" class="button" data-annual-review>${t('核对可退金额','Review refund amount')}</button><div data-annual-refund></div>`;
+    const annual=item.billing_cycle==='annual',fullRule=t('付款后 24 小时内且未使用本期点数，可全额退款，服务立即结束；升级补差价同样可在 24 小时内全额退回，并恢复升级前的套餐。','Within 24 hours of payment, with none of this term’s Credits used, you can get a full refund and service ends immediately. An upgrade’s difference payment can likewise be refunded in full within 24 hours, which restores your previous plan.');
+    target.innerHTML=`<h4>${annual?t('年度订阅退款','Annual subscription refund'):t('月度订阅退款','Monthly subscription refund')}</h4><p>${fullRule} ${annual?t('超过 24 小时后，退回未来尚未开始的完整服务月，包括已付款的下一期；当前服务月保留。','After 24 hours, refund future full service months, including paid future terms; the current month is retained.'):t('超过 24 小时后，已开始的月度服务不退款；已提前付款但尚未开始的下一期可全额退款。','After 24 hours, a started monthly term is not refundable; a prepaid term that has not started is refunded in full.')} ${t('提交申请立即关闭续费，到账需以退款记录为准。','Submitting stops renewal immediately. Receipt of funds depends on the refund record.')}</p><button type="button" class="button" data-annual-review>${t('核对可退金额','Review refund amount')}</button><div data-annual-refund></div>`;
     const panel=target.querySelector('[data-annual-refund]');let key=crypto.randomUUID(),busy=false,refundId=null;
     const review=target.querySelector('[data-annual-review]');review.onclick=()=>assess();
     async function assess(restoreOnly=false){
       if(busy||!active())return;busy=true;review.disabled=true;if(!restoreOnly)panel.innerHTML=emptyText(t('正在核对…','Checking…'));
       try{const data=await api(`/api/billing/subscriptions/${encodeURIComponent(subscriptionId)}/refund-assessment`);if(!active())return;if(data.subscription_id!==subscriptionId||typeof data.eligible!=='boolean'||data.currency!=='CNY'||(data.amount_minor!==null&&(typeof data.amount_minor!=='string'||!/^\d+$/.test(data.amount_minor)))||(data.eligible&&data.amount_minor===null)||typeof data.automatic_review!=='boolean')throw Error('INVALID_ANNUAL_REFUND');
         if(data.existing_refund!==undefined&&data.existing_refund!==null){show(data.existing_refund);return;}if(restoreOnly)return;
-        panel.innerHTML=`<dl class="order-detail-list"><dt>${t('可退金额','Refund amount')}</dt><dd>${data.amount_minor===null?t('暂不可计算','Unavailable'):money(data.amount_minor,true)}</dd><dt>${t('当前服务保留至','Current service retained until')}</dt><dd>${dateLabel(data.current_service_ends_at)}</dd></dl><p>${data.automatic_review?t('普通申请按规则由系统处理；实际到账时间以支付渠道为准。','Ordinary requests are processed under the rules. Posting time depends on the payment channel.'):t('此申请需要人工核对，不代表已经退款。','This request requires manual review; no refund has been confirmed.')}</p><label class="consent"><input type="checkbox" data-annual-agree><span>${t('我确认申请上述退款并立即关闭自动续费。','I confirm this refund request and immediate cancellation of renewal.')}</span></label><button type="button" class="button primary" data-annual-submit disabled>${t('提交年度退款申请','Submit annual refund request')}</button><p role="status"></p>`;
-        const agree=panel.querySelector('[data-annual-agree]'),submit=panel.querySelector('[data-annual-submit]');if(!data.eligible){const reasons={no_future_months:t('没有尚未开始的完整服务月。','There are no future full service months.'),no_future_service_months:t('没有尚未开始的完整服务月。','There are no future full service months.'),not_annual:t('此订阅不是年度订阅。','This is not an annual subscription.'),task_settlement_required:t('相关任务需要先完成结算。','Related tasks must settle first.'),payment_review_required:t('原付款需要先核对。','The original payment requires review.')};panel.querySelector('[role=status]').textContent=reasons[data.reason]||t('当前不满足在线申请条件，请核对原订单及订阅状态。','Online refund requirements are not currently met. Check the original order and subscription.');agree.disabled=true;}agree.onchange=()=>submit.disabled=busy||!data.eligible||!agree.checked;
+        panel.innerHTML=`<dl class="order-detail-list"><dt>${t('可退金额','Refund amount')}</dt><dd>${data.amount_minor===null?t('暂不可计算','Unavailable'):money(data.amount_minor,true)}</dd><dt>${data.policy==='full_within_24h'?t('服务结束于','Service ends at'):data.policy==='plan_change_within_24h'?t('升级后的套餐','Upgraded plan'):t('当前服务保留至','Current service retained until')}</dt><dd>${data.policy==='full_within_24h'?t('提交后立即结束','Immediately after submitting'):data.policy==='plan_change_within_24h'?t('提交后立即结束，恢复升级前的套餐及其剩余服务期','Ends immediately after submitting; your previous plan and its remaining term are restored'):dateLabel(data.current_service_ends_at)}</dd></dl><p>${data.automatic_review?t('普通申请按规则由系统处理；实际到账时间以支付渠道为准。','Ordinary requests are processed under the rules. Posting time depends on the payment channel.'):t('此申请需要人工核对，不代表已经退款。','This request requires manual review; no refund has been confirmed.')}</p><label class="consent"><input type="checkbox" data-annual-agree><span>${t('我确认申请上述退款并立即关闭自动续费。','I confirm this refund request and immediate cancellation of renewal.')}</span></label><button type="button" class="button primary" data-annual-submit disabled>${annual?t('提交年度退款申请','Submit annual refund request'):t('提交退款申请','Submit refund request')}</button><p role="status"></p>`;
+        const agree=panel.querySelector('[data-annual-agree]'),submit=panel.querySelector('[data-annual-submit]');if(!data.eligible){const reasons={no_future_months:t('没有尚未开始的完整服务月。','There are no future full service months.'),no_future_service_months:t('没有尚未开始的完整服务月。','There are no future full service months.'),not_annual:t('此订阅不是年度订阅。','This is not an annual subscription.'),task_settlement_required:t('相关任务需要先完成结算。','Related tasks must settle first.'),payment_review_required:t('原付款需要先核对。','The original payment requires review.'),MONTHLY_STARTED_TERM_NOT_REFUNDABLE:t('已超过付款后 24 小时或已使用本期点数，已开始的月度服务不退款。','More than 24 hours have passed since payment, or this term’s Credits were used. A started monthly term is not refundable.'),NO_REFUNDABLE_SERVICE:t('没有可退款的服务。','There is no refundable service.'),PAYMENT_RECONCILIATION_REQUIRED:t('有付款或续费正在核对，请稍后再申请。','A payment or renewal is being verified. Try again later.'),FUTURE_CREDITS_REQUIRE_REVIEW:t('未来服务期的点数已发放，需要人工核对，请联系客服。','Credits for a future term were already granted and need manual review. Contact support.'),PLAN_CHANGE_REFUND_REQUIRES_REVIEW:t('这次升级涉及席位或退款变动，需要人工核对，请联系客服。','This upgrade involved seat or refund changes and needs manual review. Contact support.')};panel.querySelector('[role=status]').textContent=reasons[data.reason]||t('当前不满足在线申请条件，请核对原订单及订阅状态。','Online refund requirements are not currently met. Check the original order and subscription.');agree.disabled=true;}agree.onchange=()=>submit.disabled=busy||!data.eligible||!agree.checked;
         submit.onclick=async()=>{if(busy||submit.disabled||!active())return;busy=true;submit.disabled=true;const feedback=panel.querySelector('[role=status]');try{if(activeAccount()?.kind==='business')await window.sageConfirmSensitive(accountId,session.csrf_token);if(!active())return;const saved=await api(`/api/billing/subscriptions/${encodeURIComponent(subscriptionId)}/refunds`,{request_key:key,confirm:true});if(!active())return;show(saved);}catch(error){if(active())feedback.textContent=requestError(error,t('申请结果未知。请使用本页原请求核对，不要新建另一笔申请。','Request status is unknown. Retry the original request here; do not create another request.'));}finally{busy=false;if(submit.isConnected)submit.disabled=!agree.checked||!data.eligible;}};
       }catch(error){if(active())panel.innerHTML=`<p class="error" role="status">${requestError(error,t('退款条件读取失败，状态未知，请重新核对。','Refund eligibility could not be loaded. Its state is unknown. Check again.'))}</p>`;}finally{busy=false;if(review.isConnected)review.disabled=false;}
     }
@@ -1279,7 +1478,7 @@
     function show(data){
       const states={approved:t('系统已接受，尚未确认退款到账','Accepted; refund receipt is not yet confirmed'),review:t('等待人工核对','Awaiting manual review'),processing:t('退款处理中','Refund processing'),refunded:t('退款已确认，到账时间以渠道为准','Refund confirmed; posting time depends on the channel'),unknown:t('原退款结果未知，正在核对','Original refund outcome unknown'),terminated:t('本次退款已结束，自动续费仍关闭','This refund request has ended. Automatic renewal remains off.')};
       if(typeof data.id!=='string'||!Object.hasOwn(states,data.status)||data.currency!=='CNY'||typeof data.amount_minor!=='string'||!/^\d+$/.test(data.amount_minor)||data.auto_renew!==false)throw Error('INVALID_REFUND_RESULT');refundId=data.id;item.auto_renew=false;item.can_cancel=false;const card=target.closest('.subscription-card');if(card){const renewal=card.querySelector('.subscription-renewal>strong');if(renewal)renewal.textContent=t('自动续费已在系统关闭','Renewal stopped in the system');card.querySelector('[data-cancel-open]')?.remove();card.querySelector('.subscription-confirm')?.remove();}
-      panel.innerHTML=`<p role="status">${states[data.status]}</p><p>${t('自动续费已在系统关闭；当前服务保留至','Renewal is stopped in the system; current service retained until')} ${dateLabel(data.current_service_ends_at)}</p><p>${money(data.amount_minor,true)}</p><button type="button" class="button" data-annual-refresh>${t('核对原退款状态','Check original refund status')}</button>`;
+      panel.innerHTML=`<p role="status">${states[data.status]}</p><p>${t('自动续费已在系统关闭；服务截止于','Renewal is stopped in the system; service ends at')} ${dateLabel(data.current_service_ends_at)}</p><p>${money(data.amount_minor,true)}</p><button type="button" class="button" data-annual-refresh>${t('核对原退款状态','Check original refund status')}</button>`;
       panel.querySelector('button').onclick=async()=>{if(busy||!active())return;busy=true;try{const saved=await api(`/api/billing/refunds/${encodeURIComponent(refundId)}`);if(active()){if(saved.id!==refundId)throw Error('REFUND_MISMATCH');show(saved);}}catch(_){if(active())panel.querySelector('[role=status]').textContent=t('原退款状态读取失败，当前结果未知，请重试查询。','The original refund could not be loaded. Its outcome is unknown. Retry the read.');}finally{busy=false;}};
     }
   }
@@ -1311,9 +1510,36 @@
     }catch(error){if(active())target.innerHTML=`<h4>${t('更换套餐或周期','Change plan or billing cycle')}</h4><p role="status">${requestError(error,t('可变更方案读取失败，当前状态未知。','Change options could not be loaded; their state is unknown.'))}</p><button type="button" class="button" data-change-retry>${t('重新读取','Retry')}</button>`;target.querySelector('[data-change-retry]')?.addEventListener('click',()=>renderSubscriptionChanges(target,item,current));}
   }
 
+  async function renderManualRenewal(target,item,current){
+    const title=`<h4>${t('手动续费','Renew manually')}</h4>`;
+    target.innerHTML=title+`<p>${t('正在读取续费价格…','Loading renewal price…')}</p>`;
+    const accountId=session?.active_account_id,subscriptionId=item.id;const active=()=>current()&&target.isConnected&&session?.active_account_id===accountId;
+    const orderLink=id=>`<a class="button" href="${page('billing')}?${new URLSearchParams({order:id})}#orders">${t('查看订单并付款','View order and pay')}</a>`;
+    const reasons={SERVICE_NOT_ACTIVE:t('当前服务已结束，不能续接。请重新购买。','This service has ended and cannot be extended. Please purchase again.'),REFUND_PENDING:t('这个订阅有退款正在处理，暂时不能续费。','A refund is in progress for this subscription, so it cannot be renewed now.'),PAYMENT_RECONCILIATION_REQUIRED:t('这个订阅有一笔付款还在确认中，确认后才能续费。','A payment for this subscription is still being confirmed. You can renew once it is confirmed.'),TERMS_MISMATCH:t('续费条款已更新，请刷新后重新阅读。','The renewal terms have changed. Refresh and review them again.')};
+    try{
+      const offer=await api(`/api/billing/subscriptions/${encodeURIComponent(subscriptionId)}/manual-renewal`);if(!active())return;
+      const terms=offer.terms,content=terms?.[en?'en':'zh']||terms;
+      if(offer.subscription_id!==subscriptionId||offer.currency!=='CNY'||typeof offer.amount_minor!=='string'||!/^\d+$/.test(offer.amount_minor)||!['monthly','annual'].includes(offer.billing_cycle)||!Number.isFinite(Date.parse(offer.starts_at))||!Number.isFinite(Date.parse(offer.ends_at))||typeof offer.auto_renew!=='boolean'||!Array.isArray(offer.channels)||offer.channels.some(value=>typeof value!=='string')||(offer.pending_order_id!==null&&typeof offer.pending_order_id!=='string')||typeof terms?.version!=='string'||typeof content?.title!=='string'||!Array.isArray(content.paragraphs)||content.paragraphs.some(value=>typeof value!=='string'))throw Error('INVALID_MANUAL_RENEWAL');
+      const summary=`<p>${t('再买一期同档、同周期的服务，从当前已付服务结束时接上，可以多次续费。','Buy one more term of the same plan and billing cycle. It starts when your paid service ends, and you can renew more than once.')} ${offer.auto_renew?t('自动续费照常开启，下次扣款顺延到新服务期结束前。','Automatic renewal stays on; the next charge moves to just before the new term ends.'):t('自动续费保持关闭，续费不会重新开启它。','Automatic renewal stays off; renewing does not turn it back on.')}</p><dl class="order-detail-list"><dt>${t('续费金额','Renewal price')}</dt><dd>${money(offer.amount_minor,true)}</dd><dt>${t('新服务期','New term')}</dt><dd>${dateLabel(offer.starts_at)} — ${dateLabel(offer.ends_at)}</dd></dl>`;
+      if(offer.pending_order_id){target.innerHTML=title+summary+`<p role="status">${t('你有一笔订阅订单还没有付款。请先完成付款或取消该订单。','You have an unpaid subscription order. Pay for it or cancel it first.')}</p>`+orderLink(offer.pending_order_id);return;}
+      if(!offer.channels.length){target.innerHTML=title+summary+`<button type="button" class="button" disabled>${t('提交续费订单','Place renewal order')}</button><p>${t('支付服务尚未就绪，当前无法手动续费。','Payment services are not ready; manual renewal is unavailable.')}</p>`;return;}
+      const channelName=value=>({alipay:t('支付宝','Alipay'),wechat:t('微信支付','WeChat Pay')})[value]||value;
+      target.innerHTML=title+summary+`<h4>${escape(content.title)}</h4>${content.paragraphs.map(value=>`<p>${escape(value)}</p>`).join('')}${offer.channels.length>1?`<label>${t('付款方式','Payment method')}<select data-renew-channel>${offer.channels.map(value=>`<option value="${escape(value)}">${escape(channelName(value))}</option>`).join('')}</select></label>`:''}<label class="consent"><input type="checkbox" data-renew-agree><span>${t('我已阅读并同意续费条款，确认以上金额和服务期。','I have read and accept the renewal terms and confirm the price and term above.')}</span></label><button type="button" class="button primary" data-renew-submit disabled>${t('提交续费订单','Place renewal order')}</button><p role="status" data-renew-status></p>`;
+      const agree=target.querySelector('[data-renew-agree]'),submit=target.querySelector('[data-renew-submit]'),note=target.querySelector('[data-renew-status]'),select=target.querySelector('[data-renew-channel]');
+      let busy=false,key=null,keyChannel=null;agree.onchange=()=>{submit.disabled=busy||!agree.checked;};
+      submit.onclick=async()=>{if(busy||!agree.checked||!active())return;busy=true;submit.disabled=true;agree.disabled=true;if(select)select.disabled=true;
+        const channel=select?select.value:offer.channels[0];if(keyChannel!==channel){key=crypto.randomUUID();keyChannel=channel;}
+        try{if(activeAccount()?.kind==='business')await window.sageConfirmSensitive(accountId,session.csrf_token);if(!active())return;
+          const result=await api(`/api/billing/subscriptions/${encodeURIComponent(subscriptionId)}/manual-renewals`,{channel,agreement_acceptance:terms.version},session.csrf_token,{'Idempotency-Key':key});if(!active())return;
+          if(typeof result.id!=='string'||result.account_id!==accountId||result.currency!=='CNY'||String(result.amount_minor)!==offer.amount_minor||!['pending_payment','fulfilled'].includes(result.status))throw Error('MANUAL_RENEWAL_UNCONFIRMED');
+          target.innerHTML=title+`<p role="status">${result.status==='fulfilled'?t('续费已生效，请刷新订阅核对。','The renewal is active. Refresh subscriptions to verify.'):t('续费订单已创建，请在 15 分钟内完成付款。付款确认后新服务期才会加上。','The renewal order was created. Pay within 15 minutes; the new term is added once payment is confirmed.')}</p>`+orderLink(result.id);}
+        catch(error){if(active()){note.textContent=reasons[error.message]||requestError(error,t('续费订单结果未确认。可再次提交，系统沿用原请求，不会重复下单。','The renewal order result is unconfirmed. Submitting again reuses the original request and will not create a duplicate order.'));busy=false;agree.disabled=false;if(select)select.disabled=false;submit.disabled=!agree.checked;}}};
+    }catch(error){if(active())target.innerHTML=title+`<p role="status">${reasons[error.message]||requestError(error,t('续费信息读取失败。','Renewal details could not be loaded.'))}</p><button type="button" class="button" data-renew-retry>${t('重新读取','Retry')}</button>`;target.querySelector('[data-renew-retry]')?.addEventListener('click',()=>renderManualRenewal(target,item,current));}
+  }
+
   async function renderSubscriptions(target, prefix, current) {
     let items = [], pending = null, confirming = null, uncertain = null, readVersion = 0;
-    const renewText = item => item.cancellation_state === 'processing' ? t('取消处理中','Cancellation processing') : item.cancellation_state === 'completed' ? t('自动续费已取消','Automatic renewal cancelled') : item.renewal_setup?.status==='failed'&&item.status==='active' ? t('已付服务已开通，自动续费未开启；需要时请另行开启','Paid service is active. Automatic renewal is off; enable it separately when needed.') : item.auto_renew ? t('自动续费已开启','Automatic renewal on') : t('自动续费未开启','Automatic renewal off');
+    const renewText = item => item.cancellation_state === 'processing' ? t('取消处理中','Cancellation processing') : item.cancellation_state === 'completed' ? t('自动续费已取消','Automatic renewal cancelled') : item.renewal_setup?.status==='not_offered' ? t('固定期限，到期不自动续费；需要时请重新购买','Fixed term with no automatic renewal; purchase again when needed.') : item.renewal_setup?.status==='failed'&&item.status==='active' ? t('已付服务已开通，自动续费未开启；需要时请另行开启','Paid service is active. Automatic renewal is off; enable it separately when needed.') : item.auto_renew ? t('自动续费已开启','Automatic renewal on') : t('自动续费未开启','Automatic renewal off');
     const serviceText = item => ({active:t('生效中','Active'),expired:t('已到期','Expired'),scheduled:t('待生效','Scheduled')})[item.status];
     const planName = code => ({pro:'Pro',pro_plus:'Pro+',ultra:'Ultra',teams:'Teams',enterprise:'Enterprise'})[code] || code;
     const dateText = value => value === null ? t('未提供','Not available') : dateLabel(value);
@@ -1331,12 +1557,11 @@
         title = t('续费款项已确认','Renewal payment confirmed');
         detail = t('正在处理服务期与权益，请勿重复付款。','Your service term and benefits are being processed. Do not pay again.');
       } else if (renewal.reauthorization_required) {
-        title = t('主动补缴窗口已结束','Manual renewal window ended');
-        detail = t('再次订阅需要重新确认自动续费授权。未到期的加购 Sage Credits 不受影响。','A new subscription requires a new automatic-renewal authorization. Unexpired purchased Sage Credits remain available.');
+        title = t('订阅已到期，未续费','Subscription ended without renewal');
+        detail = t('订阅专属权益已停止。再次订阅需要重新购买并确认自动续费授权。未到期的加购 Sage Credits 不受影响。','Subscription-only benefits have stopped. To subscribe again, make a new purchase and confirm automatic renewal again. Unexpired purchased Sage Credits remain available.');
       } else if (['failed','expired'].includes(renewal.status)) {
         title = t('本次续费未成功','This renewal was unsuccessful');
-        detail = item.status === 'active' ? t('当前已付服务仍有效，不会自动重扣。到期后不延长免费权益。','Your paid service remains active. No automatic retry will be made, and service will not be extended for free.') : t('订阅权益已到期，不会自动重扣。未到期的加购 Sage Credits 仍可使用。','Subscription benefits have expired. There will be no automatic retry. Unexpired purchased Sage Credits remain available.');
-        if (renewal.manual_payment_eligible) detail += t(` 主动补缴窗口截止 ${dateLabel(renewal.manual_payment_deadline)}；当前支付渠道尚未开放。`,` The manual renewal window ends ${dateLabel(renewal.manual_payment_deadline)}; payment is not available yet.`);
+        detail = item.status === 'active' ? t(`自动扣款未成功，不会重试。服务在 ${dateLabel(renewal.service_ends_at)} 到期，到期前未续费将降级，到期后没有补缴期。`,`The automatic charge did not succeed and will not be retried. Service ends ${dateLabel(renewal.service_ends_at)}; without renewal before then the plan is downgraded, with no repayment period afterwards.`) : t('订阅权益已到期，不会自动重扣。未到期的加购 Sage Credits 仍可使用。','Subscription benefits have expired. There will be no automatic retry. Unexpired purchased Sage Credits remain available.');
       }
       return title ? `<br><strong class="renewal-payment-title">${escape(title)}</strong><br>${escape(detail)}` : '';
     };
@@ -1368,7 +1593,7 @@
         guide.append(heading,detail);
         target.querySelector(`[data-subscription="${item.id}"]`).append(guide);
       }
-      for(const item of items){if(item.status!=='active')continue;const panel=document.createElement('section');panel.className='policy-block subscription-change-options';target.querySelector(`[data-subscription="${item.id}"]`).append(panel);renderSubscriptionChanges(panel,item,current);if(item.billing_cycle==='annual'){const refund=document.createElement('section');refund.className='policy-block';target.querySelector(`[data-subscription="${item.id}"]`).append(refund);annualRefund(refund,item,current);}}
+      for(const item of items){if(item.status!=='active')continue;const panel=document.createElement('section');panel.className='policy-block subscription-change-options';target.querySelector(`[data-subscription="${item.id}"]`).append(panel);renderSubscriptionChanges(panel,item,current);{const renew=document.createElement('section');renew.className='policy-block subscription-manual-renewal';target.querySelector(`[data-subscription="${item.id}"]`).append(renew);renderManualRenewal(renew,item,current);}{const refund=document.createElement('section');refund.className='policy-block';target.querySelector(`[data-subscription="${item.id}"]`).append(refund);annualRefund(refund,item,current);}}
       for (const button of target.querySelectorAll('[data-cancel-open]')) button.onclick = () => { if (!current() || pending) return; confirming = button.dataset.cancelOpen; paint(`cancel-title-${confirming}`); };
       for (const button of target.querySelectorAll('[data-cancel-back]')) button.onclick = () => { const id = button.dataset.cancelBack; confirming = null; paint(); target.querySelector(`[data-cancel-open="${id}"]`)?.focus(); };
       for (const button of target.querySelectorAll('[data-cancel-confirm]')) button.onclick = () => cancel(button.dataset.cancelConfirm);
@@ -1410,7 +1635,7 @@
     await load();
   }
   let orderRequest = 0;
-  async function loadOrder(id, expectedAccount, version) {
+  async function loadOrder(id, expectedAccount, version, polls = 0) {
     const target = document.querySelector('#order-detail');
     if (!target || !/^[0-9a-f-]{36}$/i.test(id)) return;
     const sequence = ++orderRequest;
@@ -1437,6 +1662,10 @@
         target.insertAdjacentHTML('beforeend',`<section class="policy-block" id="order-payment-review" aria-labelledby="payment-review-heading"><h3 id="payment-review-heading">${t('收款待核查','Payment review required')}</h3>${reasons.map(reason => `<p role="status">${reviewNotes[reason]}</p>`).join('')}<button type="button" class="button" id="order-review-refresh">${t('刷新核查状态','Refresh review status')}</button></section>`);
         target.querySelector('#order-review-refresh').onclick = () => loadOrder(id,expectedAccount,version);
       }
+      const cancelBox = orderCancelControl(data, id, () => setTimeout(() => { if (sequence === orderRequest && version === accountVersion && session?.active_account_id === expectedAccount && target.isConnected) loadOrder(id,expectedAccount,version); }, 1500));
+      if (cancelBox) { const section = document.createElement('section'); section.className = 'policy-block'; section.id = 'order-cancel'; section.append(cancelBox); target.append(section); }
+      const settled = data.order.status === 'fulfilled' && !needsReview;
+      if (settled || data.order.status === 'paid_pending_entitlement') target.insertAdjacentHTML('afterbegin',`<p class="notice" id="order-payment-result" role="status">${settled ? t('支付成功，权益已开通。','Payment successful. Your benefits are active.') : t('已确认收到付款，权益正在开通，请勿重复付款。','Payment received. Benefits are being activated; do not pay again.')}</p>`);
       if (data.payment_attempt) {
         const state = data.payment_attempt.status;
         const labels = {created:t('待发起','Not submitted'),pending:t('支付处理中','Payment processing'),unknown:t('支付结果待确认','Payment unconfirmed'),succeeded:t('支付已确认','Payment confirmed'),failed:t('支付失败','Payment failed'),cancelled:t('支付已取消','Payment cancelled'),expired:t('支付已关闭','Payment closed'),review:t('交易待核实','Transaction under review')};
@@ -1444,6 +1673,9 @@
         const note = data.payment_attempt.needs_reconciliation || state === 'review' ? t('交易记录存在待核实事项，请勿再次付款。核实结果会更新在此订单中。','This transaction requires verification. Do not pay again. Its status will be updated in this order.') : ['pending','unknown'].includes(state) ? t('正在确认原交易结果，请勿重复付款。刷新只查询状态，不会再次发起扣款。','The original transaction is being checked. Do not pay again. Refresh only checks its status and never starts another charge.') : state === 'succeeded' && data.delivery?.status !== 'completed' ? t('付款已确认，权益仍在处理中。请勿重新购买。','Payment is confirmed; benefits are still processing. Do not purchase again.') : ['failed','cancelled','expired'].includes(state) ? t('此次支付已结束，系统不会自动重试扣款。','This payment has ended. No automatic charging retry will be made.') : '';
         target.insertAdjacentHTML('beforeend',`<section class="policy-block" aria-labelledby="payment-attempt-heading"><h3 id="payment-attempt-heading">${labels[state]}</h3><p role="status">${note}</p><button class="button" type="button" id="order-status-refresh">${t('刷新订单状态','Refresh order status')}</button></section>`);
         target.querySelector('#order-status-refresh').onclick = () => loadOrder(id,expectedAccount,version);
+        // After returning from the provider, re-read the order a few times while its
+        // confirmation is still on the way. Reads only; nothing is submitted.
+        if (polls > 0 && ['pending','unknown'].includes(state) && data.order.status === 'pending_payment') setTimeout(() => { if (sequence === orderRequest && version === accountVersion && session?.active_account_id === expectedAccount && target.isConnected) loadOrder(id,expectedAccount,version,polls-1); }, 3000);
       }
       if (!Array.isArray(data.refunds)) throw new Error('INVALID_REFUND_HISTORY');
       if (data.refunds.length) {
@@ -1556,23 +1788,27 @@
     }
     target.innerHTML = prefix + `<form class="procurement-form" id="procurement-form"><h3>${t('提交企业采购需求','Submit a purchasing inquiry')}</h3><label for="purchase-company">${t('企业名称','Company name')}</label><input id="purchase-company" name="company" required maxlength="160" autocomplete="organization"><label for="purchase-seats">${t('预计真人席位','Expected human seats')}</label><input id="purchase-seats" name="seats" type="number" min="1" max="10000" step="1" value="1" required><label for="purchase-email">${t('联系邮箱','Contact email')}</label><input id="purchase-email" name="contact_email" type="email" required maxlength="254" autocomplete="email"><label for="purchase-requirements">${t('业务需求','Requirements')}</label><textarea id="purchase-requirements" name="requirements" required maxlength="2000" rows="4" placeholder="${t('请说明场景、使用规模与采购需求；不要填写密码、密钥或银行资料。','Describe your use cases, scale and purchasing needs. Do not include passwords, keys or bank details.')}"></textarea><p class="checkout-note">${t('仅提交采购需求，不会创建付款订单、开通订阅或扣款。','This sends an inquiry only. It does not create a payable order, subscription or charge.')}</p><p id="procurement-feedback" class="checkout-note" role="status"></p><button type="submit" class="button primary">${t('提交采购申请','Submit inquiry')}</button></form><h3 class="records-title">${t('已提交的申请','Submitted inquiries')}</h3><div id="procurement-records"></div>`;
     const form = target.querySelector('#procurement-form'), records = target.querySelector('#procurement-records'), feedback = target.querySelector('#procurement-feedback');
-    let recordsOffset = 0, recordsRequest = 0;
-    async function loadInquiries(offset = recordsOffset) {
+    let recordsRequest = 0;
+    async function loadInquiries() {
       const request = ++recordsRequest;
+      const latest = () => current() && records.isConnected && recordsRequest === request;
       records.innerHTML = emptyText(t('正在读取申请…','Loading inquiries…'));
-      try {
+      const fetchPage = async offset => {
         const data = await api(`/api/billing/purchase-inquiries?offset=${offset}`);
-        if (!current() || !records.isConnected || recordsRequest !== request) return;
         if (data.account_id !== accountData.id || data.offset !== offset || !Number.isSafeInteger(data.total) || data.total < 0 ||
             (data.next_offset !== null && data.next_offset !== offset+50) || !Array.isArray(data.items) || data.items.length > 50 ||
             data.items.some(item => !item || !/^[0-9a-f-]{36}$/i.test(item.id) || typeof item.company !== 'string' || typeof item.requirements !== 'string' || !Number.isSafeInteger(item.seats) || item.seats < 1 || typeof item.status !== 'string' || !Number.isFinite(Date.parse(item.created_at)))) throw new Error('INVALID_INQUIRIES');
-        recordsOffset = offset;
-        records.innerHTML = data.items.length ? `<ul class="record-list">${data.items.map(item => `<li><strong>${escape(item.company)}</strong><small style="overflow-wrap:anywhere">${t('申请编号','Request ID')} ${escape(item.id)}</small><span>${escape(item.seats)} ${t('席位','seats')}</span><span>${statusLabel(item.status)}</span><small>${dateLabel(item.created_at)}</small><details><summary>${t('查看已提交需求','View submitted requirements')}</summary><p style="white-space:pre-wrap;overflow-wrap:anywhere">${escape(item.requirements)}</p></details></li>`).join('')}</ul>` : emptyText(offset ? t('此页没有申请，请返回上一页。','No inquiries on this page. Go to the previous page.') : t('当前账户还没有采购申请。','This account has no purchasing inquiries.'));
-        records.insertAdjacentHTML('beforeend', `<div class="account-actions">${offset ? `<button type="button" class="button" data-inquiries-prev>${t('上一页','Previous')}</button>` : ''}${data.next_offset !== null ? `<button type="button" class="button" data-inquiries-next>${t('下一页','Next')}</button>` : ''}</div>`);
-        records.querySelector('[data-inquiries-prev]')?.addEventListener('click', () => loadInquiries(Math.max(0,offset-50)));
-        records.querySelector('[data-inquiries-next]')?.addEventListener('click', () => loadInquiries(data.next_offset));
+        return {items:data.items,next:data.next_offset};
+      };
+      const row = item => `<li><strong>${escape(item.company)}</strong><small style="overflow-wrap:anywhere">${t('申请编号','Request ID')} ${escape(item.id)}</small><span>${escape(item.seats)} ${t('席位','seats')}</span><span>${statusLabel(item.status)}</span><small>${dateLabel(item.created_at)}</small><details><summary>${t('查看已提交需求','View submitted requirements')}</summary><p style="white-space:pre-wrap;overflow-wrap:anywhere">${escape(item.requirements)}</p></details></li>`;
+      try {
+        const first = await fetchPage(0);
+        if (!latest()) return;
+        const seen = new Set(first.items.map(item => item.id));
+        records.innerHTML = (first.items.length || first.next !== null ? `<ul class="record-list">${first.items.map(row).join('')}</ul>` : emptyText(t('当前账户还没有采购申请。','This account has no purchasing inquiries.'))) + moreMarkup('inquiries');
+        wireMore(records,'inquiries',{next:first.next,seen,latest,fetchPage,rows:()=>records.querySelector(':scope > .record-list')?.children,append:items=>appendRows(records.querySelector(':scope > .record-list'),items.map(row).join(''))});
       } catch (_) {
-        if (current() && records.isConnected && recordsRequest === request) { records.innerHTML = `<p class="error">${t('申请记录读取失败，记录状态未知。','Inquiries could not be loaded. Their status is unknown.')}</p><button type="button" class="button" id="inquiries-retry">${t('重新读取','Retry')}</button>`; records.querySelector('button').onclick = () => loadInquiries(offset); }
+        if (latest()) { records.innerHTML = `<p class="error">${t('申请记录读取失败，记录状态未知。','Inquiries could not be loaded. Their status is unknown.')}</p><button type="button" class="button" id="inquiries-retry">${t('重新读取','Retry')}</button>`; records.querySelector('button').onclick = () => loadInquiries(); }
       }
     }
     const refresh = document.createElement('button'); refresh.type = 'button'; refresh.className = 'button'; refresh.textContent = t('刷新申请记录','Refresh inquiries'); refresh.onclick = () => loadInquiries(); records.before(refresh);
@@ -1590,7 +1826,7 @@
         if (!current()) return;
         if (typeof result.id !== 'string' || !/^[0-9a-f-]{36}$/i.test(result.id) || result.status !== 'received') throw new Error('INQUIRY_UNCONFIRMED');
         form.reset(); feedback.style.overflowWrap = 'anywhere'; feedback.textContent = t(`采购申请已由服务端接收，申请编号：${result.id}。后续跟进不代表订阅已经开通。`,`Your inquiry was received by the server. Request ID: ${result.id}. Follow-up does not mean a subscription is active.`);
-        await loadInquiries(0);
+        await loadInquiries();
       } catch (error) {
         if (current()) { feedback.classList.add('error'); feedback.textContent = requestError(error, t('提交结果未确认。请先刷新申请记录核对，避免重复提交；内容仍保留在当前页面。','Submission could not be confirmed. Refresh inquiries before retrying to avoid duplicates. Your form remains on this page.')); }
       } finally { if (current()) { submitting = false; for (const control of form.elements) control.disabled = false; feedback.tabIndex = -1; feedback.focus(); } }

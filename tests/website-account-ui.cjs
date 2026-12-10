@@ -9,8 +9,8 @@ const source=name=>fs.readFileSync(path.join(__dirname,'../src/pages',name),'utf
  let authFlow=null,flowCounter=0,rejectCode=false,rejectInvite=false,captchaReject=false,cancelReject=false,cancelInvalid=false,registrationStarts=0,codeVerifications=0,captchaLoads=0;
  const nextFlow=purpose=>(authFlow={flow_id:'fixture-flow-'+(++flowCounter),purpose,stage:'captcha',expires_in:300,captcha_app_id:'123'});
  const image=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aD1sAAAAASUVORK5CYII=','base64'),consultationKeys=[];
- let devices=[{id:'current',client:'Chrome',location:'未知',ip:'127.0.0.1',created_at:'2026-10-06',is_current:true},{id:'other',client:'Safari',location:'未知',ip:'127.0.0.2',created_at:'2026-10-05',is_current:false}];
- const session={authenticated:true,user:{id:'fixture',display_name:'Fixture user'},csrf_token:'fixture-csrf',accounts:[],capabilities:{password_reset:true,password_login:true,email_registration:true,captcha:true,captcha_app_id:'123',registration_terms_version:'NONPRODUCTION-FIXTURE-ONLY',registration_terms_url:'/legal/nonproduction-terms',registration_privacy_url:'/legal/nonproduction-privacy'}};
+ let devices=[{id:'current',client:'Chrome',location:'未知',ip:'127.0.0.1',created_at:'2026-10-06',is_current:true},{id:'other',client:'Safari',location:'未知',ip:'127.0.0.2',created_at:'2026-10-05',is_current:false}],devicePage=1;
+ const session={authenticated:true,user:{id:'fixture',display_name:'Fixture user'},csrf_token:'fixture-csrf',accounts:[],capabilities:{email_login:true,oidc_registration:true,password_reset:true,password_login:true,email_registration:true,captcha:true,captcha_app_id:'123',registration_terms_version:'NONPRODUCTION-FIXTURE-ONLY',registration_terms_url:'/legal/nonproduction-terms',registration_privacy_url:'/legal/nonproduction-privacy'}};
  try{
  await page.route('**/*',route=>{
   const req=route.request(),url=new URL(req.url()),json=(data,status=200)=>route.fulfill({status,contentType:'application/json',body:JSON.stringify(data)});
@@ -25,7 +25,7 @@ const source=name=>fs.readFileSync(path.join(__dirname,'../src/pages',name),'utf
    if(url.pathname==='/api/account/delete'){const payload=req.postDataJSON();assert.deepEqual(payload,{challenge_id:'fixture-deletion-challenge',code:'123456',confirm:true,policy_version:'fixture-policy'});if(deletionMode==='complex'){deletionRequest={id:'fixture-request',status:'requested',created_at:'2026-10-09',first_response_due_at:'2026-10-13',completion_due_at:'2026-10-20',delay_reason:'',expected_completion_at:null};return json({status:'requested',request:deletionRequest},202);}return json({status:'deleted'});}
    if(url.pathname==='/api/account/avatar'){assert.ok(method==='DELETE'||req.headers()['content-type'].startsWith('multipart/form-data;'));profile.avatar_url=method==='DELETE'?null:'/api/account/avatar-image?v=fixture';return json({avatar_url:profile.avatar_url});}
    if(url.pathname==='/api/account/avatar-image')return route.fulfill({contentType:'image/png',body:image});
-   if(url.pathname==='/api/account/sessions'){const offset=Number(url.searchParams.get('offset')||0);return json({items:devices.slice(offset,offset+1),next_offset:devices.length>offset+1?offset+1:null});}
+   if(url.pathname==='/api/account/sessions'){const offset=Number(url.searchParams.get('offset')||0);return json({items:devices.slice(offset,offset+devicePage),next_offset:devices.length>offset+devicePage?offset+devicePage:null});}
    if(url.pathname==='/api/auth/password-challenges')return json({challenge_id:'fixture-password-challenge',expires_in:300,resend_after:60});
    if(url.pathname==='/api/auth/password-reset'){assert.deepEqual(req.postDataJSON(),{challenge_id:'fixture-password-challenge',code:'123456',password:'Violet!431'});return resetRejected?json({error:{code:'INVALID_CODE'}},422):json({status:'password_reset'});}
    if(url.pathname==='/api/auth/password-login'){assert.equal(authPhase,true);assert.deepEqual(Object.keys(req.postDataJSON()).sort(),['identifier','password']);return loginAccepted?json(nextFlow('login'),201):json({error:{code:'INVALID_CREDENTIALS'}},401);}
@@ -104,6 +104,14 @@ const source=name=>fs.readFileSync(path.join(__dirname,'../src/pages',name),'utf
  await accountMenu.locator('summary').click();assert.equal(await accountMenu.evaluate(node=>node.open),true,'Mouse click must not undo hover-open account menu');
  const accountPanel=await page.locator('.sage-account-panel').boundingBox(),accountToggle=await accountMenu.locator('summary').boundingBox();
  await page.mouse.move(accountPanel.x+accountPanel.width/2,(accountToggle.y+accountToggle.height+accountPanel.y)/2);assert.equal(await accountMenu.evaluate(node=>node.open),true,'Hover menu stays open across its gap');
+ for(const steps of [5,15,30]){
+  await page.mouse.move(0,0);await page.waitForFunction(()=>!document.querySelector('.sage-account-menu').open);
+  const toggle=await accountMenu.locator('summary').boundingBox();await page.mouse.move(toggle.x+toggle.width/2,toggle.y+toggle.height/2);await accountMenu.getByRole('link',{name:'个人设置',exact:true}).waitFor();
+  const target=await accountMenu.getByRole('link',{name:'个人设置',exact:true}).boundingBox();
+  for(let i=1;i<=steps;i++){await page.mouse.move(toggle.x+toggle.width/2+(target.x+24-toggle.x-toggle.width/2)*i/steps,toggle.y+toggle.height/2+(target.y+target.height/2-toggle.y-toggle.height/2)*i/steps);await page.waitForTimeout(16);}
+  assert.equal(await accountMenu.evaluate(node=>node.open),true,`Diagonal move to a menu item keeps the account menu open (${steps} steps)`);
+ }
+ assert.ok((await accountMenu.locator('summary').boundingBox()).width>=44,'Account trigger is at least 44px wide');
  await page.mouse.move(0,0);await page.waitForFunction(()=>!document.querySelector('.sage-account-menu').open);
  await accountMenu.locator('summary').focus();await page.keyboard.press('Enter');await accountMenu.getByRole('link',{name:'个人设置',exact:true}).waitFor();await page.keyboard.press('Escape');assert.equal(await accountMenu.evaluate(node=>node.open),false,'Account Escape closes the keyboard menu');
  assert.ok(['none','normal'].includes(await accountMenu.locator('summary').evaluate(node=>getComputedStyle(node,'::after').content)),'No user dropdown arrow');
@@ -114,10 +122,10 @@ const source=name=>fs.readFileSync(path.join(__dirname,'../src/pages',name),'utf
  await page.mouse.move(languagePanel.x+languagePanel.width/2,(languageToggle.y+languageToggle.height+languagePanel.y)/2);assert.equal(await languageMenu.isVisible(),true,'Language hover menu stays open across its gap');
  await page.mouse.move(0,0);await languageMenu.waitFor({state:'hidden'});await page.locator('.sage-language-toggle').focus();await page.keyboard.press('ArrowDown');assert.equal(await languageMenu.isVisible(),true);await page.keyboard.press('Escape');assert.equal(await languageMenu.isVisible(),false);
  assert.equal(await page.locator('.r-tools>.r-button.small').getAttribute('href'),'download.html');assert.equal(await page.locator('.r-tools>.r-button.small').textContent(),'下载');
- {const before=page.url();await page.locator('.r-tools>.r-button.small').click();await page.locator('.sage-toast.is-visible').waitFor();assert.equal(await page.locator('.sage-toast').textContent(),'Sage App 即将上线，敬请期待。');assert.equal(page.url(),before,'Download announces the upcoming app instead of navigating');await page.keyboard.press('Escape');await page.locator('.sage-toast.is-visible').waitFor({state:'hidden'});}
+ assert.equal(await page.locator('[data-app-soon]').count(),0,'Download entries are not intercepted');
  await page.locator('input[autocomplete=nickname]').fill('Updated fixture');await page.locator('input[autocomplete=nickname]').press('Enter');await page.getByText('名称已保存。').waitFor();assert.equal(profile.display_name,'Updated fixture');
  await page.locator('input[role=switch]').check();await page.getByText('通知偏好已保存。').waitFor();assert.equal(prefs.product_updates,true);
- await page.getByRole('button',{name:'下一页',exact:true}).click();await page.getByRole('cell',{name:'Safari',exact:true}).waitFor();assert.equal(await page.locator('.profile-sessions tbody tr').count(),2);
+ await page.getByRole('button',{name:'显示更多',exact:true}).click();await page.getByRole('cell',{name:'Safari',exact:true}).waitFor();assert.equal(await page.locator('.profile-sessions tbody tr').count(),2);
  const deviceMenu=page.locator('.profile-device-menu');await deviceMenu.hover();await deviceMenu.getByRole('button',{name:'注销设备',exact:true}).waitFor();await page.mouse.move(0,0);await deviceMenu.getByRole('button',{name:'设备操作',exact:true}).focus();await page.keyboard.press('Enter');await page.keyboard.press('Escape');assert.equal(await deviceMenu.getByRole('button',{name:'注销设备',exact:true}).isVisible(),false,'Escape must dismiss the keyboard device menu');
  await page.getByRole('button',{name:'批量注销设备'}).click();await page.getByText('其他设备已注销，当前设备保留。').waitFor();assert.equal(devices.length,1);
  assert.equal(await page.getByRole('button',{name:'删除账号',exact:true}).isDisabled(),true);
@@ -143,15 +151,23 @@ const source=name=>fs.readFileSync(path.join(__dirname,'../src/pages',name),'utf
  }
  profile={display_name:'演示用户',email:'demo@example.test',avatar_url:null};session.user.display_name='演示用户';prefs={product_updates:true};deletionMode='closed';deletionRequest=null;
  devices=[{id:'current',client:'Chrome',location:'未知',ip:'192.0.2.10',created_at:'2026-10-10T09:00:00+08:00',is_current:true},{id:'other',client:'Safari',location:'未知',ip:'192.0.2.11',created_at:'2026-10-09T14:30:00+08:00',is_current:false}];
+ const sessionFixture=devices;devices=Array.from({length:15},(_,index)=>({id:'device-'+index,client:'Client '+index,location:'未知',ip:'192.0.2.'+(20+index),created_at:'2026-10-10T09:00:00+08:00',is_current:index===0}));devicePage=50;
+ await page.goto('http://127.0.0.1/pages/profile.html');await page.getByRole('cell',{name:'Client 0',exact:false}).first().waitFor();
+ assert.equal(await page.locator('.profile-sessions tbody tr').count(),3,'Active sessions start with 3 rows');
+ await page.locator('.profile-devices').getByRole('button',{name:'显示更多',exact:true}).click();await page.getByRole('cell',{name:'Client 12',exact:true}).waitFor();
+ assert.equal(await page.locator('.profile-sessions tbody tr').count(),13,'Show more adds 10 sessions');
+ await page.locator('.profile-devices').getByRole('button',{name:'显示更多',exact:true}).click();await page.getByText('已显示全部 15 条',{exact:true}).waitFor();
+ assert.equal(await page.locator('.profile-sessions tbody tr').count(),15);assert.equal(await page.locator('.profile-devices').getByRole('button',{name:'显示更多',exact:true}).count(),0);
+ devices=sessionFixture;devicePage=1;
  const capture=path.join(__dirname,'../tmp/account-settings-ui');fs.mkdirSync(capture,{recursive:true});
  for(const lang of ['', '-en'])for(const width of [320,768,1113,1440]){
   await page.setViewportSize({width,height:1413});await page.goto(`http://127.0.0.1/pages/profile${lang}.html`);await page.locator('input[role=switch]').waitFor();
   assert.equal(await page.getByText(lang?'Back to website':'返回官网',{exact:true}).count(),0);
-  assert.equal(await page.locator('#r-menu a:not(.mobile-download)').count(),5);assert.equal(await page.locator('#r-menu .mobile-download').count(),1);assert.equal(await page.locator('input[role=switch]').isChecked(),true);
+  assert.equal(await page.locator('#r-menu a:not(.mobile-download)').count(),6);assert.equal(await page.locator('#r-menu .mobile-download').count(),1);assert.equal(await page.locator('input[role=switch]').isChecked(),true);
   assert.equal(await page.locator('#r-menu .mobile-download').getAttribute('href'),`download${lang}.html`);assert.equal(await page.locator('#r-menu .mobile-download').textContent(),lang?'Download':'下载');
   if(width===320){await page.locator('#r-menu-toggle').click();assert.equal(await page.locator('#r-menu .mobile-download').isVisible(),true);await page.keyboard.press('Escape');}
   if(width===1440)assert.equal(await page.locator('#r-menu .mobile-download').isVisible(),false);
-  await page.getByRole('button',{name:lang?'Next page':'下一页',exact:true}).click();await page.getByRole('cell',{name:'Safari',exact:true}).waitFor();
+  await page.getByRole('button',{name:lang?'Show more':'显示更多',exact:true}).click();await page.getByRole('cell',{name:'Safari',exact:true}).waitFor();
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true,`Profile overflow ${lang}/${width}`);
   if(width===320){const tools=await page.locator('.r-tools').evaluate(node=>node.getBoundingClientRect().height);assert.ok(tools<=48,'Mobile header controls stay on one line');}
   if(width===1440){const box=await page.locator('.profile-information .profile-row-value').evaluateAll(nodes=>nodes.map(node=>node.getBoundingClientRect().right));assert.ok(Math.max(...box)-Math.min(...box)<1,'Profile controls share the same right edge');const menuBox=await page.locator('#r-menu').boundingBox();assert.ok(Math.abs(menuBox.x+menuBox.width/2-width/2)<1,'Original navigation stays centered');}
@@ -266,8 +282,9 @@ const source=name=>fs.readFileSync(path.join(__dirname,'../src/pages',name),'utf
    const startCount=registrationStarts,proof=authFlow.flow_id;await page.locator('#auth-invite-final').fill(repair);rejectInvite=false;await page.locator('#auth-verify').click();await page.waitForURL('**/index'+lang+'.html');assert.equal(registrationStarts,startCount);assert.equal(authFlow.flow_id,proof);
   }
   await page.goto('http://127.0.0.1/pages/auth'+lang+'.html?mode=register');await waitReady();await enterDetails(true);await page.locator('#auth-password').fill('Violet!431');await page.locator('#auth-verify').click();await page.locator('#auth-captcha').waitFor({state:'visible'});await waitReady();cancelReject=true;await page.locator('#auth-back').click();await page.locator('#auth-feedback').filter({hasText:lang?'Cancellation could not':'取消未能确认'}).waitFor();assert.equal(await page.locator('[data-auth-step="captcha"]').isVisible(),true);assert.equal(await page.locator('#auth-captcha').isDisabled(),true,'Unknown cancellation blocks reuse of old proof');const uncertainWrites=writes.length;await page.locator('#auth-captcha').evaluate(node=>node.click());assert.equal(writes.length,uncertainWrites);cancelReject=false;cancelInvalid=true;await page.evaluate(()=>{const now=Date.now;Date.now=()=>now()+301000;});await page.locator('#auth-feedback').filter({hasText:lang?'Verification expired':'验证已过期'}).waitFor();await page.locator('#auth-back').click();await page.locator('[data-auth-step="details"]').waitFor({state:'visible'});await page.locator('#auth-feedback').filter({hasText:lang?'Previous verification is invalid':'旧验证已失效'}).waitFor();assert.equal(await page.locator('#auth-password').inputValue(),'');assert.equal(await page.locator('#auth-agreement').isChecked(),false);cancelInvalid=false;
-  await page.locator('#auth-google').click();await page.getByText(lang?'Google authentication is not available. Use email.':'Google 认证暂未接通，请使用邮箱。',{exact:true}).waitFor();await page.locator('#auth-method').click();await page.getByText(lang?'Phone authentication is not available. Choose email.':'手机号认证暂未接通，请选择邮箱。',{exact:true}).waitFor();assert.equal(await page.locator('#auth-verify').isDisabled(),true);await page.locator('#auth-method').click();
+  assert.equal(await page.locator('#auth-google').isVisible(),false,'Unavailable Google entry stays hidden');assert.equal(await page.locator('#auth-method').isVisible(),false,'Unavailable phone entry stays hidden');
   const terms=session.capabilities.registration_terms_url;session.capabilities.registration_terms_url=null;await page.reload();await page.getByText(lang?'Registration is unavailable until the legal documents are published. Try again later.':'正式协议尚未发布，注册暂不可用。请稍后重试。',{exact:true}).waitFor();assert.equal(await page.locator('#auth-agreement').isChecked(),false);assert.equal(await page.locator('#auth-agreement').isDisabled(),true);assert.equal(await page.locator('#auth-verify').isDisabled(),true);session.capabilities.registration_terms_url=terms;
+  session.capabilities.email_login=false;await page.reload();await waitReady();assert.equal(await page.locator('#auth-contact').isVisible(),false,'Email form stays hidden while email login is off');assert.equal(await page.locator('#auth-verify').isVisible(),false);session.capabilities.email_login=true;
  }
  for(const name of reviewNames)await reviewCase(name);
  assert.deepEqual(errors,[]);console.log(JSON.stringify({reviewCases:reviewNames.length,result:'Website account, usage, stepped authentication and consultation browser fixtures passed',deletionLayouts:layouts.length,profileLayouts:8,usageLayouts:6,authLayouts,passwordLanguages:2,captchaSupplierLoads:captchaLoads,pageErrors:errors.length,screenshots:'tmp/auth-implementation/ui'}));

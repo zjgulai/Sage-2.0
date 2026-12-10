@@ -4,8 +4,8 @@
   <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
   <title>通知 · Sage</title>
   <link rel="stylesheet" href="redesign.css?v=fc7e6338509c"><link rel="stylesheet" href="experience.css?v=5c6822f306c5">
-  <script src="notifications.js?v=a356b3466fa2" defer></script>
-<link rel="stylesheet" href="content-pages.css?v=7c4f54592044"><script src="site-shell.js?v=6c70fd4c4675" defer></script>
+  <script src="notifications.js?v=41ad78bd8211" defer></script>
+<link rel="stylesheet" href="content-pages.css?v=ee5cc86decbc"><script src="site-shell.js?v=63c00f3f4a4c" defer></script>
 <meta name="description" content="查看 Sage 付款、订阅、退款、安全与成员变动通知。仅展示你有权查看的记录。">
 <meta name="robots" content="noindex,nofollow">
 <link rel="canonical" href="https://sagegogo.com/pages/notifications.html">
@@ -15,7 +15,7 @@
 </head>
 <body class="sage-page page-notifications">
   <a class="skip-link" href="#main">跳至内容</a>
-  <header class="r-nav"><a class="r-brand" href="../index.html"><img class="sage-logo" src="../assets/brand/sage-logo-product.svg?v=5e57cd65e649" width="112" height="49" alt="Sage"></a><button id="r-menu-toggle" type="button" aria-expanded="false" aria-controls="r-menu" aria-label="打开导航菜单">菜单</button><nav id="r-menu" class="r-links" aria-label="主导航"><a href="../index.html#product">产品</a><a href="team.html">AI 团队</a><a href="enterprise.html">企业服务</a><a href="pricing.html">价格</a><a href="docs.html">文档</a></nav><div class="r-tools"><a class="trial-account" href="auth.html?return=%2Fpages%2Fprofile.html">登录</a><a class="r-button small" href="download.html" data-app-soon>下载</a></div><div class="sage-language"><button class="sage-language-toggle" type="button" aria-label="选择语言" aria-expanded="false" aria-controls="sage-language-menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18"/></svg></button><ul class="sage-language-menu" id="sage-language-menu" aria-label="选择语言" hidden><li><a href="notifications-en.html" lang="en" hreflang="en" >English</a></li><li><a href="notifications.html" lang="zh-CN" hreflang="zh-CN" aria-current="true">中文</a></li></ul></div></header>
+  <header class="r-nav"><a class="r-brand" href="../index.html"><img class="sage-logo" src="../assets/brand/sage-logo-product.svg?v=5e57cd65e649" width="112" height="49" alt="Sage"></a><button id="r-menu-toggle" type="button" aria-expanded="false" aria-controls="r-menu" aria-label="打开导航菜单">菜单</button><nav id="r-menu" class="r-links" aria-label="主导航"><a href="../index.html#product">产品</a><a href="team.html">AI 团队</a><a href="enterprise.html">企业服务</a><a href="pricing.html">价格</a><a href="docs.html">文档</a></nav><div class="r-tools"><a class="trial-account" href="auth.html?return=%2Fpages%2Fprofile.html">登录</a><a class="r-button small" href="download.html">下载</a></div><div class="sage-language"><button class="sage-language-toggle" type="button" aria-label="选择语言" aria-expanded="false" aria-controls="sage-language-menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18"/></svg></button><ul class="sage-language-menu" id="sage-language-menu" aria-label="选择语言" hidden><li><a href="notifications-en.html" lang="en" hreflang="en" >English</a></li><li><a href="notifications.html" lang="zh-CN" hreflang="zh-CN" aria-current="true">中文</a></li></ul></div></header>
   <main id="main" class="sage-notifications"><h1>通知</h1><div id="sage-notifications-data" aria-live="polite"><p role="status">正在读取通知…</p></div></main>
 
 <style>
@@ -53,7 +53,9 @@
  window.addEventListener('popstate',syncLinks);
  function close(restore=false){menu.hidden=true;button.setAttribute('aria-expanded','false');if(restore)button.focus();}
  function open(){syncLinks();menu.hidden=false;button.setAttribute('aria-expanded','true');}
- root.addEventListener('pointerenter',event=>{if(event.pointerType==='mouse')open();});
+ // Crossing the globe on the way into an open account menu must not cover that menu with this one; open only if the pointer stays here.
+ const accountOpen=()=>document.querySelector('.sage-account-menu[open],.nav-account[open]');
+ root.addEventListener('pointerenter',event=>{if(event.pointerType!=='mouse')return;if(!accountOpen()){open();return;}setTimeout(()=>{if(root.matches(':hover')&&!accountOpen())open();},450);});
  root.addEventListener('pointerleave',event=>{if(event.pointerType==='mouse'&&!menu.contains(document.activeElement))close();});
  button.addEventListener('click',event=>{if(event.pointerType==='mouse'){open();return;}if(menu.hidden)open();else close();});
  button.addEventListener('keydown',event=>{if(event.key==='ArrowDown'){event.preventDefault();event.stopPropagation();menu.hidden=false;button.setAttribute('aria-expanded','true');links[0].focus();}});

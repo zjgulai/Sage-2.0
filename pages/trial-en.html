@@ -5,8 +5,8 @@
   <title>Try Sage · Sage</title>
   <link rel="stylesheet" href="redesign.css?v=fc7e6338509c"><link rel="stylesheet" href="experience.css?v=5c6822f306c5">
   <script src="experience-en.js?v=c3eeb81a968b" defer></script>
-  <script src="site-shell-en.js?v=86d4b5979a9e" defer></script>
-<link rel="stylesheet" href="content-pages.css?v=7c4f54592044">
+  <script src="site-shell-en.js?v=78d365f25db2" defer></script>
+<link rel="stylesheet" href="content-pages.css?v=ee5cc86decbc">
 <meta name="description" content="Try Sage VOC opportunity insights and Shopify store diagnostics for free.">
 <meta name="robots" content="noindex,nofollow">
 <link rel="canonical" href="https://sagegogo.com/pages/trial-en.html">
@@ -16,7 +16,7 @@
 </head>
 <body class="sage-page page-trial">
   <a class="skip-link" href="#main">Skip to content</a>
-  <header class="r-nav"><a class="r-brand" href="../index-en.html" aria-label="Sage home"><img class="sage-logo" src="../assets/brand/sage-logo-product.svg?v=5e57cd65e649" width="112" height="49" alt="Sage"></a><button type="button" id="r-menu-toggle" aria-label="Open navigation menu" aria-expanded="false" aria-controls="r-menu">☰</button><nav id="r-menu" aria-label="Main navigation"><a href="../index-en.html#product">Product</a><a href="team-en.html">AI team</a><a href="enterprise-en.html">Enterprise services</a><a href="pricing-en.html">Pricing</a><a href="docs-en.html">Docs</a></nav><div class="r-tools"><a class="trial-account" href="auth-en.html?return=%2Fpages%2Ftrial.html">Log in</a><a class="r-button small" href="download-en.html" data-app-soon>Download</a></div><div class="sage-language"><button class="sage-language-toggle" type="button" aria-label="Select language" aria-expanded="false" aria-controls="sage-language-menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18"/></svg></button><ul class="sage-language-menu" id="sage-language-menu" aria-label="Select language" hidden><li><a href="trial-en.html" lang="en" hreflang="en" aria-current="true">English</a></li><li><a href="trial.html" lang="zh-CN" hreflang="zh-CN" >中文</a></li></ul></div></header>
+  <header class="r-nav"><a class="r-brand" href="../index-en.html" aria-label="Sage home"><img class="sage-logo" src="../assets/brand/sage-logo-product.svg?v=5e57cd65e649" width="112" height="49" alt="Sage"></a><button type="button" id="r-menu-toggle" aria-label="Open navigation menu" aria-expanded="false" aria-controls="r-menu">☰</button><nav id="r-menu" aria-label="Main navigation"><a href="../index-en.html#product">Product</a><a href="team-en.html">AI team</a><a href="enterprise-en.html">Enterprise services</a><a href="pricing-en.html">Pricing</a><a href="docs-en.html">Docs</a></nav><div class="r-tools"><a class="trial-account" href="auth-en.html?return=%2Fpages%2Ftrial.html">Log in</a><a class="r-button small" href="download-en.html">Download</a></div><div class="sage-language"><button class="sage-language-toggle" type="button" aria-label="Select language" aria-expanded="false" aria-controls="sage-language-menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18"/></svg></button><ul class="sage-language-menu" id="sage-language-menu" aria-label="Select language" hidden><li><a href="trial-en.html" lang="en" hreflang="en" aria-current="true">English</a></li><li><a href="trial.html" lang="zh-CN" hreflang="zh-CN" >中文</a></li></ul></div></header>
   <main id="main" class="xp-shell"><div id="trial-root"><noscript><p data-fallback-lang="zh">请启用 JavaScript 查看体验说明.真实任务尚未开放.</p><p data-fallback-lang="en">Enable JavaScript to view trial information. Live tasks are not available.</p></noscript><a href="billing-en.html">Subscription and billing</a></div></main>
   <footer class="trial-footer"><a href="../index-en.html">Sage · Your AI Team for Global Commerce</a><nav aria-label="Footer navigation"><a href="docs-en.html">Documentation</a><a href="pricing-en.html">Subscription plans</a><a href="enterprise-en.html">Enterprise services</a></nav><p class="sage-legal"><a href="privacy-en.html">Privacy Policy</a><a href="terms-en.html">Terms of Service</a><span lang="zh-CN">© 2026 深圳市众妙之门科技有限公司</span><a href="https://beian.miit.gov.cn/" target="_blank" rel="noopener noreferrer" lang="zh-CN">粤ICP备2026173751号</a></p></footer>
 
@@ -56,7 +56,9 @@
  window.addEventListener('popstate',syncLinks);
  function close(restore=false){menu.hidden=true;button.setAttribute('aria-expanded','false');if(restore)button.focus();}
  function open(){syncLinks();menu.hidden=false;button.setAttribute('aria-expanded','true');}
- root.addEventListener('pointerenter',event=>{if(event.pointerType==='mouse')open();});
+ // Crossing the globe on the way into an open account menu must not cover that menu with this one; open only if the pointer stays here.
+ const accountOpen=()=>document.querySelector('.sage-account-menu[open],.nav-account[open]');
+ root.addEventListener('pointerenter',event=>{if(event.pointerType!=='mouse')return;if(!accountOpen()){open();return;}setTimeout(()=>{if(root.matches(':hover')&&!accountOpen())open();},450);});
  root.addEventListener('pointerleave',event=>{if(event.pointerType==='mouse'&&!menu.contains(document.activeElement))close();});
  button.addEventListener('click',event=>{if(event.pointerType==='mouse'){open();return;}if(menu.hidden)open();else close();});
  button.addEventListener('keydown',event=>{if(event.key==='ArrowDown'){event.preventDefault();event.stopPropagation();menu.hidden=false;button.setAttribute('aria-expanded','true');links[0].focus();}});
