@@ -371,23 +371,53 @@ SELECT 'setting',COALESCE(r.rolname,''),s.setconfig::text FROM pg_db_role_settin
                     query = '?code=' + marker + '&code=' + marker + '&state=&state=' + marker
                 elif variant == 'long':
                     query += '&padding=' + 'x' * 16000
-                # BusyBox nc closes on stdin EOF before asynchronous proxy errors;
-                # use a real HTTP client that waits for the complete response.
-                code = '''import http.client,sys
+                code = '''import http.client,socket,sys,threading
+worker=None
+upstream_errors=[]
+if sys.argv[4]=='stall':
+    listener=socket.socket()
+    listener.setsockopt(socket.SOL_SOCKET,socket.SO_REUSEADDR,1)
+    listener.settimeout(5)
+    listener.bind(('127.0.0.1',8000))
+    listener.listen(1)
+    def hold_upstream():
+        try:
+            with listener.accept()[0] as upstream:
+                upstream.settimeout(5)
+                while upstream.recv(4096):
+                    pass
+        except Exception as error:
+            upstream_errors.append(error)
+        finally:
+            listener.close()
+    worker=threading.Thread(target=hold_upstream)
+    worker.start()
 c=http.client.HTTPConnection('127.0.0.1',8080,timeout=5)
 try:
     c.request('GET',sys.argv[1],headers={'Host':sys.argv[2],'Referer':sys.argv[3]})
     r=c.getresponse();r.read();print(r.status)
 except http.client.RemoteDisconnected:print('connection-closed')
-finally:c.close()
+finally:
+    c.close()
+    if worker:
+        worker.join(timeout=6)
+        if worker.is_alive():
+            raise AssertionError('Synthetic upstream did not stop')
+        if upstream_errors:
+            raise upstream_errors[0]
 '''
                 actual_status = run(['docker', 'run', '--rm', '--network', 'container:' + log_probe_container,
                                      '--entrypoint', 'python', 'sage-app:audit-' + token,
                                      '-B', '-c', code, path + query, host,
-                                     'https://untrusted.invalid/private?code=' + marker + '&state=' + marker],
+                                     'https://untrusted.invalid/private?code=' + marker + '&state=' + marker,
+                                     'stall' if status == 504 else 'refuse'],
                                     private_output=True).stdout.strip()
-                assert actual_status == str(status or 'connection-closed'), f'Log probe {name}: expected {status or "connection-closed"}, got {actual_status}'
                 logs = saved_probe_logs()
+                if actual_status != str(status or 'connection-closed'):
+                    failure_log = directory / (name + '-failure.log')
+                    failure_log.write_text(redact(logs))
+                    failure_log.chmod(0o600)
+                assert actual_status == str(status or 'connection-closed'), f'Log probe {name}: expected {status or "connection-closed"}, got {actual_status}'
                 log_privacy[name] = marker not in unquote(logs)
                 if status == 502:
                     assert 'connect() failed' in logs and 'errno=111' in logs, 'Connection refusal diagnosis lost'
@@ -417,11 +447,7 @@ finally:c.close()
             probe('forwarded_oauth_refused', '/api/auth/google/callback', 502)
             for name, path in (('upstream_timeout', '/health/live'),
                                ('forwarded_oauth_timeout', '/api/auth/google/callback')):
-                run(['docker', 'exec', '-d', log_probe_container, '/bin/sh', '-c',
-                     'sleep 3 | nc -l -p 8000 > /dev/null'], private_output=True)
-                time.sleep(.2)
                 probe(name, path, 504)
-                time.sleep(2)
             for variant in ('quoted', 'encoded', 'repeated'):
                 probe('query_' + variant, '/api/auth/google/callback', 502, variant=variant)
             probe('long_request', '/api/auth/google/callback', 414, variant='long')

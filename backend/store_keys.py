@@ -686,7 +686,7 @@ def token(request):
         return _oauth_error('invalid_grant', 'Unknown device_code.')
     now = timezone.now()
     with transaction.atomic():
-        grant = StoreDeviceAuth.objects.select_for_update().select_related('api_key', 'account').filter(
+        grant = StoreDeviceAuth.objects.select_for_update(of=('self',)).select_related('api_key', 'account').filter(
             device_code_hash=key_hash(device_code)).first()
         if grant is None or grant.state == 'consumed':
             return _oauth_error('invalid_grant', 'Unknown or already used device_code.')

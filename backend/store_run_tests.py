@@ -25,7 +25,7 @@ from .commerce.billing import credits_summary, grant_credits
 from .commerce.models import BillingNotification, CreditBatch
 from .commerce.tests import FIXTURE_CHANNELS
 from .models import (BillingAccount, Membership, StoreApiKey, StoreAppeal, StoreBetaAudit, StoreFile, StoreRun,
-                     StoreTrialUse, StoreWorkflow)
+                     StoreQuote, StoreTrialUse, StoreWorkflow)
 from .store_key_tests import StoreKeyBase, make_user
 
 PNG = b'\x89PNG\r\n\x1a\n' + b'\x00' * 40
@@ -158,6 +158,17 @@ class WebRunBase(BenchMixin, StoreKeyBase):
 
 
 class TrialAndSettlementTests(WebRunBase):
+    def test_web_quote_without_key_starts_only_once(self):
+        quote = self.quote()
+        row = StoreQuote.objects.get(code=quote['quote_id'])
+        self.assertEqual(row.source, 'web')
+        self.assertIsNone(row.key_id)
+        first = self.start(quote['quote_id'])
+        second = self.start(quote['quote_id'], expect=200)
+        self.assertEqual(first['run_id'], second['run_id'])
+        self.assertEqual(StoreRun.objects.filter(quote=row).count(), 1)
+        self.assertEqual(len(self.bench.tools('review_submit')), 1)
+
     def test_trial_then_paid_units_settle_only_qualified_images(self):
         self.grant()
         quote = self.quote(7)

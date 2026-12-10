@@ -2251,7 +2251,7 @@ class CommerceConcurrencyTests(TransactionTestCase):
                 'agreement_acceptance':'fixture-1'},f"public:{quote['id']}")
         results = self.parallel(buy)
         self.assertEqual(sum(isinstance(result,dict) for result in results),1)
-        self.assertIn('CONFIG_INCOMPLETE',results)
+        self.assertIn('UNPAID_ORDER_EXISTS',results)
         self.assertEqual(Order.objects.count(),1)
 
     def test_parallel_integrity_recording_creates_one_issue(self):

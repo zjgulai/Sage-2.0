@@ -1,5 +1,5 @@
-/* Real loopback HTTP only. Parent LiveServerTestCase supplies a random OTP over
- * stdin from locmem mail; do not add route fixtures, code endpoints or logging. */
+/* Real loopback HTTP and DB. Only the external OIDC provider is a fixture;
+ * subscription/payment fixture handoffs remain explicit and synthetic. */
 const assert = require('node:assert/strict');
 const readline = require('node:readline');
 const {chromium} = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
@@ -7,17 +7,13 @@ const base = new URL(process.env.SAGE_URL);
 assert.equal(base.protocol, 'http:');
 assert.ok(['127.0.0.1', 'localhost'].includes(base.hostname));
 const input = readline.createInterface({input: process.stdin, terminal: false});
-// Register before asking the parent: stdin can arrive before a later listener.
-const codeInput = new Promise((resolve, reject) => {
-  input.once('line', resolve);
-  input.once('close', () => reject(new Error('Verification handoff closed before a code arrived')));
-});
-codeInput.catch(() => {}); // The awaited promise still rejects; avoid an orphan on early browser startup failure.
+const {oidcFixture} = require('./oidc-browser-fixture.cjs');
+const oidc = oidcFixture(base, input);
 
 (async () => {
   const browser = await chromium.launch({channel: 'chrome'});
   const context = await browser.newContext({viewport: {width: 1440, height: 1000}});
-  await context.route('https://turing.captcha.qcloud.com/TJCaptcha.js',route=>route.fulfill({contentType:'text/javascript',body:'window.TencentCaptcha=class{constructor(app,callback){if(app!=="123")throw Error("Supplier fixture app mismatch");this.callback=callback}show(){this.callback({ret:0,ticket:crypto.randomUUID(),randstr:"supplier-fixture"})}destroy(){}};'}));
+  await oidc.install(context);
   const page = await context.newPage();
   page.setDefaultTimeout(10000);
   const pageErrors = [], writes = [];
@@ -25,38 +21,17 @@ codeInput.catch(() => {}); // The awaited promise still rejects; avoid an orphan
   page.on('request', request => {
     if (request.method() === 'POST') writes.push(new URL(request.url()).pathname);
   });
-  const textContains = (selector, text) => page.waitForFunction(
-    ({selector, text}) => document.querySelector(selector)?.textContent.includes(text), {selector, text});
+  const textContains = async (selector, text) => {
+    try {
+      await page.waitForFunction(
+        ({selector, text}) => document.querySelector(selector)?.textContent.includes(text), {selector, text});
+    } catch (error) {
+      throw Error(`Timed out waiting for ${selector} to contain ${text}: ${error.message}`);
+    }
+  };
   const responseAt = path => page.waitForResponse(response => new URL(response.url()).pathname === path && response.request().method() === 'POST');
   try {
-    await page.goto(new URL('/pages/auth.html?mode=register&return=billing.html%23credits', base).href);
-    await page.waitForFunction(()=>!document.querySelector('#auth-verify').disabled);
-    await page.locator('#auth-first-name').fill('Browser');
-    await page.locator('#auth-contact').fill('browser-smoke@example.test');
-    await page.locator('#auth-agreement').check();
-    await page.locator('#auth-verify').click();
-    await page.locator('#auth-password').fill('Violet!431');
-    const starting=responseAt('/api/auth/register/start');
-    await page.locator('#auth-verify').click();
-    assert.equal((await starting).status(),201);
-    await page.locator('#auth-captcha').waitFor({state:'visible'});
-    await page.waitForFunction(()=>!document.querySelector('#auth-captcha').disabled);
-    assert.equal((await context.request.get(new URL('/api/account/profile',base).href)).status(),401,'No account before CAPTCHA/OTP');
-    const challengeResponse = responseAt('/api/auth/captcha');
-    await page.locator('#auth-captcha').click();
-    assert.equal((await challengeResponse).status(), 201, 'Real challenge request must succeed');
-    await textContains('#auth-feedback', '已发送');
-    process.stdout.write('code requested\n');
-    let code = await codeInput;
-    assert.ok(/^[0-9]{6}$/.test(code), 'Expected the in-memory generated verification code');
-    await page.locator('[data-code-index="0"]').waitFor();
-    await page.waitForFunction(()=>!document.querySelector('#auth-verify').disabled);
-    const verificationResponse = responseAt('/api/auth/register/verify');
-    await page.locator('[data-code-index="0"]').fill(code);
-    code = undefined;
-    assert.equal((await verificationResponse).status(), 200, 'Real verification must succeed');
-    await page.waitForURL('**/index.html');
-    await page.goto(new URL('/pages/billing.html#credits',base).href);
+    await oidc.login(page, {returnTo: '/pages/billing.html#credits'});
     await page.locator('.account-metrics').waitFor();
     assert.deepEqual(await page.locator('.account-metrics dd').allTextContents(), ['0', '0', '0', '0', '0', '0']);
     await textContains('#account-live', '还没有额度批次');
@@ -136,7 +111,9 @@ codeInput.catch(() => {}); // The awaited promise still rejects; avoid an orphan
     await page.locator('.nav-account summary').click();
     const logoutResponse = responseAt('/api/auth/logout');
     await page.locator('#account-logout').click();
-    assert.equal((await logoutResponse).status(), 200);
+    const loggedOut = await logoutResponse;
+    assert.equal(loggedOut.status(), 200);
+    await page.waitForURL(new URL('/pages/billing.html', base).href);
     await textContains('#account-live', '登录后');
     assert.equal(await page.locator('#procurement-form').count(), 0);
     assert.equal(await page.locator('#procurement-records').count(), 0);
@@ -158,7 +135,8 @@ codeInput.catch(() => {}); // The awaited promise still rejects; avoid an orphan
     assert.equal(await page.locator('.account-metrics').count(), 0);
     assert.equal(await page.locator('#procurement-records').count(), 0);
     assert.equal(await page.locator('#account-logout').count(), 0);
-    assert.deepEqual(writes, ['/api/auth/register/start', '/api/auth/captcha', '/api/auth/register/verify', ...(process.env.SAGE_BROWSER_PURCHASE_FIXTURE === '1' ? ['/api/billing/purchase-quotes','/api/billing/orders'] : []), ...(cancelPath ? [cancelPath] : []), '/api/billing/purchase-inquiries', '/api/auth/logout']);
+    assert.deepEqual(writes, ['/api/auth/oidc/start', ...(process.env.SAGE_BROWSER_PURCHASE_FIXTURE === '1' ? ['/api/billing/purchase-quotes','/api/billing/orders'] : []), ...(cancelPath ? [cancelPath] : []), '/api/billing/purchase-inquiries', '/api/auth/logout']);
+    oidc.assertClean();
     assert.deepEqual(pageErrors, []);
   } finally {
     input.close();

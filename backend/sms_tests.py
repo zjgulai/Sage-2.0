@@ -143,13 +143,24 @@ class SmsTransportTests(SimpleTestCase):
 @override_settings(AUTH_PHONE_ENABLED=True, SMS_TEMPLATE_APPROVED=True,
     SMS_SECRET_ID='fixture-id', SMS_SECRET_KEY='fixture-key', SMS_REGION='ap-guangzhou',
     SMS_SDK_APP_ID='1400000000', SMS_SIGN='Fixture', SMS_TEMPLATE_ID='123',
-    SMS_ALLOWED_COUNTRY_CODES=('86',), AUTH_CODE_TTL_SECONDS=300)
+    SMS_ALLOWED_COUNTRY_CODES=('86',), AUTH_CODE_TTL_SECONDS=300,
+    AUTH_LEGACY_LOGIN_ENABLED=True)
 class PhoneLoginTests(TestCase):
     def setUp(self):
         self.client.get('/api/auth/session')
 
     def post(self, path, data):
         return self.client.post('/api/auth/' + path, json.dumps(data), content_type='application/json')
+
+    @override_settings(AUTH_LEGACY_LOGIN_ENABLED=False)
+    def test_closed_legacy_entry_never_reaches_supplier(self):
+        with patch('backend.sms.send_login_code') as send:
+            response = self.post('challenges', {'method': 'phone', 'identifier': '+8613800000000'})
+        self.assertEqual(response.status_code, 503)
+        self.assertEqual(response.json()['error']['code'], 'LEGACY_AUTH_DISABLED')
+        send.assert_not_called()
+        self.assertFalse(LoginIdentity.objects.exists())
+        self.assertFalse(LoginChallenge.objects.exists())
 
     def test_approved_phone_cannot_bypass_password_and_captcha(self):
         with patch('backend.sms.send_login_code', return_value=1) as send:

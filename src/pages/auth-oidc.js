@@ -46,6 +46,7 @@
   }
 
   async function readSession() {
+    if (window.sageInitialSession) return window.sageInitialSession;
     const response = await fetch('/api/auth/session', { credentials: 'same-origin', cache: 'no-store', headers: { Accept: 'application/json' } });
     if (!response.ok) throw Error('SESSION_UNAVAILABLE');
     return response.json();

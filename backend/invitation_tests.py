@@ -165,6 +165,7 @@ class InvitationTests(TestCase):
         self.assertEqual(RegistrationAttribution.objects.count(), 1)
 
 
+@override_settings(AUTH_LEGACY_LOGIN_ENABLED=True)
 class InvitationApiTests(TestCase):
     def setUp(self):
         self.client = Client(enforce_csrf_checks=True)
@@ -174,6 +175,15 @@ class InvitationApiTests(TestCase):
         return self.client.post('/api/auth/invitation-check', json.dumps(
             {'invitation_code': code} if data is None else data), content_type='application/json',
             HTTP_X_CSRFTOKEN=self.token, **headers)
+
+    @override_settings(AUTH_LEGACY_LOGIN_ENABLED=False)
+    def test_closed_legacy_entry_does_not_read_invitation_codes(self):
+        with patch('backend.invitations.InvitationCode.objects.filter') as lookup:
+            response = self.submit('FIXTURE1')
+        self.assertEqual(response.status_code, 503)
+        self.assertEqual(response.json()['error']['code'], 'LEGACY_AUTH_DISABLED')
+        lookup.assert_not_called()
+        self.assertFalse(RegistrationAttribution.objects.exists())
 
     def test_unready_blank_and_safe_public_response(self):
         self.assertEqual(self.submit().json(), {'valid': True})

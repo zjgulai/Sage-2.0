@@ -1,9 +1,8 @@
-"""Real HTTP/browser smoke, isolated test DB + in-memory email, never real PSP.
+"""Real HTTP/browser smoke on an isolated database, never a real PSP.
 
 Run explicitly after the release build with SAGE_ENV=test and PLAYWRIGHT_MODULE
-pointing at the existing Playwright installation. No test-only HTTP endpoint,
-fixed OTP, production secret or external email is used. Wallet browser tests
-replace only external wallet APIs, never local website HTTP responses.
+pointing at the existing Playwright installation. OIDC tests replace only the
+external identity provider; wallet tests replace only external wallet APIs.
 """
 
 import os
@@ -28,6 +27,162 @@ from .models import AuditEvent, BillingAccount, LoginChallenge, LoginIdentity, P
 from .authentication_tests import AUTH_FIXTURE
 
 
+class OidcBrowserFixture:
+    """External IdP boundary only; never a TestCase or a local HTTP substitute.
+
+    The browser sends the authorization URL over its private stdout pipe. The
+    provider checks the persisted RP flow and PKCE before returning a signed
+    token. HTTPS-shaped redirect configuration satisfies ready(); only the
+    virtual provider's redirect is translated to LiveServer's HTTP loopback.
+    Run under the acceptance runner's OS-level external-network sandbox.
+    """
+    def __init__(self, case, *, subject, claims, logout_path='/pages/billing.html'):
+        import base64
+        from cryptography.hazmat.primitives import serialization
+        from cryptography.hazmat.primitives.asymmetric import rsa
+        from google.auth import crypt
+        from .oidc_rp_tests import OIDC_FIXTURE
+
+        self.case, self.subject, self.claims = case, subject, claims
+        self.authorizations, self.exchanges, self.get_calls = [], [], []
+        self.pending = {}
+        self.redirect = case.live_server_url.replace('http:', 'https:', 1) + '/api/auth/oidc/callback'
+        case.enterContext(override_settings(**dict(OIDC_FIXTURE, LOCAL=True,
+            ALLOWED_HOSTS=['127.0.0.1', 'localhost', 'testserver'],
+            OIDC_REDIRECT_URI=self.redirect,
+            OIDC_POST_LOGOUT_REDIRECT_URI=case.live_server_url.replace('http:', 'https:', 1) + logout_path)))
+        key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
+        self.signer = crypt.RSASigner.from_string(key.private_bytes(serialization.Encoding.PEM,
+            serialization.PrivateFormat.PKCS8, serialization.NoEncryption()), key_id='fixture')
+        def b64(value):
+            return base64.urlsafe_b64encode(value.to_bytes((value.bit_length()+7)//8, 'big')).rstrip(b'=').decode()
+        numbers = key.public_key().public_numbers()
+        self.jwks = {'keys': [{'kty': 'RSA', 'kid': 'fixture', 'use': 'sig', 'alg': 'RS256',
+            'n': b64(numbers.n), 'e': b64(numbers.e)}]}
+        case.enterContext(patch('backend.oidc_rp.requests.get', side_effect=self._get))
+        case.enterContext(patch('backend.oidc_rp.requests.post', side_effect=self._post))
+        self.sms = case.enterContext(patch('tencentcloud.sms.v20210111.sms_client.SmsClient.SendSms',
+            side_effect=AssertionError('OIDC must not send Sage SMS')))
+        self.captcha = case.enterContext(patch('backend.authentication.CommonClient.call_json',
+            side_effect=AssertionError('OIDC must not call Sage CAPTCHA')))
+
+    def _get(self, url, **kwargs):
+        from .oidc_rp_tests import ISSUER, Response
+        self.case.assertEqual(kwargs, {'timeout': 10, 'allow_redirects': False})
+        self.get_calls.append(url)
+        if url == ISSUER + '/.well-known/openid-configuration':
+            return Response(200, {'issuer': ISSUER, 'authorization_endpoint': ISSUER+'/auth',
+                'token_endpoint': ISSUER+'/token', 'jwks_uri': ISSUER+'/jwks',
+                'end_session_endpoint': ISSUER+'/session/end',
+                'token_endpoint_auth_methods_supported': ['client_secret_post']})
+        self.case.assertEqual(url, ISSUER+'/jwks', 'Unexpected provider GET')
+        return Response(200, self.jwks)
+
+    def _post(self, url, data=None, **kwargs):
+        import base64
+        import hashlib
+        from google.auth import jwt
+        from .oidc_rp_tests import CLIENT_ID, CLIENT_SECRET, ISSUER, Response
+        self.case.assertEqual(url, ISSUER+'/token')
+        self.case.assertEqual(kwargs, {'auth': None, 'timeout': 10, 'allow_redirects': False})
+        self.case.assertIn(data['code'], self.pending, 'Unknown/replayed provider code')
+        query, flow, outcome = self.pending.pop(data['code'])
+        self.case.assertEqual(data, dict(grant_type='authorization_code', code=data['code'],
+            client_id=CLIENT_ID, client_secret=CLIENT_SECRET, redirect_uri=query['redirect_uri'],
+            code_verifier=flow['code_verifier']))
+        challenge = base64.urlsafe_b64encode(hashlib.sha256(data['code_verifier'].encode()).digest()).rstrip(b'=').decode()
+        self.case.assertEqual(challenge, query['code_challenge'])
+        now = int(timezone.now().timestamp())
+        claims = dict(self.claims, iss=ISSUER, sub=self.subject, aud=CLIENT_ID, iat=now-10,
+            exp=now+300, nonce=query['nonce'] if outcome == 'success' else 'deliberately-wrong-nonce')
+        token = jwt.encode(self.signer, claims).decode()
+        self.exchanges.append({'claims': claims, 'token': token, 'outcome': outcome})
+        return Response(200, {'id_token': token, 'access_token': 'unused-synthetic-token'})
+
+    def _authorize(self, event):
+        import secrets
+        from urllib.parse import parse_qs, urlencode, urlsplit
+        from django.contrib.sessions.models import Session
+        from .oidc_rp_tests import CLIENT_ID, ISSUER
+        from .views import digest
+        parsed = urlsplit(event['authorization_url'])
+        self.case.assertEqual(parsed.scheme+'://'+parsed.netloc+parsed.path, ISSUER+'/auth')
+        values = parse_qs(parsed.query)
+        self.case.assertTrue(all(len(value) == 1 for value in values.values()))
+        query = {key: value[0] for key, value in values.items()}
+        self.case.assertEqual(set(query), {'client_id', 'response_type', 'redirect_uri', 'scope',
+            'state', 'nonce', 'code_challenge', 'code_challenge_method'})
+        self.case.assertEqual(query['client_id'], CLIENT_ID)
+        self.case.assertEqual(query['redirect_uri'], self.redirect)
+        self.case.assertEqual(query['response_type'], 'code')
+        self.case.assertEqual(query['code_challenge_method'], 'S256')
+        self.case.assertEqual(set(query['scope'].split()), {'openid', 'profile', 'email', 'phone'})
+        for field in ('state', 'nonce', 'code_challenge'):
+            self.case.assertRegex(query[field], r'^[A-Za-z0-9_-]{43}$')
+            self.case.assertNotIn(query[field], [item[field] for item in self.authorizations])
+        flows = [session.get_decoded().get('oidc_flow', {}) for session in Session.objects.all()]
+        matching = [flow for flow in flows if flow.get('state_digest') == digest(query['state'])]
+        self.case.assertEqual(len(matching), 1, 'Authorization must come from a real saved RP session')
+        flow = matching[0]
+        self.case.assertEqual(flow['nonce_digest'], digest(query['nonce']))
+        self.case.assertIn(event['outcome'], ('success', 'bad_nonce'))
+        self.authorizations.append(query)
+        code = secrets.token_urlsafe(32)
+        self.pending[code] = (query, flow, event['outcome'])
+        return {'callback_url': self.case.live_server_url+'/api/auth/oidc/callback?'+urlencode({
+            'state': query['state'], 'code': code})}
+
+    def run(self, script, *, handlers=None, extra_env=None):
+        import json
+        case = self.case
+        case.assertEqual(settings.ENVIRONMENT, 'test')
+        module = os.environ.get('PLAYWRIGHT_MODULE')
+        case.assertTrue(module and os.path.isdir(module))
+        node = shutil.which('node')
+        case.assertIsNotNone(node)
+        env = {key: os.environ[key] for key in ('PATH', 'HOME', 'TMPDIR', 'USER', 'LOGNAME') if key in os.environ}
+        env.update(PLAYWRIGHT_MODULE=module, SAGE_URL=case.live_server_url, **(extra_env or {}))
+        process = subprocess.Popen([node, str(settings.BASE_DIR/'tests'/script)],
+            cwd=settings.BASE_DIR, env=env, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE, text=True, bufsize=1)
+        try:
+            while True:
+                with selectors.DefaultSelector() as selector:
+                    selector.register(process.stdout, selectors.EVENT_READ)
+                    case.assertTrue(selector.select(timeout=60), 'Browser fixture pipe timed out')
+                    event = process.stdout.readline().strip()
+                if not event:
+                    break
+                if event.startswith('oidc authorize '):
+                    reply = json.dumps(self._authorize(json.loads(event[len('oidc authorize '):])))
+                else:
+                    case.assertIn(event, handlers or {}, 'Unexpected browser fixture event')
+                    reply = handlers[event]()
+                process.stdin.write(reply+'\n')
+                process.stdin.flush()
+            output, error = process.communicate(timeout=10)
+            case.assertEqual(output.strip(), '', 'Browser must not print identity/token data')
+            case.assertEqual(process.returncode, 0, re.sub(r'\b[0-9]{6}\b', '[redacted]', error))
+        finally:
+            if process.poll() is None:
+                process.terminate()
+                try:
+                    process.communicate(timeout=5)
+                except subprocess.TimeoutExpired:
+                    process.kill()
+                    process.communicate(timeout=5)
+            for stream in (process.stdin, process.stdout, process.stderr):
+                if stream and not stream.closed:
+                    stream.close()
+        case.assertFalse(self.pending)
+        self.sms.assert_not_called()
+        self.captcha.assert_not_called()
+        case.assertEqual(len(mail.outbox), 0)
+        from .models import AuthFlow, LoginChallenge
+        case.assertFalse(AuthFlow.objects.exists())
+        case.assertFalse(LoginChallenge.objects.exists())
+
+
 @override_settings(**AUTH_FIXTURE)
 @override_settings(
     LOCAL=True,
@@ -43,10 +198,10 @@ from .authentication_tests import AUTH_FIXTURE
 class AccountBrowserTests(LiveServerTestCase):
     host = "127.0.0.1"
 
-    def test_browser_login_billing_procurement_and_logout(self):
+    def test_browser_oidc_billing_procurement_and_logout(self):
         self._run_browser()
 
-    def test_browser_subscription_read_cancel_and_persistence(self):
+    def test_browser_oidc_subscription_read_cancel_and_persistence(self):
         self._run_browser(subscription_fixture=True)
 
     @override_settings(BILLING_SALES_ENABLED=True, BILLING_APPROVED_CHANNELS=FIXTURE_CHANNELS,
@@ -54,96 +209,52 @@ class AccountBrowserTests(LiveServerTestCase):
                        BILLING_TERMS_DOCUMENTS={'fixture-1': {'approved': True,
                            'zh': {'title': '隔离测试条款', 'paragraphs': ['仅用于测试，不是真实订阅合同。']},
                            'en': {'title': 'Isolated test terms', 'paragraphs': ['Fixture only, not a real contract.']}}})
-    def test_browser_purchase_quote_consent_order_and_recovery(self):
+    def test_browser_oidc_purchase_quote_consent_order_and_recovery(self):
         self._run_browser(purchase_fixture=True)
 
     def _run_browser(self, subscription_fixture=False, purchase_fixture=False):
-        self.assertEqual(settings.ENVIRONMENT, "test", "Use SAGE_ENV=test for this isolated browser suite.")
-        supplier=patch('backend.authentication.CommonClient.call_json',return_value={'Response':{'CaptchaCode':1}})
-        network=supplier.start()
-        self.addCleanup(supplier.stop)
-        self.assertTrue((settings.BASE_DIR / "dist/pages/auth.js").is_file(), "Run the release build first.")
-        module = os.environ.get("PLAYWRIGHT_MODULE")
-        self.assertTrue(module and os.path.isdir(module), "PLAYWRIGHT_MODULE must point to the existing installation.")
-        node = shutil.which("node")
-        self.assertIsNotNone(node, "Node is required for the browser smoke.")
-        # Do not pass database passwords, mail settings or application secrets to
-        # the child browser runner. The OTP travels only over this private pipe.
-        env = {key: os.environ[key] for key in ("PATH", "HOME", "TMPDIR", "USER", "LOGNAME") if key in os.environ}
-        env.update({"PLAYWRIGHT_MODULE": module, "SAGE_URL": self.live_server_url})
+        from .models import AccountProfile, AccountSession, ExternalIdentity
+        self.assertTrue((settings.BASE_DIR / 'dist/pages/auth-oidc.js').is_file(), 'Run the release build first.')
+        provider = OidcBrowserFixture(self, subject='account-browser', claims={
+            'name': 'Browser', 'email': 'browser-smoke@example.test', 'email_verified': True})
+        handlers, env = {}, {}
         if subscription_fixture:
             env['SAGE_BROWSER_SUBSCRIPTION_FIXTURE'] = '1'
+            def subscription_ready():
+                self._seed_subscription_fixture()
+                return 'subscription fixture ready'
+            handlers['subscription fixture requested'] = subscription_ready
         if purchase_fixture:
             env['SAGE_BROWSER_PURCHASE_FIXTURE'] = '1'
-        process = subprocess.Popen(
-            [node, str(settings.BASE_DIR / "tests/account-live.cjs")],
-            cwd=settings.BASE_DIR, env=env, stdin=subprocess.PIPE,
-            stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, bufsize=1,
-        )
-        try:
-            with selectors.DefaultSelector() as selector:
-                selector.register(process.stdout, selectors.EVENT_READ)
-                self.assertTrue(selector.select(timeout=30), "Browser did not request an in-memory code within 30 seconds.")
-                event = process.stdout.readline().strip()
-            if event != "code requested":
-                _, error = process.communicate(timeout=5)
-                self.fail("Browser failed before OTP handoff: " + self._redact(error))
-            self.assertEqual(len(mail.outbox), 1, "Exactly one in-memory email must be delivered.")
-            message = mail.outbox[0]
-            self.assertEqual(message.to, ["browser-smoke@example.test"])
-            match = re.search(r"code: ([0-9]{6})", message.body)
-            self.assertTrue(match, "The real login email must contain its generated code.")
-            process.stdin.write(match.group(1) + "\n")
-            process.stdin.flush()
-            if subscription_fixture:
-                with selectors.DefaultSelector() as selector:
-                    selector.register(process.stdout, selectors.EVENT_READ)
-                    self.assertTrue(selector.select(timeout=30), 'Browser did not reach subscription fixture handoff.')
-                    self.assertEqual(process.stdout.readline().strip(), 'subscription fixture requested')
-                self._seed_subscription_fixture()
-                process.stdin.write('subscription fixture ready\n')
-                process.stdin.flush()
-            if purchase_fixture:
-                with selectors.DefaultSelector() as selector:
-                    selector.register(process.stdout, selectors.EVENT_READ)
-                    self.assertTrue(selector.select(timeout=30), 'Browser did not reach purchase fixture handoff.')
-                    self.assertEqual(process.stdout.readline().strip(), 'purchase fixture requested')
+            def purchase_ready():
                 product = ProductVersion.objects.create(code='pro', version=1, kind='subscription',
                     audience='personal', billing_cycle='monthly', unit_amount_minor=731, credits_quantity='100',
                     entitlements={'benefits': {'zh': ['隔离测试权益，不销售。'], 'en': ['Fixture benefits, not for sale.']}},
                     entitlement_version='fixture-1', credit_rule_version='fixture-1', terms_version='fixture-1',
                     state='published', effective_at=timezone.now()-timedelta(days=1))
-                process.stdin.write(str(product.pk)+'\n')
-                process.stdin.flush()
-            output, error = process.communicate(timeout=45)
-            self.assertEqual(self._redact(output).strip() if output.strip() else "", "", "The browser runner must not print account or verification data.")
-            self.assertEqual(process.returncode, 0, self._redact(error))
-        finally:
-            if process.poll() is None:
-                process.terminate()
-                try:
-                    process.communicate(timeout=5)
-                except subprocess.TimeoutExpired:
-                    process.kill()
-                    process.communicate(timeout=5)
-            for stream in (process.stdin, process.stdout, process.stderr):
-                if stream and not stream.closed:
-                    stream.close()
+                return str(product.pk)
+            handlers['purchase fixture requested'] = purchase_ready
+        provider.run('account-live.cjs', handlers=handlers, extra_env=env)
+        self.assertEqual(len(provider.exchanges), 1)
 
         # Persisted test-database evidence, not just a success toast. The second
         # test explicitly seeds an internal payment/mandate fixture, never a PSP.
         self.assertEqual(get_user_model().objects.count(), 1)
-        identity = LoginIdentity.objects.get(identifier="browser-smoke@example.test")
-        self.assertEqual(LoginChallenge.objects.filter(consumed_at__isnull=False).count(), 1)
+        identity = ExternalIdentity.objects.get(issuer=settings.OIDC_ISSUER, subject='account-browser')
+        self.assertFalse(LoginIdentity.objects.exists())
+        self.assertFalse(identity.user.has_usable_password())
+        self.assertEqual(AccountProfile.objects.get(user=identity.user).agreement_version,
+                         AUTH_FIXTURE['AUTH_REGISTRATION_TERMS_VERSION'])
+        self.assertEqual(AccountSession.objects.filter(user=identity.user).count(), 1)
+        self.assertIsNotNone(AccountSession.objects.get(user=identity.user).revoked_at)
         inquiry = PurchaseInquiry.objects.get()
         self.assertEqual(inquiry.created_by_id, identity.user_id)
         self.assertEqual(inquiry.account.personal_owner_id, identity.user_id)
         self.assertEqual(inquiry.company, "Sage browser integration fixture")
         self.assertEqual(inquiry.seats, 2)
         self.assertEqual(inquiry.status, "received")
-        self.assertEqual(AuditEvent.objects.filter(action="auth.registered").count(), 1)
-        self.assertEqual(network.call_count,1)
-        self.assertTrue(identity.user.check_password('Violet!431'))
+        self.assertEqual(AuditEvent.objects.filter(actor=identity.user, action='auth.oidc_registered').count(), 1)
+        self.assertFalse(AuditEvent.objects.filter(action__in=['auth.registered', 'auth.password_reset']).exists())
         self.assertEqual(AuditEvent.objects.filter(action="procurement.received").count(), 1)
         self.assertEqual((Order.objects.count(), PaymentFact.objects.count(), CreditBatch.objects.count()),
                          (1, 1, 1) if subscription_fixture else (1, 0, 0) if purchase_fixture else (0, 0, 0))
@@ -162,7 +273,8 @@ class AccountBrowserTests(LiveServerTestCase):
             self.assertEqual(AuditEvent.objects.filter(action='subscription.cancel_requested').count(), 1)
 
     def _seed_subscription_fixture(self):
-        identity = LoginIdentity.objects.get(identifier='browser-smoke@example.test')
+        from .models import ExternalIdentity
+        identity = ExternalIdentity.objects.get(issuer=settings.OIDC_ISSUER, subject='account-browser')
         account = BillingAccount.objects.get(personal_owner=identity.user)
         now = timezone.now()
         with override_settings(BILLING_SALES_ENABLED=True, BILLING_APPROVED_CHANNELS=FIXTURE_CHANNELS):

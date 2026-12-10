@@ -233,6 +233,19 @@ class DeviceGrantTests(StoreKeyBase):
             'code': code, 'account_id': str(account or self.account.pk), 'replace_key_id': None,
             **SETTINGS, **changes}, client, account=False)
 
+    def test_pending_poll_without_account_or_key(self):
+        started = self.start()
+        grant = StoreDeviceAuth.objects.get()
+        self.assertIsNone(grant.account_id)
+        self.assertIsNone(grant.api_key_id)
+        response = self.poll(started['device_code'])
+        self.assertEqual(response.status_code, 400, response.content)
+        self.assertEqual(response.json()['error'], 'authorization_pending')
+        grant.refresh_from_db()
+        self.assertEqual(grant.state, 'pending')
+        self.assertIsNotNone(grant.last_polled_at)
+        self.assertFalse(StoreApiKey.objects.exists())
+
     def test_full_device_flow(self):
         started = self.start()
         self.assertRegex(started['user_code'], r'^[B-Z]{4}-[2-9]{4}$')

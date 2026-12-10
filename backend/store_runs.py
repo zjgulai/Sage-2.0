@@ -482,7 +482,7 @@ def start_run(account, code, *, user=None, key=None, membership=None, idempotenc
         BillingAccount.objects.select_for_update().get(pk=account.pk)
         quote = find_quote(account, code)
         if quote is not None:
-            quote = StoreQuote.objects.select_for_update().select_related('workflow', 'key').get(pk=quote.pk)
+            quote = StoreQuote.objects.select_for_update(of=('self', 'workflow')).select_related('workflow', 'key').get(pk=quote.pk)
         if quote is None or (key is not None and quote.key_id != key.pk) or (
                 key is None and (quote.source not in MEMBER_SOURCES or quote.created_by_id != user.pk)):
             raise StoreError('QUOTE_EXPIRED', 409, '报价不存在或已过期，请重新报价。')
