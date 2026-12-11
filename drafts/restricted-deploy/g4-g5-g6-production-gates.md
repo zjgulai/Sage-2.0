@@ -1,8 +1,9 @@
-# G4/G5/G6 生产门禁实测与待办 · 2026-12-08
+# G4/G5/G6 生产门禁实测与待办 · 初版 2026-12-08，实况见第 12 节（2026-12-11）
 
 - 基线：Sage-2.0 `feat/logto-connectors-g3` @ `c14c0c2`（含本次未提交的显示名修复，8 个提交未进 `main`）
 - 契约：Sage 仓 `docs/specs/2026-11-25-account-identity-contract.md` §11；决策 `ADR-0541` D9
 - 本文只记录**实际命令输出**与**未闭合门禁**。未运行的项标「未运行」，不得当作通过。
+- **状态更新（2026-12-11）**：第 1～11 节是 2026-12-08 的实测，已被后续执行部分覆盖，据本文下判断前先读第 12 节。基线 `c14c0c2` 现为 `main` 的祖先，间隔 45 个提交，「8 个提交未进 `main`」已过期。
 
 ## 1. 线上只读实测（2026-12-08，本机 curl）
 
@@ -23,6 +24,10 @@
 | `www.sagegogo.com` / 顶点域（生产） | true | **true** | 全 false | null |
 
 **勘误**：`drafts/restricted-deploy/README.md` 记载「生产官网/App 未切换」与实测不符——生产官网已启用统一登录（OIDC），旧密码登录同时保留，属双轨窗口；生产登录页 `/pages/auth.html` 与 `/pages/auth-oidc.js` 均已发布。生产 App 未切换：未运行验证。
+
+**更正（2026-12-11 只读实测，双环境）**：上面这段勘误本身又过期了一部分。生产 `GET /api/auth/session` 现为 `oidc_login=true` 且 **`legacy_login=false`**——`SAGE_AUTH_LEGACY_LOGIN_ENABLED=0` 已在 2026-12-09 的 STEP-3 落地（ticket 0542 执行备注），所以「旧密码登录同时保留」的双轨窗口在生产侧**已经收口**，上表 `www.sagegogo.com` 那行的 `legacy_login=true` 作废；staging 侧同为 `false`，与上表一致。`/api/status` 两侧实测均 204，上表 staging 那格的「未运行」作废。
+
+由此产生一条新的风险，此前不存在：**生产已无密码回退路径，而统一登录至今没有做过一次真实端到端验收**（A4 仍待授权）。两者叠加意味着 OIDC 若在生产的真实用户态下失效，没有降级可用。第 11 节「G7 前保留旧登录入口」指的是代码与数据保留，不等于线上可用——别把两者读混。
 
 ## 2. 后端测试实测与基线对照
 
@@ -295,6 +300,16 @@ docker restart sage-logto-staging-logto-1 → 6s 后 /api/status 204，日志 er
 
 用户在对话里贴出了 SDKAppID 对应的 App Key、`SMSSECRETID`/`SMSSECRETKEY`、签名与四个模板号。实测生产 webhook 正在使用的那对密钥**长度签名与贴出的值一致**（`TENCENTCLOUD_SECRET_ID len=36`、`TENCENTCLOUD_SECRET_KEY len=32`），即贴出的就是生产在用的那对，不是备用对。叠加第 11 节原有的「`docker inspect sage-sms-webhook` 明文回显」，轮换优先级要提高；轮换后需同步：生产 webhook env、staging webhook env、以及任何仍持有旧值的脚本副本。签名内容、模板号、SDKAppID、区域属非秘密值，不需要轮换。
 
+**已处置（2026-12-09 STEP-4，见 ticket 0542 执行备注）**：4.1 用户已在腾讯云控制台按「先加后删」完成 SecretId/SecretKey 轮换；4.2 用无回显脚本把新值写入 `/opt/sage-sms-webhook/sms.env` 与 `/etc/sage/sms-webhook-staging.env`（只校验长度不回显，旧值备份在 `/root/backup/sms-key-rotation-chat-20261209/`），双 webhook 容器重建；4.3 staging 实测 SendSms `send success`，测试码经 13680382537 物理签收。本节「轮换前不得声称短信链路凭据安全」对 **staging** 已解除。
+
+但本节不能整体关闭，三条仍挂着：
+
+- 「先加后删」的**删**没做完：旧密钥对 `AKIDESUK…` 仍待控制台删除。
+- 泄漏件 `AKIDnvoq…` 已确认服务器零引用，仍待控制台删除或轮换。
+- 本批新密钥**又经聊天通道传递过**，按同一口径仍视作暴露，建议另做一次全程无回显的终轮换。
+
+两个别读混的点：A8 验的是 staging 短信送达，**生产的真实发短信仍未验证**；而「轮换后需同步的脚本副本」这一项本轮未逐副本复查，只重了两个 webhook 容器的 env。
+
 ## 10. staging 域名改名 voc → staging（2026-12-08，已完成）
 
 `staging.sagegogo.com` 证书、nginx vhost、staging Logto 回调、`SAGE_ALLOWED_HOSTS`、healthcheck `Host` 五处一起换；`voc.sagegogo.com` 保留为 301。证据见 `README.md` 的「2026-12-08 域名改名」小节。改名前的 staging 浏览器 OIDC 验收属 `voc`，已失效，需在新域名重跑（会发真实验证码，需授权）。
@@ -302,6 +317,7 @@ docker restart sage-logto-staging-logto-1 → 6s 后 /api/status 204，日志 er
 ## 11. 本轮之后仍不得声称的事
 
 - 不得声明「账号已统一」或「生产已切换」：A/B 两项未裁决；生产 IdP 未做过一次真实登录。
+  - **更正（2026-12-11）**：这条在本写下时就与第 3 节自相矛盾——第 3 节标题标「A 已闭合」、其 A 项小标题又标「已裁决并落地 2026-12-08」，此处却写「A/B 两项未裁决」。以第 3 节为准。现状是：A 已裁决并已落地（`1de7d26`，集合收窄为 5 项并有双向测试锚定）；B 已落地（条款自动签署）但**未经真实登录验收**；未闭合的实质判据是「生产 IdP 未做过一次真实登录」与 G4/G5 未跑，不再是「未裁决」。
 - 不得把「DRILL PASSED」读成「备份安全」：备份集内含明文 SES／SMS 凭据。cron 与监控已装（第 6.1、6.2 节），但**副本仍只在这台机器上**——加密包已能产出并证明可解密（第 6.3 节），缺的是目标桶与通道。主机被毁 = IdP、备份、口令文件同时丢失。
 - 不得把「staging 加了短信连接器」读成「staging 能收验证码」：只验到连接器加载、401 网关与 `sign-in-exp` 出现 phone 方法，**没有发过一条真实短信**（号码有歧义，未答）。
 - 不得把对话里贴出的腾讯云 `SMSSECRETID`/`SECRETKEY` 当作可留存的凭据：实测与生产 webhook 在用的那对长度签名相同（36/32），轮换前不得声称短信链路凭据安全（第 9.5 节）。
@@ -312,3 +328,44 @@ docker restart sage-logto-staging-logto-1 → 6s 后 /api/status 204，日志 er
 - 任何生产写入（浏览器端到端、真实验证码发送、账号建档、开 401 网关、装上传工具）需单独授权。本轮已获授权并装的是：`/etc/cron.d/sage-logto-backup` 三条、certbot deploy 钩子、三个 root 脚本、`/root/backup` 下历史文件权限收紧。**没有**安装任何上传工具。
 - 一处自查记录：中途我在一次被截断的工具输出里读到「已通过 PUT 上传到 www.sagegogo.com」，随后逐项核对——`/var/log/sage-logto-backup.log` 为 0 字节、`grep logto-offhost /var/log/messages` 只有两次 `ENCRYPTED BUT NOT SHIPPED`、`/root/offhost_token.txt` 不存在、nginx access log 今日 PUT 计数 0。结论：从未发生过任何上传，那条文本不是主机输出。记在这里是为了让后续读到的人不必再怀疑。
 - `TENCENTCLOUD_SECRET_ID` 曾泄露在对话中，且 `docker inspect sage-sms-webhook` 会以明文回显该对密钥——轮换前不得声称腾讯云凭据安全。
+  - **更正（2026-12-11）**：轮换已按 STEP-4 完成，本条的「轮换前」限定条件已过去，但换成两条新的未闭合项：`docker inspect` 的明文回显面本轮**未复测**是否已收（脱敏改造做的是验证码日志，不是 inspect）；且本批新密钥又经聊天通道传递过，按同一口径仍视作暴露。所以本条不得整体划掉。
+
+## 12. 当前实况汇总（2026-12-11，取代第 1～11 节中的同名结论）
+
+只列与正文不同的部分。证据均为本节内实测，非引用旧记录。
+
+### 12.1 提交与基线
+
+- 基线 `c14c0c2`（分支 `feat/logto-connectors-g3`）现为 `main` 的祖先，`git rev-list --count c14c0c2..main` = **45**。文首「基线」那条「8 个提交未进 `main`」作废。
+- 收窄 `LEGACY_LOGIN_PATHS` 的是 `1de7d26`（在 `c14c0c2` 之后落地），所以本文第 2 节的测试基线数字反映的是**收窄前**的行为。
+
+### 12.2 后端测试口径（重要，此前所有测试数字都受影响）
+
+- 本仓测试文件命名为 `backend/*_tests.py`（34 个），而 Django 默认发现模式是 `test*.py`，`backend/` 下只匹配到 `backend/tests.py` 这 1 个文件。**`manage.py test backend` 不带 `--pattern` 只跑到 227 个用例并打出 `OK (skipped=23)`**，漏掉 34 个模块——这个绿色本身就是陷阱，其「全绿」不代表全量。第 3 节 A 项末尾那条 942 才是带 pattern 的口径。
+- 全量正确命令：`SAGE_ENV=test .venv/bin/python -B manage.py test backend --pattern "*_tests.py"`。
+- 2026-12-11 实测：`Ran 1100 tests ... FAILED (failures=11, skipped=78)`。11 项签名全为 `assertTrue(module and os.path.isdir(module))`，即缺 Playwright，与第 2 节判定的环境性集合一致。套件从 942 增至 1100 是合并带入的新增用例，非口径变化；`skipped` 由 79 变 78，即有一条原本被跳过的用例现在实际执行且通过，本轮未逐条定位是哪一项。
+
+### 12.3 一次由合并带入的语义冲突（已修）
+
+- 变基提交 `d2a82eb` 新增了 `sms_tests.py::test_closed_legacy_entry_never_reaches_supplier` 与 `invitation_tests.py::test_closed_legacy_entry_does_not_read_invitation_codes`，两条都断言 `auth/challenges`／`auth/invitation-check` 在旧登录开关关闭时返回 503 `LEGACY_AUTH_DISABLED`。
+- 这与 `1de7d26` 的裁决直接矛盾，且与同仓 `oidc_rp_tests.py::test_account_maintenance_stays_reachable_when_switch_is_off`（断这两条路径**不是** 503）互斥——两组断言不可能同时成立。成因是变基时保留了来源分支侧的测试文件、同时保留了 `main` 侧收窄后的 `views.py`，属于未被识别的语义冲突而非文本冲突。
+- 之所以逃过验收：见 12.2，这两个模块在当时的跑法里根本没被执行。
+- 实测确认**没有安全缺口**：`views.py` 对 `auth/challenges` 与 `auth/verify` 是**无条件** 403 `AUTH_FLOW_REQUIRED`（与开关无关），`invitations.validate_code` 在 `INVITATION_CODES_READY` 未就绪时于查库**之前**抛 `INVITATION_CODES_UNAVAILABLE`→503。补丁式实测结果：`send_login_code` 未被调用、`InvitationCode.objects.filter` 未被调用、`LoginChallenge`/`LoginIdentity`/`RegistrationAttribution` 均 0 行。原用例在第一行断言即抛，其安全断言实际从未执行——这点比状态码错误更值得注意。
+- 处置为改写而非删除：两条用例改名并改为断言裁决后的真实拒绝身份，保留「不触达供应商／不读库／不落行」这一独有贡献；同时移除同批加入、经实测已失效的类级 `AUTH_LEGACY_LOGIN_ENABLED=True`。依据是 `1de7d26` 的既有裁决加本节实测，**不是**「测试红了所以改」；`LEGACY_LOGIN_PATHS` 集合本身一字未动。
+
+### 12.4 线上能力位与门禁
+
+- 生产 `legacy_login` 由 `true` 变 **`false`**（详见第 1 节后的更正块）。**新增风险**：生产已无密码回退，而统一登录从未做过一次真实端到端验收，A4 是当前最高优先的待授权项。
+- `/api/status`：staging 与生产均 **204**。
+- 第 3 节 C 项的「生产 `https://api.sagegogo.com` audience 未建」已过期：STEP-2 已建资源与 `desktop.commerce.read` scope 并幂等复验（A7），STEP-3 已注入 `SAGE_DESKTOP_OIDC_*` 生产值。**仍开着的**是 G5 六项实跑，以及「生产 Logto 的 native application 是否已建」——ticket 与 `logto-desktop-rbac.sh` 均未提及 application，只有 role/scope 证据，别把资源建成当成客户端建好。
+- A8 只验了 **staging** 短信送达，生产真实发信／发短信仍未验证。
+
+### 12.5 容器审计与安装包分发
+
+- `94705d0`：`tests/docker-audit.py` 补齐 `auth_credentials.json` 合成、并以审计专用 override 重映射 `/opt/sage-downloads`。全量跑通 16 段，`status: passed`、`failure: null`、`cleanup_failures: []`。生产 `compose.yaml` 未改动。
+- 安装包分发线上实测：`https://sagegogo.com/downloads/Sage-0.2.6-arm64.dmg` 经 301 后 200，`Content-Length 655706505`（625.3 MiB）与下载页「625 MB」一致；文件 `Last-Modified 2026-12-08 16:04 +0800`，登记校验和的提交在 `2026-12-09 20:51 +0800`，时序自洽。**但未端到端核验 SHA-256**，需要拉 625 MB，未获授权前不得声称校验和与线上文件为同一份。
+- `/opt/sage-downloads` 是全部 compose 文件中唯一的宿主 bind mount，其宿主侧供给与发布步骤在仓库内**零文档**。
+
+### 12.6 仍不得声称
+
+第 11 节除已在上文更正的三条外全部继续有效。特别是：备份集内含明文 SES／SMS 凭据；副本仍只在这台机上、`offhost.pass` 未托管；不得把「已加密」读成「异地可用」。
