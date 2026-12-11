@@ -1,9 +1,9 @@
-# G4/G5/G6 生产门禁实测与待办 · 初版 2026-12-08，实况见第 12 节（2026-12-11）
+# G4/G5/G6 生产门禁实测与待办 · 初版 2026-12-08，实况见第 12～13 节（2026-12-11）
 
 - 基线：Sage-2.0 `feat/logto-connectors-g3` @ `c14c0c2`（含本次未提交的显示名修复，8 个提交未进 `main`）
 - 契约：Sage 仓 `docs/specs/2026-11-25-account-identity-contract.md` §11；决策 `ADR-0541` D9
 - 本文只记录**实际命令输出**与**未闭合门禁**。未运行的项标「未运行」，不得当作通过。
-- **状态更新（2026-12-11）**：第 1～11 节是 2026-12-08 的实测，已被后续执行部分覆盖，据本文下判断前先读第 12 节；**其中登录相关的结论以第 13 节为准——A4 已实跑且未通过，生产统一登录当前不可用**。基线 `c14c0c2` 现为 `main` 的祖先，间隔 45 个提交，「8 个提交未进 `main`」已过期。
+- **状态更新（2026-12-11）**：第 1～11 节是 2026-12-08 的实测，已被后续执行部分覆盖，据本文下判断前先读第 12 节；**登录相关的结论以第 13 节为准——A4 已实跑且未闭合：生产 OIDC 起流曾 503、当晚已修为 201，但真实登录留痕仍未跑，且漂移未结构性消除**。基线 `c14c0c2` 现为 `main` 的祖先，「8 个提交未进 `main`」已过期；两者间隔的具体提交数随 `main` 推进而变（写下的当时值同样会腐烂），需要时用 `git rev-list --count c14c0c2..main` 现算。
 
 ## 1. 线上只读实测（2026-12-08，本机 curl）
 
@@ -27,9 +27,13 @@
 
 **更正（2026-12-11 只读实测，双环境）**：上面这段勘误本身又过期了一部分。生产 `GET /api/auth/session` 现为 `oidc_login=true` 且 **`legacy_login=false`**——`SAGE_AUTH_LEGACY_LOGIN_ENABLED=0` 已在 2026-12-09 的 STEP-3 落地（ticket 0542 执行备注），所以「旧密码登录同时保留」的双轨窗口在生产侧**已经收口**，上表 `www.sagegogo.com` 那行的 `legacy_login=true` 作废；staging 侧同为 `false`，与上表一致。`/api/status` 两侧实测均 204，上表 staging 那格的「未运行」作废。
 
-由此产生一条新的风险，此前不存在：**生产已无密码回退路径，而统一登录至今没有做过一次真实端到端验收**（A4 仍待授权）。两者叠加意味着 OIDC 若在生产的真实用户态下失效，没有降级可用。第 11 节「G7 前保留旧登录入口」指的是代码与数据保留，不等于线上可用——别把两者读混。
+> **该 204 的出处需限定**（2026-12-11 复核）：这是 **IdP 自身**的状态端点 `https://auth.sagegogo.com/api/status` → 204，不是 Sage 站点的 `/api/status`。后者在应用层没有路由，从宿主探测任意未登记 `/api/*` 都会先被宿主 nginx 以 `401`（`Server: nginx/1.26.3`）挡下，属边缘规则而非应用故障——别把这两个端点读成同一个。
 
-> **该风险已在 2026-12-11 成为事实**：A4 实跑未通过，生产 OIDC 起流即 503，详见第 13 节。上面这句「若失效则无降级」现在应读作「已失效且无降级」。
+由此产生一条新的风险，此前不存在：**生产已无密码回退路径，而统一登录至今没有做过一次真实端到端验收**（写下这句时 A4 仍待授权，随后已实跑并在同晚修复起流，见第 13 节）。两者叠加意味着 OIDC 若在生产的真实用户态下失效，没有降级可用。第 11 节「G7 前保留旧登录入口」指的是代码与数据保留，不等于线上可用——别把两者读混。
+
+> **该风险已在 2026-12-11 成为事实**：A4 实跑未通过，生产 OIDC 起流即 503，详见第 13 节。上面这句「若失效则无降级」当时应读作「已失效且无降级」。
+>
+> **2026-12-11 23:56（CST）已修：起流恢复**。经授权在生产窗口内把 app 容器叠上 `compose.egress.yaml`，`oidc/start` 由 503 变 **201 + `authorization_url`**，授权端点 303 正常跳登录页（第 13.6 节）。但**「无降级」这半句仍然成立**：`SAGE_AUTH_LEGACY_LOGIN_ENABLED` 仍是 `0`，且根因里的配置漂移**没有结构性消除**——下一次只带 `compose.yaml` 的 `up` 会把出网配置再抹掉（第 13.7 节）。A4 的真实登录留痕因缺验收口令仍未闭合。
 
 ## 2. 后端测试实测与基线对照
 
@@ -357,8 +361,8 @@ docker restart sage-logto-staging-logto-1 → 6s 后 /api/status 204，日志 er
 
 ### 12.4 线上能力位与门禁
 
-- 生产 `legacy_login` 由 `true` 变 **`false`**（详见第 1 节后的更正块）。**新增风险**：生产已无密码回退。**本条已过期**：A4 随后实跑未通过，生产统一登录当前不可用，见第 13 节。
-- `/api/status`：staging 与生产均 **204**。
+- 生产 `legacy_login` 由 `true` 变 **`false`**（详见第 1 节后的更正块）。**新增风险**：生产已无密码回退。**本条已过期**：A4 随后实跑未通过，生产统一登录一度不可用；2026-12-11 当晚已修复起流，见第 13.6 节，但无降级与配置漂移两项仍在，见第 13.7 节。
+- `/api/status`：staging 与生产均 **204**（此处指 IdP 端点 `auth.sagegogo.com/api/status`，与第 1 节限定一致）。
 - 第 3 节 C 项的「生产 `https://api.sagegogo.com` audience 未建」已过期：STEP-2 已建资源与 `desktop.commerce.read` scope 并幂等复验（A7），STEP-3 已注入 `SAGE_DESKTOP_OIDC_*` 生产值。**仍开着的**是 G5 六项实跑，以及「生产 Logto 的 native application 是否已建」——ticket 与 `logto-desktop-rbac.sh` 均未提及 application，只有 role/scope 证据，别把资源建成当成客户端建好。
 - A8 只验了 **staging** 短信送达，生产真实发信／发短信仍未验证。
 
@@ -366,15 +370,15 @@ docker restart sage-logto-staging-logto-1 → 6s 后 /api/status 204，日志 er
 
 - `94705d0`：`tests/docker-audit.py` 补齐 `auth_credentials.json` 合成、并以审计专用 override 重映射 `/opt/sage-downloads`。全量跑通 16 段，`status: passed`、`failure: null`、`cleanup_failures: []`。生产 `compose.yaml` 未改动。
 - 安装包分发线上实测：`https://sagegogo.com/downloads/Sage-0.2.6-arm64.dmg` 经 301 后 200，`Content-Length 655706505`（625.3 MiB）与下载页「625 MB」一致；文件 `Last-Modified 2026-12-08 16:04 +0800`，登记校验和的提交在 `2026-12-09 20:51 +0800`，时序自洽。**但未端到端核验 SHA-256**，需要拉 625 MB，未获授权前不得声称校验和与线上文件为同一份。
-- `/opt/sage-downloads` 曾是全部 compose 文件中唯一的宿主 bind mount，宿主侧供给与发布步骤在仓库内**零文档**。**2026-12-11 已参数化（仅仓库侧，未上线）**：`compose.yaml` 改为 `${SAGE_DOWNLOADS_DIR:-/opt/sage-downloads}`，并在 `prod-20261107/deployment.env.template` 显式登记该键。实测 `docker compose config`：不设变量时源路径逐字保持 `/opt/sage-downloads` 且 `read_only` 不变，设变量时正确改指合成目录。**生产生效需重建 web 容器**，与第 13.2 节可并成同一窗口；在此之前线上仍是硬编码形态（服务器上的 `compose.yaml` 副本未含该改动）。
+- `/opt/sage-downloads` 曾是全部 compose 文件中唯一的宿主 bind mount，宿主侧供给与发布步骤在仓库内**零文档**。**2026-12-11 已参数化（仅仓库侧，未上线）**：`compose.yaml` 改为 `${SAGE_DOWNLOADS_DIR:-/opt/sage-downloads}`，并在 `prod-20261107/deployment.env.template` 显式登记该键。实测 `docker compose config`：不设变量时源路径逐字保持 `/opt/sage-downloads` 且 `read_only` 不变，设变量时正确改指合成目录。**生产生效需重建 web 容器**，可与第 13.2 节并成同一窗口。**2026-12-11 那次窗口只重建了 app**（第 13.6 节），web 未动，发布目录里的 `compose.yaml` 仍是硬编码副本——线上至今保持旧形态，本条**仍未闭合**。
 
 ### 12.6 仍不得声称
 
 第 11 节除已在上文更正的三条外全部继续有效。特别是：备份集内含明文 SES／SMS 凭据；副本仍只在这台机上、`offhost.pass` 未托管；不得把「已加密」读成「异地可用」。
 
-## 13. A4 实跑结果：生产统一登录不可用（2026-12-11，P0 未修）
+## 13. A4 实跑结果：生产统一登录曾不可用，2026-12-11 已修起流（A4 仍未闭合）
 
-A4（真实登录 + 零弹窗签署留痕）**未通过**，且失败原因不是「未验证」而是**线上已坏**。以下均为 2026-12-11 实跑输出，非引用旧记录。
+A4（真实登录 + 零弹窗签署留痕）**未通过**：起流环节的原因不是「未验证」而是**线上已坏**，当晚经授权修复；真实登录留痕因缺验收口令仍未跑。以下均为 2026-12-11 实跑输出，非引用旧记录。
 
 ### 13.1 现象与根因
 
@@ -390,9 +394,9 @@ A4（真实登录 + 零弹窗签署留痕）**未通过**，且失败原因不�
 
 `README.md:9` 那行「生产现行（`2e91d5c` 起，cron wrapper 同款）= compose + offline + egress」在 12-09 13:48 之后已不成立，却在事发时仍然 readable 为真——这解释了为什么上线自查没有发现：文档断言的是三份，容器实况是一份，而**没有任何一步去比对容器的 `config_files` 标签**。后续上线应把该标签作为验收项，而不是依赖文档声明。
 
-### 13.2 修复（未执行，待授权）
+### 13.2 修复方案（原为待授权，已于 13.6 节执行）
 
-`compose.egress.yaml:37` 的白名单**已含 `auth.sagegogo.com`**，egress 容器已在运行且健康，修复不需要任何新基础设施，只是把 app 接回去：
+仓库版 `compose.egress.yaml` 的 `SAGE_EGRESS_ALLOW`（第 37 行）**已含 `auth.sagegogo.com`**，egress 容器已在运行且健康，修复不需要任何新基础设施，只是把 app 接回去：
 
 ```sh
 set -a; . /opt/sage-docker-preview/deployment.env; set +a
@@ -429,4 +433,44 @@ docker compose --env-file /dev/null -p sage-preview \
 - 一度以为根因是 `SAGE_OIDC_SCOPE` 被降级成 `openid`：实为我 shell 里 `for kv in $(tr ...)` 未加引号，把含空格的值按单词拆开所致。gunicorn 进程的真实值是 `openid profile email phone`。
 - 一度以为容器内跑不了 `manage.py shell` 是线上故障：实际 `docker exec` 起的是新进程，拿不到 entrypoint 从 `auth_credentials.json` 注入的 `SAGE_SECRET_KEY`，报 `ImproperlyConfigured` 属探针缺陷。另外该容器 rootfs 只读，无法 `docker cp` 进去——这点是好的加固，不是障碍。
 - 另需记住：`api.sagegogo.com` 无 DNS、直连被重置**属预期**（它只是 RFC 8707 资源指示符，不是端点），别把它当故障排查。
+- 修复窗口内又造了一条：改完 app 后例行烟测见 `/api/status` 返回 **401**，一度当成新引入的回归。实为我把台账第 1 节那条 204 记成了 Sage 站点的路由——它是 IdP 端点。站点侧根本没有 `/api/status` 这条路由，宿主探测任意未登记 `/api/*` 都先被宿主 nginx 以 401 挡下（响应头 `Server: nginx/1.26.3`，且未改动的 `/api/definitely-not-here` 表现一致）。教训：**引用既有断言前先确认它测的是哪个主机名**，否则会把文档歧义当成线上变化。
+
+### 13.6 修复执行记录（2026-12-11 23:56 CST / 15:56 UTC，经授权）
+
+窗口内只重建 `app` 一个容器，命令即第 13.2 节那条，未做改动。
+
+**执行前预检（只读）**：
+
+| 检查 | 结果 |
+| --- | --- |
+| `releases/current` | → `releases/536425a3b5af…`，目录内含 `compose.yaml`、`compose.offline.yaml`、`compose.egress.yaml`、`docker-init.sql`、`docker-nginx.conf`——**确实没有 `sage-compose.sh`**，第 13.1 节的推断成立 |
+| app 容器 `config_files` | 仅 `…/compose.yaml` 一份，创建于 `2026-12-09T13:48:15Z` |
+| app 网络 | 仅 `sage-preview_backend`、`sage-preview_frontend`；容器内代理变量计数 `0` |
+| 镜像 | `SAGE_IMAGE_TAG=prod-20261209`，容器实际 imageID `sha256:b98b23bcfd83…`，本地同名镜像 ID **一致** → 重建不换镜像、不触发拉取 |
+| egress | `state=running health=healthy`，运行中容器的 `SAGE_EGRESS_ALLOW` 含 `auth.sagegogo.com` |
+| 宿主侧 discovery | HTTP 200 |
+| 改动前 `start` | `503 OIDC_UNAVAILABLE`「统一登录暂不可用」（复现第 13.1 节） |
+
+**一处契约细节，值得单独记**：第一次探针发的是 `{"email": …}`，拿到的是 **`422 INVALID_REQUEST`**「请求未完成，请稍后重试。」而不是预期的 503。`start` 的必填项是 `return_to` 与 `language`（`oidc_rp.py:233`），且这条校验在 `ready()` 与 `_discovery()` **之前**——也就是说请求体不合式会**把线上故障掩盖成参数错误**，而 `INVALID_REQUEST` 的文案又不区分具体缺哪个字段。排查 OIDC 起流时务必先按契约发合式请求，别用 422 判定服务正常。
+
+**干跑先行**：`up -d --no-deps --dry-run app` 只列出 app 一条。注意 compose 5.4.0 的干跑日志会打印形如 `e0a5bf3c20ac_sage-preview-app-1 Recreate/Started` 的行，看着像真建了容器——**别据此判断已生效**，回到 `docker inspect` 看 `created` 与代理变量计数才可靠（实测仍是 12-09 那个容器、计数 `0`）。
+
+**执行后实测**：
+
+- app 重建，约 **15s** 转 `healthy`；`RestartCount=0`，近 5 分钟日志 error/traceback 计数 `0`。
+- `config_files` 现为 `compose.yaml,compose.egress.yaml`；网络多出 `sage-preview_egress_internal`；容器内 `HTTPS_PROXY=http://egress:3128`、`NO_PROXY=localhost,127.0.0.1,db`。镜像标签与 imageID 与改前一致（未换镜像）。
+- **容器内**经代理取 discovery：`http 200`，`issuer=https://auth.sagegogo.com/oidc` 与配置逐字符相等。
+- `POST /api/auth/oidc/start` → **`201` + `authorization_url`**：含 `client_id`、`code_challenge_method=S256`、`state`、`nonce`、`scope=openid profile email phone`、回调 `https://sagegogo.com/api/auth/oidc/callback`。第 13.2 节的验收判据前半条**达成**。
+- `GET` 该 `authorization_url` → **`303`** 跳 `https://auth.sagegogo.com/sign-in?app_id=…`，无 `error=invalid_redirect_uri`：客户端与回调白名单在真实链路上可用。
+- 回归烟测：`/health/ready` 200、`/` 200、`/pages/terms.html` 200、安装包 `HEAD …/Sage-0.2.6-arm64.dmg` 200、`auth.sagegogo.com/api/status` 204；`web`/`db`/`egress` 三个容器仍为 `Up 2 days`，未被波及。
+- 回滚基线已存宿主 `/tmp/app-rollback-baseline.txt`（image、imageID、config_files、created、网络清单）。回滚命令即第 13.2 节那条去掉 `-f compose.egress.yaml`。
+
+### 13.7 本次窗口没有解决的（不得当成已收口）
+
+1. **配置漂移只治了症状**。发布目录里依然没有 `sage-compose.sh`，`README.md:9` 那行「生产现行 = compose + offline + egress」与容器实况依然不符。任何一次只带 `-f compose.yaml` 的 `up`（含照 README「本地从源码构建」那行操作）都会把 `HTTPS_PROXY` 与 egress 网络再抹掉，故障原样复现。**结构性修法**：把统一入口脚本纳入发布产物，并把「容器 `config_files` 标签与预期叠加清单一致」列为上线验收项——第 13.1 节末尾正是缺了这一步才没在上线当天发现问题。
+2. app 现在是 **两份**叠加（compose + egress），仍**不含** `compose.offline.yaml`，与 `sage-preview-egress-1` 自己的三份标签不同。这是刻意取舍（第 13.2 节第二条），不是已完全对齐，别记成对齐了。
+3. **无密码回退依旧成立**：`SAGE_AUTH_LEGACY_LOGIN_ENABLED` 仍为 `0`。起流恢复不等于有降级，OIDC 再断一次就是全站无法登录。
+4. **A4 仍未闭合**：真实浏览器登录未跑——缺可用的生产验收口令（仓库与 ticket 均未记录，也不应记录）。`backend_accountprofile` 的签署留痕保持第 13.3 节基线：**3 行、非空 0 条**，零弹窗自动签署在生产仍无任何记录。修复后半条判据需要一次真实登录后再查该表。
+5. 安装包 SHA-256 仍未端到端核验（沿用第 12.5 节结论，需拉 625 MB）。
+6. `web` 未重建，第 12.5 节的 `SAGE_DOWNLOADS_DIR` 参数化在生产仍是未生效状态。
 
