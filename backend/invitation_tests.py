@@ -165,7 +165,6 @@ class InvitationTests(TestCase):
         self.assertEqual(RegistrationAttribution.objects.count(), 1)
 
 
-@override_settings(AUTH_LEGACY_LOGIN_ENABLED=True)
 class InvitationApiTests(TestCase):
     def setUp(self):
         self.client = Client(enforce_csrf_checks=True)
@@ -176,12 +175,15 @@ class InvitationApiTests(TestCase):
             {'invitation_code': code} if data is None else data), content_type='application/json',
             HTTP_X_CSRFTOKEN=self.token, **headers)
 
-    @override_settings(AUTH_LEGACY_LOGIN_ENABLED=False)
-    def test_closed_legacy_entry_does_not_read_invitation_codes(self):
+    def test_unready_invitation_gate_refuses_before_reading_codes(self):
+        # The 503 here is INVITATION_CODES_READY gating in invitations.validate_code, which
+        # raises before the table is touched; auth/invitation-check is deliberately outside
+        # LEGACY_LOGIN_PATHS. test_unready_blank_and_safe_public_response anchors the status;
+        # this adds only the guarantee that an unready gate performs no code lookup.
         with patch('backend.invitations.InvitationCode.objects.filter') as lookup:
             response = self.submit('FIXTURE1')
         self.assertEqual(response.status_code, 503)
-        self.assertEqual(response.json()['error']['code'], 'LEGACY_AUTH_DISABLED')
+        self.assertEqual(response.json()['error']['code'], 'INVITATION_CODES_UNAVAILABLE')
         lookup.assert_not_called()
         self.assertFalse(RegistrationAttribution.objects.exists())
 

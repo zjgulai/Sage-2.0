@@ -143,8 +143,7 @@ class SmsTransportTests(SimpleTestCase):
 @override_settings(AUTH_PHONE_ENABLED=True, SMS_TEMPLATE_APPROVED=True,
     SMS_SECRET_ID='fixture-id', SMS_SECRET_KEY='fixture-key', SMS_REGION='ap-guangzhou',
     SMS_SDK_APP_ID='1400000000', SMS_SIGN='Fixture', SMS_TEMPLATE_ID='123',
-    SMS_ALLOWED_COUNTRY_CODES=('86',), AUTH_CODE_TTL_SECONDS=300,
-    AUTH_LEGACY_LOGIN_ENABLED=True)
+    SMS_ALLOWED_COUNTRY_CODES=('86',), AUTH_CODE_TTL_SECONDS=300)
 class PhoneLoginTests(TestCase):
     def setUp(self):
         self.client.get('/api/auth/session')
@@ -152,12 +151,15 @@ class PhoneLoginTests(TestCase):
     def post(self, path, data):
         return self.client.post('/api/auth/' + path, json.dumps(data), content_type='application/json')
 
-    @override_settings(AUTH_LEGACY_LOGIN_ENABLED=False)
-    def test_closed_legacy_entry_never_reaches_supplier(self):
+    def test_phone_challenge_refused_before_reaching_supplier(self):
+        # views.py refuses auth/challenges unconditionally, so the legacy-login switch is not
+        # the gate under test. test_approved_phone_cannot_bypass_password_and_captcha already
+        # anchors the 403 identity; this adds that the refusal leaves no trace: no paid send,
+        # no persisted rows.
         with patch('backend.sms.send_login_code') as send:
             response = self.post('challenges', {'method': 'phone', 'identifier': '+8613800000000'})
-        self.assertEqual(response.status_code, 503)
-        self.assertEqual(response.json()['error']['code'], 'LEGACY_AUTH_DISABLED')
+        self.assertEqual(response.status_code, 403)
+        self.assertEqual(response.json()['error']['code'], 'AUTH_FLOW_REQUIRED')
         send.assert_not_called()
         self.assertFalse(LoginIdentity.objects.exists())
         self.assertFalse(LoginChallenge.objects.exists())
