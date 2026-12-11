@@ -309,8 +309,8 @@ SELECT 'setting',COALESCE(r.rolname,''),s.setconfig::text FROM pg_db_role_settin
         # The entrypoint masks group/other bits on the credentials file, so it keeps 0400.
         for path in secret_dir.iterdir():
             path.chmod(0o400 if path.name == 'auth_credentials.json' else 0o444)
-        # compose.yaml mounts the released installers from the fixed host path
-        # /opt/sage-downloads. Compose merges volumes by target, so a second file redirects
+        # compose.yaml mounts the released installers from ${SAGE_DOWNLOADS_DIR:-/opt/sage-downloads}.
+        # Compose merges volumes by target, so a second file redirects
         # that mount into the sandbox; the audit needs no sudo-created host directory and no
         # Docker Desktop file-sharing change.
         downloads_dir = directory / 'downloads'

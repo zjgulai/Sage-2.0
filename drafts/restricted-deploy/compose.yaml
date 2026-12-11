@@ -153,7 +153,9 @@ services:
       app: "${SAGE_APP_IP:?Set the application address}"
     secrets: [tls_certificate, tls_key, preview_htpasswd]
     # Host directory with the released installers; the download page links /downloads/<name>.
-    volumes: ["/opt/sage-downloads:/srv/sage/dist/downloads:ro"]
+    # Keep the host path in deployment.env: this is the only host bind mount in the stack, so an
+    # unparameterized path leaves no way to point a trial deployment at a synthetic directory.
+    volumes: ["${SAGE_DOWNLOADS_DIR:-/opt/sage-downloads}:/srv/sage/dist/downloads:ro"]
     networks:
       edge: {}
       frontend: {ipv4_address: "${SAGE_GATEWAY_IP:?Set the exact gateway address}"}
