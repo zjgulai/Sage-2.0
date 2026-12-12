@@ -19,6 +19,7 @@ WORKFLOW_CATALOG = (
     ('data-collect', '外部数据采集', 'External data collection'),
     ('ad-diagnosis', '广告诊断', 'Ad diagnosis'),
     ('viral-remake', '爆款复刻', 'Viral video remake'),
+    ('user-sentiment-analysis', '用户情绪分析', 'User sentiment analysis'),
 )
 _WORKFLOW_ORDER = {slug: index for index, (slug, _, _) in enumerate(WORKFLOW_CATALOG)}
 _WORKFLOW_NAMES = {slug: (name_zh, name_en) for slug, name_zh, name_en in WORKFLOW_CATALOG}

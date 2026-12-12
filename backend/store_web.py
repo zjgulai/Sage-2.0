@@ -74,13 +74,35 @@ def upload(request, member):
     return JsonResponse({'file': store_runs.file_dict(row)}, status=201)
 
 
+def sentiment_estimate(request, member):
+    from . import store_sentiment
+    from .views import payload
+    _query(request, ())
+    data = payload(request, ('product_ref',), optional=('review_window_days',))
+    norm = store_runs._sentiment_input(data['product_ref'], data.get('review_window_days'))
+    try:
+        estimate = store_sentiment.estimate(norm['product_ref'], norm['review_window_days'])
+    except store_sentiment.SentimentError as exc:
+        if exc.code == 'NOT_CONFIGURED':
+            return JsonResponse({'estimate': {'state': 'unavailable', 'estimated_reviews': None,
+                                              'tier': None, 'suggest_90_days': False}})
+        raise StoreError('ESTIMATE_UNAVAILABLE', 503, '暂时无法预估评论量，请稍后重试。') from None
+    count = estimate['estimated_reviews']
+    tier = store_sentiment.sample_tier(count) if count is not None else None
+    return JsonResponse({'estimate': {'state': estimate['state'], 'estimated_reviews': count, 'tier': tier,
+                                      'suggest_90_days': bool(count is not None and count < 30 and norm['review_window_days'] == 30)}})
+
+
 def quote(request, member, source='web'):
     from .views import payload
     _query(request, ())
-    data = payload(request, ('workflow', 'category', 'file_ids'), optional=('lang',))
+    data = payload(request, ('workflow',), optional=('category', 'file_ids', 'lang', 'product_ref',
+                                                       'review_window_days'))
     lang = 'en' if data.get('lang') == 'en' else 'zh'
     item = store_runs.create_quote(member.account, data['workflow'], source=source, user=request.user,
-                                   membership=member, category=data['category'], file_ids=data['file_ids'])
+                                   membership=member, category=data.get('category'),
+                                   file_ids=data.get('file_ids') or [], product_ref=data.get('product_ref'),
+                                   review_window_days=data.get('review_window_days'))
     return JsonResponse({'quote': store_runs.quote_dict(item, membership=member, lang=lang)}, status=201)
 
 
@@ -251,13 +273,14 @@ def dispatch(request, path, *, member=None, source='web'):
     The web passes nothing and the member comes from the session; the desktop App
     passes the member it resolved from its bearer token and `source='app'`.
     """
-    match = re.fullmatch(r'store/(files|quotes|runs|usage|funding)(?:/([^/]+))?(?:/([a-z]+))?', path)
+    match = re.fullmatch(r'store/(files|quotes|runs|usage|funding|sentiment)(?:/([^/]+))?(?:/([a-z]+))?', path)
     if not match:
         return None
     kind, ident, action = match.groups()
     write = request.method == 'POST'
     routes = {('files', None, None): 'POST', ('quotes', None, None): 'POST', ('runs', None, None): ('GET', 'POST'),
-              ('usage', None, None): 'GET', ('funding', None, None): 'GET'}
+              ('usage', None, None): 'GET', ('funding', None, None): 'GET',
+              ('sentiment', 'estimate', None): 'POST'}
     if kind == 'quotes' and ident:
         allowed = 'POST' if action in ('confirm', 'reject') else ('GET' if action is None else None)
     elif kind == 'runs' and ident:
@@ -286,6 +309,8 @@ def dispatch(request, path, *, member=None, source='web'):
             return quote_decide(request, member, ident, action)
         if kind == 'usage':
             return usage(request, member)
+        if kind == 'sentiment':
+            return sentiment_estimate(request, member)
         if kind == 'funding':
             return funding_view(request, member, source)
         if ident is None:
@@ -338,12 +363,18 @@ def download(request, number, name):
     run = StoreRun.objects.filter(number=number, purged_at__isnull=True).first()
     if run is None:
         return _not_found(request)
-    match = re.fullmatch(r'summary-(zh|en)\.csv|u([0-9]{1,2})-(input|annotation)', name)
+    match = re.fullmatch(r'summary-(zh|en)\.csv|u([0-9]{1,2})-(input|annotation)|(report|reviews|topics)', name)
     if not match:
         return _not_found(request)
     if match.group(1):
         return _bytes_response(store_runs.summary_csv(run, match.group(1)).encode('utf-8'),
                                'text/csv; charset=utf-8', f'sage-review-{run.number}-{match.group(1)}.csv')
+    if match.group(4):
+        row = run.deliverables.filter(kind=match.group(4)).first()
+        content = store_runs.read_file(row.storage_name) if row and row.storage_name else None
+        if content is None:
+            return _not_found(request)
+        return _bytes_response(content, row.content_type, row.filename)
     unit = StoreRunUnit.objects.select_related('file').filter(run=run, position=int(match.group(2))).first()
     if unit is None:
         return _not_found(request)

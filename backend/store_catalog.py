@@ -98,12 +98,33 @@ DETAILS = {
                         "The reference link won't open or its length is out of range, so it's returned; or the video won't play or its length is wrong"),
         'not_done': ('不搬运、不剪辑原视频素材。', "It doesn't copy or cut footage from the original video."),
     },
+    'user-sentiment-analysis': {
+        'scene': ('新品机会与老品改良 · 证据收集与监测',
+                  'New-product opportunity and product improvement · evidence and monitoring'),
+        'summary': ('给一个 Amazon 商品，采集近 90 天内的公开评论，按主题编码，交付情绪与主题报告、评论明细和主题编码表。',
+                    'Give one Amazon product; public reviews from the last 90 days are collected and coded by topic, then delivered as a sentiment and topic report, a review sheet and a topic-coding sheet.'),
+        'unit': ('每份交付（一个商品、一个时间窗）', 'One delivery (one product, one time window)'),
+        'price': ('200 credits / 份（占位价）', '200 credits / delivery (placeholder price)'),
+        'inputs': (('Amazon 商品链接或 ASIN', '评论时间窗：默认近 90 天',
+                    '可选：已授权的 Amazon 卖家连接（只读，用于核对变体、避免混款）'),
+                   ('An Amazon product link or ASIN', 'Review window: last 90 days by default',
+                    'Optional: an authorised Amazon seller connection (read-only, used to check variations and avoid mixed products)')),
+        'deliverable': ('三件：情绪与主题报告（含原话引用）、评论明细 CSV（每条带出处）、主题编码表 CSV。',
+                        'Three files: a sentiment and topic report with quoted evidence, a review CSV with a source for every row, and a topic-coding CSV.'),
+        'counts_as': ('一份完整交付：报告、评论明细和主题编码表齐全',
+                      'One complete delivery: report, review sheet and topic-coding sheet'),
+        'not_charged': ('有效 Amazon 评论少于 30 条；采集或编码出错；运行被取消。这些运行标“未计费”并解冻额度',
+                        'Fewer than 30 valid Amazon reviews; collection or coding errored; or the run was cancelled. These runs are marked \"not charged\" and the hold is released'),
+        'not_done': ('不采集需要登录才能看到的评论；不把 TikTok 或 Reddit 的数据计入样本；不修改商品页面。',
+                     "It doesn't collect reviews that require sign-in, doesn't count TikTok or Reddit data toward the sample, and doesn't change the product page."),
+    },
 }
 
 
 # (credits per result unit, still a placeholder). A placeholder price blocks listing.
 PRICES = {'content-review': (10, True), 'storyboard': (300, True), 'data-collect': (1, True),
-          'ad-diagnosis': (200, True), 'viral-remake': (300, True)}
+          'ad-diagnosis': (200, True), 'viral-remake': (300, True),
+          'user-sentiment-analysis': (200, True)}
 
 
 def describe(slug, lang):
