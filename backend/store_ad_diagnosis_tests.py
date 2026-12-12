@@ -38,6 +38,12 @@ class AdDiagnosisMcpTests(StoreKeyBase):
         self.assertIn('暂不可 sage_run', data['message'])
         self.assertEqual(data['input']['account_ref'], 'amazon-us-1')
 
+    def test_beta_account_with_unscoped_key_gets_a_structured_error(self):
+        StoreBetaAccess.objects.create(workflow_id='ad-diagnosis', account=self.account)
+        result = self.call(self.key, 'sage_ad_diagnosis', {})
+        self.assertTrue(result['isError'])
+        self.assertEqual(result['structuredContent']['error']['code'], 'WORKFLOW_NOT_ENABLED')
+
     def test_sage_run_stays_closed_for_ad_diagnosis_quote(self):
         key = self._beta_key()
         quote = self.call(key, 'sage_ad_diagnosis', {})['structuredContent']

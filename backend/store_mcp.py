@@ -322,9 +322,12 @@ def sage_ad_diagnosis(key, args):
     objective = args.get('objective', '').strip()
     if len(objective) > 500:
         raise ToolError('INVALID_ARGUMENTS', 'objective 最多 500 字。')
-    quote = store_runs.create_quote(
-        key.account, row.slug, source='mcp', key=key,
-        diagnosis_input={'account_ref': args.get('account_ref', '').strip()[:200], 'objective': objective})
+    try:
+        quote = store_runs.create_quote(
+            key.account, row.slug, source='mcp', key=key,
+            diagnosis_input={'account_ref': args.get('account_ref', '').strip()[:200], 'objective': objective})
+    except store_runs.StoreError as exc:
+        raise _tool_error(exc) from None
     return {**store_runs.quote_dict(quote, lang=lang), 'execution': 'preparing',
             'message': '内测白名单已开通报价；执行器准备中，暂不可 sage_run。'}
 
