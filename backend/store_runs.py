@@ -1273,7 +1273,7 @@ def run_dict(run, *, detail=False, links=True):
     done = sum(unit.state in UNIT_DONE for unit in units)
     open_window = _window_open(run)
     deliverables = []
-    if run.workflow_id == SENTIMENT_SLUG and run.purged_at is None:
+    if run.workflow_id == SENTIMENT_SLUG and run.state == 'delivered' and run.purged_at is None:
         expires = min(timezone.now() + LINK_TTL, run.retain_until)
         for row in run.deliverables.order_by('kind'):
             item = {'kind': row.kind, 'filename': row.filename, 'size': row.size, 'content_type': row.content_type}

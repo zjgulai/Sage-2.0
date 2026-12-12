@@ -161,6 +161,13 @@ class SentimentSettlementTests(SentimentBase):
                 self.assertEqual((run.state, run.charged, run.failure_code, run.sample_size, run.sample_tier),
                                  expected)
 
+    def test_insufficient_sample_never_exposes_deliverables(self):
+        run = self._run(29)
+        self.assertEqual((run.state, run.sample_tier, run.charged), ('failed', 'insufficient', 0))
+        detail = self.client.get('/api/store/runs/' + run.number,
+                                 HTTP_X_BILLING_ACCOUNT=str(self.account.pk)).json()
+        self.assertEqual(detail['run']['deliverables'], [])
+
     def test_engine_error_and_cancel_charge_nothing(self):
         failed = self._run(0, status='failed')
         self.assertEqual((failed.state, failed.charged, failed.failure_code), ('failed', 0, 'ENGINE_FAILED'))
