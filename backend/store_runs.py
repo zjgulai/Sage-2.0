@@ -23,7 +23,11 @@ from .models import (BillingAccount, ExecutionLedger, LoginIdentity, StoreAccoun
 
 logger = logging.getLogger('sage')
 SENTIMENT_SLUG = 'user-sentiment-analysis'
+AD_DIAGNOSIS_SLUG = 'ad-diagnosis'
 RUNNABLE = ('content-review', SENTIMENT_SLUG)
+# Quote-only workflows: a beta account can obtain a zero-credit quote while the
+# execution adapter is still preparing; sage_run stays closed for them.
+QUOTABLE = (*RUNNABLE, AD_DIAGNOSIS_SLUG)
 # Runs a signed-in member starts by hand, as opposed to an AI tool through a Store key.
 MEMBER_SOURCES = ('web', 'app')
 QUOTE_TTL = timedelta(minutes=30)
@@ -371,7 +375,7 @@ def _sentiment_input(product_ref, review_window_days):
 
 
 def create_quote(account, slug, *, source, user=None, key=None, membership=None, category=None, file_ids=(),
-                 product_ref=None, review_window_days=None):
+                 product_ref=None, review_window_days=None, diagnosis_input=None):
     row = workflow_row(slug)
     if row is None or row.slug not in store_catalog.DETAILS:
         raise StoreError('WORKFLOW_NOT_FOUND', 404, '没有这个工作流编号。')
@@ -380,10 +384,16 @@ def create_quote(account, slug, *, source, user=None, key=None, membership=None,
         raise StoreError('WORKFLOW_NOT_READY', 409, '这个工作流正在准备，暂不能报价，请到网页登记需求。')
     if key is not None and row.slug not in key.workflows:
         raise StoreError('WORKFLOW_NOT_ENABLED', 409, '这个工作流还没开通给当前 Key。')
-    if row.slug not in RUNNABLE:
+    if row.slug not in QUOTABLE:
         raise StoreError('WORKFLOW_NOT_READY', 409, '这个工作流暂时不能运行。')
     if row.slug == SENTIMENT_SLUG:
         input_json = _sentiment_input(product_ref, review_window_days)
+        normalized = ''
+        files = []
+        units = 1
+        trial = 0
+    elif row.slug == AD_DIAGNOSIS_SLUG:
+        input_json = diagnosis_input if isinstance(diagnosis_input, dict) else {}
         normalized = ''
         files = []
         units = 1
@@ -556,6 +566,8 @@ def start_run(account, code, *, user=None, key=None, membership=None, idempotenc
             raise StoreError('QUOTE_EXPIRED', 409, '工作流状态已变化，请重新报价。')
         if quote.trial_units and not trial_available(account, quote.workflow):
             raise StoreError('TRIAL_USED', 409, '首次免费试用已用过，请重新报价。')
+        if quote.workflow_id not in RUNNABLE:
+            raise StoreError('WORKFLOW_NOT_READY', 409, '这个工作流的执行器正在准备，暂不可运行。')
         if key is not None and (quote.workflow_id not in key.workflows):
             raise StoreError('WORKFLOW_NOT_ENABLED', 409, '这个工作流还没开通给当前 Key。')
         sentiment = quote.workflow_id == SENTIMENT_SLUG

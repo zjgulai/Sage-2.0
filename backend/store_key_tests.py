@@ -17,7 +17,7 @@ from .store_keys import DEVICE_GRANT, KEY_LIMIT, install_url, mcp_url, site
 
 FULL_KEY = re.compile(r'sk-sage-[0-9a-f]{4}-[a-z2-7]{32}')
 TOOLS = ['sage_search', 'sage_describe', 'sage_upload', 'sage_quote', 'sage_run', 'sage_provide_input',
-         'sage_get_run', 'sage_accept', 'sage_appeal', 'sage_balance']
+         'sage_get_run', 'sage_accept', 'sage_appeal', 'sage_balance', 'sage_ad_diagnosis']
 SETTINGS = {'name': 'Codex', 'workflows': [], 'monthly_budget': 500, 'per_run_cap': 100, 'validity_days': 90}
 
 

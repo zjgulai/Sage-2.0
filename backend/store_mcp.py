@@ -75,6 +75,10 @@ TOOLS = (
               'file_ids': {'type': 'array', 'items': {'type': 'string'}, 'description': '申诉附图（purpose=appeal 上传），最多 5 张'}},
              ('run_id', 'reason')), False),
     ('sage_balance', '查账户可用 credits、账户本月总预算、这把 Key 的本月预算和单次上限。', _schema(), True),
+    ('sage_ad_diagnosis', '广告诊断工作流（准备中）：仅内测白名单可报价；返回工作流状态与零 credits 报价，执行器就绪前不可 sage_run。',
+     _schema({'account_ref': {'type': 'string', 'description': '广告账户或店铺标识，可选'},
+              'objective': {'type': 'string', 'description': '诊断目标，可选；最多 500 字'},
+              'lang': _LANG}), False),
 )
 _TOOL_SCHEMAS = {name: schema for name, _, schema, _ in TOOLS}
 
@@ -307,10 +311,28 @@ def sage_balance(key, args):
             'per_run_cap': key.per_run_cap, 'billing_url': site() + '/pages/billing.html#credits'}
 
 
+def sage_ad_diagnosis(key, args):
+    """Beta-only, quote-only ad-diagnosis entry. The executor is still preparing."""
+    lang = args.get('lang', 'zh')
+    row = _workflow_row('ad-diagnosis')
+    if row is None or row.slug not in store_catalog.DETAILS:
+        raise ToolError('WORKFLOW_NOT_FOUND', '没有这个工作流编号，请先用 sage_search 查找。')
+    if store_runs.access(key.account, row) == 'preparing':
+        raise ToolError('WORKFLOW_NOT_READY', '广告诊断正在准备，仅内测白名单可用。')
+    objective = args.get('objective', '').strip()
+    if len(objective) > 500:
+        raise ToolError('INVALID_ARGUMENTS', 'objective 最多 500 字。')
+    quote = store_runs.create_quote(
+        key.account, row.slug, source='mcp', key=key,
+        diagnosis_input={'account_ref': args.get('account_ref', '').strip()[:200], 'objective': objective})
+    return {**store_runs.quote_dict(quote, lang=lang), 'execution': 'preparing',
+            'message': '内测白名单已开通报价；执行器准备中，暂不可 sage_run。'}
+
+
 HANDLERS = {'sage_search': sage_search, 'sage_describe': sage_describe, 'sage_upload': sage_upload,
             'sage_quote': sage_quote, 'sage_run': sage_run, 'sage_provide_input': sage_provide_input,
             'sage_get_run': sage_get_run, 'sage_accept': sage_accept, 'sage_appeal': sage_appeal,
-            'sage_balance': sage_balance}
+            'sage_balance': sage_balance, 'sage_ad_diagnosis': sage_ad_diagnosis}
 
 def _tool_result(data, is_error=False):
     return {'content': [{'type': 'text', 'text': json.dumps(data, ensure_ascii=False)}],
