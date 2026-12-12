@@ -856,6 +856,24 @@ class StoreDeliverable(models.Model):
         constraints = [models.UniqueConstraint(fields=['run', 'kind'], name='store_deliverable_unique')]
 
 
+class StoreDraft(models.Model):
+    """One outward-copy draft per insight; only reviewed_ready may be copied/exported (A6)."""
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    run = models.ForeignKey(StoreRun, on_delete=models.CASCADE, related_name='drafts')
+    insight_key = models.CharField(max_length=16, choices=[(value, value) for value in (
+        'assortment', 'narrative', 'competitor', 'echo', 'market')])
+    expert_id = models.CharField(max_length=8)
+    state = models.CharField(max_length=16, default='drafting', choices=[(value, value) for value in (
+        'drafting', 'lvh_reviewing', 'reviewed_ready')])
+    title = models.CharField(max_length=40, default='宣称风险提示')
+    body = models.TextField(blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=['run', 'insight_key'], name='store_draft_unique')]
+
+
 class StoreTrialUse(models.Model):
     """The first free trial; one per account and workflow, kept after the workflow is listed."""
     account = models.ForeignKey(BillingAccount, on_delete=models.PROTECT, related_name='+')

@@ -692,6 +692,11 @@ def _sync_sentiment(run):
     store_sentiment.record_ledger(run, 'job', request_ref=run.job_id, records_count=count, status=status,
                                   cost_micros=cost)
     engine = {**run.engine, 'valid_review_count': count, 'cost_micros': cost}
+    insights = job.get('insights')
+    if isinstance(insights, list):
+        engine['insights'] = [{'key': item.get('key'), 'text': item.get('text')}
+                              for item in insights
+                              if isinstance(item, dict) and isinstance(item.get('key'), str)]
     p90 = job.get('p90_seconds')
     if isinstance(p90, (int, float)) and not isinstance(p90, bool) and p90 >= 0:
         engine['p90_seconds'] = float(p90)
@@ -915,6 +920,9 @@ def finalize(run_id, outcome, *, failure=''):
                     run.settle_error, run.charged = str(exc)[:40], 0
                     logger.error('store_run_settle_failed run=%s code=%s', run.number, exc)
             run.save()
+            if delivered:
+                from . import store_drafts
+                store_drafts.ensure_for_run(run)
             return run
         for unit in units:
             if unit.state in ('queued', 'reviewing') or (unit.state in ('reviewed', 'no_content') and not unit.fetched):

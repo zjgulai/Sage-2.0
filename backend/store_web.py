@@ -7,7 +7,7 @@ from django.db.models import Count, Q, Sum
 from django.http import HttpResponse, JsonResponse
 from django.utils import timezone
 
-from . import store_runs
+from . import store_drafts, store_runs
 from .http import error
 from .models import StoreAppeal, StoreFile, StoreRun, StoreRunUnit
 from .store_runs import StoreError
@@ -72,6 +72,25 @@ def upload(request, member):
         raise StoreError('INPUT_INVALID', 422, f'单个文件不能超过 {limit // (1024 * 1024)} MB。')
     row = store_runs.save_file(member.account, purpose, upload_file.name, upload_file.read(), user=request.user)
     return JsonResponse({'file': store_runs.file_dict(row)}, status=201)
+
+
+def run_drafts(request, member, number):
+    run = _run(member, number)
+    if run is None:
+        return error(request, 'RUN_NOT_FOUND', 404, '没有找到这次运行。')
+    return JsonResponse({'drafts': [store_drafts.draft_dict(draft) for draft in store_drafts.drafts_for_run(run)],
+                         'handoffs': [dict(item) for item in store_drafts.HANDOFFS]})
+
+
+def draft_export(request, member, draft_id, action):
+    from .views import payload
+    _query(request, ())
+    payload(request, ())
+    run = StoreRun.objects.filter(drafts__pk=draft_id).first()
+    if run is None or not _visible_runs(member).filter(pk=run.pk).exists():
+        return error(request, 'NOT_FOUND', 404, '没有找到这份草稿。')
+    result = store_drafts.copy_or_export(run, draft_id, action)
+    return JsonResponse({'draft': result})
 
 
 def sentiment_estimate(request, member):
@@ -273,7 +292,7 @@ def dispatch(request, path, *, member=None, source='web'):
     The web passes nothing and the member comes from the session; the desktop App
     passes the member it resolved from its bearer token and `source='app'`.
     """
-    match = re.fullmatch(r'store/(files|quotes|runs|usage|funding|sentiment)(?:/([^/]+))?(?:/([a-z]+))?', path)
+    match = re.fullmatch(r'store/(files|quotes|runs|usage|funding|sentiment|drafts)(?:/([^/]+))?(?:/([a-z]+))?', path)
     if not match:
         return None
     kind, ident, action = match.groups()
@@ -283,9 +302,11 @@ def dispatch(request, path, *, member=None, source='web'):
               ('sentiment', 'estimate', None): 'POST'}
     if kind == 'quotes' and ident:
         allowed = 'POST' if action in ('confirm', 'reject') else ('GET' if action is None else None)
+    elif kind == 'drafts':
+        allowed = 'POST' if action in ('copy', 'export') else None
     elif kind == 'runs' and ident:
-        allowed = 'POST' if action in ('cancel', 'accept', 'appeal', 'materials', 'retry') else (
-            'GET' if action is None else None)
+        allowed = 'GET' if action == 'drafts' else ('POST' if action in ('cancel', 'accept', 'appeal', 'materials', 'retry') else (
+            'GET' if action is None else None))
     else:
         allowed = routes.get((kind, ident, action))
     if allowed is None:
@@ -309,6 +330,8 @@ def dispatch(request, path, *, member=None, source='web'):
             return quote_decide(request, member, ident, action)
         if kind == 'usage':
             return usage(request, member)
+        if kind == 'drafts':
+            return draft_export(request, member, ident, action)
         if kind == 'sentiment':
             return sentiment_estimate(request, member)
         if kind == 'funding':
@@ -317,7 +340,12 @@ def dispatch(request, path, *, member=None, source='web'):
             return start(request, member) if write else runs(request, member)
         if action is None:
             return run_detail(request, member, ident)
+        if action == 'drafts':
+            return run_drafts(request, member, ident)
         return run_action(request, member, ident, action, source)
+    except store_drafts.DraftError as exc:
+        return JsonResponse({'error': {'code': exc.code, 'message': exc.message},
+                             'request_id': str(request.request_id)}, status=exc.status)
     except StoreError as exc:
         return _fail(request, exc)
 

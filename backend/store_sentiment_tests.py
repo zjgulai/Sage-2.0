@@ -44,7 +44,9 @@ class FakeEngine:
             'topics': 'topic,count\npackaging,1\n',
         }
         return {'status': self.status, 'valid_review_count': self.count, 'cost_micros': 1200,
-                'p90_seconds': 240.0, 'deliverables': payload}
+                'p90_seconds': 240.0, 'deliverables': payload,
+                'insights': [{'key': key, 'text': f'{key} 的对外文案草稿'}
+                             for key in ('assortment', 'narrative', 'competitor', 'echo', 'market')]}
 
     def cancel(self, job_id):
         self.cancelled.append(job_id)
