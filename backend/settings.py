@@ -26,7 +26,8 @@ if not ALLOWED_HOSTS or '*' in ALLOWED_HOSTS:
 INSTALLED_APPS = ['django.contrib.auth', 'django.contrib.contenttypes',
                   'django.contrib.sessions', 'django.contrib.messages', 'django.contrib.staticfiles',
                   'django.contrib.admin', 'backend.apps.BackendConfig',
-                  'backend.commerce.apps.CommerceConfig']
+                  'backend.commerce.apps.CommerceConfig',
+                  'backend.desktop_governance.apps.DesktopGovernanceConfig']
 MIDDLEWARE = ['django.middleware.security.SecurityMiddleware',
               'backend.http.RequestContextMiddleware',
               'django.contrib.sessions.middleware.SessionMiddleware',
