@@ -407,17 +407,19 @@ def knowledge_validate_range(request):
         return error
     if any(key not in {'baseId', 'connectionId', 'rangeMode', 'containerRefs'} for key in body):
         return _refused('desktop-request-invalid')
-    base = _knowledge_base(membership, body.get('baseId'))
-    if base is None:
-        return _refused('knowledge-base-not-found', 404)
-    if base.scope == 'sage_pack':
-        return _refused('knowledge-sage-pack-read-only', 403)
-    if not _has_tier(base, 'write'):
-        return _refused('knowledge-write-not-granted', 403)
+    base = None
+    if body.get('baseId') is not None:
+        base = _knowledge_base(membership, body.get('baseId'))
+        if base is None:
+            return _refused('knowledge-base-not-found', 404)
+        if base.scope == 'sage_pack':
+            return _refused('knowledge-sage-pack-read-only', 403)
+        if not _has_tier(base, 'write'):
+            return _refused('knowledge-write-not-granted', 403)
     connector = _connector(membership, body.get('connectionId'))
     if connector is None:
         return _refused('connector-not-found', 404)
-    if base.connector_id is not None and base.connector_id != connector.id:
+    if base is not None and base.connector_id is not None and base.connector_id != connector.id:
         return _refused('knowledge-range-connection-mismatch', 409)
     mode = body.get('rangeMode')
     if mode not in ('entire_connection', 'scoped_containers'):
@@ -448,22 +450,29 @@ def knowledge_validate_range(request):
     elif mode == 'entire_connection':
         validation, state, reason = 'verified', 'succeeded', ''
     else:
-        found = set(base.resources.filter(
+        resources = base.resources if base is not None else KnowledgeResource.objects.filter(
+            knowledge_base__connector=connector)
+        found = set(resources.filter(
             external_id__in=[ref['externalId'] for ref in refs]).values_list(
                 'external_id', flat=True))
         if len(found) == len(refs):
             validation, state, reason = 'verified', 'succeeded', ''
         else:
             validation, state, reason = 'inaccessible', 'failed', 'range-container-unresolved'
-    _set_range(base, connector.connection_id, mode, refs, validation)
-    _, step = _operation(
-        membership, 'knowledge', base.base_id, 'validate_range', state,
-        retained=f'{base.name} · {validation}', retryable=state == 'failed', reason=reason)
+    if base is not None:
+        _set_range(base, connector.connection_id, mode, refs, validation)
+        _, step = _operation(
+            membership, 'knowledge', base.base_id, 'validate_range', state,
+            retained=f'{base.name} · {validation}', retryable=state == 'failed', reason=reason)
+        operation_steps = [_step_payload(step)]
+    else:
+        # Pre-creation validation has no persisted base to attach a step receipt to.
+        operation_steps = []
     return JsonResponse({
         'state': 'read',
-        'baseId': str(base.base_id),
+        'baseId': str(base.base_id) if base is not None else None,
         'validationState': validation,
-        'operationSteps': [_step_payload(step)],
+        'operationSteps': operation_steps,
     })
 
 
