@@ -43,9 +43,14 @@ def main():
 
     gateway = contents(DEPLOY / 'docker-nginx.conf')
     assert 'absolute_redirect off;' in gateway
+    assert 'json))$" "no-cache"' in gateway
+    assert 'location = /releases {' in gateway
+    assert 'return 302 /releases/latest-mac.json;' in gateway
+    assert 'location ^~ /releases/ { alias /srv/sage/dist/downloads/; }' in gateway
 
     phase_a = contents(PROD / 'phase-a-procedure.md')
     assert phase_a.index('sage-log-archive.sh') < phase_a.index('stop app web')
+    assert 'com.docker.compose.project.config_files' in phase_a
 
     cron = contents(PROD / 'sage-prod-cron.sh')
     assert 'LOCK_DIR=/var/lock/sage-prod' in cron
@@ -53,7 +58,7 @@ def main():
     assert 'sage-compose.sh' in cron
     assert '-f compose.yaml' not in cron
 
-    for name in ('compose.auth.yaml', 'compose.alipay.yaml', 'compose.sales.yaml'):
+    for name in ('compose.auth.yaml', 'compose.alipay.yaml', 'compose.sales.yaml', 'compose.store-standalone.yaml', 'docker-nginx.conf'):
         assert name in package
     helper = contents(PROD / 'sage-compose.sh')
     order = ['compose.sales.yaml', 'compose.alipay.yaml', 'compose.egress.yaml', 'compose.auth.yaml', 'compose.offline.yaml']

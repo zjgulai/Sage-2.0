@@ -30,15 +30,16 @@
 # 4. 维护窗口（app/web 中断约 1-3 分钟；db 保持运行）：
 #    4.0 /opt/sage-docker-preview/releases/current/drafts/restricted-deploy/prod-20261107/sage-log-archive.sh
 #        （先归档当前容器日志，再替换 app/web 容器）
-#    4.1 docker compose ... stop app web          （只停本项目两个服务）
-#    4.2 docker compose ... run --rm migrate python manage.py migrate --noinput
-#    4.3 docker compose ... up -d app web         （--pull never --no-build 语义由
-#        compose.offline.yaml + 本地镜像保证；不执行 build/pull）
+#    4.1 $RELEASE/drafts/restricted-deploy/prod-20261107/sage-compose.sh stop app web          （只停本项目两个服务，严禁裸跑单文件 compose）
+#    4.2 $RELEASE/drafts/restricted-deploy/prod-20261107/sage-compose.sh --profile tools run --rm migrate python manage.py migrate --noinput
+#    4.3 $RELEASE/drafts/restricted-deploy/prod-20261107/sage-compose.sh up -d app web         （统一入口强制叠加 compose.offline.yaml + compose.egress.yaml）
 #    4.4 ln -sfn <SHA> /opt/sage-docker-preview/releases/current
 
 # 5. 回环验证（SNI=sagegogo.com 走 9443→8444 运维口）：
 #    - 首页 200 且与新构建 dist 首页 SHA256 一致
 #    - /health/ready 200；/api/ 咨询接口可达；/sales/ 仍 401（口令第二道门）
+#    - 防漂移硬门禁：docker inspect sage-preview-app-1 --format '{{index .Config.Labels "com.docker.compose.project.config_files"}}' 含 compose.egress.yaml，且合式 POST /api/auth/oidc/start 返回 201
+#    - 桌面与更新源：GET /api/desktop/account 与 /api/desktop/store/accounts 未带令牌返回 401 desktop-bearer-required；/opt/sage-downloads 放置 latest-mac.json 后 GET /releases/latest-mac.json 返回 200（Cache-Control: no-cache）
 #    - 无口令不再拦截首页（公开化生效）
 #    - 数据完整：django_migrations 数量 = 50 + 新增项；业务表行数与备份时一致
 #    - shopifymas(:8099)、kb-local-preview(:8090)、shopify.aibobod.com 仍 200（旧应用保护）
