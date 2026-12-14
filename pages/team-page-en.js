@@ -30,7 +30,7 @@ $('#people-search').addEventListener('input',e=>{query=e.target.value.trim().toL
 $('#people-roster').addEventListener('click',e=>{const b=e.target.closest('[data-person]');if(b)showPerson(b.dataset.person);if(e.target.closest('#clear-search')){domain='';query='';$('#people-search').value='';roster();}});
 $('#person-detail').addEventListener('click',e=>{if(e.target.closest('.tp-detail-close')){$('#person-detail').hidden=true;const b=document.querySelector('[data-person="'+selected.id+'"]');b?.setAttribute('aria-expanded','false');b?.focus({preventScroll:true});}});
 const sceneNames=D.scenes.map(s=>s.title);
-const sceneGroups=[['01—03',[0,1,2]],['04—06',[3,4,5]],['07—09',[6,7,8]]];
+const sceneGroups=[['01—03',[0,1,2]],['04—06',[3,4,5]],['07—10',[6,7,8,9]]];
 $('#collaboration-scene').innerHTML=sceneGroups.map(([label,indices],g)=>'<div class="tp-scene-group" role="group" aria-labelledby="scene-group-'+g+'"><h3 id="scene-group-'+g+'">'+label+'</h3><div class="tp-scene-options">'+indices.map(i=>{const s=D.scenes[i];return '<button type="button" class="tp-scene-button" data-scene="'+s.id+'" aria-controls="collaboration-preview handoff-detail" aria-pressed="false"><strong>'+sceneNames[i]+'</strong><span>'+esc(s.output)+'</span></button>';}).join('')+'</div></div>').join('');
 function collaboration(){
 document.querySelectorAll('[data-scene]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.scene===scene.id)));

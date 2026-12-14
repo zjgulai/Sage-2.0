@@ -27,15 +27,15 @@ class AdDiagnosisMcpTests(StoreKeyBase):
         body = result['structuredContent']['error']['message']
         self.assertIn('准备', body)
 
-    def test_beta_gets_zero_credit_quote_and_execution_stays_preparing(self):
+    def test_beta_gets_zero_credit_quote_and_execution_is_runnable(self):
         key = self._beta_key()
         result = self.call(key, 'sage_ad_diagnosis', {'account_ref': 'amazon-us-1', 'objective': 'ACoS 偏高'})
         self.assertFalse(result['isError'], result)
         data = result['structuredContent']
         self.assertEqual(data['workflow'], 'ad-diagnosis')
         self.assertEqual((data['beta'], data['max_credits'], data['estimated_credits']), (True, 0, 0))
-        self.assertEqual(data['execution'], 'preparing')
-        self.assertIn('暂不可 sage_run', data['message'])
+        self.assertEqual(data['execution'], 'runnable')
+        self.assertIn('sage_run', data['message'])
         self.assertEqual(data['input']['account_ref'], 'amazon-us-1')
 
     def test_beta_account_with_unscoped_key_gets_a_structured_error(self):
@@ -44,9 +44,12 @@ class AdDiagnosisMcpTests(StoreKeyBase):
         self.assertTrue(result['isError'])
         self.assertEqual(result['structuredContent']['error']['code'], 'WORKFLOW_NOT_ENABLED')
 
-    def test_sage_run_stays_closed_for_ad_diagnosis_quote(self):
+    def test_sage_run_without_configured_engine_fails_zero_charge(self):
         key = self._beta_key()
         quote = self.call(key, 'sage_ad_diagnosis', {})['structuredContent']
         result = self.call(key, 'sage_run', {'quote_id': quote['quote_id'], 'idempotency_key': 'ad-diagnosis-1'})
-        self.assertTrue(result['isError'])
-        self.assertEqual(result['structuredContent']['error']['code'], 'WORKFLOW_NOT_READY')
+        self.assertFalse(result['isError'], result)
+        data = result['structuredContent']
+        self.assertEqual(data['state'], 'failed')
+        self.assertEqual(data['failure_code'], 'ENGINE_UNAVAILABLE')
+        self.assertEqual(data['charged'], 0)

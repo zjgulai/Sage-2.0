@@ -381,6 +381,7 @@ AI 团队	AI Team
 账户	Account
 订阅与账单	Billing
 九个经营场景的协作演示	Team collaboration across nine business workflows
+十个经营场景的协作演示	Team collaboration across ten business workflows
 切换经营场景	Next business workflow
 持续转动的地球，点亮全球经营目标	Rotating globe showing global business roles
 持续转动的地球，展示全球经营目标	Rotating globe showing global business roles
@@ -825,6 +826,7 @@ Amazon 场景行动包	Amazon workflow action plan
 快速开始	Getting started
 筹备中	In preparation
 九个经营场景	Nine business workflows
+十个经营场景	Ten business workflows
 AI 团队与协作	AI team and collaboration
 VOC 机会洞察	VOC opportunity insights
 Shopify 店铺诊断	Shopify store diagnosis
@@ -1314,7 +1316,7 @@ Sage · 你的出海 AI 团队	Sage · Your AI team for global commerce
 按结果付费的出海工作流	Pay-per-outcome commerce workflows
 复制一句提示词	Copy a one-line prompt
 全部工作流	All workflows
-<span aria-disabled="true">按场景</span>	<span aria-disabled="true">By scenario</span>
+按场景</button>	By scenario</button>
 <span aria-disabled="true">开发者接入</span>	<span aria-disabled="true">For developers</span>
 搜索工作流，例如“主图审核”	Search workflows, e.g. “main image review”
 搜索工作流	Search workflows
@@ -1331,6 +1333,7 @@ Sage · 你的出海 AI 团队	Sage · Your AI team for global commerce
 按计价方式筛选	Filter by pricing
 按状态筛选	Filter by status
 共 5 条 · 0 条已上架	5 workflows · 0 listed
+共 8 条 · 0 条已上架	8 workflows · 0 listed
 没有匹配的工作流，换个条件试试。	No workflows match these filters. Try another one.
 工业级内容审核	Industrial-grade content review
 商品分镜	Product storyboard
@@ -1362,7 +1365,57 @@ Sage Store 与 Sage App 共用 credits	Sage Store and the Sage App share credits
 300 credits / 套	300 credits / set
 1 credit / 条	1 credit / record
 200 credits / 份	200 credits / report
+<span>VOC 机会点洞察 · 筹备中</span>	<span>VOC opportunity insight · In preparation</span>
+<span>用户情绪分析 · 筹备中</span>	<span>User sentiment analysis · In preparation</span>
+<span>VOC NPS 测算 · 筹备中</span>	<span>VOC NPS estimation · In preparation</span>
+筹备中	In preparation
+200 credits / 份（占位价）	200 credits / delivery (placeholder price)
+150 credits / 份（占位价）	150 credits / report (placeholder price)
+（占位价）	 (placeholder price)
+占位价	placeholder price
 300 credits / 条视频	300 credits / video
+200 credits / 份	200 credits / delivery
+150 credits / 份	150 credits / report
+用户情绪分析	User sentiment analysis
+VOC 机会点洞察	VOC opportunity insight
+VOC NPS 测算	VOC NPS estimation
+新品机会与老品改良 · 机会点发现	Product opportunities · Opportunity discovery
+新品机会与老品改良 · 满意度基线测算	Product opportunities · Satisfaction baseline
+给一个 Amazon 商品，采集近 90 天内的公开评论，按主题编码，交付情绪与主题报告、评论明细和主题编码表	Give one Amazon product; public reviews from the last 90 days are collected and coded by topic, then delivered as a sentiment and topic report, a review sheet and a topic-coding sheet
+聚合目标品类或竞品评论证据，按未满足需求、差评痛点与改良方向输出机会洞察报告与支撑清单	Aggregate category or competitor review evidence into prioritized unmet needs, pain points, and product opportunity recommendations
+基于公开评价与星级结构计算代理 NPS 区间及推荐与贬损核心归因，帮助监控老品口碑变化	Estimate proxy NPS bands plus promoter/detractor drivers from public ratings and reviews to track product sentiment shifts
+每份交付（一个商品、一个时间窗）	One delivery (one product, one time window)
+每份洞察报告（一个对象或品类）	One insight report (one product or category)
+每份测算报告（一个商品、一个时间窗）	One estimation report (one product, one time window)
+Amazon 商品链接、ASIN 或品类范围	Amazon product URL, ASIN or category scope
+Amazon 商品链接或 ASIN	An Amazon product link or ASIN
+评论时间窗：默认近 90 天（可选 30 天或 90 天）	Review window: last 90 days by default (30 or 90 days)
+可选：已授权的 Amazon 卖家连接（只读，用于核对变体、避免混款）	Optional: an authorised Amazon seller connection (read-only, used to check variations and avoid mixed products)
+可选：对比竞品 ASIN 列表与关注维度	Optional: competitor ASIN list and focus dimensions
+测算时间窗（默认近 90 天）	Estimation window (last 90 days by default)
+三件：情绪与主题报告（含原话引用）、评论明细 CSV（每条带出处）、主题编码表 CSV。样例在上架时提供。	Three files: a sentiment and topic report with quoted evidence, a review CSV with a source for every row, and a topic-coding CSV. Samples are provided at launch.
+三件：VOC 机会点与改良路线图报告（Markdown）、需求证据评论 CSV、优先机会聚类表 CSV。样例在上架时提供。	Three files: a VOC opportunity roadmap report (Markdown), a demand-evidence review CSV, and a prioritized opportunity cluster CSV. Samples are provided at launch.
+三件：VOC NPS 测算报告（含口径说明）、评论评分明细 CSV、推荐与贬损归因表 CSV。样例在上架时提供。	Three files: a VOC NPS estimation report with methodology notes, a rated-review CSV, and a promoter/detractor driver CSV. Samples are provided at launch.
+一份完整交付：报告、评论明细和主题编码表齐全	One complete delivery: report, review sheet and topic-coding sheet
+有效 Amazon 评论少于 30 条；采集或编码出错；运行被取消	Fewer than 30 valid Amazon reviews; collection or coding errored; or the run was cancelled
+样本门槛	Sample threshold
+有效评论不足 30 条自动释放预占额度	Runs below 30 valid reviews automatically release the credit hold
+查看 VOC 机会点洞察	View VOC opportunity insight
+不采集需要登录才能看到的评论；不把 TikTok 或 Reddit 的数据计入样本；不修改商品页面。	It doesn't collect reviews that require sign-in, doesn't count TikTok or Reddit data toward the sample, and doesn't change the product page.
+一份完整交付：机会点报告及可核验原话证据清单齐全	One complete delivery: report plus verifiable quoted review evidence
+有效评论样本不足最低门槛；采集或聚类出错；运行被取消	Insufficient valid review sample, collection/clustering error, or cancelled run
+口径边界	Scope boundary
+需求信号不直接等价于市场规模或真实购买意愿	Demand signals do not directly establish market size or willingness to buy
+查看用户情绪分析	View User sentiment analysis
+不自动修改 Listing 文案或站内商品配置；不编造无样本支撑的市场规模预测。	It doesn't modify storefront listings directly and never invents unsupported market-size projections.
+一份完整测算交付：含区间估计、样本量说明与归因表	One complete delivery with confidence range, sample count, and driver breakdown
+样本不足或数据获取失败导致无法计算测算区间	Insufficient sample or retrieval failure prevents computing the estimate interval
+口径声明	Methodology disclosure
+明确标示为基于公开评论的代理测算值	Explicitly labeled as a public-review proxy NPS estimate
+不替代真实问卷直采 NPS；明确标示为基于公开评论的代理测算值。	It does not replace direct survey NPS and explicitly labels outputs as public-review proxy estimates.
+200 credits	200 credits
+150 credits	150 credits
+/ 份 · 占位价	/ delivery · placeholder price
 / 图 · 占位价	/ image · placeholder price
 / 套 · 占位价	/ set · placeholder price
 / 条 · 占位价	/ record · placeholder price
@@ -1606,7 +1659,7 @@ def build_localized_pages(root):
             continue  # Unreleased product-design route; not linked from English navigation.
         code = english_links(translate(path.read_text(encoding='utf-8')))
         (destination / (path.stem + '-en.js')).write_text(code, encoding='utf-8')
-    store_pages = {'store', 'store-content-review', 'store-storyboard', 'store-data-collect', 'store-ad-diagnosis', 'store-viral-remake', 'store-device', 'store-run', 'store-confirm'}
+    store_pages = {'store', 'store-content-review', 'store-storyboard', 'store-data-collect', 'store-ad-diagnosis', 'store-viral-remake', 'store-user-sentiment-analysis', 'store-voc-opportunity-insight', 'store-voc-nps-estimation', 'store-device', 'store-run', 'store-confirm'}
     for path in source.glob('*.html'):
         html = path.read_text(encoding='utf-8')
         if path.stem in store_pages:

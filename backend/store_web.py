@@ -115,13 +115,25 @@ def sentiment_estimate(request, member):
 def quote(request, member, source='web'):
     from .views import payload
     _query(request, ())
-    data = payload(request, ('workflow',), optional=('category', 'file_ids', 'lang', 'product_ref',
-                                                       'review_window_days'))
+    data = payload(
+        request,
+        ('workflow',),
+        optional=(
+            'category', 'file_ids', 'lang', 'product_ref', 'review_window_days',
+            'diagnosis_input', 'account_ref', 'objective', 'platform', 'period_days',
+            'target_metric', 'report_rows', 'query', 'keywords', 'max_records',
+            'days', 'fields', 'category_scope', 'competitor_refs',
+        ),
+    )
     lang = 'en' if data.get('lang') == 'en' else 'zh'
-    item = store_runs.create_quote(member.account, data['workflow'], source=source, user=request.user,
-                                   membership=member, category=data.get('category'),
-                                   file_ids=data.get('file_ids') or [], product_ref=data.get('product_ref'),
-                                   review_window_days=data.get('review_window_days'))
+    item = store_runs.create_quote(
+        member.account, data['workflow'], source=source, user=request.user,
+        membership=member, category=data.get('category'),
+        file_ids=data.get('file_ids') or [], product_ref=data.get('product_ref'),
+        review_window_days=data.get('review_window_days'),
+        diagnosis_input=data.get('diagnosis_input'),
+        extra=data,
+    )
     return JsonResponse({'quote': store_runs.quote_dict(item, membership=member, lang=lang)}, status=201)
 
 

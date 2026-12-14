@@ -66,6 +66,9 @@ def page_metadata(html, name, english=False):
         'store-run': ('在网页运行工业级内容审核：上传图片、确认报价、逐张审核并验收交付。', 'Run industrial-grade content review on the web: upload images, confirm the quote, review each image and accept the delivery.'),
         'store-confirm': ('确认 AI 工具发起的一笔超出单次上限的 Sage Store 费用。', 'Confirm a Sage Store charge started by an AI tool that is over the key’s per-run limit.'),
         'store-viral-remake': ('爆款复刻：按参考视频结构复刻一条自己商品的投放视频，画面全部重做。筹备中，可登记需求。', 'Viral video remake: an ad video for your product that follows the reference structure with every frame remade. In preparation; register your interest.'),
+        'store-user-sentiment-analysis': ('用户情绪分析：按主题编码 Amazon 商品公开评论，交付情绪报告、评论明细与主题编码表。', 'User sentiment analysis: topic-coded Amazon reviews delivered as a sentiment report, source review CSV, and topic table.'),
+        'store-voc-opportunity-insight': ('VOC 机会点洞察：聚合品类或竞品评论证据，输出未满足需求与可验证产品改良方向。', 'VOC opportunity insight: prioritized unmet needs, pain points, and evidence-backed product improvements.'),
+        'store-voc-nps-estimation': ('VOC NPS 测算：基于公开评价计算代理 NPS 置信区间与推荐/贬损归因。', 'VOC NPS estimation: public-review proxy NPS confidence intervals with promoter and detractor attribution.'),
     }
     description = descriptions[name][int(english)]
     title = re.search(r'<title>(.*?)</title>', html, re.S)[1]

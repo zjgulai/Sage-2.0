@@ -75,7 +75,7 @@ TOOLS = (
               'file_ids': {'type': 'array', 'items': {'type': 'string'}, 'description': '申诉附图（purpose=appeal 上传），最多 5 张'}},
              ('run_id', 'reason')), False),
     ('sage_balance', '查账户可用 credits、账户本月总预算、这把 Key 的本月预算和单次上限。', _schema(), True),
-    ('sage_ad_diagnosis', '广告诊断工作流（准备中）：仅内测白名单可报价；返回工作流状态与零 credits 报价，执行器就绪前不可 sage_run。',
+    ('sage_ad_diagnosis', '广告诊断工作流：支持报价并通过 sage_run 运行，产出问题清单与只读调整建议（不直接改出价或预算）。',
      _schema({'account_ref': {'type': 'string', 'description': '广告账户或店铺标识，可选'},
               'objective': {'type': 'string', 'description': '诊断目标，可选；最多 500 字'},
               'lang': _LANG}), False),
@@ -231,6 +231,26 @@ def sage_quote(key, args):
                 product_ref=inputs.get('product_ref'), review_window_days=inputs.get('review_window_days'))
         except store_runs.StoreError as exc:
             raise _tool_error(exc) from None
+    elif row.slug in store_runs.V13_SLUGS:
+        allowed_keys = {
+            'voc-opportunity-insight': {'product_ref', 'review_window_days', 'category', 'category_scope', 'competitor_refs'},
+            'voc-nps-estimation': {'product_ref', 'review_window_days', 'category'},
+            'ad-diagnosis': {'account_ref', 'objective', 'platform', 'period_days', 'target_metric', 'report_rows', 'category'},
+            'data-collect': {'platform', 'query', 'keywords', 'max_records', 'days', 'fields', 'category'},
+        }[row.slug]
+        if set(inputs) - allowed_keys:
+            raise ToolError('INVALID_ARGUMENTS', f'{row.slug} inputs 仅接受 {", ".join(sorted(allowed_keys))}。')
+        try:
+            quote = store_runs.create_quote(
+                key.account, row.slug, source='agent', key=key,
+                category=inputs.get('category'),
+                product_ref=inputs.get('product_ref'),
+                review_window_days=inputs.get('review_window_days'),
+                diagnosis_input=inputs if row.slug == store_runs.AD_DIAGNOSIS_SLUG else None,
+                extra=inputs,
+            )
+        except store_runs.StoreError as exc:
+            raise _tool_error(exc) from None
     else:
         if set(inputs) - {'category'}:
             raise ToolError('INVALID_ARGUMENTS', 'inputs 只接受 category（品类）。')
@@ -323,7 +343,7 @@ def sage_balance(key, args):
 
 
 def sage_ad_diagnosis(key, args):
-    """Beta-only, quote-only ad-diagnosis entry. The executor is still preparing."""
+    """Ad-diagnosis entry wired to runnable executor."""
     lang = args.get('lang', 'zh')
     row = _workflow_row('ad-diagnosis')
     if row is None or row.slug not in store_catalog.DETAILS:
@@ -339,8 +359,8 @@ def sage_ad_diagnosis(key, args):
             diagnosis_input={'account_ref': args.get('account_ref', '').strip()[:200], 'objective': objective})
     except store_runs.StoreError as exc:
         raise _tool_error(exc) from None
-    return {**store_runs.quote_dict(quote, lang=lang), 'execution': 'preparing',
-            'message': '内测白名单已开通报价；执行器准备中，暂不可 sage_run。'}
+    return {**store_runs.quote_dict(quote, lang=lang), 'execution': 'runnable',
+            'message': '报价已生成，可使用 quote_id 调用 sage_run 执行广告诊断。'}
 
 
 HANDLERS = {'sage_search': sage_search, 'sage_describe': sage_describe, 'sage_upload': sage_upload,

@@ -22,12 +22,13 @@ from .models import (BillingAccount, ExecutionLedger, LoginIdentity, StoreAccoun
                      StoreWorkflow)
 
 logger = logging.getLogger('sage')
+from . import store_v13_executors
 SENTIMENT_SLUG = 'user-sentiment-analysis'
 AD_DIAGNOSIS_SLUG = 'ad-diagnosis'
-RUNNABLE = ('content-review', SENTIMENT_SLUG)
-# Quote-only workflows: a beta account can obtain a zero-credit quote while the
-# execution adapter is still preparing; sage_run stays closed for them.
-QUOTABLE = (*RUNNABLE, AD_DIAGNOSIS_SLUG)
+V13_SLUGS = store_v13_executors.V13_SLUGS
+RUNNABLE = ('content-review', SENTIMENT_SLUG, *V13_SLUGS)
+# All runnable workflows are quotable; remaining preparation workflows stay closed.
+QUOTABLE = (*RUNNABLE,)
 # Runs a signed-in member starts by hand, as opposed to an AI tool through a Store key.
 MEMBER_SOURCES = ('web', 'app')
 QUOTE_TTL = timedelta(minutes=30)
@@ -376,7 +377,7 @@ def _sentiment_input(product_ref, review_window_days):
 
 
 def create_quote(account, slug, *, source, user=None, key=None, membership=None, category=None, file_ids=(),
-                 product_ref=None, review_window_days=None, diagnosis_input=None):
+                 product_ref=None, review_window_days=None, diagnosis_input=None, extra=None):
     row = workflow_row(slug)
     if row is None or row.slug not in store_catalog.DETAILS:
         raise StoreError('WORKFLOW_NOT_FOUND', 404, '没有这个工作流编号。')
@@ -393,11 +394,16 @@ def create_quote(account, slug, *, source, user=None, key=None, membership=None,
         files = []
         units = 1
         trial = 0
-    elif row.slug == AD_DIAGNOSIS_SLUG:
-        input_json = diagnosis_input if isinstance(diagnosis_input, dict) else {}
-        normalized = ''
+    elif row.slug in V13_SLUGS:
+        input_json, units, normalized = store_v13_executors.normalize_v13_input(
+            row.slug,
+            category=category,
+            product_ref=product_ref,
+            review_window_days=review_window_days,
+            diagnosis_input=diagnosis_input,
+            extra=extra,
+        )
         files = []
-        units = 1
         trial = 0
     else:
         input_json = {}
@@ -407,7 +413,8 @@ def create_quote(account, slug, *, source, user=None, key=None, membership=None,
         files = _input_files(account, list(file_ids), user=user, key=key)
         units = len(files)
         trial = min(TRIAL_UNITS, units) if trial_available(account, row) else 0
-    _check_daily(account, units)
+    if row.slug in ('content-review', SENTIMENT_SLUG):
+        _check_daily(account, units)
     price, placeholder = store_catalog.PRICES[row.slug]
     list_max = price * (units - trial)
     beta = state == 'beta'
@@ -467,6 +474,8 @@ def quote_summary(quote, lang='zh'):
     """The price sentence shown on the quote page and returned to AI tools."""
     price = quote.unit_price
     placeholder = (' · 占位价' if lang != 'en' else ' · placeholder price') if quote.price_placeholder else ''
+    if quote.workflow_id in V13_SLUGS:
+        return store_v13_executors.quote_summary(quote, lang)
     if quote.workflow_id == SENTIMENT_SLUG:
         if quote.beta:
             return (f'预计消耗 0 credit（内测期间不收费，原价 {price} credits / 份{placeholder}）' if lang != 'en'
@@ -572,10 +581,13 @@ def start_run(account, code, *, user=None, key=None, membership=None, idempotenc
         if key is not None and (quote.workflow_id not in key.workflows):
             raise StoreError('WORKFLOW_NOT_ENABLED', 409, '这个工作流还没开通给当前 Key。')
         sentiment = quote.workflow_id == SENTIMENT_SLUG
-        files = [] if sentiment else _input_files(account, quote.file_ids, user=quote.created_by, key=quote.key)
+        v13 = quote.workflow_id in V13_SLUGS
+        no_upload = sentiment or v13
+        files = [] if no_upload else _input_files(account, quote.file_ids, user=quote.created_by, key=quote.key)
         if key is not None:
             _check_budgets(account, key, quote.max_credits)
-        _check_daily(account, quote.units)
+        if quote.workflow_id in ('content-review', SENTIMENT_SLUG):
+            _check_daily(account, quote.units)
         now = timezone.now()
         run = StoreRun(
             number=_code('R', 9), account=account, workflow=quote.workflow, quote=quote, key=key,
@@ -583,13 +595,14 @@ def start_run(account, code, *, user=None, key=None, membership=None, idempotenc
             idempotency_key=idempotency_key or '', category=quote.category, beta=quote.beta,
             trial_units=quote.trial_units, unit_price=quote.unit_price, units=quote.units,
             reserved=quote.max_credits, list_charge=0, retain_until=now + RETENTION, next_sync_at=now,
-            engine={'input': quote.input_json} if sentiment else {})
+            engine={'input': quote.input_json} if no_upload else {})
         run.membership_id = membership.pk if membership is not None and account.kind == 'business' and key is None else None
         if quote.max_credits:
             run.reservation_id, _ = _reserve(run, quote, membership)
         run.save()
-        if sentiment:
-            StoreRunUnit.objects.create(run=run, position=1, filename='Amazon reviews')
+        if no_upload:
+            label = 'Amazon reviews' if sentiment else store_v13_executors.unit_filename(quote.workflow_id)
+            StoreRunUnit.objects.create(run=run, position=1, filename=label)
         for position, row in enumerate(files, 1):
             StoreRunUnit.objects.create(run=run, position=position, file=row, filename=row.filename)
             row.run, row.expires_at = run, run.retain_until
@@ -631,6 +644,12 @@ def advance(run_id, *, force=False):
                     return finalize(run.pk, 'cancelled')
                 return _submit_sentiment(run)
             return _sync_sentiment(run)
+        if run.workflow_id in V13_SLUGS:
+            if run.state == 'queued':
+                if run.cancel_requested:
+                    return finalize(run.pk, 'cancelled')
+                return store_v13_executors.submit_run(run)
+            return store_v13_executors.sync_run(run)
         if run.state == 'queued':
             if run.cancel_requested:
                 return finalize(run.pk, 'cancelled')
@@ -915,6 +934,55 @@ def finalize(run_id, outcome, *, failure=''):
                 run.failure_code = ''
             elif succeeded and run.sample_size < 30:
                 run.failure_code = 'SAMPLE_INSUFFICIENT'
+            else:
+                run.failure_code = failure or run.failure_code or 'ENGINE_UNAVAILABLE'
+            run.finished_at, run.next_sync_at = now, None
+            run.retain_until = now + RETENTION
+            if delivered:
+                run.appeal_deadline = now + APPEAL_WINDOW
+            if run.reservation_id:
+                charge = min(charge, run.reserved)
+                try:
+                    if charge:
+                        settle_credits(run.account, run.reservation_id, str(charge))
+                    else:
+                        release_credits(run.account, run.reservation_id)
+                    run.charged = charge
+                except ValueError as exc:
+                    run.settle_error, run.charged = str(exc)[:40], 0
+                    logger.error('store_run_settle_failed run=%s code=%s', run.number, exc)
+            run.save()
+            if delivered:
+                from . import store_drafts
+                store_drafts.ensure_for_run(run)
+            return run
+        if run.workflow_id in V13_SLUGS:
+            valid_count = run.engine.get('valid_sample_count')
+            valid_count = valid_count if isinstance(valid_count, int) and not isinstance(valid_count, bool) and valid_count >= 0 else 0
+            billable_count = run.engine.get('billable_count')
+            billable_count = billable_count if isinstance(billable_count, int) and not isinstance(billable_count, bool) and billable_count >= 0 else 0
+            succeeded = run.engine.get('result_state') == 'succeeded'
+            delivered = outcome != 'cancelled' and succeeded and billable_count > 0
+            charged_units = min(billable_count, run.units) if delivered else 0
+            unit = units[0] if units else None
+            if unit is not None:
+                unit.state = 'reviewed' if delivered else ('cancelled' if outcome == 'cancelled' else 'failed')
+                unit.billable = delivered
+                unit.free = delivered and run.beta
+                unit.save(update_fields=['state', 'billable', 'free'])
+            free = charged_units if delivered and run.beta else 0
+            list_charge = 0 if run.beta else (charged_units * run.unit_price if delivered else 0)
+            charge = list_charge
+            run.sample_size = valid_count
+            run.sample_tier = (
+                store_sentiment.sample_tier(valid_count)
+                if run.workflow_id in (store_v13_executors.VOC_INSIGHT_SLUG, store_v13_executors.VOC_NPS_SLUG)
+                else (f'{valid_count}_items' if delivered else 'insufficient')
+            )
+            run.billable_units, run.free_units, run.list_charge = charged_units, free, list_charge
+            run.state = 'cancelled' if outcome == 'cancelled' else ('delivered' if delivered else 'failed')
+            if run.state == 'delivered' or outcome == 'cancelled':
+                run.failure_code = ''
             else:
                 run.failure_code = failure or run.failure_code or 'ENGINE_UNAVAILABLE'
             run.finished_at, run.next_sync_at = now, None
@@ -1274,7 +1342,7 @@ def run_dict(run, *, detail=False, links=True):
     done = sum(unit.state in UNIT_DONE for unit in units)
     open_window = _window_open(run)
     deliverables = []
-    if run.workflow_id == SENTIMENT_SLUG and run.state == 'delivered' and run.purged_at is None:
+    if run.workflow_id in (SENTIMENT_SLUG, *V13_SLUGS) and run.state == 'delivered' and run.purged_at is None:
         expires = min(timezone.now() + LINK_TTL, run.retain_until)
         for row in run.deliverables.order_by('kind'):
             item = {'kind': row.kind, 'filename': row.filename, 'size': row.size, 'content_type': row.content_type}
@@ -1295,7 +1363,7 @@ def run_dict(run, *, detail=False, links=True):
         'max_credits': run.reserved, 'charged': run.charged, 'list_charge': run.list_charge, 'refunded': run.refunded,
         'billable_units': run.billable_units, 'free_units': run.free_units, 'failure_code': run.failure_code,
         'sample_size': run.sample_size, 'sample_tier': run.sample_tier,
-        'input': run.engine.get('input') if run.workflow_id == SENTIMENT_SLUG else None,
+        'input': run.engine.get('input') if run.workflow_id in (SENTIMENT_SLUG, *V13_SLUGS) else None,
         'deliverables': deliverables,
         'settle_pending': bool(run.settle_error), 'created_at': _when(run.created_at),
         'finished_at': _when(run.finished_at), 'appeal_deadline': _when(run.appeal_deadline),

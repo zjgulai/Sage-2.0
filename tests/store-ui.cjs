@@ -37,12 +37,18 @@ const MIME={'.html':'text/html','.js':'text/javascript','.css':'text/css','.svg'
  await page.setViewportSize({width:1440,height:1000});
  await page.goto('http://127.0.0.1/pages/store.html');
  await page.locator('.store-card').first().waitFor();
- assert.equal(await page.locator('.store-card').count(),5,'catalog lists five workflows');
+ assert.equal(await page.locator('.store-card').count(),8,'catalog lists eight workflows');
  assert.equal(await page.locator('.store-card--ask').count(),0,'no ask card');
  assert.equal(await page.locator('.store-card__src, #store-filter-src').count(),0,'no source rows or source filter');
- assert.equal((await page.locator('.store-tabs span[aria-disabled="true"]').count()),2,'two disabled tabs');
+ assert.equal((await page.locator('.store-tabs span[aria-disabled="true"]').count()),1,'one disabled tab');
  assert.equal(await page.locator('.store-tabs a[href="#"]').count(),0,'disabled tabs are not placeholder links');
- await page.locator('#store-count').filter({hasText:'共 5 条 · 0 条已上架'}).waitFor();
+ await page.locator('#store-count').filter({hasText:'共 8 条 · 0 条已上架'}).waitFor();
+ await page.locator('#store-tab-scenes').click();
+ assert.equal(await page.locator('#store-scene-panel').isVisible(),true,'by-scenario tab opens scenario chip panel');
+ await page.locator('.store-scene-chip[data-scene-value="内容与社媒 · 社媒与广告素材"]').click();
+ await page.locator('#store-count').filter({hasText:'共 2 条 · 0 条已上架'}).waitFor();
+ await page.locator('#store-tab-all').click();
+ await page.locator('#store-count').filter({hasText:'共 8 条 · 0 条已上架'}).waitFor();
  await page.locator('#store-search-input').fill('分镜');
  await page.locator('#store-count').filter({hasText:'共 1 条 · 0 条已上架'}).waitFor();
  assert.equal(await page.locator('.store-card:visible').count(),1,'search narrows the grid');
@@ -74,7 +80,7 @@ const MIME={'.html':'text/html','.js':'text/javascript','.css':'text/css','.svg'
  // Catalog, English.
  await page.setViewportSize({width:1440,height:1000});
  await page.goto('http://127.0.0.1/pages/store-en.html');
- await page.locator('#store-count').filter({hasText:'5 workflows · 0 listed'}).waitFor();
+ await page.locator('#store-count').filter({hasText:'8 workflows · 0 listed'}).waitFor();
  assert.equal(await page.locator('.store-card[href="store-viral-remake-en.html"]').count(),1,'English cards link to English details');
  await page.locator('#store-search-input').fill('storyboard');
  await page.locator('#store-count').filter({hasText:'1 workflows · 0 listed'}).waitFor();

@@ -11,6 +11,37 @@
   const search=document.getElementById('store-search-input');
   const filters=['scene','pricing','status'].map(key=>document.getElementById('store-filter-'+key));
   const count=document.getElementById('store-count'),empty=document.getElementById('store-empty');
+  const tabAll=document.getElementById('store-tab-all'),tabScenes=document.getElementById('store-tab-scenes'),scenePanel=document.getElementById('store-scene-panel');
+  const sceneChips=scenePanel?[...scenePanel.querySelectorAll('.store-scene-chip')]:[];
+  function syncSceneChips(){
+   for(const chip of sceneChips)chip.setAttribute('aria-pressed',String((chip.dataset.sceneValue||'')===(filters[0].value||'')));
+  }
+  if(tabAll&&tabScenes&&scenePanel){
+   tabScenes.addEventListener('click',()=>{
+    const opening=scenePanel.hidden;
+    scenePanel.hidden=!opening;
+    tabScenes.setAttribute('aria-pressed',String(opening));
+    if(opening){tabAll.removeAttribute('aria-current');}else{tabAll.setAttribute('aria-current','page');}
+    syncSceneChips();
+   });
+   tabAll.addEventListener('click',event=>{
+    if(!scenePanel.hidden){
+     event.preventDefault();
+     scenePanel.hidden=true;
+     tabScenes.setAttribute('aria-pressed','false');
+     tabAll.setAttribute('aria-current','page');
+     if(filters[0].value){filters[0].value='';filters[0].dispatchEvent(new Event('change'));}
+     else apply();
+    }
+   });
+   for(const chip of sceneChips){
+    chip.addEventListener('click',()=>{
+     filters[0].value=chip.dataset.sceneValue||'';
+     filters[0].dispatchEvent(new Event('change'));
+     syncSceneChips();
+    });
+   }
+  }
   function apply(){
    const query=search.value.trim().toLowerCase();
    let shown=0,listed=0;
@@ -22,6 +53,7 @@
     card.hidden=!matches;
     if(matches){shown++;if(card.dataset.status==='listed')listed++;}
    }
+   syncSceneChips();
    count.textContent=t(`共 ${shown} 条 · ${listed} 条已上架`,`${shown} workflows · ${listed} listed`);
    empty.hidden=shown>0;
   }
