@@ -181,7 +181,8 @@ def time_now():
 # ---- Catalog, access and pricing ----
 
 def workflow_row(slug):
-    return StoreWorkflow.objects.filter(pk=slug).first() if isinstance(slug, str) else None
+    from .store import canonical_workflow_slug
+    return StoreWorkflow.objects.filter(pk=canonical_workflow_slug(slug)).first() if isinstance(slug, str) else None
 
 
 def access(account, row):

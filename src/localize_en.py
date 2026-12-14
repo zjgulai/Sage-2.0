@@ -197,7 +197,7 @@ Sage 助手置顶，53 位数字专家按专业域分组；可按名称、岗位
 品牌、商品、市场、渠道、竞品与法规等经营实体，带生效时间、出处与访问权限，为每一步提供依据并提示矛盾。	Business entities such as brands, products, markets, channels, competitors and regulations, with effective dates, sources and access rights, grounding each step and flagging conflicts.
 每次合作的验收结果回写专家与技能之间的关系，组队越来越准。	The outcome of every collaboration updates the links between specialists and skills, so teams get assembled more accurately.
 跑通的执行图可以存为 Playbook，下次一键复用，或交给自动化定期运行。	A proven execution graph can be saved as a Playbook, reused in one step or run on a schedule by automation.
-经营场景	Business workflows
+经营场景	Business scenarios
 数字员工	Digital employees
 企业级架构	Enterprise architecture
 执行图	Execution graph

@@ -20,7 +20,7 @@ from django.views.decorators.debug import sensitive_variables
 from .http import client_ip, error
 from .models import (AuditEvent, BillingAccount, Membership, StoreAccountBudget, StoreApiKey,
                      StoreDeviceAuth, StoreKeyCall, StoreWorkflow)
-from .store import WORKFLOW_CATALOG, _https_origin, _site_url
+from .store import WORKFLOW_CATALOG, canonical_workflow_slug, _https_origin, _site_url
 
 KEY_LIMIT = 20
 VALIDITY_DAYS = (90, 180, 365)
@@ -183,8 +183,10 @@ def _name(value, limit=60):
 def _workflows(value, current=(), account=None):
     """Only listed (or beta, for this account) workflows can be newly enabled; ones already on the key may stay."""
     from .store_runs import beta_slugs
-    if (not isinstance(value, list) or len(value) > len(_ORDER) or
-            any(not isinstance(slug, str) for slug in value) or len(set(value)) != len(value)):
+    if not isinstance(value, list) or len(value) > len(_ORDER) or any(not isinstance(slug, str) for slug in value):
+        raise ValueError('INVALID_REQUEST')
+    value = [canonical_workflow_slug(slug) for slug in value]
+    if len(set(value)) != len(value):
         raise ValueError('INVALID_REQUEST')
     listed = set(StoreWorkflow.objects.filter(status='listed').values_list('slug', flat=True))
     if account is not None:

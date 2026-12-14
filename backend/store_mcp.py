@@ -14,7 +14,7 @@ from django.views.decorators.csrf import csrf_exempt
 from . import store_catalog, store_runs, store_web
 from .http import client_ip
 from .models import StoreApiKey, StoreKeyCall, StoreRun, StoreWorkflow
-from .store import WORKFLOW_CATALOG
+from .store import WORKFLOW_CATALOG, canonical_workflow_slug
 from .store_keys import (KEY_PATTERN, account_balance, budget_dict, cross_site, install_url, key_hash,
                          month_reserved, month_spent, site, usable)
 
@@ -56,7 +56,7 @@ TOOLS = (
              ('filename', 'content_base64')), False),
     ('sage_quote', '运行前报价：返回报价编号、预计消耗、上限和有效期；超出单次上限时返回网页确认链接。必须把费用告诉用户并得到同意。',
      _schema({'workflow': _WORKFLOW,
-              'inputs': {'type': 'object', 'description': '按 sage_describe 的输入要求填写；内容审核填 {"category": 品类}'},
+              'inputs': {'type': 'object', 'description': '按 sage_describe 的输入要求填写；内容审核填 {"category": 品类}；用户情绪分析填 {"product_ref": 商品链接或ASIN, "review_window_days": 30或90}'},
               'file_ids': {'type': 'array', 'items': {'type': 'string'}, 'description': 'sage_upload 返回的文件编号，1–20 个'}},
              ('workflow', 'inputs')), False),
     ('sage_run', '按报价发起运行。同一幂等键 24 小时内重复调用返回同一运行。',
@@ -139,7 +139,7 @@ def _keys_page(lang):
 
 
 def _workflow_row(slug):
-    return StoreWorkflow.objects.filter(pk=slug).first() if isinstance(slug, str) else None
+    return StoreWorkflow.objects.filter(pk=canonical_workflow_slug(slug)).first() if isinstance(slug, str) else None
 
 
 def _summary(row, key, lang):
@@ -221,13 +221,24 @@ def sage_quote(key, args):
     if row.slug not in store_runs.RUNNABLE:
         _not_open('这个工作流暂时不能通过 AI 工具运行。')
     inputs = args['inputs']
-    if set(inputs) - {'category'}:
-        raise ToolError('INVALID_ARGUMENTS', 'inputs 只接受 category（品类）。')
-    try:
-        quote = store_runs.create_quote(key.account, row.slug, source='agent', key=key,
-                                        category=inputs.get('category'), file_ids=args.get('file_ids', []))
-    except store_runs.StoreError as exc:
-        raise _tool_error(exc) from None
+    if row.slug == store_runs.SENTIMENT_SLUG:
+        if set(inputs) - {'product_ref', 'review_window_days', 'category'}:
+            raise ToolError('INVALID_ARGUMENTS', '用户情绪分析 inputs 仅接受 product_ref、review_window_days（30 或 90）和 category（可选）。')
+        try:
+            quote = store_runs.create_quote(
+                key.account, row.slug, source='agent', key=key,
+                category=inputs.get('category'), file_ids=args.get('file_ids', []),
+                product_ref=inputs.get('product_ref'), review_window_days=inputs.get('review_window_days'))
+        except store_runs.StoreError as exc:
+            raise _tool_error(exc) from None
+    else:
+        if set(inputs) - {'category'}:
+            raise ToolError('INVALID_ARGUMENTS', 'inputs 只接受 category（品类）。')
+        try:
+            quote = store_runs.create_quote(key.account, row.slug, source='agent', key=key,
+                                            category=inputs.get('category'), file_ids=args.get('file_ids', []))
+        except store_runs.StoreError as exc:
+            raise _tool_error(exc) from None
     result = store_runs.quote_dict(quote)
     result.pop('funding', None)
     result['credits_available'] = account_balance(key.account)[0]

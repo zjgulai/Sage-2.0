@@ -207,3 +207,87 @@ class SentimentTierUnitTests(TestCase):
                          ['insufficient', 'insufficient', 'low', 'low', 'ok', 'ok'])
         self.assertEqual(store_sentiment.sample_tier(None), 'insufficient')
         self.assertEqual(store_sentiment.sample_tier(True), 'insufficient')
+
+
+class SentimentMcpAndOptInLlmTests(SentimentBase):
+    def test_mcp_sage_quote_accepts_sentiment_inputs_and_desktop_aliases(self):
+        StoreWorkflow.objects.filter(pk='content-review').update(status='listed')
+        created = self.new_key(workflows=[SLUG, 'industrial-content-audit'])
+        self.assertEqual(created['item']['workflows'], ['content-review', SLUG])
+
+        described = self.call(created['key'], 'sage_describe', {'workflow': 'industrial-content-audit', 'lang': 'zh'})
+        self.assertEqual(described['structuredContent']['workflow'], 'content-review')
+
+        quoted = self.call(created['key'], 'sage_quote', {
+            'workflow': SLUG,
+            'inputs': {'product_ref': INPUT['product_ref'], 'review_window_days': 90},
+        })
+        self.assertFalse(quoted.get('isError', False), quoted)
+        self.assertTrue(quoted['structuredContent']['quote_id'].startswith('Q'))
+
+        bad_sentiment = self.call(created['key'], 'sage_quote', {
+            'workflow': SLUG,
+            'inputs': {'product_ref': INPUT['product_ref'], 'unknown_param': 1},
+        })
+        self.assertTrue(bad_sentiment.get('isError'))
+        self.assertEqual(json.loads(bad_sentiment['content'][0]['text'])['error']['code'], 'INVALID_ARGUMENTS')
+
+    def test_opt_in_llm_sentiment_adapter_and_insufficient_sample(self):
+        self.assertFalse(store_sentiment.configured())
+
+        small_corpus = [{'asin': 'B0TEST1234', 'rating': 4, 'text': f'Review {i}', 'date': '2026-12-10'} for i in range(10)]
+        with override_settings(
+            STORE_SENTIMENT_LLM_API_KEY='sk-optin-test-key-012345',
+            STORE_SENTIMENT_REVIEWS_CORPUS=small_corpus,
+        ):
+            self.assertTrue(store_sentiment.configured())
+            est = store_sentiment.estimate('B0TEST1234', 90)
+            self.assertEqual(est, {'state': 'ok', 'estimated_reviews': 10})
+            quote_small = self.quote(product_ref='https://www.amazon.com/dp/B0TEST1234', review_window_days=90).json()['quote']
+            run_id_small = self.start(quote_small['quote_id']).json()['run']['run_id']
+            small_run = self.drive(run_id_small)
+            self.assertEqual((small_run.state, small_run.failure_code, small_run.charged, small_run.sample_tier),
+                             ('failed', 'SAMPLE_INSUFFICIENT', 0, 'insufficient'))
+
+        large_corpus = [
+            {
+                'asin': 'B0TEST1234',
+                'review_id': f'R-{i}',
+                'rating': 2 if i % 3 == 0 else 5,
+                'text': ('=SUM(A1) battery drains fast' if i == 0 else f'Solid product review {i}'),
+                'date': '2026-12-10',
+            }
+            for i in range(35)
+        ]
+
+        class FakeLlmResponse:
+            status_code = 200
+
+            @staticmethod
+            def json():
+                return {
+                    'choices': [{'message': {'content': json.dumps({
+                        'summary': '整体反馈良好，续航待提升。',
+                        'topics': [{'topic': '续航', 'sentiment': 'negative', 'count': 12, 'evidence_quote': 'drains fast'}],
+                        'insights': [{'key': 'battery', 'text': '续航反馈集中'}],
+                    }, ensure_ascii=False)}}],
+                    'usage': {'total_tokens': 420},
+                }
+
+        with override_settings(
+            STORE_SENTIMENT_LLM_API_KEY='sk-optin-test-key-012345',
+            STORE_SENTIMENT_LLM_BASE_URL='https://api.deepseek.com',
+            STORE_SENTIMENT_LLM_MODEL='deepseek-chat',
+            STORE_SENTIMENT_REVIEWS_CORPUS=large_corpus,
+        ), patch('requests.post', return_value=FakeLlmResponse()) as post_mock:
+            quote_ok = self.quote(product_ref='https://www.amazon.com/dp/B0TEST1234', review_window_days=90).json()['quote']
+            run_id_ok = self.start(quote_ok['quote_id']).json()['run']['run_id']
+            ok_run = self.drive(run_id_ok)
+
+        post_mock.assert_called_once()
+        self.assertEqual((ok_run.state, ok_run.sample_size, ok_run.sample_tier, ok_run.charged),
+                         ('delivered', 35, 'low', 200))
+        reviews_row = ok_run.deliverables.get(kind='reviews')
+        reviews_bytes = store_runs.read_file(reviews_row.storage_name)
+        self.assertIn(b"'=SUM(A1) battery drains fast", reviews_bytes)
+        self.assertEqual([d.kind for d in ok_run.deliverables.order_by('kind')], ['report', 'reviews', 'topics'])

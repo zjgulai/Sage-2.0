@@ -118,17 +118,56 @@ DETAILS = {
         'not_done': ('不采集需要登录才能看到的评论；不把 TikTok 或 Reddit 的数据计入样本；不修改商品页面。',
                      "It doesn't collect reviews that require sign-in, doesn't count TikTok or Reddit data toward the sample, and doesn't change the product page."),
     },
+    'voc-opportunity-insight': {
+        'scene': ('新品机会与老品改良 · 机会点发现',
+                  'New-product opportunity and product improvement · opportunity discovery'),
+        'summary': ('聚合目标品类或竞品评论证据，按未满足需求、差评痛点与改良方向输出机会洞察报告与支撑清单。',
+                    'Aggregate category or competitor review evidence into prioritized unmet needs, pain points, and product opportunity recommendations.'),
+        'unit': ('每份洞察报告（一个对象/品类）', 'One insight report (one product or category)'),
+        'price': ('200 credits / 份（占位价）', '200 credits / report (placeholder price)'),
+        'inputs': (('Amazon 商品链接、ASIN 或品类范围', '可选：对比竞品 ASIN 列表与关注维度'),
+                   ('Amazon product URL, ASIN or category scope', 'Optional: competitor ASIN list and focus dimensions')),
+        'deliverable': ('两件：VOC 机会点与改良路线图报告（Markdown）、按主题汇总的需求证据表（CSV）。',
+                        'Two files: a VOC opportunity and roadmap report (Markdown), and an evidence-backed demand summary CSV.'),
+        'counts_as': ('一份完整交付：机会点报告及可核验原话证据清单齐全',
+                      'One complete delivery: report plus verifiable quoted review evidence'),
+        'not_charged': ('有效评论样本不足最低门槛；采集或聚类出错；运行被取消，则自动标“未计费”并释放预占额度。',
+                        'Insufficient valid review sample, collection/clustering error, or cancelled run is marked not charged and releases the hold.'),
+        'not_done': ('不自动修改 Listing 文案或站内商品配置；不编造无样本支撑的市场规模预测。',
+                     "It doesn't modify storefront listings directly and never invents unsupported market-size projections."),
+    },
+    'voc-nps-estimation': {
+        'scene': ('新品机会与老品改良 · 满意度基线测算',
+                  'New-product opportunity and product improvement · satisfaction baseline'),
+        'summary': ('基于公开评价与星级结构计算代理 NPS 区间及推荐/贬损核心归因，帮助监控老品口碑变化。',
+                    'Estimate proxy NPS bands plus promoter/detractor drivers from public ratings and reviews to track product sentiment shifts.'),
+        'unit': ('每份测算报告（一个商品、一个时间窗）', 'One estimation report (one product, one time window)'),
+        'price': ('150 credits / 份（占位价）', '150 credits / report (placeholder price)'),
+        'inputs': (('Amazon 商品链接或 ASIN', '测算时间窗（默认近 90 天）'),
+                   ('Amazon product URL or ASIN', 'Estimation window (last 90 days by default)')),
+        'deliverable': ('两件：VOC NPS 测算报告（含口径说明）、星级与归因拆解表（CSV）。',
+                        'Two files: a VOC NPS estimation report with methodology notes, and a driver-breakdown CSV.'),
+        'counts_as': ('一份完整测算交付：含区间估计、样本量说明与归因表',
+                      'One complete delivery with confidence range, sample count, and driver breakdown'),
+        'not_charged': ('样本不足或数据获取失败导致无法计算测算区间，自动标“未计费”并释放预占额度。',
+                        'Insufficient sample or data retrieval failure marks the run not charged and releases the hold.'),
+        'not_done': ('不替代真实问卷直采 NPS；明确标示为基于公开评论的代理测算值。',
+                     'It does not replace direct survey NPS and explicitly labels outputs as public-review proxy estimates.'),
+    },
 }
 
 
 # (credits per result unit, still a placeholder). A placeholder price blocks listing.
 PRICES = {'content-review': (10, True), 'storyboard': (300, True), 'data-collect': (1, True),
           'ad-diagnosis': (200, True), 'viral-remake': (300, True),
-          'user-sentiment-analysis': (200, True)}
+          'user-sentiment-analysis': (200, True), 'voc-opportunity-insight': (200, True),
+          'voc-nps-estimation': (150, True)}
 
 
 def describe(slug, lang):
     """Pick one language; `lang` is 'zh' or 'en'."""
+    from .store import canonical_workflow_slug
+    slug = canonical_workflow_slug(slug)
     index = 1 if lang == 'en' else 0
     item = DETAILS[slug]
     result = {key: value[index] for key, value in item.items() if key != 'inputs'}

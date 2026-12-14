@@ -89,7 +89,7 @@ class KeyConsoleTests(StoreKeyBase):
         self.assertEqual(data['budget'], {'monthly_budget': None, 'month_used': '0', 'remaining': None})
         self.assertEqual([item['slug'] for item in data['workflows']],
                          ['content-review', 'storyboard', 'data-collect', 'ad-diagnosis', 'viral-remake',
-                          'user-sentiment-analysis'])
+                          'user-sentiment-analysis', 'voc-opportunity-insight', 'voc-nps-estimation'])
         self.assertEqual((data['balance'], data['balance_scope']), ('0', 'account'))
         business = BillingAccount.objects.create(kind='business', name='众妙之门')
         Membership.objects.create(account=business, user=make_user('boss'), role='owner')
@@ -413,7 +413,7 @@ class RemoteMcpTests(StoreKeyBase):
         market = self.call(self.key, 'sage_search', {'include_market': True})['structuredContent']['items']
         self.assertEqual([item['workflow'] for item in market],
                          ['content-review', 'storyboard', 'data-collect', 'ad-diagnosis', 'viral-remake',
-                          'user-sentiment-analysis'])
+                          'user-sentiment-analysis', 'voc-opportunity-insight', 'voc-nps-estimation'])
         self.assertEqual((market[0]['status'], market[0]['available'], market[0]['price']),
                          ('preparing', False, '10 credits / 图（占位价）'))
         filtered = self.call(self.key, 'sage_search', {'include_market': True, 'query': '分镜'})['structuredContent']

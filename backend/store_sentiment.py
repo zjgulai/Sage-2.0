@@ -9,9 +9,16 @@ unavailable: submit raises NOT_CONFIGURED and the run fails with a refund.
 """
 from __future__ import annotations
 
+import csv
 import hashlib
+import io
 import json
 import logging
+import re
+import threading
+import uuid
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
 from urllib.parse import urlsplit
 
 from django.conf import settings
@@ -32,15 +39,35 @@ class SentimentError(Exception):
         self.code, self.retryable, self.retry_after = code, retryable, retry_after
 
 
-def configured():
-    url = getattr(settings, 'STORE_SENTIMENT_ENGINE_URL', '')
-    key = getattr(settings, 'STORE_SENTIMENT_ENGINE_KEY', '')
+_LLM_JOBS: dict[str, dict] = {}
+_LLM_LOCK = threading.Lock()
+_ASIN_RE = re.compile(r'\b(B0[A-Z0-9]{8}|[A-Z0-9]{10})\b')
+_CSV_DANGEROUS_PREFIX = ('=', '+', '-', '@', '\t', '\r')
+
+
+def _is_safe_endpoint(url):
     try:
-        parsed = urlsplit(url)
+        parsed = urlsplit(str(url or ''))
     except ValueError:
         return False
     secure = parsed.scheme == 'https' or (parsed.scheme == 'http' and parsed.hostname in ('127.0.0.1', 'localhost'))
-    return bool(secure and parsed.hostname and isinstance(key, str) and len(key) >= 16)
+    return bool(secure and parsed.hostname)
+
+
+def _engine_configured():
+    url = getattr(settings, 'STORE_SENTIMENT_ENGINE_URL', '')
+    key = getattr(settings, 'STORE_SENTIMENT_ENGINE_KEY', '')
+    return _is_safe_endpoint(url) and isinstance(key, str) and len(key) >= 16
+
+
+def _llm_configured():
+    key = getattr(settings, 'STORE_SENTIMENT_LLM_API_KEY', '')
+    base = getattr(settings, 'STORE_SENTIMENT_LLM_BASE_URL', 'https://api.deepseek.com') or 'https://api.deepseek.com'
+    return isinstance(key, str) and len(key.strip()) >= 12 and _is_safe_endpoint(base)
+
+
+def configured():
+    return _engine_configured() or _llm_configured()
 
 
 def account_ref(account):
@@ -85,6 +112,11 @@ def _request(method, path, payload=None, *, timeout=None):
 
 def estimate(product_ref, days):
     """Quote-time review-count estimate; never invents a number when unknown."""
+    if not _engine_configured() and _llm_configured():
+        reviews = _load_local_reviews(product_ref, days, raise_if_missing=False)
+        if reviews is None:
+            return {'state': 'unknown', 'estimated_reviews': None}
+        return {'state': 'ok', 'estimated_reviews': len(reviews)}
     data = _request('POST', '/estimate', {'product_ref': product_ref, 'days': days})
     count = data.get('estimated_reviews')
     if count is None:
@@ -95,6 +127,8 @@ def estimate(product_ref, days):
 
 
 def submit(run, product_ref, days):
+    if not _engine_configured() and _llm_configured():
+        return _llm_submit(run, product_ref, days)
     data = _request('POST', '/jobs', {'request_id': f'{run.number}:attempt-{run.submit_attempts or 1}',
                                      'run_ref': run.number, 'product_ref': product_ref, 'days': days,
                                      'account_ref': account_ref(run.account)})
@@ -105,6 +139,12 @@ def submit(run, product_ref, days):
 
 
 def get_job(job_id):
+    if isinstance(job_id, str) and job_id.startswith('llm-'):
+        with _LLM_LOCK:
+            job = _LLM_JOBS.get(job_id)
+        if job is None:
+            raise SentimentError('BAD_RESPONSE', retryable=True)
+        return job
     data = _request('GET', '/jobs/' + job_id)
     status = data.get('status')
     if status not in ('queued', 'running', 'succeeded', 'failed', 'cancelled'):
@@ -113,7 +153,219 @@ def get_job(job_id):
 
 
 def cancel(job_id):
+    if isinstance(job_id, str) and job_id.startswith('llm-'):
+        with _LLM_LOCK:
+            if job_id in _LLM_JOBS:
+                _LLM_JOBS[job_id]['status'] = 'cancelled'
+                return {'job_id': job_id, 'status': 'cancelled'}
+        return {'job_id': job_id, 'status': 'cancelled'}
     return _request('POST', '/jobs/' + job_id + '/cancel', {})
+
+
+def _csv_cell(value):
+    text = str(value if value is not None else '')
+    if text and text[0] in _CSV_DANGEROUS_PREFIX:
+        return "'" + text
+    return text
+
+
+def _extract_asin(product_ref):
+    match = _ASIN_RE.search(str(product_ref or '').upper())
+    return match.group(1) if match else str(product_ref or '').strip().upper()
+
+
+def _parse_review_date(raw):
+    if not isinstance(raw, str) or not raw.strip():
+        return None
+    text = raw.strip().replace('Z', '+00:00')
+    try:
+        dt = datetime.fromisoformat(text)
+        return dt if dt.tzinfo is not None else dt.replace(tzinfo=timezone.utc)
+    except ValueError:
+        return None
+
+
+def _load_local_reviews(product_ref, days, *, raise_if_missing=True):
+    corpus = getattr(settings, 'STORE_SENTIMENT_REVIEWS_CORPUS', None)
+    records = None
+    if isinstance(corpus, (list, tuple)):
+        records = [row for row in corpus if isinstance(row, dict)]
+    else:
+        path_str = str(getattr(settings, 'STORE_SENTIMENT_REVIEWS_JSONL', '') or '').strip()
+        if not path_str:
+            if raise_if_missing:
+                raise SentimentError('NOT_CONFIGURED', retryable=False)
+            return None
+        path = Path(path_str)
+        if not path.is_file():
+            if raise_if_missing:
+                raise SentimentError('TRANSPORT', retryable=True)
+            return None
+        records = []
+        with path.open('r', encoding='utf-8') as handle:
+            for line in handle:
+                stripped = line.strip()
+                if not stripped:
+                    continue
+                try:
+                    item = json.loads(stripped)
+                except ValueError:
+                    continue
+                if isinstance(item, dict):
+                    records.append(item)
+
+    target_asin = _extract_asin(product_ref)
+    cutoff = datetime.now(timezone.utc) - timedelta(days=int(days or 90))
+    filtered = []
+    for row in records:
+        row_asin = str(row.get('asin') or '').strip().upper()
+        if row_asin and target_asin and row_asin != target_asin:
+            continue
+        body = str(row.get('text') or row.get('body') or '').strip()
+        if not body:
+            continue
+        dt = _parse_review_date(row.get('date') or row.get('reviewed_at'))
+        if dt is not None and dt < cutoff:
+            continue
+        rating = row.get('rating', 5)
+        try:
+            rating_num = float(rating)
+        except (TypeError, ValueError):
+            rating_num = 5.0
+        filtered.append({
+            'review_id': str(row.get('review_id') or row.get('id') or f'rev-{len(filtered) + 1}'),
+            'rating': rating_num,
+            'date': str(row.get('date') or row.get('reviewed_at') or ''),
+            'text': body[:800],
+            'source_url': str(row.get('url') or row.get('source_url') or f'https://www.amazon.com/dp/{target_asin}'),
+        })
+    return filtered
+
+
+def _stratified_sample(reviews, max_items=60):
+    if len(reviews) <= max_items:
+        return list(reviews)
+    step = len(reviews) / max_items
+    return [reviews[int(i * step)] for i in range(max_items)]
+
+
+def _chat_endpoint(base_url):
+    clean = str(base_url or 'https://api.deepseek.com').rstrip('/')
+    return clean + ('/chat/completions' if clean.endswith('/v1') else '/v1/chat/completions')
+
+
+def _call_llm_coding(product_ref, days, sampled_reviews):
+    import requests
+    api_key = str(getattr(settings, 'STORE_SENTIMENT_LLM_API_KEY', '')).strip()
+    base_url = getattr(settings, 'STORE_SENTIMENT_LLM_BASE_URL', 'https://api.deepseek.com') or 'https://api.deepseek.com'
+    model = str(getattr(settings, 'STORE_SENTIMENT_LLM_MODEL', 'deepseek-chat') or 'deepseek-chat').strip()
+    prompt_reviews = '\n'.join(
+        f"[{row['review_id']}|rating={row['rating']}] {row['text'][:240]}"
+        for row in sampled_reviews
+    )
+    payload = {
+        'model': model,
+        'temperature': 0.1,
+        'response_format': {'type': 'json_object'},
+        'messages': [
+            {
+                'role': 'system',
+                'content': (
+                    'You are a strict Amazon VOC sentiment analyst. Return valid JSON with keys: '
+                    '"summary" (concise Chinese overview), '
+                    '"topics" (array of objects with topic, sentiment [positive|neutral|negative], count, evidence_quote), '
+                    '"insights" (array of objects with key, text).'
+                ),
+            },
+            {
+                'role': 'user',
+                'content': f'Product: {product_ref}\nWindow days: {days}\nSampled reviews ({len(sampled_reviews)}):\n{prompt_reviews}',
+            },
+        ],
+    }
+    try:
+        resp = requests.post(
+            _chat_endpoint(base_url),
+            json=payload,
+            headers={'Authorization': 'Bearer ' + api_key, 'Content-Type': 'application/json'},
+            timeout=getattr(settings, 'STORE_SENTIMENT_ENGINE_TIMEOUT', 30),
+            allow_redirects=False,
+        )
+    except requests.RequestException:
+        logger.warning('store_sentiment_llm_transport product=%s', _extract_asin(product_ref))
+        raise SentimentError('TRANSPORT', retryable=True) from None
+    if resp.status_code != 200:
+        raise SentimentError('TRANSPORT' if resp.status_code >= 500 or resp.status_code == 429 else 'REJECTED',
+                             retryable=resp.status_code in (429, 500, 502, 503, 504))
+    try:
+        body = resp.json()
+        content = body['choices'][0]['message']['content']
+        parsed = json.loads(content) if isinstance(content, str) else content
+        if not isinstance(parsed, dict):
+            raise ValueError('not dict')
+    except (ValueError, KeyError, IndexError, TypeError):
+        raise SentimentError('BAD_RESPONSE', retryable=True) from None
+    usage = body.get('usage') if isinstance(body, dict) and isinstance(body.get('usage'), dict) else {}
+    total_tokens = int(usage.get('total_tokens') or 0)
+    return parsed, max(0, total_tokens * 2)
+
+
+def _render_csv(headers, rows):
+    buf = io.StringIO()
+    writer = csv.writer(buf)
+    writer.writerow(headers)
+    for row in rows:
+        writer.writerow([_csv_cell(col) for col in row])
+    return buf.getvalue()
+
+
+def _llm_submit(run, product_ref, days):
+    reviews = _load_local_reviews(product_ref, days, raise_if_missing=True)
+    valid_count = len(reviews)
+    job_id = f'llm-{run.number}-{uuid.uuid4().hex[:8]}'
+    if valid_count < 30:
+        reviews_csv = _render_csv(['review_id', 'rating', 'date', 'source_url', 'text'],
+                                  [(r['review_id'], r['rating'], r['date'], r['source_url'], r['text']) for r in reviews])
+        topics_csv = _render_csv(['topic', 'sentiment', 'count', 'evidence_quote'], [])
+        report_md = f'# 用户情绪分析（样本不足）\n\n商品 `{_extract_asin(product_ref)}` 在近 {days} 天仅获取到 {valid_count} 条有效公开评论，低于 30 条交付门槛；本次运行不计费。\n'
+        payload = {
+            'status': 'succeeded',
+            'valid_review_count': valid_count,
+            'cost_micros': 0,
+            'insights': [],
+            'deliverables': {'report': report_md, 'reviews': reviews_csv, 'topics': topics_csv},
+        }
+        with _LLM_LOCK:
+            _LLM_JOBS[job_id] = payload
+        return job_id
+
+    sampled = _stratified_sample(reviews)
+    coded, cost_micros = _call_llm_coding(product_ref, days, sampled)
+    topics = [t for t in (coded.get('topics') or []) if isinstance(t, dict)]
+    insights = [{'key': str(i.get('key') or ''), 'text': str(i.get('text') or '')}
+                for i in (coded.get('insights') or []) if isinstance(i, dict) and isinstance(i.get('key'), str)]
+    summary = str(coded.get('summary') or f'基于 {valid_count} 条有效公开评论的情绪与主题编码分析。')
+    lines = [f'# 用户情绪与主题分析报告 ({_extract_asin(product_ref)} · 近 {days} 天)', '', f'有效评论数：{valid_count}（分层抽样 {len(sampled)} 条进行主题编码）', '', '## 总体结论', '', summary, '', '## 核心主题分布', '']
+    for topic in topics:
+        lines.append(f"- **{topic.get('topic', '未命名主题')}** ({topic.get('sentiment', 'neutral')}, n={topic.get('count', 0)}): {topic.get('evidence_quote', '')}")
+    report_md = '\n'.join(lines) + '\n'
+    reviews_csv = _render_csv(
+        ['review_id', 'rating', 'date', 'source_url', 'text'],
+        [(r['review_id'], r['rating'], r['date'], r['source_url'], r['text']) for r in reviews],
+    )
+    topics_csv = _render_csv(
+        ['topic', 'sentiment', 'count', 'evidence_quote'],
+        [(t.get('topic', ''), t.get('sentiment', 'neutral'), t.get('count', 0), t.get('evidence_quote', '')) for t in topics],
+    )
+    with _LLM_LOCK:
+        _LLM_JOBS[job_id] = {
+            'status': 'succeeded',
+            'valid_review_count': valid_count,
+            'cost_micros': cost_micros,
+            'insights': insights,
+            'deliverables': {'report': report_md, 'reviews': reviews_csv, 'topics': topics_csv},
+        }
+    return job_id
 
 
 def _text_deliverables(data):

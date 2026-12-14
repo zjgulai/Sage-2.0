@@ -20,9 +20,21 @@ WORKFLOW_CATALOG = (
     ('ad-diagnosis', '广告诊断', 'Ad diagnosis'),
     ('viral-remake', '爆款复刻', 'Viral video remake'),
     ('user-sentiment-analysis', '用户情绪分析', 'User sentiment analysis'),
+    ('voc-opportunity-insight', 'VOC 机会点洞察', 'VOC opportunity insight'),
+    ('voc-nps-estimation', 'VOC NPS 测算', 'VOC NPS estimation'),
 )
+WORKFLOW_SLUG_ALIASES = {
+    'industrial-content-audit': 'content-review',
+    'product-storyboard': 'storyboard',
+    'external-data-collection': 'data-collect',
+    'viral-video-replication': 'viral-remake',
+}
 _WORKFLOW_ORDER = {slug: index for index, (slug, _, _) in enumerate(WORKFLOW_CATALOG)}
 _WORKFLOW_NAMES = {slug: (name_zh, name_en) for slug, name_zh, name_en in WORKFLOW_CATALOG}
+
+
+def canonical_workflow_slug(slug):
+    return WORKFLOW_SLUG_ALIASES.get(slug, slug) if isinstance(slug, str) else slug
 
 NOTICE_COUNTERS = ('eligible_sms', 'eligible_email', 'sent', 'failed', 'waiting_sms_channel',
                    'waiting_email_channel', 'skipped_notify_off', 'skipped_product_updates_off',
@@ -105,7 +117,7 @@ def signup(request, member=_SESSION):
     if not isinstance(data['workflow'], str) or type(data['notify']) is not bool:
         raise ValueError('INVALID_REQUEST')
     with transaction.atomic():
-        workflow = StoreWorkflow.objects.select_for_update().filter(pk=data['workflow']).first()
+        workflow = StoreWorkflow.objects.select_for_update().filter(pk=canonical_workflow_slug(data['workflow'])).first()
         if workflow is None:
             return error(request, 'WORKFLOW_NOT_FOUND', 404)
         existing = StoreDemandSignup.objects.filter(workflow=workflow, user=request.user).first()
