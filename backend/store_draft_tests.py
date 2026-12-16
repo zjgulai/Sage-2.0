@@ -41,8 +41,10 @@ class DraftServiceTests(DraftBase):
         result = store_drafts.copy_or_export(run, draft.pk, 'export')
         self.assertEqual((result['state'], result['title']), ('reviewed_ready', '宣称风险提示'))
         self.assertIn('assortment', result['body'])
-        store_drafts.review_verdict(draft, 'rejected')
-        self.assertEqual(draft.state, 'drafting')
+        with self.assertRaises(store_drafts.DraftError):
+            store_drafts.review_verdict(draft, 'rejected')
+        draft.refresh_from_db()
+        self.assertEqual(draft.state, 'reviewed_ready')
 
     def test_server_side_gate_over_http(self):
         run = self.delivered_run()
@@ -112,6 +114,41 @@ class DraftReviewCommandTests(DraftBase):
         refused = self.post('/api/store/drafts/' + str(draft.pk) + '/export', {})
         self.assertEqual((refused.status_code, refused.json()['error']['code']), (403, 'REVIEW_REQUIRED'))
 
+    def test_only_drafts_in_review_can_be_decided(self):
+        from django.core.management.base import CommandError
+        run = self.delivered_run()
+        first, second = store_drafts.drafts_for_run(run)[:2]
+        self.run_command(str(first.pk), '--ready', '--operator', 'ops-a', '--reason', '通过', '--confirm')
+        with self.assertRaises(CommandError) as raised:
+            self.run_command(str(first.pk), '--reject', '--operator', 'ops-b', '--reason', '撤回', '--confirm')
+        self.assertIn('DRAFT_NOT_IN_REVIEW', str(raised.exception))
+        first.refresh_from_db()
+        self.assertEqual((first.state, first.reviewed_by), ('reviewed_ready', 'ops-a'))
+        self.run_command(str(second.pk), '--reject', '--operator', 'ops-b', '--reason', '含疗效宣称', '--confirm')
+        for flags in (('--ready', '--confirm'), ('--ready',), ('--reject', '--confirm')):
+            with self.assertRaises(CommandError):
+                self.run_command(str(second.pk), *flags, '--operator', 'ops-c', '--reason', '再看')
+        second.refresh_from_db()
+        self.assertEqual((second.state, second.reviewed_by), ('drafting', 'ops-b'))
+
+    def test_rejected_drafts_leave_the_pending_list(self):
+        run = self.delivered_run()
+        draft = store_drafts.drafts_for_run(run)[0]
+        self.run_command(str(draft.pk), '--reject', '--operator', 'ops-b', '--reason', '含疗效宣称', '--confirm')
+        self.assertNotIn(str(draft.pk), [item['draft_id'] for item in self.run_command()['pending']])
+        draft.refresh_from_db()
+        store_drafts.start_review(draft)
+        self.assertIn(str(draft.pk), [item['draft_id'] for item in self.run_command()['pending']])
+
+    def test_service_refuses_a_verdict_outside_review(self):
+        run = self.delivered_run()
+        draft = store_drafts.drafts_for_run(run)[0]
+        StoreDraft.objects.filter(pk=draft.pk).update(state='reviewed_ready')
+        with self.assertRaises(store_drafts.DraftError) as raised:
+            store_drafts.review_verdict(draft, 'rejected', operator='x', note='y')
+        self.assertEqual((raised.exception.code, raised.exception.status), ('DRAFT_NOT_IN_REVIEW', 409))
+        draft.refresh_from_db()
+        self.assertEqual(draft.state, 'reviewed_ready')
     def test_unknown_draft_and_conflicting_flags_are_refused(self):
         from django.core.management.base import CommandError
         run = self.delivered_run()

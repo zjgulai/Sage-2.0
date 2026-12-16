@@ -10,6 +10,7 @@ claim never unlocks copy/export.
 """
 from __future__ import annotations
 
+from django.db import transaction
 from django.utils import timezone
 
 from .models import StoreDraft
@@ -66,13 +67,21 @@ def start_review(draft):
 
 
 def review_verdict(draft, verdict, *, operator='', note=''):
-    """Internal reviewer verdict: only `ready` unlocks copy/export."""
+    """Internal reviewer verdict: only `ready` unlocks copy/export.
+
+    Only a draft still in review can be decided, so a rejected draft cannot be
+    approved and an approved one cannot be pulled back without a new review.
+    """
     if verdict not in ('ready', 'rejected'):
         raise DraftError('INPUT_INVALID', 422, '复核结论只能是通过或退回。')
-    draft.state = 'reviewed_ready' if verdict == 'ready' else 'drafting'
-    draft.reviewed_by, draft.review_note, draft.reviewed_at = operator[:120], note, timezone.now()
-    draft.save(update_fields=['state', 'reviewed_by', 'review_note', 'reviewed_at', 'updated_at'])
-    return draft
+    with transaction.atomic():
+        locked = StoreDraft.objects.select_for_update().get(pk=draft.pk)
+        if locked.state != 'lvh_reviewing':
+            raise DraftError('DRAFT_NOT_IN_REVIEW', 409, '这份草稿不在复核中，不能给出复核结论。')
+        locked.state = 'reviewed_ready' if verdict == 'ready' else 'drafting'
+        locked.reviewed_by, locked.review_note, locked.reviewed_at = operator[:120], note, timezone.now()
+        locked.save(update_fields=['state', 'reviewed_by', 'review_note', 'reviewed_at', 'updated_at'])
+    return locked
 
 
 def copy_or_export(run, draft_id, action):

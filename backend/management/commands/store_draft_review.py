@@ -24,7 +24,7 @@ class Command(BaseCommand):
 
     def handle(self, *args, **options):
         if not options['draft']:
-            rows = StoreDraft.objects.select_related('run').filter(state__in=('drafting', 'lvh_reviewing'))
+            rows = StoreDraft.objects.select_related('run').filter(state='lvh_reviewing')
             if options['run']:
                 rows = rows.filter(run__number=options['run'].strip().upper())
             limit = max(1, min(options['limit'], 500))
@@ -46,11 +46,16 @@ class Command(BaseCommand):
             draft = None
         if draft is None:
             raise CommandError('DRAFT_NOT_FOUND')
+        if draft.state != 'lvh_reviewing':
+            raise CommandError(f'DRAFT_NOT_IN_REVIEW: state={draft.state}')
         verdict = 'ready' if options['ready'] else 'rejected'
         if not options['confirm']:
             self.stdout.write(json.dumps({'draft_id': str(draft.pk), 'run': draft.run.number, 'state': draft.state,
                                           'verdict': verdict, 'dry_run': True}))
             return
-        draft = store_drafts.review_verdict(draft, verdict, operator=operator, note=reason)
+        try:
+            draft = store_drafts.review_verdict(draft, verdict, operator=operator, note=reason)
+        except store_drafts.DraftError as exc:
+            raise CommandError(exc.code) from exc
         self.stdout.write(json.dumps({'draft_id': str(draft.pk), 'run': draft.run.number, 'state': draft.state,
                                       'reviewed_by': draft.reviewed_by}, ensure_ascii=False))
