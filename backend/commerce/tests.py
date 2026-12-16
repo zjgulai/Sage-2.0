@@ -25,10 +25,10 @@ def fixture_account(name="buyer"):
     return user, account
 
 
-def fixture_product(audience="personal"):
+def fixture_product(audience="personal", amount=731):
     return ProductVersion.objects.create(
         code="fixture_pack", version=1, kind="credits", audience=audience,
-        unit_amount_minor=731, credits_quantity="10.000000000000000000000000000001",
+        unit_amount_minor=amount, credits_quantity="10.000000000000000000000000000001",
         entitlements={"fixture": True, "benefits": {"zh": ["隔离测试权益，不对外销售。"],
                       "en": ["Isolated test benefits, not for sale."]}}, entitlement_version="fixture-1",
         credit_rule_version="fixture-1", terms_version="fixture-1", state="published",
@@ -36,6 +36,8 @@ def fixture_product(audience="personal"):
     )
 
 
+# A manual Credits pack at the ¥30 purchase minimum.
+MANUAL_PACK = 3000
 FIXTURE_CHANNELS = {"fixture": {"enabled": True, "currency": "CNY", "merchant_entity": "fixture-shenzhen", "regions": ["CN"], "capabilities": ["one_time", "recurring_monthly", "recurring_annual"]}}
 
 
@@ -587,7 +589,7 @@ class PublicPurchaseEligibilityTests(TransactionTestCase):
             entitlements={'resource_mode':'seat_included','benefits':{'zh':['测试权益'],'en':['Test benefit']}},
             entitlement_version='fixture-1',credit_rule_version='fixture-1',terms_version='fixture-1',
             state='published',effective_at=self.now-timedelta(days=1))
-        return fixture_product('business')
+        return fixture_product('business', MANUAL_PACK)
 
     def test_existing_paid_period_blocks_public_new_purchase_but_not_internal_quote(self):
         from .billing import purchase_catalog, purchase_quote_detail
@@ -630,7 +632,7 @@ class PublicPurchaseEligibilityTests(TransactionTestCase):
 
     def test_free_personal_account_can_buy_credits_without_subscription(self):
         from .billing import purchase_catalog, purchase_quote_detail
-        pack = fixture_product()
+        pack = fixture_product(amount=MANUAL_PACK)
         item = next(item for item in purchase_catalog(self.account)['items'] if item['kind']=='credits')
         self.assertTrue(item['quote_available'])
         quote = self.quote(pack)
@@ -638,6 +640,52 @@ class PublicPurchaseEligibilityTests(TransactionTestCase):
         self.subscribed(active=False)
         self.assertTrue(purchase_quote_detail(self.account,self.quote(pack)['id'])['can_order'])
         self.assertIn('id',self.order(quote,'free-pack'))
+
+    def cheap_pack(self, pack=None, amount=2999):
+        pack = pack or fixture_product()
+        ProductVersion.objects.filter(pk=pack.pk).update(unit_amount_minor=amount)
+        pack.refresh_from_db()
+        return pack
+
+    def test_manual_credits_purchase_is_at_least_thirty_yuan(self):
+        from .billing import purchase_catalog
+        pack = self.cheap_pack()
+        item = next(item for item in purchase_catalog(self.account)['items'] if item['kind']=='credits')
+        self.assertEqual((item['quote_available'],item['unavailable_reason']),(False,'BELOW_MINIMUM_PURCHASE'))
+        with self.assertRaisesRegex(ValueError,'BELOW_MINIMUM_PURCHASE'):
+            self.quote(pack)
+        ProductVersion.objects.filter(pk=pack.pk).update(unit_amount_minor=3000)
+        pack.refresh_from_db()
+        self.assertTrue(next(item for item in purchase_catalog(self.account)['items'] if item['kind']=='credits')['quote_available'])
+        self.assertIn('id',self.order(self.quote(pack),'thirty-yuan'))
+
+    def test_business_manual_credits_purchase_is_at_least_thirty_yuan(self):
+        from .billing import purchase_catalog
+        pack = self.cheap_pack(self.as_business())
+        self.subscribed()
+        item = next(item for item in purchase_catalog(self.account)['items'] if item['kind']=='credits')
+        self.assertEqual((item['quote_available'],item['unavailable_reason']),(False,'BELOW_MINIMUM_PURCHASE'))
+        with self.assertRaisesRegex(ValueError,'BELOW_MINIMUM_PURCHASE'):
+            self.quote(pack)
+
+    def test_cheap_quote_or_order_made_before_the_minimum_cannot_be_paid(self):
+        from .billing import prepare_payment_attempt, purchase_quote_detail
+        pack = self.cheap_pack()
+        with patch('backend.commerce.billing.CREDITS_PURCHASE_MINIMUM_MINOR', 0):
+            quote, ordered = self.quote(pack), self.quote(pack)
+            order = self.order(ordered,'before-minimum')
+        detail = purchase_quote_detail(self.account,quote['id'])
+        self.assertEqual((detail['can_order'],detail['unavailable_reason']),(False,'BELOW_MINIMUM_PURCHASE'))
+        with patch('backend.commerce.billing.open_checkout_order', return_value=None):
+            with self.assertRaisesRegex(ValueError,'BELOW_MINIMUM_PURCHASE'):
+                self.order(quote,'after-minimum')
+        with self.assertRaisesRegex(ValueError,'BELOW_MINIMUM_PURCHASE'):
+            prepare_payment_attempt(self.account,self.user,order['id'],'after-minimum',
+                                    expires_at=self.now+timedelta(minutes=5))
+
+    def test_internal_credits_quote_such_as_auto_top_up_has_no_minimum(self):
+        pack = self.cheap_pack()
+        self.assertIn('id',self.quote(pack,public=False))
 
     def test_business_credits_require_current_paid_period_not_auto_renew_or_future_period(self):
         from .billing import purchase_catalog
@@ -680,7 +728,7 @@ class PublicPurchaseEligibilityTests(TransactionTestCase):
 
     def test_credit_purchase_stays_closed_when_total_switch_is_off(self):
         from .billing import purchase_catalog, purchase_quote_detail, prepare_payment_attempt, claim_payment_dispatch
-        pack = fixture_product()
+        pack = fixture_product(amount=MANUAL_PACK)
         self.subscribed()
         quote, delayed = self.quote(pack), self.quote(pack)
         order = self.order(quote,'switch-order')
@@ -723,7 +771,7 @@ class PublicPurchaseEligibilityTests(TransactionTestCase):
     def test_expiry_does_not_discard_late_received_money_or_old_unexpired_credits(self):
         from .billing import prepare_payment_attempt, claim_payment_dispatch
         from .models import SubscriptionPeriod
-        pack = fixture_product()
+        pack = fixture_product(amount=MANUAL_PACK)
         self.subscribed()
         quote = self.quote(pack)
         order = self.order(quote,'paid-pack')
@@ -734,7 +782,7 @@ class PublicPurchaseEligibilityTests(TransactionTestCase):
         with override_settings(BILLING_CREDITS_PURCHASE_ENABLED=False):
             fact = record_confirmed_payment(self.account,order['id'],channel='fixture',
                 merchant_reference='fixture-shenzhen',transaction_reference='late-paid-pack',
-                amount_minor=731,currency='CNY',paid_at=self.now,evidence_hash='a'*64)
+                amount_minor=MANUAL_PACK,currency='CNY',paid_at=self.now,evidence_hash='a'*64)
             self.assertEqual(fact['disposition'],'accepted')
             self.assertEqual(fulfill_paid_order(self.account,order['id'])['status'],'fulfilled')
             self.assertEqual(self.order(quote,'paid-pack')['id'],order['id'])
