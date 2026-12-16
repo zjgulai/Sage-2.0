@@ -55,7 +55,7 @@ class AlipayFixedTermTests(TransactionTestCase):
         self.annual = ProductVersion.objects.create(code='pro', version=2, kind='subscription',
             billing_cycle='annual', unit_amount_minor=7310, credits_quantity='10', **common)
         self.pack = ProductVersion.objects.create(code='pack', version=1, kind='credits',
-            unit_amount_minor=500, credits_quantity='50', **common)
+            unit_amount_minor=3000, credits_quantity='50', **common)
         self.client.force_login(self.user)
         session = self.client.session
         session['active_account_id'] = str(self.account.pk)

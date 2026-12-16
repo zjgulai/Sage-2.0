@@ -90,6 +90,15 @@ def _authorize_purchase(account, user):
     raise ValueError("FORBIDDEN")
 
 
+# Each manual Credits purchase (one pack per order) costs at least ¥30; automatic top-up packs are exempt.
+CREDITS_PURCHASE_MINIMUM_MINOR = 3000
+
+
+def _credits_purchase_minimum(product):
+    if product.unit_amount_minor < CREDITS_PURCHASE_MINIMUM_MINOR:
+        raise ValueError('BELOW_MINIMUM_PURCHASE')
+
+
 def _credits_purchase_gate(account, now):
     if not getattr(settings, 'BILLING_CREDITS_PURCHASE_ENABLED', False):
         raise ValueError('CONFIG_INCOMPLETE')
@@ -156,6 +165,7 @@ def _sale_gate(product, account, now, channel, buyer_region, merchant_entity=Non
                 raise ValueError('REFUND_PENDING')
         else:
             _credits_purchase_gate(account, now)
+            _credits_purchase_minimum(product)
     try:
         quantity = _quantity(product.credits_quantity, positive=product.kind == "credits")
     except ValueError as exc:
@@ -293,6 +303,7 @@ def purchase_catalog(account):
         try:
             if product.kind == 'credits':
                 _credits_purchase_gate(account, now)
+                _credits_purchase_minimum(product)
             pending = open_checkout_order(account, product.kind)
             if pending:
                 raise ValueError('UNPAID_ORDER_EXISTS')
@@ -358,7 +369,8 @@ def purchase_quote_detail(account, quote_id):
             if quote.snapshot.get('terms_document_digest') and open_checkout_order(account, quote.product.kind):
                 raise ValueError('UNPAID_ORDER_EXISTS')
         except ValueError as exc:
-            if str(exc) not in ('CONFIG_INCOMPLETE', 'CREDITS_SUBSCRIPTION_REQUIRED', 'UNPAID_ORDER_EXISTS'):
+            if str(exc) not in ('CONFIG_INCOMPLETE', 'CREDITS_SUBSCRIPTION_REQUIRED', 'UNPAID_ORDER_EXISTS',
+                                'BELOW_MINIMUM_PURCHASE'):
                 raise
             reason = str(exc)
     pending = open_checkout_order(account, quote.product.kind) if reason == 'UNPAID_ORDER_EXISTS' else None

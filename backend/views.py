@@ -1106,6 +1106,8 @@ def value_error_response(request, code):
         return error(request, code, 409, 'Enterprise 方案需联系销售签约后开通。')
     if code == 'CURRENT_PRICE_REQUIRED':
         return error(request, code, 503)
+    if code == 'BELOW_MINIMUM_PURCHASE':
+        return error(request, code, 422, '单次加购金额不能低于 30 元。')
     if code in ('SERVICE_NOT_ACTIVE', 'CREDITS_SUBSCRIPTION_REQUIRED', 'ANNUAL_REFUND_ONLY', 'NO_REFUNDABLE_SERVICE', 'FUTURE_CREDITS_REQUIRE_REVIEW',
             'REFUND_NOT_ELIGIBLE', 'INVALID_IDEMPOTENCY_KEY', 'MINIMUM_SEATS_REQUIRED', 'INVALID_SEAT_VERSION',
             'BUSINESS_PLAN_SWITCH_NOT_SUPPORTED'):

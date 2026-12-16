@@ -772,10 +772,10 @@ class AccountTests(TestCase):
         self.assertFalse(Order.objects.exists())
 
     def test_public_credits_purchase_is_open_to_free_personal_accounts(self):
-        from backend.commerce.tests import fixture_product, FIXTURE_CHANNELS
+        from backend.commerce.tests import fixture_product, FIXTURE_CHANNELS, MANUAL_PACK
         from backend.commerce.models import Order, Quote
         self.sign_in()
-        product = fixture_product()
+        product = fixture_product(amount=MANUAL_PACK)
         body = {'product_id': str(product.pk), 'seat_quantity': 1,
                 'channel': 'fixture', 'buyer_region': 'CN'}
         with override_settings(BILLING_SALES_ENABLED=True, BILLING_APPROVED_CHANNELS=FIXTURE_CHANNELS,
@@ -794,6 +794,21 @@ class AccountTests(TestCase):
                         self.assertEqual(response.json()['error']['code'], 'CONFIG_INCOMPLETE')
         self.assertEqual(Quote.objects.count(), 1)
         self.assertFalse(Order.objects.exists())
+
+    def test_public_credits_quote_below_thirty_yuan_is_refused(self):
+        from backend.commerce.tests import fixture_product, FIXTURE_CHANNELS
+        from backend.commerce.models import Quote
+        self.sign_in()
+        product = fixture_product(amount=2999)
+        body = {'product_id': str(product.pk), 'seat_quantity': 1, 'channel': 'fixture', 'buyer_region': 'CN'}
+        with override_settings(BILLING_SALES_ENABLED=True, BILLING_APPROVED_CHANNELS=FIXTURE_CHANNELS,
+                               BILLING_QUOTE_TTL_SECONDS=300, BILLING_CREDITS_PURCHASE_ENABLED=True):
+            item = self.client.get('/api/billing/purchase-catalog').json()['items'][0]
+            self.assertEqual((item['quote_available'], item['unavailable_reason']), (False, 'BELOW_MINIMUM_PURCHASE'))
+            response = self.post('/api/billing/purchase-quotes', body)
+        self.assertEqual(response.status_code, 422, response.content)
+        self.assertEqual(response.json()['error']['code'], 'BELOW_MINIMUM_PURCHASE')
+        self.assertFalse(Quote.objects.exists())
 
     def test_challenge_is_browser_bound_one_use_and_stores_no_plain_code(self):
         challenge, code = self.challenge()
