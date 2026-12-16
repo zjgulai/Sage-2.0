@@ -7,7 +7,7 @@ from django.db.models import Count, Q, Sum
 from django.http import HttpResponse, JsonResponse
 from django.utils import timezone
 
-from . import store_runs
+from . import store_drafts, store_runs
 from .http import error
 from .models import StoreAppeal, StoreFile, StoreRun, StoreRunUnit
 from .store_runs import StoreError
@@ -74,13 +74,75 @@ def upload(request, member):
     return JsonResponse({'file': store_runs.file_dict(row)}, status=201)
 
 
+def run_drafts(request, member, number):
+    run = _run(member, number)
+    if run is None:
+        return error(request, 'RUN_NOT_FOUND', 404, '没有找到这次运行。')
+    return JsonResponse({'drafts': [store_drafts.draft_dict(draft) for draft in store_drafts.drafts_for_run(run)],
+                         'handoffs': [dict(item) for item in store_drafts.HANDOFFS]})
+
+
+def draft_export(request, member, draft_id, action):
+    from .views import payload
+    _query(request, ())
+    payload(request, ())
+    try:
+        draft_uuid = uuid.UUID(str(draft_id))
+    except (ValueError, AttributeError, TypeError):
+        return error(request, 'NOT_FOUND', 404, '没有找到这份草稿。')
+    run = StoreRun.objects.filter(drafts__pk=draft_uuid).first()
+    if run is None or not _visible_runs(member).filter(pk=run.pk).exists():
+        return error(request, 'NOT_FOUND', 404, '没有找到这份草稿。')
+    result = store_drafts.copy_or_export(run, draft_uuid, action)
+    return JsonResponse({'draft': result})
+
+
+def sentiment_estimate(request, member):
+    from . import store_sentiment
+    from .views import payload, throttle
+    _query(request, ())
+    data = payload(request, ('product_ref',), optional=('review_window_days',))
+    norm = store_runs._sentiment_input(data['product_ref'], data.get('review_window_days'))
+    with transaction.atomic():
+        allowed = throttle('store-estimate:' + str(member.account_id), 300)
+    if not allowed:
+        return error(request, 'RATE_LIMITED', 429, '请求太频繁，请稍后再试。')
+    try:
+        estimate = store_sentiment.estimate(norm['product_ref'], norm['review_window_days'])
+    except store_sentiment.SentimentError as exc:
+        if exc.code == 'NOT_CONFIGURED':
+            return JsonResponse({'estimate': {'state': 'unavailable', 'estimated_reviews': None,
+                                              'tier': None, 'suggest_90_days': False}})
+        raise StoreError('ESTIMATE_UNAVAILABLE', 503, '暂时无法预估评论量，请稍后重试。') from None
+    count = estimate['estimated_reviews']
+    tier = store_sentiment.sample_tier(count) if count is not None else None
+    return JsonResponse({'estimate': {'state': estimate['state'], 'estimated_reviews': count, 'tier': tier,
+                                      'suggest_90_days': bool(count is not None and count < 30 and norm['review_window_days'] == 30)}})
+
+
 def quote(request, member, source='web'):
     from .views import payload
     _query(request, ())
-    data = payload(request, ('workflow', 'category', 'file_ids'), optional=('lang',))
+    data = payload(
+        request,
+        ('workflow',),
+        optional=(
+            'category', 'file_ids', 'lang', 'product_ref', 'review_window_days',
+            'diagnosis_input', 'account_ref', 'objective', 'platform', 'period_days',
+            'target_metric', 'report_rows', 'query', 'keywords', 'max_records',
+            'days', 'fields', 'category_scope', 'competitor_refs',
+        ),
+        max_bytes=store_runs.QUOTE_MAX_BYTES,
+    )
     lang = 'en' if data.get('lang') == 'en' else 'zh'
-    item = store_runs.create_quote(member.account, data['workflow'], source=source, user=request.user,
-                                   membership=member, category=data['category'], file_ids=data['file_ids'])
+    item = store_runs.create_quote(
+        member.account, data['workflow'], source=source, user=request.user,
+        membership=member, category=data.get('category'),
+        file_ids=data.get('file_ids') or [], product_ref=data.get('product_ref'),
+        review_window_days=data.get('review_window_days'),
+        diagnosis_input=data.get('diagnosis_input'),
+        extra=data,
+    )
     return JsonResponse({'quote': store_runs.quote_dict(item, membership=member, lang=lang)}, status=201)
 
 
@@ -185,8 +247,17 @@ def run_action(request, member, number, action, source='web'):
         if run.state != 'failed' or run.source not in store_runs.MEMBER_SOURCES or run.started_by_id != request.user.pk:
             return error(request, 'RUN_NOT_RETRYABLE', 409, '只有自己发起的失败运行可以重试。')
         files = [str(unit.file_id) for unit in run.unit_rows.order_by('position') if unit.file_id]
-        item = store_runs.create_quote(member.account, run.workflow_id, source=source, user=request.user,
-                                       membership=member, category=run.category, file_ids=files)
+        saved = run.engine.get('input') if isinstance(run.engine, dict) and isinstance(run.engine.get('input'), dict) else {}
+        if not saved and isinstance(run.quote.input_json, dict):
+            saved = run.quote.input_json
+        item = store_runs.create_quote(
+            member.account, run.workflow_id, source=source, user=request.user,
+            membership=member, category=run.category, file_ids=files,
+            product_ref=saved.get('product_ref'),
+            review_window_days=saved.get('review_window_days'),
+            diagnosis_input=saved if run.workflow_id == store_runs.AD_DIAGNOSIS_SLUG else None,
+            extra=saved,
+        )
         return JsonResponse({'quote': store_runs.quote_dict(item, membership=member,
                                                             lang='en' if data.get('lang') == 'en' else 'zh')}, status=201)
     run = StoreRun.objects.get(pk=run.pk)
@@ -203,10 +274,12 @@ def funding_view(request, member, source='web'):
     state = store_runs.access(member.account, row)
     price, placeholder = PRICES[row.slug]
     runnable = state != 'preparing' and row.slug in store_runs.RUNNABLE
+    trial_supported = row.slug == 'content-review'
     return JsonResponse({
         'workflow': row.slug, 'runnable': runnable, 'beta': state == 'beta', 'unit_price': price,
-        'price_placeholder': placeholder, 'trial_units': store_runs.TRIAL_UNITS,
-        'trial_available': runnable and store_runs.trial_available(member.account, row),
+        'price_placeholder': placeholder,
+        'trial_units': store_runs.TRIAL_UNITS if trial_supported else 0,
+        'trial_available': runnable and trial_supported and store_runs.trial_available(member.account, row),
         'funding': store_runs.funding(member.account, source, member),
         'account': {'id': str(member.account_id), 'name': member.account.name, 'kind': member.account.kind},
         'role': member.role})
@@ -251,18 +324,21 @@ def dispatch(request, path, *, member=None, source='web'):
     The web passes nothing and the member comes from the session; the desktop App
     passes the member it resolved from its bearer token and `source='app'`.
     """
-    match = re.fullmatch(r'store/(files|quotes|runs|usage|funding)(?:/([^/]+))?(?:/([a-z]+))?', path)
+    match = re.fullmatch(r'store/(files|quotes|runs|usage|funding|sentiment|drafts)(?:/([^/]+))?(?:/([a-z]+))?', path)
     if not match:
         return None
     kind, ident, action = match.groups()
     write = request.method == 'POST'
     routes = {('files', None, None): 'POST', ('quotes', None, None): 'POST', ('runs', None, None): ('GET', 'POST'),
-              ('usage', None, None): 'GET', ('funding', None, None): 'GET'}
+              ('usage', None, None): 'GET', ('funding', None, None): 'GET',
+              ('sentiment', 'estimate', None): 'POST'}
     if kind == 'quotes' and ident:
         allowed = 'POST' if action in ('confirm', 'reject') else ('GET' if action is None else None)
+    elif kind == 'drafts':
+        allowed = 'POST' if action in ('copy', 'export') else None
     elif kind == 'runs' and ident:
-        allowed = 'POST' if action in ('cancel', 'accept', 'appeal', 'materials', 'retry') else (
-            'GET' if action is None else None)
+        allowed = 'GET' if action == 'drafts' else ('POST' if action in ('cancel', 'accept', 'appeal', 'materials', 'retry') else (
+            'GET' if action is None else None))
     else:
         allowed = routes.get((kind, ident, action))
     if allowed is None:
@@ -286,13 +362,22 @@ def dispatch(request, path, *, member=None, source='web'):
             return quote_decide(request, member, ident, action)
         if kind == 'usage':
             return usage(request, member)
+        if kind == 'drafts':
+            return draft_export(request, member, ident, action)
+        if kind == 'sentiment':
+            return sentiment_estimate(request, member)
         if kind == 'funding':
             return funding_view(request, member, source)
         if ident is None:
             return start(request, member) if write else runs(request, member)
         if action is None:
             return run_detail(request, member, ident)
+        if action == 'drafts':
+            return run_drafts(request, member, ident)
         return run_action(request, member, ident, action, source)
+    except store_drafts.DraftError as exc:
+        return JsonResponse({'error': {'code': exc.code, 'message': exc.message},
+                             'request_id': str(request.request_id)}, status=exc.status)
     except StoreError as exc:
         return _fail(request, exc)
 
@@ -338,12 +423,18 @@ def download(request, number, name):
     run = StoreRun.objects.filter(number=number, purged_at__isnull=True).first()
     if run is None:
         return _not_found(request)
-    match = re.fullmatch(r'summary-(zh|en)\.csv|u([0-9]{1,2})-(input|annotation)', name)
+    match = re.fullmatch(r'summary-(zh|en)\.csv|u([0-9]{1,2})-(input|annotation)|(report|reviews|topics)', name)
     if not match:
         return _not_found(request)
     if match.group(1):
         return _bytes_response(store_runs.summary_csv(run, match.group(1)).encode('utf-8'),
                                'text/csv; charset=utf-8', f'sage-review-{run.number}-{match.group(1)}.csv')
+    if match.group(4):
+        row = run.deliverables.filter(kind=match.group(4)).first()
+        content = store_runs.read_file(row.storage_name) if row and row.storage_name else None
+        if content is None:
+            return _not_found(request)
+        return _bytes_response(content, row.content_type, row.filename)
     unit = StoreRunUnit.objects.select_related('file').filter(run=run, position=int(match.group(2))).first()
     if unit is None:
         return _not_found(request)

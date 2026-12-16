@@ -40,7 +40,8 @@ class StoreCatalogTests(TestCase):
         data = response.json()
         self.assertEqual((data['authenticated'], data['product_updates']), (False, None))
         self.assertEqual([item['slug'] for item in data['items']], [
-            'content-review', 'storyboard', 'data-collect', 'ad-diagnosis', 'viral-remake'])
+            'content-review', 'storyboard', 'data-collect', 'ad-diagnosis', 'viral-remake',
+            'user-sentiment-analysis', 'voc-opportunity-insight', 'voc-nps-estimation'])
         self.assertTrue(all(item['status'] == 'preparing' and item['signup'] is None
                             for item in data['items']))
         self.assertEqual(data['items'][1]['name_zh'], '商品分镜')
@@ -112,7 +113,9 @@ class StoreCatalogTests(TestCase):
         self.client.force_login(self.user)
         for index in range(26):
             StoreWorkflow.objects.create(slug=f'fixture-wf-{index:02d}', name_zh='f', name_en='f')
-        slugs = ['content-review', 'storyboard', 'data-collect', 'ad-diagnosis', 'viral-remake'] + [
+        slugs = [
+            'content-review', 'storyboard', 'data-collect', 'ad-diagnosis', 'viral-remake',
+            'user-sentiment-analysis', 'voc-opportunity-insight', 'voc-nps-estimation'] + [
             f'fixture-wf-{index:02d}' for index in range(26)]
         for slug in slugs[:30]:
             self.assertEqual(self.post_signup({'workflow': slug, 'notify': True}).status_code, 201)
@@ -309,3 +312,28 @@ class StoreLaunchNoticeTests(TestCase):
         self.assertNotIn('fixture@example.invalid', output)
         result = json.loads(output)
         self.assertEqual(result['sent'], 2)
+
+
+class StoreV13AlignmentTests(TestCase):
+    def test_v13_eight_workflows_and_desktop_slug_aliases(self):
+        from . import store_catalog, store_runs
+        from .store import canonical_workflow_slug
+
+        self.assertEqual(StoreWorkflow.objects.count(), 8)
+        self.assertEqual(canonical_workflow_slug('industrial-content-audit'), 'content-review')
+        self.assertEqual(canonical_workflow_slug('product-storyboard'), 'storyboard')
+        self.assertEqual(canonical_workflow_slug('external-data-collection'), 'data-collect')
+        self.assertEqual(canonical_workflow_slug('viral-video-replication'), 'viral-remake')
+
+        self.assertEqual(store_runs.workflow_row('industrial-content-audit').slug, 'content-review')
+        self.assertEqual(store_catalog.describe('product-storyboard', 'en')['counts_as'],
+                         store_catalog.describe('storyboard', 'en')['counts_as'])
+        voc_insight = store_catalog.describe('voc-opportunity-insight', 'zh')
+        self.assertIn('机会洞察', voc_insight['summary'])
+        user = get_user_model().objects.create_user(username='v13-alias-user', first_name='Alias')
+        client = Client()
+        client.force_login(user)
+        resp = client.post('/api/store/signups', json.dumps({'workflow': 'product-storyboard', 'notify': True}),
+                           content_type='application/json')
+        self.assertEqual(resp.status_code, 201, resp.content)
+        self.assertEqual(resp.json()['workflow'], 'storyboard')

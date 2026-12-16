@@ -707,6 +707,7 @@ class StoreQuote(models.Model):
     created_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, on_delete=models.PROTECT, related_name='+')
     category = models.CharField(max_length=20)
     file_ids = models.JSONField(default=list)
+    input_json = models.JSONField(default=dict, blank=True)
     units = models.PositiveSmallIntegerField()
     unit_price = models.PositiveIntegerField()
     price_placeholder = models.BooleanField(default=True)
@@ -750,6 +751,8 @@ class StoreRun(models.Model):
     refunded = models.PositiveIntegerField(default=0)
     billable_units = models.PositiveSmallIntegerField(default=0)
     free_units = models.PositiveSmallIntegerField(default=0)
+    sample_size = models.PositiveSmallIntegerField(null=True, blank=True)
+    sample_tier = models.CharField(max_length=12, blank=True)
     failure_code = models.CharField(max_length=40, blank=True)
     settle_error = models.CharField(max_length=40, blank=True)
     job_id = models.CharField(max_length=128, blank=True)
@@ -816,6 +819,59 @@ class StoreRunUnit(models.Model):
 
     class Meta:
         constraints = [models.UniqueConstraint(fields=['run', 'position'], name='store_run_unit_unique')]
+
+
+class ExecutionLedger(models.Model):
+    """Internal record of one provider call. Never serialized to seller responses."""
+    id = models.BigAutoField(primary_key=True)
+    run = models.ForeignKey(StoreRun, on_delete=models.CASCADE, related_name='ledger_rows')
+    account = models.ForeignKey(BillingAccount, on_delete=models.PROTECT, related_name='+')
+    provider = models.CharField(max_length=40)
+    endpoint = models.CharField(max_length=40)
+    request_ref = models.CharField(max_length=80, blank=True)
+    records_count = models.PositiveIntegerField(default=0)
+    status = models.CharField(max_length=20, blank=True)
+    cost_micros = models.PositiveIntegerField(default=0)
+    detail = models.JSONField(default=dict, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        indexes = [models.Index(fields=['run', '-created_at'], name='execution_ledger_run')]
+
+
+class StoreDeliverable(models.Model):
+    """One seller-facing file produced by a run (report / reviews / topics)."""
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    run = models.ForeignKey(StoreRun, on_delete=models.PROTECT, related_name='deliverables')
+    kind = models.CharField(max_length=16, choices=[('report', 'report'), ('reviews', 'reviews'),
+                                                    ('topics', 'topics')])
+    filename = models.CharField(max_length=120)
+    content_type = models.CharField(max_length=60)
+    size = models.PositiveIntegerField(default=0)
+    sha256 = models.CharField(max_length=64, blank=True)
+    storage_name = models.CharField(max_length=120, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=['run', 'kind'], name='store_deliverable_unique')]
+
+
+class StoreDraft(models.Model):
+    """One outward-copy draft per insight; only reviewed_ready may be copied/exported (A6)."""
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    run = models.ForeignKey(StoreRun, on_delete=models.CASCADE, related_name='drafts')
+    insight_key = models.CharField(max_length=16, choices=[(value, value) for value in (
+        'assortment', 'narrative', 'competitor', 'echo', 'market')])
+    expert_id = models.CharField(max_length=8)
+    state = models.CharField(max_length=16, default='drafting', choices=[(value, value) for value in (
+        'drafting', 'lvh_reviewing', 'reviewed_ready')])
+    title = models.CharField(max_length=40, default='宣称风险提示')
+    body = models.TextField(blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=['run', 'insight_key'], name='store_draft_unique')]
 
 
 class StoreTrialUse(models.Model):

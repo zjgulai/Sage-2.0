@@ -107,6 +107,7 @@ description: 接入 Sage Store 的按结果计费出海工作流（工业级内�
 | `sage_accept` | 确认验收，提前结束申诉期 |
 | `sage_appeal` | 提交申诉 |
 | `sage_balance` | 查可用 credits、账户本月总预算、这把 Key 的预算和单次上限 |
+| `sage_ad_diagnosis` | 广告诊断：支持报价并通过 `sage_run` 运行，产出问题清单与只读调整建议（不直接改出价或预算） |
 
 工具返回错误时，`structuredContent.error.code` 是错误码，`message` 是可以直接转告用户的话。
 

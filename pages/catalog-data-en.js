@@ -1369,6 +1369,104 @@ window.SAGE_CATALOG = {
           "accept": "Verify execution records against the core workflow; a draft is not a publication"
         }
       ]
+    },
+    {
+      "id": "BRAND-GROWTH",
+      "title": "品牌建设与社媒增长",
+      "product": "品牌资产与社媒增长引擎",
+      "deliverables": ["品牌定位与受众画布", "社媒内容与达人矩阵计划", "合规素材与种草资产包", "多平台投放与分发节奏表", "品牌声量与自然复购复盘"],
+      "question": "如何把社媒内容, 达人合作与广告沉淀为长期品牌资产？",
+      "output": "品牌声量与社媒增长Proposal",
+      "owner": "AGT-029",
+      "input": "品牌阶段, 核心人群, 目标市场, 现有社媒账号及合规禁用宣称清单.公开素材可先诊断, 后台AuthorizationData需单独许可.",
+      "boundary": "禁止未经Authorization搬运原视频或冒用达人肖像；涉及效果与认证宣称必须经过法务与合规Review；未确认发布前只WHAT WE BUILD TOGETHER与投放Draft.",
+      "script": "0–10 明确品牌与受众定位；10–25 梳理内容矩阵与达人选品分工；25–40 展示素材合规与Knowledge产权Review卡；40–52 对齐公域种草与付费放大节奏；52–60 输出可验证的声量, 自然搜索与复购指标.",
+      "steps": [
+        {
+          "label": "品牌定位与受众画布",
+          "artifact": "品牌核心Xushi与禁忌词卡",
+          "detail": "LiyanAccountable lead；Tongxing/Huisheng补充真实用户口吻与竞品心智缺口"
+        },
+        {
+          "label": "内容与达人矩阵策划",
+          "artifact": "多平台内容日历与达人分级清单",
+          "detail": "Xushi与Jieban分工策划；按 TikTok, Instagram, YouTube 差异化设计"
+        },
+        {
+          "label": "素材生产与合规Review",
+          "artifact": "分级分镜脚本与广告宣称审查表",
+          "detail": "Huiying交付视觉分镜；Lvheng/Anjie把关著作权与合规边界"
+        },
+        {
+          "label": "种草分发与投放放大",
+          "artifact": "达人联动排期与投放测款包",
+          "detail": "Jieban推进达人建联；Dianhuo做高潜素材付费测试与受众破圈"
+        },
+        {
+          "label": "品牌资产与复购复盘",
+          "artifact": "自然声量与复购增量复盘卡",
+          "detail": "Liyan汇总品牌搜素, 提及口碑与 CRM 沉淀；Shizhen校验真实增量"
+        }
+      ],
+      "team": [
+        {
+          "label": "品牌定位",
+          "lead": "AGT-029",
+          "contributors": [
+            "AGT-038",
+            "AGT-039"
+          ],
+          "assurance": [],
+          "accept": "目标心智定位, 差异化话术与禁忌边界明确"
+        },
+        {
+          "label": "矩阵策划",
+          "lead": "AGT-030",
+          "contributors": [
+            "AGT-029",
+            "AGT-033"
+          ],
+          "assurance": [],
+          "accept": "内容支柱, 平台格式与达人匹配标准可落地"
+        },
+        {
+          "label": "素材与合标",
+          "lead": "AGT-031",
+          "contributors": [
+            "AGT-030",
+            "AGT-033"
+          ],
+          "assurance": [
+            "AGT-043",
+            "AGT-044"
+          ],
+          "accept": "视觉参考与文本宣称经合规/法务Independent review"
+        },
+        {
+          "label": "分发与放大",
+          "lead": "AGT-033",
+          "contributors": [
+            "AGT-032",
+            "AGT-034"
+          ],
+          "assurance": [
+            "AGT-043"
+          ],
+          "accept": "公域触达, 达人寄样与预算测款节奏受控"
+        },
+        {
+          "label": "声量复盘",
+          "lead": "AGT-029",
+          "contributors": [
+            "AGT-035",
+            "AGT-038"
+          ],
+          "assurance": [
+            "AGT-044"
+          ],
+          "accept": "自然声量, 品牌词搜索与复购增量有实证依据"
+        }
+      ]
     }
   ],
   "planes": [

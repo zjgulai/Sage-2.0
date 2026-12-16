@@ -14,7 +14,7 @@ from django.views.decorators.csrf import csrf_exempt
 from . import store_catalog, store_runs, store_web
 from .http import client_ip
 from .models import StoreApiKey, StoreKeyCall, StoreRun, StoreWorkflow
-from .store import WORKFLOW_CATALOG
+from .store import WORKFLOW_CATALOG, canonical_workflow_slug
 from .store_keys import (KEY_PATTERN, account_balance, budget_dict, cross_site, install_url, key_hash,
                          month_reserved, month_spent, site, usable)
 
@@ -23,7 +23,8 @@ PROTOCOL_VERSIONS = ('2025-06-18', '2025-03-26', '2024-11-05')
 RATE_LIMIT = 60
 RATE_WINDOW = 60
 MAX_BODY = 8192
-# Only sage_upload may send a large body: a 20 MB image as base64 plus the JSON-RPC envelope.
+MAX_QUOTE_BODY = 256 * 1024
+# sage_quote carries optional ad-diagnosis report_rows; only these two may send a large body.
 MAX_UPLOAD_BODY = 28 * 1024 * 1024
 _ORDER = {slug: index for index, (slug, _, _) in enumerate(WORKFLOW_CATALOG)}
 
@@ -56,7 +57,7 @@ TOOLS = (
              ('filename', 'content_base64')), False),
     ('sage_quote', '运行前报价：返回报价编号、预计消耗、上限和有效期；超出单次上限时返回网页确认链接。必须把费用告诉用户并得到同意。',
      _schema({'workflow': _WORKFLOW,
-              'inputs': {'type': 'object', 'description': '按 sage_describe 的输入要求填写；内容审核填 {"category": 品类}'},
+              'inputs': {'type': 'object', 'description': '按 sage_describe 的输入要求填写；内容审核填 {"category": 品类}；用户情绪分析填 {"product_ref": 商品链接或ASIN, "review_window_days": 30或90}'},
               'file_ids': {'type': 'array', 'items': {'type': 'string'}, 'description': 'sage_upload 返回的文件编号，1–20 个'}},
              ('workflow', 'inputs')), False),
     ('sage_run', '按报价发起运行。同一幂等键 24 小时内重复调用返回同一运行。',
@@ -75,6 +76,10 @@ TOOLS = (
               'file_ids': {'type': 'array', 'items': {'type': 'string'}, 'description': '申诉附图（purpose=appeal 上传），最多 5 张'}},
              ('run_id', 'reason')), False),
     ('sage_balance', '查账户可用 credits、账户本月总预算、这把 Key 的本月预算和单次上限。', _schema(), True),
+    ('sage_ad_diagnosis', '广告诊断工作流：支持报价并通过 sage_run 运行，产出问题清单与只读调整建议（不直接改出价或预算）。',
+     _schema({'account_ref': {'type': 'string', 'description': '广告账户或店铺标识，可选'},
+              'objective': {'type': 'string', 'description': '诊断目标，可选；最多 500 字'},
+              'lang': _LANG}), False),
 )
 _TOOL_SCHEMAS = {name: schema for name, _, schema, _ in TOOLS}
 
@@ -135,7 +140,7 @@ def _keys_page(lang):
 
 
 def _workflow_row(slug):
-    return StoreWorkflow.objects.filter(pk=slug).first() if isinstance(slug, str) else None
+    return StoreWorkflow.objects.filter(pk=canonical_workflow_slug(slug)).first() if isinstance(slug, str) else None
 
 
 def _summary(row, key, lang):
@@ -217,13 +222,44 @@ def sage_quote(key, args):
     if row.slug not in store_runs.RUNNABLE:
         _not_open('这个工作流暂时不能通过 AI 工具运行。')
     inputs = args['inputs']
-    if set(inputs) - {'category'}:
-        raise ToolError('INVALID_ARGUMENTS', 'inputs 只接受 category（品类）。')
-    try:
-        quote = store_runs.create_quote(key.account, row.slug, source='agent', key=key,
-                                        category=inputs.get('category'), file_ids=args.get('file_ids', []))
-    except store_runs.StoreError as exc:
-        raise _tool_error(exc) from None
+    if row.slug == store_runs.SENTIMENT_SLUG:
+        if set(inputs) - {'product_ref', 'review_window_days', 'category'}:
+            raise ToolError('INVALID_ARGUMENTS', '用户情绪分析 inputs 仅接受 product_ref、review_window_days（30 或 90）和 category（可选）。')
+        try:
+            quote = store_runs.create_quote(
+                key.account, row.slug, source='agent', key=key,
+                category=inputs.get('category'), file_ids=args.get('file_ids', []),
+                product_ref=inputs.get('product_ref'), review_window_days=inputs.get('review_window_days'))
+        except store_runs.StoreError as exc:
+            raise _tool_error(exc) from None
+    elif row.slug in store_runs.V13_SLUGS:
+        allowed_keys = {
+            'voc-opportunity-insight': {'product_ref', 'review_window_days', 'category', 'category_scope', 'competitor_refs'},
+            'voc-nps-estimation': {'product_ref', 'review_window_days', 'category'},
+            'ad-diagnosis': {'account_ref', 'objective', 'platform', 'period_days', 'target_metric', 'report_rows', 'category'},
+            'data-collect': {'platform', 'query', 'keywords', 'max_records', 'days', 'fields', 'category'},
+        }[row.slug]
+        if set(inputs) - allowed_keys:
+            raise ToolError('INVALID_ARGUMENTS', f'{row.slug} inputs 仅接受 {", ".join(sorted(allowed_keys))}。')
+        try:
+            quote = store_runs.create_quote(
+                key.account, row.slug, source='agent', key=key,
+                category=inputs.get('category'),
+                product_ref=inputs.get('product_ref'),
+                review_window_days=inputs.get('review_window_days'),
+                diagnosis_input=inputs if row.slug == store_runs.AD_DIAGNOSIS_SLUG else None,
+                extra=inputs,
+            )
+        except store_runs.StoreError as exc:
+            raise _tool_error(exc) from None
+    else:
+        if set(inputs) - {'category'}:
+            raise ToolError('INVALID_ARGUMENTS', 'inputs 只接受 category（品类）。')
+        try:
+            quote = store_runs.create_quote(key.account, row.slug, source='agent', key=key,
+                                            category=inputs.get('category'), file_ids=args.get('file_ids', []))
+        except store_runs.StoreError as exc:
+            raise _tool_error(exc) from None
     result = store_runs.quote_dict(quote)
     result.pop('funding', None)
     result['credits_available'] = account_balance(key.account)[0]
@@ -307,10 +343,34 @@ def sage_balance(key, args):
             'per_run_cap': key.per_run_cap, 'billing_url': site() + '/pages/billing.html#credits'}
 
 
+def sage_ad_diagnosis(key, args):
+    """Ad-diagnosis entry wired to runnable executor."""
+    lang = args.get('lang', 'zh')
+    row = _workflow_row('ad-diagnosis')
+    if row is None or row.slug not in store_catalog.DETAILS:
+        raise ToolError('WORKFLOW_NOT_FOUND', '没有这个工作流编号，请先用 sage_search 查找。')
+    if store_runs.access(key.account, row) == 'preparing':
+        raise ToolError('WORKFLOW_NOT_READY', '广告诊断正在准备，仅内测白名单可用。')
+    objective = args.get('objective', '').strip()
+    if len(objective) > 500:
+        raise ToolError('INVALID_ARGUMENTS', 'objective 最多 500 字。')
+    try:
+        quote = store_runs.create_quote(
+            key.account, row.slug, source='agent', key=key,
+            diagnosis_input={'account_ref': args.get('account_ref', '').strip()[:200], 'objective': objective})
+    except store_runs.StoreError as exc:
+        raise _tool_error(exc) from None
+    result = store_runs.quote_dict(quote, lang=lang)
+    result.pop('funding', None)
+    result['credits_available'] = account_balance(key.account)[0]
+    return {**result, 'execution': 'runnable',
+            'message': '报价已生成，可使用 quote_id 调用 sage_run 执行广告诊断。'}
+
+
 HANDLERS = {'sage_search': sage_search, 'sage_describe': sage_describe, 'sage_upload': sage_upload,
             'sage_quote': sage_quote, 'sage_run': sage_run, 'sage_provide_input': sage_provide_input,
             'sage_get_run': sage_get_run, 'sage_accept': sage_accept, 'sage_appeal': sage_appeal,
-            'sage_balance': sage_balance}
+            'sage_balance': sage_balance, 'sage_ad_diagnosis': sage_ad_diagnosis}
 
 def _tool_result(data, is_error=False):
     return {'content': [{'type': 'text', 'text': json.dumps(data, ensure_ascii=False)}],
@@ -404,7 +464,13 @@ def mcp(request):
     name = params.get('name')
     if name not in HANDLERS:
         return _rpc_error(id_, -32602, f'Unknown tool: {str(name)[:60]}')
-    if len(raw) > MAX_BODY and name != 'sage_upload':
+    if name == 'sage_upload':
+        limit = MAX_UPLOAD_BODY
+    elif name == 'sage_quote':
+        limit = MAX_QUOTE_BODY
+    else:
+        limit = MAX_BODY
+    if len(raw) > limit:
         return _rpc_error(id_, -32600, 'Request body too large.', status=413)
     outcome, run_id, credits = 'ok', '', '0'
     try:

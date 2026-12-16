@@ -98,16 +98,76 @@ DETAILS = {
                         "The reference link won't open or its length is out of range, so it's returned; or the video won't play or its length is wrong"),
         'not_done': ('不搬运、不剪辑原视频素材。', "It doesn't copy or cut footage from the original video."),
     },
+    'user-sentiment-analysis': {
+        'scene': ('新品机会与老品改良 · 证据收集与监测',
+                  'New-product opportunity and product improvement · evidence and monitoring'),
+        'summary': ('给一个 Amazon 商品，采集近 90 天内的公开评论，按主题编码，交付情绪与主题报告、评论明细和主题编码表。',
+                    'Give one Amazon product; public reviews from the last 90 days are collected and coded by topic, then delivered as a sentiment and topic report, a review sheet and a topic-coding sheet.'),
+        'unit': ('每份交付（一个商品、一个时间窗）', 'One delivery (one product, one time window)'),
+        'price': ('200 credits / 份（占位价）', '200 credits / delivery (placeholder price)'),
+        'inputs': (('Amazon 商品链接或 ASIN', '评论时间窗：默认近 90 天',
+                    '可选：已授权的 Amazon 卖家连接（只读，用于核对变体、避免混款）'),
+                   ('An Amazon product link or ASIN', 'Review window: last 90 days by default',
+                    'Optional: an authorised Amazon seller connection (read-only, used to check variations and avoid mixed products)')),
+        'deliverable': ('三件：情绪与主题报告（含原话引用）、评论明细 CSV（每条带出处）、主题编码表 CSV。',
+                        'Three files: a sentiment and topic report with quoted evidence, a review CSV with a source for every row, and a topic-coding CSV.'),
+        'counts_as': ('一份完整交付：报告、评论明细和主题编码表齐全',
+                      'One complete delivery: report, review sheet and topic-coding sheet'),
+        'not_charged': ('有效 Amazon 评论少于 30 条；采集或编码出错；运行被取消。这些运行标“未计费”并解冻额度',
+                        'Fewer than 30 valid Amazon reviews; collection or coding errored; or the run was cancelled. These runs are marked \"not charged\" and the hold is released'),
+        'not_done': ('不采集需要登录才能看到的评论；不把 TikTok 或 Reddit 的数据计入样本；不修改商品页面。',
+                     "It doesn't collect reviews that require sign-in, doesn't count TikTok or Reddit data toward the sample, and doesn't change the product page."),
+    },
+    'voc-opportunity-insight': {
+        'scene': ('新品机会与老品改良 · 机会点发现',
+                  'New-product opportunity and product improvement · opportunity discovery'),
+        'summary': ('聚合目标品类或竞品评论证据，按未满足需求、差评痛点与改良方向输出机会洞察报告与支撑清单。',
+                    'Aggregate category or competitor review evidence into prioritized unmet needs, pain points, and product opportunity recommendations.'),
+        'unit': ('每份洞察报告（一个对象/品类）', 'One insight report (one product or category)'),
+        'price': ('200 credits / 份（占位价）', '200 credits / report (placeholder price)'),
+        'inputs': (('Amazon 商品链接、ASIN 或品类范围', '可选：对比竞品 ASIN 列表与关注维度'),
+                   ('Amazon product URL, ASIN or category scope', 'Optional: competitor ASIN list and focus dimensions')),
+        'deliverable': ('三件：VOC 机会点与改良路线图报告（Markdown）、需求证据评论 CSV、优先机会聚类表 CSV。',
+                        'Three files: a VOC opportunity and roadmap report (Markdown), a demand-evidence review CSV, and a prioritized opportunity cluster CSV.'),
+        'counts_as': ('一份完整交付：机会点报告及可核验原话证据清单齐全',
+                      'One complete delivery: report plus verifiable quoted review evidence'),
+        'not_charged': ('有效评论样本不足最低门槛；采集或聚类出错；运行被取消，则自动标“未计费”并释放预占额度。',
+                        'Insufficient valid review sample, collection/clustering error, or cancelled run is marked not charged and releases the hold.'),
+        'not_done': ('不自动修改 Listing 文案或站内商品配置；不编造无样本支撑的市场规模预测。',
+                     "It doesn't modify storefront listings directly and never invents unsupported market-size projections."),
+    },
+    'voc-nps-estimation': {
+        'scene': ('新品机会与老品改良 · 满意度基线测算',
+                  'New-product opportunity and product improvement · satisfaction baseline'),
+        'summary': ('基于公开评价与星级结构计算代理 NPS 区间及推荐/贬损核心归因，帮助监控老品口碑变化。',
+                    'Estimate proxy NPS bands plus promoter/detractor drivers from public ratings and reviews to track product sentiment shifts.'),
+        'unit': ('每份测算报告（一个商品、一个时间窗）', 'One estimation report (one product, one time window)'),
+        'price': ('150 credits / 份（占位价）', '150 credits / report (placeholder price)'),
+        'inputs': (('Amazon 商品链接或 ASIN', '测算时间窗（默认近 90 天）'),
+                   ('Amazon product URL or ASIN', 'Estimation window (last 90 days by default)')),
+        'deliverable': ('三件：VOC NPS 测算报告（含口径说明）、评论评分明细 CSV、推荐与贬损归因表 CSV。',
+                        'Three files: a VOC NPS estimation report with methodology notes, a rated-review CSV, and a promoter/detractor driver CSV.'),
+        'counts_as': ('一份完整测算交付：含区间估计、样本量说明与归因表',
+                      'One complete delivery with confidence range, sample count, and driver breakdown'),
+        'not_charged': ('样本不足或数据获取失败导致无法计算测算区间，自动标“未计费”并释放预占额度。',
+                        'Insufficient sample or data retrieval failure marks the run not charged and releases the hold.'),
+        'not_done': ('不替代真实问卷直采 NPS；明确标示为基于公开评论的代理测算值。',
+                     'It does not replace direct survey NPS and explicitly labels outputs as public-review proxy estimates.'),
+    },
 }
 
 
 # (credits per result unit, still a placeholder). A placeholder price blocks listing.
 PRICES = {'content-review': (10, True), 'storyboard': (300, True), 'data-collect': (1, True),
-          'ad-diagnosis': (200, True), 'viral-remake': (300, True)}
+          'ad-diagnosis': (200, True), 'viral-remake': (300, True),
+          'user-sentiment-analysis': (200, True), 'voc-opportunity-insight': (200, True),
+          'voc-nps-estimation': (150, True)}
 
 
 def describe(slug, lang):
     """Pick one language; `lang` is 'zh' or 'en'."""
+    from .store import canonical_workflow_slug
+    slug = canonical_workflow_slug(slug)
     index = 1 if lang == 'en' else 0
     item = DETAILS[slug]
     result = {key: value[index] for key, value in item.items() if key != 'inputs'}

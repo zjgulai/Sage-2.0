@@ -414,6 +414,8 @@ docker compose --env-file /dev/null -p sage-preview \
 
 ### 13.3 A4 的当前基线（修复后要对照的数）
 
+> **2026-12-11 修复窗口内逐行复核，下列数值未变**：3 行 `backend_accountprofile` 的 `agreement_version` 仍全为空串、`agreement_accepted_at` 仍全为 NULL；`backend_authflow` 仍 0 行；`backend_externalidentity` 仍 3 行且 issuer 全为 `https://auth.sagegogo.com/oidc`。即修复只打通了起流，**没有落下任何签署留痕**——那些 `oidc/start` 探针只写 session，不建流程行也不建档。
+
 - `backend_authflow` 共 **0 行**（无在飞流程）。
 - `backend_accountprofile` 共 **3 行**，`agreement_version` 非空的 **0 行**——零弹窗自动签署在生产**从未落下任何一条记录**。
 - 生产 Logto `default` 租户 3 个用户（`g6_smoke`、`Pray`、`webuser01`），均设了密码；`last_sign_in_at` 最晚为 `2026-12-08`，早于 STEP-3 上线时间，与「上线后无人真实登录成功」一致。
@@ -428,12 +430,14 @@ docker compose --env-file /dev/null -p sage-preview \
 - `resume`、`bind_password`、`bind_code_verify`、`bind` 四个入口**不**直接调 `ready()`，靠「无前置流程行」挡住。本轮实测 `backend_authflow` 为 0 行，故当前无在飞状态可续；`backend_externalidentity` 共 3 行、issuer **全为** `https://auth.sagegogo.com/oidc`，即生产不存在任何 google 绑定账号。
 - 结论：无实害、无需改集合。但要记着这条保证是**状态性**的——那四个入口的安全性依赖流程表为空与开关为 0，而不是自身门禁。若将来在别处启用 Google 登录，需复查这四处。
 
-### 13.5 本轮自查（三条我自己制造过的假线索）
+### 13.5 本轮自查（我自己制造过的假线索，不写条数以免再腐烂）
 
 - 一度以为根因是 `SAGE_OIDC_SCOPE` 被降级成 `openid`：实为我 shell 里 `for kv in $(tr ...)` 未加引号，把含空格的值按单词拆开所致。gunicorn 进程的真实值是 `openid profile email phone`。
 - 一度以为容器内跑不了 `manage.py shell` 是线上故障：实际 `docker exec` 起的是新进程，拿不到 entrypoint 从 `auth_credentials.json` 注入的 `SAGE_SECRET_KEY`，报 `ImproperlyConfigured` 属探针缺陷。另外该容器 rootfs 只读，无法 `docker cp` 进去——这点是好的加固，不是障碍。
 - 另需记住：`api.sagegogo.com` 无 DNS、直连被重置**属预期**（它只是 RFC 8707 资源指示符，不是端点），别把它当故障排查。
 - 修复窗口内又造了一条：改完 app 后例行烟测见 `/api/status` 返回 **401**，一度当成新引入的回归。实为我把台账第 1 节那条 204 记成了 Sage 站点的路由——它是 IdP 端点。站点侧根本没有 `/api/status` 这条路由，宿主探测任意未登记 `/api/*` 都先被宿主 nginx 以 401 挡下（响应头 `Server: nginx/1.26.3`，且未改动的 `/api/definitely-not-here` 表现一致）。教训：**引用既有断言前先确认它测的是哪个主机名**，否则会把文档歧义当成线上变化。
+- 复核第 13.3 节时又造了一条，且更危险：为绕开 shell 引号，我用 `chr(39)||chr(39)` 代替空串写签署计数，得到 `3|3|0` 即「3 行全部已签」，与本文记录的「0 条已签」正面冲突，看起来像是线上真的落了留痕。`chr(39)` 是**一个**撇号字符，两个串起来是长度为 2 的字符串 `''` 而不是空串，于是 `agreement_version = ''` 的行全被判为非空。逐行直读 `'['||agreement_version||']'` 与 `coalesce(...) <> ''` 才看清三行都是 `[]` 且 `agreement_accepted_at` 为 NULL，第 13.3 节的 0 不变。教训有两条：一是**用 chr 拼装引号来躲 shell 转义会把语义搭进去**，该用文件传输或 base64 内联整条 SQL；二是**聚合数与既有记录冲突时先 dump 行本身**，别急着改结论——这次若信了聚合值，台账就会出现一条「生产已有签署留痕」的假阳性，而它恰好是最容易被当成 A4 通过的结论。
+- 同一次查询里 `select … || count(*) … group by 1` 报 `aggregate functions are not allowed in GROUP BY`：`group by 1` 指向的是含聚合的输出表达式。要按值分组得直接 `group by agreement_version`。
 
 ### 13.6 修复执行记录（2026-12-11 23:56 CST / 15:56 UTC，经授权）
 

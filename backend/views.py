@@ -74,15 +74,20 @@ def digest(value):
 
 
 @sensitive_variables()
-def payload(request, fields, optional=()):
+def payload(request, fields, optional=(), *, max_bytes=None):
     if request.content_type != 'application/json':
         raise ValueError('JSON_REQUIRED')
+    default_limit = settings.DATA_UPLOAD_MAX_MEMORY_SIZE
+    limit = default_limit if max_bytes is None else max_bytes
     try:
-        raw = request.body
-        if len(raw) > settings.DATA_UPLOAD_MAX_MEMORY_SIZE:
-            raise ValueError('INVALID_BODY_SIZE')
+        raw = request.read(limit + 1) if limit > default_limit else request.body
+    except RequestDataTooBig as exc:
+        raise ValueError('INVALID_JSON') from exc
+    if len(raw) > limit:
+        raise ValueError('INVALID_BODY_SIZE')
+    try:
         data = json.loads(raw)
-    except (ValueError, UnicodeDecodeError, RequestDataTooBig, RecursionError) as exc:
+    except (ValueError, UnicodeDecodeError, RecursionError) as exc:
         raise ValueError('INVALID_JSON') from exc
     if not isinstance(data, dict) or not set(fields) <= set(data) or set(data)-set(fields)-set(optional):
         raise ValueError('INVALID_REQUEST')

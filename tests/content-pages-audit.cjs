@@ -29,7 +29,7 @@ const catalog = context.window.SAGE_CATALOG;
 assert.equal(catalog.people.length, 50);
 assert.equal(new Set(catalog.people.map(p=>p.id)).size, 50);
 assert.equal(catalog.domains.length, 8);
-assert.equal(catalog.scenes.length, 9);
+assert.equal(catalog.scenes.length, 10);
 const ids = new Set(catalog.people.map(p=>p.id));
 let stages = 0;
 for (const person of catalog.people) {
@@ -189,4 +189,4 @@ assert.ok(read('src/visual-draft.css').includes('grid-template-columns:minmax(0,
 // creation is obsolete. Reuse the stricter current API/password/storage audit.
 require('./website-account-contract.cjs');
 assert.ok(!read('src/pages/auth.js').includes('class="back-link auth-back"'));
-console.log(JSON.stringify({scope:'static source/build contracts; not browser or production',pages:7,sharedRoutes:sharedRoutes.length,portraits:50,domains:8,scenes:9,stages,articles:slugs.length,result:'passed'},null,2));
+console.log(JSON.stringify({scope:'static source/build contracts; not browser or production',pages:7,sharedRoutes:sharedRoutes.length,portraits:50,domains:8,scenes:10,stages,articles:slugs.length,result:'passed'},null,2));

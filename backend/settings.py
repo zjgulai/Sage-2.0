@@ -26,7 +26,8 @@ if not ALLOWED_HOSTS or '*' in ALLOWED_HOSTS:
 INSTALLED_APPS = ['django.contrib.auth', 'django.contrib.contenttypes',
                   'django.contrib.sessions', 'django.contrib.messages', 'django.contrib.staticfiles',
                   'django.contrib.admin', 'backend.apps.BackendConfig',
-                  'backend.commerce.apps.CommerceConfig']
+                  'backend.commerce.apps.CommerceConfig',
+                  'backend.desktop_governance.apps.DesktopGovernanceConfig']
 MIDDLEWARE = ['django.middleware.security.SecurityMiddleware',
               'backend.http.RequestContextMiddleware',
               'django.contrib.sessions.middleware.SessionMiddleware',
@@ -239,6 +240,28 @@ STORE_REVIEW_TIMEOUT = 20
 STORE_REVIEW_CONCURRENT_JOBS = 5
 STORE_REVIEW_DAILY_IMAGES = 200
 STORE_REVIEW_DAILY_SITE_IMAGES = 500
+# User-sentiment-analysis execution engine (internal; the seller never sees it).
+STORE_SENTIMENT_ENGINE_URL = os.environ.get('SAGE_STORE_SENTIMENT_ENGINE_URL', '')
+STORE_SENTIMENT_ENGINE_KEY = os.environ.get('SAGE_STORE_SENTIMENT_ENGINE_KEY', '')
+STORE_SENTIMENT_LLM_API_KEY = (
+    os.environ.get('SAGE_STORE_SENTIMENT_LLM_API_KEY', '')
+    or os.environ.get('STORE_SENTIMENT_LLM_API_KEY', '')
+)
+STORE_SENTIMENT_LLM_BASE_URL = (
+    os.environ.get('SAGE_STORE_SENTIMENT_LLM_BASE_URL', '')
+    or os.environ.get('STORE_SENTIMENT_LLM_BASE_URL', 'https://api.deepseek.com')
+)
+STORE_SENTIMENT_LLM_MODEL = (
+    os.environ.get('SAGE_STORE_SENTIMENT_LLM_MODEL', '')
+    or os.environ.get('STORE_SENTIMENT_LLM_MODEL', 'deepseek-chat')
+)
+STORE_SENTIMENT_REVIEWS_JSONL = (
+    os.environ.get('SAGE_STORE_SENTIMENT_REVIEWS_JSONL', '')
+    or os.environ.get('STORE_SENTIMENT_REVIEWS_JSONL', '')
+)
+STORE_SENTIMENT_ENGINE_TIMEOUT = 30
+STORE_SENTIMENT_LLM_TIMEOUT = 20
+STORE_SENTIMENT_CONCURRENT_JOBS = 3
 STORE_APPEAL_SMS_TEMPLATE_ID = os.environ.get('SAGE_STORE_APPEAL_SMS_TEMPLATE_ID', '')
 STORE_APPEAL_SMS_TEMPLATE_APPROVED = os.environ.get('SAGE_STORE_APPEAL_SMS_TEMPLATE_APPROVED') == '1'
 STORE_APPEAL_SES_TEMPLATE_ID = os.environ.get('SAGE_STORE_APPEAL_SES_TEMPLATE_ID', '')
