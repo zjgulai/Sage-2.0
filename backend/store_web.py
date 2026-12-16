@@ -86,19 +86,27 @@ def draft_export(request, member, draft_id, action):
     from .views import payload
     _query(request, ())
     payload(request, ())
-    run = StoreRun.objects.filter(drafts__pk=draft_id).first()
+    try:
+        draft_uuid = uuid.UUID(str(draft_id))
+    except (ValueError, AttributeError, TypeError):
+        return error(request, 'NOT_FOUND', 404, '没有找到这份草稿。')
+    run = StoreRun.objects.filter(drafts__pk=draft_uuid).first()
     if run is None or not _visible_runs(member).filter(pk=run.pk).exists():
         return error(request, 'NOT_FOUND', 404, '没有找到这份草稿。')
-    result = store_drafts.copy_or_export(run, draft_id, action)
+    result = store_drafts.copy_or_export(run, draft_uuid, action)
     return JsonResponse({'draft': result})
 
 
 def sentiment_estimate(request, member):
     from . import store_sentiment
-    from .views import payload
+    from .views import payload, throttle
     _query(request, ())
     data = payload(request, ('product_ref',), optional=('review_window_days',))
     norm = store_runs._sentiment_input(data['product_ref'], data.get('review_window_days'))
+    with transaction.atomic():
+        allowed = throttle('store-estimate:' + str(member.account_id), 300)
+    if not allowed:
+        return error(request, 'RATE_LIMITED', 429, '请求太频繁，请稍后再试。')
     try:
         estimate = store_sentiment.estimate(norm['product_ref'], norm['review_window_days'])
     except store_sentiment.SentimentError as exc:
@@ -124,6 +132,7 @@ def quote(request, member, source='web'):
             'target_metric', 'report_rows', 'query', 'keywords', 'max_records',
             'days', 'fields', 'category_scope', 'competitor_refs',
         ),
+        max_bytes=store_runs.QUOTE_MAX_BYTES,
     )
     lang = 'en' if data.get('lang') == 'en' else 'zh'
     item = store_runs.create_quote(
@@ -238,8 +247,17 @@ def run_action(request, member, number, action, source='web'):
         if run.state != 'failed' or run.source not in store_runs.MEMBER_SOURCES or run.started_by_id != request.user.pk:
             return error(request, 'RUN_NOT_RETRYABLE', 409, '只有自己发起的失败运行可以重试。')
         files = [str(unit.file_id) for unit in run.unit_rows.order_by('position') if unit.file_id]
-        item = store_runs.create_quote(member.account, run.workflow_id, source=source, user=request.user,
-                                       membership=member, category=run.category, file_ids=files)
+        saved = run.engine.get('input') if isinstance(run.engine, dict) and isinstance(run.engine.get('input'), dict) else {}
+        if not saved and isinstance(run.quote.input_json, dict):
+            saved = run.quote.input_json
+        item = store_runs.create_quote(
+            member.account, run.workflow_id, source=source, user=request.user,
+            membership=member, category=run.category, file_ids=files,
+            product_ref=saved.get('product_ref'),
+            review_window_days=saved.get('review_window_days'),
+            diagnosis_input=saved if run.workflow_id == store_runs.AD_DIAGNOSIS_SLUG else None,
+            extra=saved,
+        )
         return JsonResponse({'quote': store_runs.quote_dict(item, membership=member,
                                                             lang='en' if data.get('lang') == 'en' else 'zh')}, status=201)
     run = StoreRun.objects.get(pk=run.pk)
@@ -256,10 +274,12 @@ def funding_view(request, member, source='web'):
     state = store_runs.access(member.account, row)
     price, placeholder = PRICES[row.slug]
     runnable = state != 'preparing' and row.slug in store_runs.RUNNABLE
+    trial_supported = row.slug == 'content-review'
     return JsonResponse({
         'workflow': row.slug, 'runnable': runnable, 'beta': state == 'beta', 'unit_price': price,
-        'price_placeholder': placeholder, 'trial_units': store_runs.TRIAL_UNITS,
-        'trial_available': runnable and store_runs.trial_available(member.account, row),
+        'price_placeholder': placeholder,
+        'trial_units': store_runs.TRIAL_UNITS if trial_supported else 0,
+        'trial_available': runnable and trial_supported and store_runs.trial_available(member.account, row),
         'funding': store_runs.funding(member.account, source, member),
         'account': {'id': str(member.account_id), 'name': member.account.name, 'kind': member.account.kind},
         'role': member.role})

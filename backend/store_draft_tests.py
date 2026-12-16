@@ -59,3 +59,7 @@ class DraftServiceTests(DraftBase):
         allowed = self.post('/api/store/drafts/' + str(draft.pk) + '/export', {})
         self.assertEqual(allowed.status_code, 200, allowed.content)
         self.assertEqual(allowed.json()['draft']['state'], 'reviewed_ready')
+
+    def test_invalid_draft_id_returns_404(self):
+        response = self.post('/api/store/drafts/not-a-uuid/copy', {})
+        self.assertEqual((response.status_code, response.json()['error']['code']), (404, 'NOT_FOUND'))

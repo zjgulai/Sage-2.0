@@ -23,7 +23,8 @@ PROTOCOL_VERSIONS = ('2025-06-18', '2025-03-26', '2024-11-05')
 RATE_LIMIT = 60
 RATE_WINDOW = 60
 MAX_BODY = 8192
-# Only sage_upload may send a large body: a 20 MB image as base64 plus the JSON-RPC envelope.
+MAX_QUOTE_BODY = 256 * 1024
+# sage_quote carries optional ad-diagnosis report_rows; only these two may send a large body.
 MAX_UPLOAD_BODY = 28 * 1024 * 1024
 _ORDER = {slug: index for index, (slug, _, _) in enumerate(WORKFLOW_CATALOG)}
 
@@ -355,11 +356,14 @@ def sage_ad_diagnosis(key, args):
         raise ToolError('INVALID_ARGUMENTS', 'objective 最多 500 字。')
     try:
         quote = store_runs.create_quote(
-            key.account, row.slug, source='mcp', key=key,
+            key.account, row.slug, source='agent', key=key,
             diagnosis_input={'account_ref': args.get('account_ref', '').strip()[:200], 'objective': objective})
     except store_runs.StoreError as exc:
         raise _tool_error(exc) from None
-    return {**store_runs.quote_dict(quote, lang=lang), 'execution': 'runnable',
+    result = store_runs.quote_dict(quote, lang=lang)
+    result.pop('funding', None)
+    result['credits_available'] = account_balance(key.account)[0]
+    return {**result, 'execution': 'runnable',
             'message': '报价已生成，可使用 quote_id 调用 sage_run 执行广告诊断。'}
 
 
@@ -460,7 +464,13 @@ def mcp(request):
     name = params.get('name')
     if name not in HANDLERS:
         return _rpc_error(id_, -32602, f'Unknown tool: {str(name)[:60]}')
-    if len(raw) > MAX_BODY and name != 'sage_upload':
+    if name == 'sage_upload':
+        limit = MAX_UPLOAD_BODY
+    elif name == 'sage_quote':
+        limit = MAX_QUOTE_BODY
+    else:
+        limit = MAX_BODY
+    if len(raw) > limit:
         return _rpc_error(id_, -32600, 'Request body too large.', status=413)
     outcome, run_id, credits = 'ok', '', '0'
     try:

@@ -205,3 +205,85 @@ class V13ExecutorsTests(StoreKeyBase):
         dc_run = StoreRun.objects.get(number=dc_final['run_id'])
         dc_bytes = store_runs.read_file(dc_run.deliverables.get(kind='reviews').storage_name)
         self.assertIn(b"'+FORMULA nursing pump review", dc_bytes)
+
+    def test_retry_failed_v13_run_restores_inputs(self):
+        quote = self.post('/api/store/quotes', {
+            'workflow': 'external-data-collection', 'platform': 'TikTok',
+            'query': 'nursing pump', 'max_records': 10}).json()['quote']
+        started = self.post('/api/store/runs', {'quote_id': quote['quote_id']}).json()['run']
+        self.assertEqual((started['state'], started['failure_code']), ('failed', 'ENGINE_UNAVAILABLE'))
+        retry = self.post(f"/api/store/runs/{started['run_id']}/retry", {})
+        self.assertEqual(retry.status_code, 201, retry.content)
+        retried = retry.json()['quote']
+        self.assertEqual(retried['workflow'], 'data-collect')
+        self.assertEqual((retried['input']['platform'], retried['input']['query'], retried['input']['max_records']),
+                         ('TikTok', 'nursing pump', 10))
+
+    def test_voc_category_scope_and_competitor_filtering(self):
+        corpus = []
+        for i in range(6):
+            corpus.append({'asin': 'B0KITCHEN1', 'category': 'Kitchen', 'review_id': f'K-{i}', 'rating': 5,
+                           'text': f'kitchen review {i}', 'date': '2026-12-10'})
+            corpus.append({'asin': 'B0BEAUTY01', 'category': 'Beauty', 'review_id': f'B-{i}', 'rating': 2,
+                           'text': f'beauty review {i}', 'date': '2026-12-10'})
+
+        class OkLlm:
+            status_code = 200
+
+            @staticmethod
+            def json():
+                return {'choices': [{'message': {'content': json.dumps({
+                    'summary': 'ok',
+                    'opportunities': [{'opportunity': 'op', 'priority': 'P0', 'pain_count': 1,
+                                       'recommendation': 'rec', 'evidence_quote': 'quote'}],
+                    'insights': [{'key': 'assortment', 'text': 'draft'}]}, ensure_ascii=False)}}],
+                        'usage': {'total_tokens': 120}}
+
+        with override_settings(STORE_SENTIMENT_LLM_API_KEY='unit-test-llm-key',
+                               STORE_SENTIMENT_REVIEWS_CORPUS=corpus), patch('requests.post', return_value=OkLlm()):
+            by_category = self._quote_and_run_web({'workflow': 'voc-opportunity-insight',
+                                                   'category_scope': 'Kitchen'})
+            by_competitor = self._quote_and_run_web({
+                'workflow': 'voc-opportunity-insight', 'product_ref': 'B0KITCHEN1',
+                'competitor_refs': ['B0BEAUTY01']})
+        self.assertEqual((by_category.state, by_category.sample_size), ('delivered', 6))
+        self.assertEqual((by_competitor.state, by_competitor.sample_size), ('delivered', 12))
+        reviews = store_runs.read_file(by_category.deliverables.get(kind='reviews').storage_name)
+        self.assertIn(b'kitchen review', reviews)
+        self.assertNotIn(b'beauty review', reviews)
+
+    def test_large_report_rows_over_8kb_for_web_and_mcp(self):
+        rows = [{'campaign': f'Campaign-{i}', 'platform': 'Meta', 'spend': 10, 'impressions': 1000,
+                 'clicks': 20, 'conversions': 1, 'revenue': 12} for i in range(180)]
+        web = self.post('/api/store/quotes', {
+            'workflow': 'ad-diagnosis', 'account_ref': 'meta-us-1', 'objective': 'ROAS', 'report_rows': rows})
+        self.assertEqual(web.status_code, 201, web.content)
+        self.assertEqual(len(web.json()['quote']['input']['report_rows']), 180)
+        key = self.new_key(workflows=['ad-diagnosis'], per_run_cap=300)['key']
+        quoted = self.call(key, 'sage_quote', {
+            'workflow': 'ad-diagnosis',
+            'inputs': {'account_ref': 'meta-us-1', 'objective': 'ROAS', 'report_rows': rows[:120]}})
+        self.assertFalse(quoted.get('isError', False), quoted)
+        self.assertEqual(len(quoted['structuredContent']['input']['report_rows']), 120)
+
+    def test_daily_quota_isolated_by_workflow(self):
+        corpus = [
+            {'record_id': f'r{i}', 'platform': 'TikTok', 'title': f'pump item {i}',
+             'source_url': f'https://tiktok.com/v/{i}', 'published_at': '2026-12-10'}
+            for i in range(500)
+        ]
+        with override_settings(STORE_V13_DATA_COLLECT_CORPUS=corpus):
+            run = self._quote_and_run_web({
+                'workflow': 'external-data-collection', 'platform': 'TikTok',
+                'query': 'pump', 'max_records': 500})
+        self.assertEqual((run.state, run.charged, run.billable_units), ('delivered', 500, 500))
+        self.assertEqual(store_runs.daily_used(self.account), 0)
+        self.assertEqual(store_runs.daily_used(self.account, workflow='data-collect'), 500)
+
+    def test_missing_corpus_file_fails_fast_zero_charge(self):
+        with override_settings(
+            STORE_SENTIMENT_LLM_API_KEY='unit-test-llm-key',
+            STORE_SENTIMENT_REVIEWS_JSONL='/tmp/definitely-missing-v13.jsonl',
+        ):
+            run = self._quote_and_run_web({'workflow': 'voc-nps-estimation', 'product_ref': 'B08C1W5N87'})
+        self.assertEqual((run.state, run.failure_code, run.charged), ('failed', 'ENGINE_UNAVAILABLE', 0))

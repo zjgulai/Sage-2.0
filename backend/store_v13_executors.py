@@ -18,8 +18,6 @@ import hashlib
 import json
 import logging
 import math
-import threading
-import uuid
 from datetime import datetime, timedelta, timezone as dt_timezone
 from pathlib import Path
 
@@ -74,10 +72,6 @@ FILENAMES_BY_WORKFLOW = {
     },
 }
 
-_JOBS_LOCK = threading.Lock()
-_JOBS: dict[str, dict] = {}
-
-
 class ExecutorError(Exception):
     def __init__(self, code: str, *, retryable: bool = False, retry_after: int = 0):
         super().__init__(code)
@@ -95,7 +89,7 @@ def _reviews_source_configured() -> bool:
     if isinstance(corpus, (list, tuple)):
         return True
     path_str = str(getattr(settings, 'STORE_SENTIMENT_REVIEWS_JSONL', '') or '').strip()
-    return bool(path_str)
+    return bool(path_str) and Path(path_str).is_file()
 
 
 def _ad_source_configured() -> bool:
@@ -103,7 +97,7 @@ def _ad_source_configured() -> bool:
     if isinstance(corpus, (list, tuple)):
         return True
     path_str = str(getattr(settings, 'STORE_V13_AD_REPORTS_JSONL', '') or '').strip()
-    return bool(path_str)
+    return bool(path_str) and Path(path_str).is_file()
 
 
 def _data_collect_source_configured() -> bool:
@@ -111,7 +105,7 @@ def _data_collect_source_configured() -> bool:
     if isinstance(corpus, (list, tuple)):
         return True
     path_str = str(getattr(settings, 'STORE_V13_DATA_COLLECT_JSONL', '') or '').strip()
-    return bool(path_str)
+    return bool(path_str) and Path(path_str).is_file()
 
 
 def configured(slug: str, input_json: dict | None = None) -> bool:
@@ -310,7 +304,7 @@ def _call_llm_json(system_prompt: str, user_prompt: str, context_ref: str) -> tu
             store_sentiment._chat_endpoint(base_url),
             json=payload,
             headers={'Authorization': 'Bearer ' + api_key, 'Content-Type': 'application/json'},
-            timeout=getattr(settings, 'STORE_SENTIMENT_ENGINE_TIMEOUT', 30),
+            timeout=getattr(settings, 'STORE_SENTIMENT_LLM_TIMEOUT', 20),
             allow_redirects=False,
         )
     except requests.RequestException:
@@ -337,9 +331,12 @@ def _call_llm_json(system_prompt: str, user_prompt: str, context_ref: str) -> tu
 
 def _execute_voc_opportunity(run: StoreRun, input_json: dict) -> dict:
     ref = input_json.get('asin') or input_json.get('product_ref') or ''
+    competitor_refs = input_json.get('competitor_refs') if isinstance(input_json.get('competitor_refs'), list) else []
     days = int(input_json.get('review_window_days') or 90)
     try:
-        reviews = store_sentiment._load_local_reviews(ref, days, raise_if_missing=True)
+        reviews = store_sentiment._load_local_reviews(
+            ref, days, raise_if_missing=True, extra_asins=competitor_refs,
+            category_scope=input_json.get('category_scope'))
     except store_sentiment.SentimentError as exc:
         raise ExecutorError(exc.code, retryable=exc.retryable) from None
     valid_count = len(reviews)
@@ -366,7 +363,9 @@ def _execute_voc_opportunity(run: StoreRun, input_json: dict) -> dict:
         '"summary" (concise Chinese overview), '
         '"opportunities" (array of objects with opportunity, priority [P0|P1|P2], pain_count, recommendation, evidence_quote), '
         '"insights" (array of objects with key [assortment|narrative|competitor|market|echo], text).',
-        f'Scope: {ref or input_json.get("category_scope")}\nWindow days: {days}\nSampled reviews ({len(sampled)}):\n{prompt_reviews}',
+        f'Scope: {ref or input_json.get("category_scope")}\n'
+        + (f'Competitors: {", ".join(str(item) for item in competitor_refs[:5])}\n' if competitor_refs else '')
+        + f'Window days: {days}\nSampled reviews ({len(sampled)}):\n{prompt_reviews}',
         context_ref=run.number,
     )
     opps = [item for item in (coded.get('opportunities') or []) if isinstance(item, dict)]
@@ -518,7 +517,7 @@ def _parse_ad_rows(raw_rows: list[dict]) -> list[dict]:
             clicks = int(row['clicks'])
         except (KeyError, TypeError, ValueError):
             continue
-        if spend < 0 or impressions < 0 or clicks < 0:
+        if not math.isfinite(spend) or spend < 0 or impressions < 0 or clicks < 0:
             continue
         conversions = row.get('conversions', 0)
         revenue = row.get('revenue', row.get('conversion_value', 0))
@@ -526,6 +525,8 @@ def _parse_ad_rows(raw_rows: list[dict]) -> list[dict]:
             conversions_f = float(conversions or 0)
             revenue_f = float(revenue or 0)
         except (TypeError, ValueError):
+            continue
+        if not (math.isfinite(conversions_f) and math.isfinite(revenue_f)) or conversions_f < 0 or revenue_f < 0:
             continue
         ctr = round((clicks / impressions) * 100, 2) if impressions else 0.0
         cpc = round(spend / clicks, 2) if clicks else 0.0
@@ -548,13 +549,15 @@ def _parse_ad_rows(raw_rows: list[dict]) -> list[dict]:
 
 
 def _execute_ad_diagnosis(run: StoreRun, input_json: dict) -> dict:
-    if 'report_rows' in input_json and isinstance(input_json['report_rows'], list):
+    inline_rows = 'report_rows' in input_json and isinstance(input_json['report_rows'], list)
+    if inline_rows:
         raw_rows = input_json['report_rows']
     else:
         raw_rows = _load_records('STORE_V13_AD_REPORTS_CORPUS', 'STORE_V13_AD_REPORTS_JSONL')
     target_account = _clean_text(input_json.get('account_ref'), 120).lower()
-    if target_account:
-        filtered = [r for r in raw_rows if not r.get('account_ref') or str(r.get('account_ref')).strip().lower() == target_account]
+    if target_account and not inline_rows:
+        filtered = [r for r in raw_rows
+                    if str(r.get('account_ref') or '').strip().lower() == target_account]
     else:
         filtered = raw_rows
     valid_rows = _parse_ad_rows(filtered)
@@ -812,62 +815,60 @@ def submit_run(run: StoreRun) -> StoreRun | None:
         if exc.retryable and now - run.created_at < RETRY_DEADLINE:
             run.engine = {**run.engine, 'waiting': 'ENGINE_UNAVAILABLE'}
             return _later(run, max(15, exc.retry_after or 0), engine=run.engine, submit_attempts=attempt + 1)
-        return finalize(run.pk, 'failed', failure='ENGINE_UNAVAILABLE' if exc.retryable else 'INPUT_REJECTED')
+        failure = 'ENGINE_UNAVAILABLE' if exc.retryable or exc.code == 'NOT_CONFIGURED' else 'INPUT_REJECTED'
+        return finalize(run.pk, 'failed', failure=failure)
 
-    job_id = f'v13-{run.number}-{uuid.uuid4().hex[:8]}'
-    with _JOBS_LOCK:
-        _JOBS[job_id] = payload
+    job_id = f'v13-{run.number}'
+    sample_count = int(payload.get('valid_sample_count') or 0)
+    billable_count = int(payload.get('billable_count') or 0)
+    cost_micros = int(payload.get('cost_micros') or 0)
+    result_state = str(payload.get('result_state') or payload.get('status') or 'succeeded')
+    insights = [
+        {'key': item.get('key'), 'text': item.get('text')}
+        for item in payload.get('insights', [])
+        if isinstance(item, dict) and isinstance(item.get('key'), str)
+    ] if isinstance(payload.get('insights'), list) else []
     record_ledger(run, 'submit', request_ref=job_id, status='submitted')
+    record_ledger(run, 'job', request_ref=job_id, records_count=sample_count,
+                  status=result_state, cost_micros=cost_micros)
+    try:
+        persist_deliverables(run, payload)
+    except ExecutorError:
+        return finalize(run.pk, 'failed', failure='ENGINE_BAD_RESULT')
     with transaction.atomic():
         locked = StoreRun.objects.select_for_update().get(pk=run.pk)
-        if locked.state != 'queued':
-            return None
-        engine = {key: value for key, value in locked.engine.items() if key != 'waiting'}
-        locked.state = 'running'
-        locked.job_id = job_id
-        locked.submitted_at = now
-        locked.submit_attempts = attempt
-        locked.engine = engine
-        locked.next_sync_at = now
-        locked.save()
+        if locked.state == 'queued':
+            engine = {key: value for key, value in locked.engine.items() if key != 'waiting'}
+            engine.update({
+                'valid_sample_count': sample_count,
+                'billable_count': billable_count,
+                'cost_micros': cost_micros,
+                'result_state': result_state,
+                'insights': insights,
+            })
+            locked.state = 'running'
+            locked.job_id = job_id
+            locked.submitted_at = now
+            locked.submit_attempts = attempt
+            locked.engine = engine
+            locked.next_sync_at = now
+            locked.save()
     return None
 
 
 def sync_run(run: StoreRun):
-    from .store_runs import finalize
+    from .store_runs import RUN_DEADLINE, finalize
 
     if run.cancel_requested:
         return finalize(run.pk, 'cancelled')
-    with _JOBS_LOCK:
-        job = _JOBS.pop(run.job_id, None)
-    if job is None:
+    if run.submitted_at and timezone.now() - run.submitted_at > RUN_DEADLINE:
+        return finalize(run.pk, 'failed', failure='TIMEOUT')
+    engine = run.engine if isinstance(run.engine, dict) else {}
+    if 'valid_sample_count' not in engine or 'billable_count' not in engine or 'result_state' not in engine:
         return finalize(run.pk, 'failed', failure='ENGINE_UNAVAILABLE')
-    sample_count = int(job.get('valid_sample_count') or 0)
-    billable_count = int(job.get('billable_count') or 0)
-    cost_micros = int(job.get('cost_micros') or 0)
-    result_state = str(job.get('result_state') or 'succeeded')
-    record_ledger(run, 'job', request_ref=run.job_id, records_count=sample_count,
-                  status=result_state, cost_micros=cost_micros)
-    engine = {
-        **run.engine,
-        'valid_sample_count': sample_count,
-        'billable_count': billable_count,
-        'cost_micros': cost_micros,
-        'result_state': result_state,
-    }
-    if isinstance(job.get('insights'), list):
-        engine['insights'] = [
-            {'key': item.get('key'), 'text': item.get('text')}
-            for item in job['insights']
-            if isinstance(item, dict) and isinstance(item.get('key'), str)
-        ]
-    try:
-        persist_deliverables(run, job)
-    except ExecutorError:
-        return finalize(run.pk, 'failed', failure='ENGINE_BAD_RESULT')
-    run.engine = engine
-    run.next_sync_at = None
-    run.save(update_fields=['engine', 'next_sync_at', 'updated_at'])
+    result_state = str(engine.get('result_state') or '')
+    billable_count = engine.get('billable_count')
+    billable_count = billable_count if isinstance(billable_count, int) and not isinstance(billable_count, bool) and billable_count >= 0 else 0
     if result_state != 'succeeded' or billable_count <= 0:
         return finalize(run.pk, 'failed', failure='SAMPLE_INSUFFICIENT')
     return finalize(run.pk, 'done')

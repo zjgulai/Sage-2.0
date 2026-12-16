@@ -45,6 +45,7 @@ RETRY_DEADLINE = timedelta(minutes=30)
 LEASE = timedelta(seconds=45)
 TRIAL_UNITS = 5
 MAX_UNITS = 20
+QUOTE_MAX_BYTES = 256 * 1024
 INPUT_MAX_BYTES = 20 * 1024 * 1024
 APPEAL_MAX_BYTES = 5 * 1024 * 1024
 APPEAL_MAX_FILES = 5
@@ -220,18 +221,19 @@ def _utc_day_start(now):
     return now.astimezone(dt_timezone.utc).replace(hour=0, minute=0, second=0, microsecond=0)
 
 
-def daily_used(account=None):
+def daily_used(account=None, *, workflow='content-review'):
     """Images Sage has sent or will send to the workbench today (UTC day, as the workbench counts)."""
     start = _utc_day_start(timezone.now())
-    rows = StoreRun.objects.filter(Q(submitted_at__gte=start) | Q(state='queued', job_id=''))
+    rows = StoreRun.objects.filter(workflow_id=workflow).filter(
+        Q(submitted_at__gte=start) | Q(state='queued', job_id=''))
     if account is not None:
         rows = rows.filter(account=account)
     return rows.aggregate(total=Sum('units'))['total'] or 0
 
 
-def _check_daily(account, units):
-    if (daily_used(account) + units > settings.STORE_REVIEW_DAILY_IMAGES or
-            daily_used() + units > settings.STORE_REVIEW_DAILY_SITE_IMAGES):
+def _check_daily(account, units, *, workflow='content-review'):
+    if (daily_used(account, workflow=workflow) + units > settings.STORE_REVIEW_DAILY_IMAGES or
+            daily_used(workflow=workflow) + units > settings.STORE_REVIEW_DAILY_SITE_IMAGES):
         raise StoreError('DAILY_LIMIT_REACHED', 429, '今天的审核量已满，请明天再试。')
 
 
@@ -356,7 +358,7 @@ def _sentiment_input(product_ref, review_window_days):
         raise StoreError('INPUT_INVALID', 422, '请填 Amazon 商品链接或 ASIN。')
     asin = None
     parsed_host = ''
-    match = re.search(r'(?:/dp/|/gp/product/|/product/)([A-Z0-9]{10})(?:[/?#]|$)', value)
+    match = re.search(r'(?:/dp/|/gp/product/|/product/)([A-Z0-9]{10})(?:[/?#]|$)', value, re.I)
     if match:
         from urllib.parse import urlsplit
         try:
@@ -365,9 +367,9 @@ def _sentiment_input(product_ref, review_window_days):
             parsed_host = ''
         if not (parsed_host == 'amazon.com' or parsed_host.endswith('.amazon.com')):
             raise StoreError('INPUT_INVALID', 422, '只接受 amazon.com 商品链接或 10 位 ASIN。')
-        asin = match.group(1)
-    elif re.fullmatch(r'[A-Z0-9]{10}', value):
-        asin = value
+        asin = match.group(1).upper()
+    elif re.fullmatch(r'[A-Z0-9]{10}', value, re.I):
+        asin = value.upper()
     if asin is None:
         raise StoreError('INPUT_INVALID', 422, '只接受 amazon.com 商品链接或 10 位 ASIN。')
     days = 90 if review_window_days is None else review_window_days
@@ -413,8 +415,10 @@ def create_quote(account, slug, *, source, user=None, key=None, membership=None,
         files = _input_files(account, list(file_ids), user=user, key=key)
         units = len(files)
         trial = min(TRIAL_UNITS, units) if trial_available(account, row) else 0
-    if row.slug in ('content-review', SENTIMENT_SLUG):
+    if row.slug == 'content-review':
         _check_daily(account, units)
+    elif row.slug == SENTIMENT_SLUG:
+        _check_daily(account, units, workflow=SENTIMENT_SLUG)
     price, placeholder = store_catalog.PRICES[row.slug]
     list_max = price * (units - trial)
     beta = state == 'beta'
@@ -586,8 +590,10 @@ def start_run(account, code, *, user=None, key=None, membership=None, idempotenc
         files = [] if no_upload else _input_files(account, quote.file_ids, user=quote.created_by, key=quote.key)
         if key is not None:
             _check_budgets(account, key, quote.max_credits)
-        if quote.workflow_id in ('content-review', SENTIMENT_SLUG):
+        if quote.workflow_id == 'content-review':
             _check_daily(account, quote.units)
+        elif quote.workflow_id == SENTIMENT_SLUG:
+            _check_daily(account, quote.units, workflow=SENTIMENT_SLUG)
         now = timezone.now()
         run = StoreRun(
             number=_code('R', 9), account=account, workflow=quote.workflow, quote=quote, key=key,
@@ -660,7 +666,12 @@ def advance(run_id, *, force=False):
         _later(run, max(30, exc.retry_after or 0))
     except store_sentiment.SentimentError as exc:
         logger.warning('store_run_step_failed run=%s code=%s', run.number, exc.code)
-        _later(run, max(30, exc.retry_after or 0))
+        if exc.retryable and timezone.now() - (run.submitted_at or run.created_at) < RUN_DEADLINE:
+            _later(run, max(30, exc.retry_after or 0))
+        elif run.workflow_id == SENTIMENT_SLUG and run.state == 'running':
+            finalize(run.pk, 'failed', failure='ENGINE_UNAVAILABLE' if exc.retryable else 'ENGINE_FAILED')
+        else:
+            _later(run, max(30, exc.retry_after or 0))
 
 
 def _sentiment_input_of(run):
@@ -693,26 +704,38 @@ def _submit_sentiment(run):
         logger.warning('store_run_submit_rejected run=%s code=%s', run.number, exc.code)
         return finalize(run.pk, 'failed', failure='ENGINE_UNAVAILABLE' if exc.retryable else 'INPUT_REJECTED')
     store_sentiment.record_ledger(run, 'submit', request_ref=job_id, status='submitted')
+    orphan = False
     with transaction.atomic():
         locked = StoreRun.objects.select_for_update().get(pk=run.pk)
         if locked.state != 'queued':
-            return
-        engine = {key: value for key, value in locked.engine.items() if key != 'waiting'}
-        locked.state, locked.job_id, locked.submitted_at = 'running', job_id, timezone.now()
-        locked.submit_attempts = attempt
-        locked.engine = engine
-        locked.next_sync_at = timezone.now() + timedelta(seconds=10)
-        locked.save()
+            orphan = True
+        else:
+            engine = {key: value for key, value in locked.engine.items() if key != 'waiting'}
+            locked.state, locked.job_id, locked.submitted_at = 'running', job_id, timezone.now()
+            locked.submit_attempts = attempt
+            locked.engine = engine
+            locked.next_sync_at = timezone.now() + timedelta(seconds=10)
+            locked.save()
+    if orphan:
+        try:
+            store_sentiment.cancel(job_id)
+        except store_sentiment.SentimentError:
+            pass
+        return None
 
 
 def _sync_sentiment(run):
-    if run.cancel_requested and not run.engine.get('cancel_sent') and run.job_id:
-        try:
-            store_sentiment.cancel(run.job_id)
-        except store_sentiment.SentimentError:
-            pass
-        run.engine = {**run.engine, 'cancel_sent': True}
-        run.save(update_fields=['engine', 'updated_at'])
+    if run.cancel_requested:
+        if not run.engine.get('cancel_sent') and run.job_id:
+            try:
+                store_sentiment.cancel(run.job_id)
+            except store_sentiment.SentimentError as exc:
+                logger.warning('store_run_cancel_failed run=%s code=%s', run.number, exc.code)
+            run.engine = {**run.engine, 'cancel_sent': True}
+            run.save(update_fields=['engine', 'updated_at'])
+        return finalize(run.pk, 'cancelled')
+    if run.submitted_at and timezone.now() - run.submitted_at > RUN_DEADLINE:
+        return finalize(run.pk, 'failed', failure='TIMEOUT')
     job = store_sentiment.get_job(run.job_id)
     status = job.get('status')
     if status in ('queued', 'running'):
@@ -1363,7 +1386,7 @@ def run_dict(run, *, detail=False, links=True):
         'max_credits': run.reserved, 'charged': run.charged, 'list_charge': run.list_charge, 'refunded': run.refunded,
         'billable_units': run.billable_units, 'free_units': run.free_units, 'failure_code': run.failure_code,
         'sample_size': run.sample_size, 'sample_tier': run.sample_tier,
-        'input': run.engine.get('input') if run.workflow_id in (SENTIMENT_SLUG, *V13_SLUGS) else None,
+        'input': run.engine.get('input') if detail and run.workflow_id in (SENTIMENT_SLUG, *V13_SLUGS) else None,
         'deliverables': deliverables,
         'settle_pending': bool(run.settle_error), 'created_at': _when(run.created_at),
         'finished_at': _when(run.finished_at), 'appeal_deadline': _when(run.appeal_deadline),

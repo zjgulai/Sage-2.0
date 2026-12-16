@@ -129,6 +129,24 @@ class SentimentQuoteTests(SentimentBase):
             run = self.drive(self.start(quote['quote_id']).json()['run']['run_id'])
         self.assertEqual((run.state, run.charged, run.beta), ('delivered', 0, True))
 
+    def test_retry_failed_sentiment_run_restores_inputs(self):
+        quote = self.quote(review_window_days=30).json()['quote']
+        started = self.start(quote['quote_id']).json()['run']
+        self.assertEqual((started['state'], started['failure_code']), ('failed', 'ENGINE_UNAVAILABLE'))
+        retry = self.post(f"/api/store/runs/{started['run_id']}/retry", {})
+        self.assertEqual(retry.status_code, 201, retry.content)
+        retried = retry.json()['quote']
+        self.assertEqual(retried['workflow'], SLUG)
+        self.assertEqual(retried['input']['product_ref'], INPUT['product_ref'])
+        self.assertEqual(retried['input']['asin'], INPUT['asin'])
+        self.assertEqual(retried['input']['review_window_days'], 30)
+
+    def test_lowercase_asin_and_url_normalized(self):
+        data = self.quote(product_ref='https://www.amazon.com/dp/b08c1w5n87').json()['quote']
+        self.assertEqual(data['input']['asin'], INPUT['asin'])
+        data = self.quote(product_ref='b08c1w5n87').json()['quote']
+        self.assertEqual(data['input']['asin'], INPUT['asin'])
+
 
 class SentimentEstimateTests(SentimentBase):
     def test_estimate_unconfigured_is_honestly_unknown(self):
@@ -177,6 +195,24 @@ class SentimentSettlementTests(SentimentBase):
             store_runs.request_cancel(StoreRun.objects.get(number=number))
             cancelled = self.drive(number)
         self.assertEqual((cancelled.state, cancelled.charged, cancelled.refunded), ('cancelled', 0, 0))
+
+    def test_cancel_while_running_is_zero_charge_even_if_engine_succeeds(self):
+        quote = self.quote().json()['quote']
+        with self.engine(FakeEngine(60)):
+            number = self.start(quote['quote_id']).json()['run']['run_id']
+        run = StoreRun.objects.get(number=number)
+        self.assertEqual(run.state, 'running')
+        StoreRun.objects.filter(pk=run.pk).update(cancel_requested=True, next_sync_at=timezone.now())
+
+        def failing_cancel(job_id):
+            raise store_sentiment.SentimentError('TRANSPORT', retryable=True)
+
+        with patch.multiple('backend.store_sentiment', configured=lambda: True,
+                            submit=lambda *a, **k: run.job_id,
+                            get_job=FakeEngine(60).get_job, cancel=failing_cancel):
+            store_runs.advance(run.pk, force=True)
+        run.refresh_from_db()
+        self.assertEqual((run.state, run.charged, run.refunded), ('cancelled', 0, 0))
 
     def test_deliverables_and_ledger_isolation(self):
         run = self._run(60)
@@ -291,3 +327,32 @@ class SentimentMcpAndOptInLlmTests(SentimentBase):
         reviews_bytes = store_runs.read_file(reviews_row.storage_name)
         self.assertIn(b"'=SUM(A1) battery drains fast", reviews_bytes)
         self.assertEqual([d.kind for d in ok_run.deliverables.order_by('kind')], ['report', 'reviews', 'topics'])
+
+    def test_opt_in_llm_job_persists_across_processes(self):
+        corpus = [{'asin': 'B0TEST1234', 'rating': 5, 'text': f'Review {i}', 'date': '2026-12-10'}
+                  for i in range(30)]
+
+        class FakeLlmResponse:
+            status_code = 200
+
+            @staticmethod
+            def json():
+                return {'choices': [{'message': {'content': json.dumps({
+                    'summary': 'ok', 'topics': [], 'insights': []})}}],
+                        'usage': {'total_tokens': 100}}
+
+        with override_settings(
+            STORE_SENTIMENT_LLM_API_KEY='unit-test-llm-key',
+            STORE_SENTIMENT_REVIEWS_CORPUS=corpus,
+        ), patch('requests.post', return_value=FakeLlmResponse()):
+            quote = self.quote(product_ref='https://www.amazon.com/dp/B0TEST1234').json()['quote']
+            started = self.start(quote['quote_id']).json()['run']
+        run = StoreRun.objects.get(number=started['run_id'])
+        self.assertEqual(run.state, 'running')
+        self.assertEqual(store_sentiment.get_job(run.job_id)['valid_review_count'], 30)
+        with patch.multiple('backend.store_sentiment', configured=lambda: True,
+                            submit=lambda *a, **k: run.job_id,
+                            get_job=store_sentiment.get_job, cancel=store_sentiment.cancel):
+            store_runs.advance(run.pk, force=True)
+        run.refresh_from_db()
+        self.assertEqual((run.state, run.charged, run.sample_size), ('delivered', 200, 30))

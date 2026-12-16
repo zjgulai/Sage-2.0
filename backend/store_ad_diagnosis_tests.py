@@ -1,5 +1,5 @@
 """T-W4-08: Store 统一 MCP 暴露 ad-diagnosis（准备中，仅内测白名单可报价）。"""
-from .models import StoreBetaAccess
+from .models import StoreBetaAccess, StoreQuote
 from .store_key_tests import StoreKeyBase
 
 
@@ -53,3 +53,11 @@ class AdDiagnosisMcpTests(StoreKeyBase):
         self.assertEqual(data['state'], 'failed')
         self.assertEqual(data['failure_code'], 'ENGINE_UNAVAILABLE')
         self.assertEqual(data['charged'], 0)
+
+    def test_beta_quote_uses_agent_source_and_hides_funding(self):
+        key = self._beta_key()
+        result = self.call(key, 'sage_ad_diagnosis', {'account_ref': 'amazon-us-1'})
+        self.assertFalse(result['isError'], result)
+        data = result['structuredContent']
+        self.assertEqual(StoreQuote.objects.get(code=data['quote_id']).source, 'agent')
+        self.assertNotIn('funding', data)

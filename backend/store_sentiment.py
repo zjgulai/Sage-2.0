@@ -15,8 +15,6 @@ import io
 import json
 import logging
 import re
-import threading
-import uuid
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from urllib.parse import urlsplit
@@ -39,9 +37,9 @@ class SentimentError(Exception):
         self.code, self.retryable, self.retry_after = code, retryable, retry_after
 
 
-_LLM_JOBS: dict[str, dict] = {}
-_LLM_LOCK = threading.Lock()
 _ASIN_RE = re.compile(r'\b(B0[A-Z0-9]{8}|[A-Z0-9]{10})\b')
+_ASIN_URL_RE = re.compile(r'(?:/dp/|/gp/product/|/product/)([A-Z0-9]{10})(?:[/?#]|$)', re.I)
+_ASIN_FULL_RE = re.compile(r'[A-Z0-9]{10}')
 _CSV_DANGEROUS_PREFIX = ('=', '+', '-', '@', '\t', '\r')
 
 
@@ -66,8 +64,16 @@ def _llm_configured():
     return isinstance(key, str) and len(key.strip()) >= 12 and _is_safe_endpoint(base)
 
 
+def _reviews_source_configured():
+    corpus = getattr(settings, 'STORE_SENTIMENT_REVIEWS_CORPUS', None)
+    if isinstance(corpus, (list, tuple)):
+        return True
+    path_str = str(getattr(settings, 'STORE_SENTIMENT_REVIEWS_JSONL', '') or '').strip()
+    return bool(path_str) and Path(path_str).is_file()
+
+
 def configured():
-    return _engine_configured() or _llm_configured()
+    return _engine_configured() or (_llm_configured() and _reviews_source_configured())
 
 
 def account_ref(account):
@@ -140,10 +146,9 @@ def submit(run, product_ref, days):
 
 def get_job(job_id):
     if isinstance(job_id, str) and job_id.startswith('llm-'):
-        with _LLM_LOCK:
-            job = _LLM_JOBS.get(job_id)
+        job = _load_llm_job(job_id)
         if job is None:
-            raise SentimentError('BAD_RESPONSE', retryable=True)
+            raise SentimentError('BAD_RESPONSE', retryable=False)
         return job
     data = _request('GET', '/jobs/' + job_id)
     status = data.get('status')
@@ -154,10 +159,6 @@ def get_job(job_id):
 
 def cancel(job_id):
     if isinstance(job_id, str) and job_id.startswith('llm-'):
-        with _LLM_LOCK:
-            if job_id in _LLM_JOBS:
-                _LLM_JOBS[job_id]['status'] = 'cancelled'
-                return {'job_id': job_id, 'status': 'cancelled'}
         return {'job_id': job_id, 'status': 'cancelled'}
     return _request('POST', '/jobs/' + job_id + '/cancel', {})
 
@@ -170,8 +171,17 @@ def _csv_cell(value):
 
 
 def _extract_asin(product_ref):
-    match = _ASIN_RE.search(str(product_ref or '').upper())
-    return match.group(1) if match else str(product_ref or '').strip().upper()
+    text = str(product_ref or '').strip()
+    if not text:
+        return ''
+    url_match = _ASIN_URL_RE.search(text)
+    if url_match:
+        return url_match.group(1).upper()
+    upper = text.upper()
+    if _ASIN_FULL_RE.fullmatch(upper):
+        return upper
+    match = _ASIN_RE.search(upper)
+    return match.group(1) if match else upper
 
 
 def _parse_review_date(raw):
@@ -185,7 +195,7 @@ def _parse_review_date(raw):
         return None
 
 
-def _load_local_reviews(product_ref, days, *, raise_if_missing=True):
+def _load_local_reviews(product_ref, days, *, raise_if_missing=True, extra_asins=(), category_scope=None):
     corpus = getattr(settings, 'STORE_SENTIMENT_REVIEWS_CORPUS', None)
     records = None
     if isinstance(corpus, (list, tuple)):
@@ -199,7 +209,7 @@ def _load_local_reviews(product_ref, days, *, raise_if_missing=True):
         path = Path(path_str)
         if not path.is_file():
             if raise_if_missing:
-                raise SentimentError('TRANSPORT', retryable=True)
+                raise SentimentError('NOT_CONFIGURED', retryable=False)
             return None
         records = []
         with path.open('r', encoding='utf-8') as handle:
@@ -215,11 +225,27 @@ def _load_local_reviews(product_ref, days, *, raise_if_missing=True):
                     records.append(item)
 
     target_asin = _extract_asin(product_ref)
+    target_asins = set()
+    if target_asin:
+        target_asins.add(target_asin)
+    for extra in (extra_asins or ()):
+        asin = _extract_asin(extra)
+        if asin:
+            target_asins.add(asin)
+    scope_norm = str(category_scope or '').strip().lower()
+    fallback_asin = target_asin or next(iter(sorted(target_asins)), '')
     cutoff = datetime.now(timezone.utc) - timedelta(days=int(days or 90))
     filtered = []
     for row in records:
         row_asin = str(row.get('asin') or '').strip().upper()
-        if row_asin and target_asin and row_asin != target_asin:
+        row_scope = str(row.get('category') or row.get('category_scope') or '').strip().lower()
+        if target_asins:
+            if row_asin not in target_asins:
+                continue
+        elif scope_norm:
+            if not row_scope or (scope_norm not in row_scope and row_scope not in scope_norm):
+                continue
+        else:
             continue
         body = str(row.get('text') or row.get('body') or '').strip()
         if not body:
@@ -237,7 +263,7 @@ def _load_local_reviews(product_ref, days, *, raise_if_missing=True):
             'rating': rating_num,
             'date': str(row.get('date') or row.get('reviewed_at') or ''),
             'text': body[:800],
-            'source_url': str(row.get('url') or row.get('source_url') or f'https://www.amazon.com/dp/{target_asin}'),
+            'source_url': str(row.get('url') or row.get('source_url') or f'https://www.amazon.com/dp/{fallback_asin}'),
         })
     return filtered
 
@@ -288,7 +314,7 @@ def _call_llm_coding(product_ref, days, sampled_reviews):
             _chat_endpoint(base_url),
             json=payload,
             headers={'Authorization': 'Bearer ' + api_key, 'Content-Type': 'application/json'},
-            timeout=getattr(settings, 'STORE_SENTIMENT_ENGINE_TIMEOUT', 30),
+            timeout=getattr(settings, 'STORE_SENTIMENT_LLM_TIMEOUT', 20),
             allow_redirects=False,
         )
     except requests.RequestException:
@@ -319,10 +345,40 @@ def _render_csv(headers, rows):
     return buf.getvalue()
 
 
+def _llm_job_name(run):
+    return f'{run.account.pk.hex}/{run.pk.hex}-llm-job.json'
+
+
+def _store_llm_job(run, payload):
+    from .store_runs import _write
+    _write(_llm_job_name(run), json.dumps(payload, ensure_ascii=False, separators=(',', ':')).encode('utf-8'))
+    return f'llm-{run.number}'
+
+
+def _load_llm_job(job_id):
+    if not isinstance(job_id, str) or not job_id.startswith('llm-'):
+        return None
+    from .models import StoreRun
+    from .store_runs import read_file
+    number = job_id[4:]
+    if not number:
+        return None
+    row = StoreRun.objects.select_related('account').filter(number=number).first()
+    if row is None:
+        return None
+    content = read_file(_llm_job_name(row))
+    if content is None:
+        return None
+    try:
+        data = json.loads(content.decode('utf-8'))
+    except (UnicodeDecodeError, ValueError):
+        return None
+    return data if isinstance(data, dict) else None
+
+
 def _llm_submit(run, product_ref, days):
     reviews = _load_local_reviews(product_ref, days, raise_if_missing=True)
     valid_count = len(reviews)
-    job_id = f'llm-{run.number}-{uuid.uuid4().hex[:8]}'
     if valid_count < 30:
         reviews_csv = _render_csv(['review_id', 'rating', 'date', 'source_url', 'text'],
                                   [(r['review_id'], r['rating'], r['date'], r['source_url'], r['text']) for r in reviews])
@@ -335,9 +391,7 @@ def _llm_submit(run, product_ref, days):
             'insights': [],
             'deliverables': {'report': report_md, 'reviews': reviews_csv, 'topics': topics_csv},
         }
-        with _LLM_LOCK:
-            _LLM_JOBS[job_id] = payload
-        return job_id
+        return _store_llm_job(run, payload)
 
     sampled = _stratified_sample(reviews)
     coded, cost_micros = _call_llm_coding(product_ref, days, sampled)
@@ -357,15 +411,14 @@ def _llm_submit(run, product_ref, days):
         ['topic', 'sentiment', 'count', 'evidence_quote'],
         [(t.get('topic', ''), t.get('sentiment', 'neutral'), t.get('count', 0), t.get('evidence_quote', '')) for t in topics],
     )
-    with _LLM_LOCK:
-        _LLM_JOBS[job_id] = {
-            'status': 'succeeded',
-            'valid_review_count': valid_count,
-            'cost_micros': cost_micros,
-            'insights': insights,
-            'deliverables': {'report': report_md, 'reviews': reviews_csv, 'topics': topics_csv},
-        }
-    return job_id
+    payload = {
+        'status': 'succeeded',
+        'valid_review_count': valid_count,
+        'cost_micros': cost_micros,
+        'insights': insights,
+        'deliverables': {'report': report_md, 'reviews': reviews_csv, 'topics': topics_csv},
+    }
+    return _store_llm_job(run, payload)
 
 
 def _text_deliverables(data):
