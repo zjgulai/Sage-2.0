@@ -10,6 +10,8 @@ claim never unlocks copy/export.
 """
 from __future__ import annotations
 
+from django.utils import timezone
+
 from .models import StoreDraft
 
 HANDOFFS = (
@@ -45,7 +47,8 @@ def ensure_for_run(run):
         body = insight.get('text') if isinstance(insight.get('text'), str) else ''
         draft, _ = StoreDraft.objects.get_or_create(
             run=run, insight_key=handoff['key'],
-            defaults={'expert_id': handoff['expert_id'], 'title': REVIEW_TITLE, 'body': body})
+            defaults={'expert_id': handoff['expert_id'], 'title': REVIEW_TITLE, 'body': body,
+                      'state': 'lvh_reviewing'})
         created.append(draft)
     return created
 
@@ -62,12 +65,13 @@ def start_review(draft):
     return draft
 
 
-def review_verdict(draft, verdict):
+def review_verdict(draft, verdict, *, operator='', note=''):
     """Internal reviewer verdict: only `ready` unlocks copy/export."""
     if verdict not in ('ready', 'rejected'):
         raise DraftError('INPUT_INVALID', 422, '复核结论只能是通过或退回。')
     draft.state = 'reviewed_ready' if verdict == 'ready' else 'drafting'
-    draft.save(update_fields=['state', 'updated_at'])
+    draft.reviewed_by, draft.review_note, draft.reviewed_at = operator[:120], note, timezone.now()
+    draft.save(update_fields=['state', 'reviewed_by', 'review_note', 'reviewed_at', 'updated_at'])
     return draft
 
 

@@ -867,6 +867,9 @@ class StoreDraft(models.Model):
         'drafting', 'lvh_reviewing', 'reviewed_ready')])
     title = models.CharField(max_length=40, default='宣称风险提示')
     body = models.TextField(blank=True)
+    reviewed_by = models.CharField(max_length=120, blank=True)
+    review_note = models.TextField(blank=True)
+    reviewed_at = models.DateTimeField(null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
