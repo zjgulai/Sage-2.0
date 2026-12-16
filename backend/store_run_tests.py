@@ -360,6 +360,116 @@ class QueueTests(WebRunBase):
         self.assertEqual(StoreRun.objects.get(number=run['run_id']).state, 'delivered')
 
 
+class SettlementRecoveryTests(WebRunBase):
+    """A hold whose settlement fails must not stay reserved forever."""
+
+    def held_run(self):
+        self.grant()
+        run = self.start(self.quote(7)['quote_id'])
+        return StoreRun.objects.get(number=run['run_id'])
+
+    def reservation(self, run):
+        from .commerce.models import Reservation
+        return Reservation.objects.get(pk=run.reservation_id)
+
+
+    def test_hold_on_a_batch_that_expired_mid_run_is_given_back_without_charge(self):
+        run = self.held_run()
+        CreditBatch.objects.filter(account=self.account).update(expires_at=timezone.now() - timedelta(minutes=1))
+        run = self.drive(run.number)
+        self.assertEqual((run.state, run.charged, run.settle_error), ('delivered', 0, ''))
+        self.assertEqual(self.reservation(run).state, 'released')
+        self.assertEqual((self.balance()['reserved'], self.balance()['expired']), ('0', '100'))
+
+    def test_hold_released_elsewhere_is_reconciled_from_the_ledger(self):
+        from .commerce.billing import release_credits
+        run = self.held_run()
+        release_credits(self.account, run.reservation_id)
+        run = self.drive(run.number)
+        self.assertEqual((run.state, run.charged, run.settle_error), ('delivered', 0, ''))
+        self.assertEqual(self.balance()['available'], '100')
+
+    def test_failed_settlement_stays_visible_and_the_sync_pass_retries_it(self):
+        run = self.held_run()
+        with patch('backend.commerce.billing.settle_credits', side_effect=ValueError('LEDGER_INCONSISTENT')):
+            run = self.drive(run.number)
+        self.assertEqual((run.state, run.charged, run.settle_error), ('delivered', 0, 'LEDGER_INCONSISTENT'))
+        self.assertIsNotNone(run.next_sync_at)
+        data = self.detail(run.number)
+        self.assertEqual((data['settle_pending'], data['reserved']), (True, 20))
+        self.assertEqual(self.balance()['reserved'], '20')
+        store_runs.sync_due()
+        run.refresh_from_db()
+        self.assertEqual(run.settle_error, 'LEDGER_INCONSISTENT', 'not retried before it is due')
+        StoreRun.objects.filter(pk=run.pk).update(next_sync_at=timezone.now() - timedelta(seconds=1))
+        store_runs.sync_due()
+        run.refresh_from_db()
+        self.assertEqual((run.state, run.charged, run.settle_error, run.next_sync_at), ('delivered', 20, '', None))
+        self.assertEqual((self.balance()['available'], self.balance()['reserved']), ('80', '0'))
+        self.assertEqual(self.detail(run.number)['reserved'], 0)
+
+    def test_retries_stop_after_the_last_backoff_step(self):
+        run = self.held_run()
+        with patch('backend.commerce.billing.settle_credits', side_effect=ValueError('LEDGER_INCONSISTENT')):
+            run = self.drive(run.number)
+            for _ in range(len(store_runs.SETTLE_RETRY_SECONDS)):
+                StoreRun.objects.filter(pk=run.pk).update(next_sync_at=timezone.now() - timedelta(seconds=1))
+                store_runs.sync_due()
+        run.refresh_from_db()
+        self.assertEqual((run.settle_error, run.next_sync_at), ('LEDGER_INCONSISTENT', None))
+        self.assertEqual(run.engine['settle_attempts'], len(store_runs.SETTLE_RETRY_SECONDS) + 1)
+
+    def test_pending_settlements_command_lists_and_retries_stuck_runs(self):
+        run = self.held_run()
+        with patch('backend.commerce.billing.settle_credits', side_effect=ValueError('LEDGER_INCONSISTENT')):
+            run = self.drive(run.number)
+        # Runs that failed before automatic retries existed have no next attempt scheduled.
+        StoreRun.objects.filter(pk=run.pk).update(next_sync_at=None)
+        out = StringIO()
+        call_command('store_settle_pending', stdout=out)
+        listed = json.loads(out.getvalue())
+        self.assertEqual([(row['run_id'], row['settle_error'], row['reserved']) for row in listed['pending']],
+                         [(run.number, 'LEDGER_INCONSISTENT', 20)])
+        run.refresh_from_db()
+        self.assertEqual(run.settle_error, 'LEDGER_INCONSISTENT')
+        out = StringIO()
+        call_command('store_settle_pending', '--retry', stdout=out)
+        result = json.loads(out.getvalue())
+        self.assertEqual((result['settled'], result['still_pending']), ([run.number], []))
+        run.refresh_from_db()
+        self.assertEqual((run.charged, run.settle_error), (20, ''))
+
+    def test_appeal_waits_for_a_pending_settlement_so_the_refund_is_not_lost(self):
+        run = self.held_run()
+        with patch('backend.commerce.billing.settle_credits', side_effect=ValueError('LEDGER_INCONSISTENT')):
+            run = self.drive(run.number)
+        self.assertEqual((run.charged, run.settle_error), (0, 'LEDGER_INCONSISTENT'))
+        response = self.post(f'/api/store/runs/{run.number}/appeal', {'reason': '全部误判'})
+        self.assertEqual(response.status_code, 200, response.content)
+        appeal = StoreAppeal.objects.get(run=run)
+        units = ','.join(appeal.units)
+        shown = StringIO()
+        call_command('store_appeal_decide', appeal.number, stdout=shown)
+        self.assertTrue(json.loads(shown.getvalue())['settle_pending'])
+        for extra in ((), ('--confirm',)):
+            with self.assertRaisesMessage(CommandError, 'SETTLEMENT_PENDING'):
+                call_command('store_appeal_decide', appeal.number, '--upheld', units, '--reason', '误判',
+                             '--operator', 'LL', *extra, stdout=StringIO())
+        with self.assertRaises(store_runs.StoreError) as raised:
+            store_runs.decide_appeal(appeal, {ref: 'upheld' for ref in appeal.units}, '误判', 'LL')
+        self.assertEqual(raised.exception.code, 'SETTLEMENT_PENDING')
+        self.assertEqual(StoreAppeal.objects.get(pk=appeal.pk).state, 'open')
+        StoreRun.objects.filter(pk=run.pk).update(next_sync_at=timezone.now() - timedelta(seconds=1))
+        store_runs.sync_due()
+        run.refresh_from_db()
+        self.assertEqual((run.charged, run.settle_error), (20, ''))
+        out = StringIO()
+        call_command('store_appeal_decide', appeal.number, '--upheld', units, '--reason', '误判',
+                     '--operator', 'LL', '--confirm', stdout=out)
+        self.assertEqual(json.loads(out.getvalue())['refund_credits'], 20)
+        self.assertEqual(StoreRun.objects.get(pk=run.pk).refunded, 20)
+
+
 class CancelTests(WebRunBase):
     def test_cancel_keeps_reviewed_images_and_releases_the_rest(self):
         self.grant()
@@ -587,6 +697,21 @@ class BusinessFundingTests(BenchMixin, TransactionTestCase):
         with transaction.atomic():
             set_shared_limit(self.account, self.user, self.member.pk, quantity, expected_version=version,
                              request_key=f'store-cap-{version}')
+
+    def test_member_run_ending_after_the_company_month_is_given_back_without_charge(self):
+        from django.db.models import F
+        from .commerce.models import Reservation
+        run, _ = store_runs.start_run(self.account, self.quote(7).code, user=self.employee, membership=self.member)
+        held = Reservation.objects.get(pk=run.reservation_id)
+        self.assertLessEqual(held.shared_period_start, timezone.now())
+        # The company month the hold was taken in ends before the run does.
+        Reservation.objects.filter(pk=held.pk).update(shared_period_end=F('shared_period_start') + timedelta(seconds=1))
+        self.now.return_value = self.anchor + timedelta(minutes=1)
+        done = self.drive(run.number)
+        self.assertEqual((done.state, done.charged, done.settle_error), ('delivered', 0, ''))
+        self.assertEqual(Reservation.objects.get(pk=held.pk).state, 'released')
+        with transaction.atomic():
+            self.assertEqual(credits_summary(self.account)['reserved'], '0')
 
     def test_member_cap_and_key_shared_only(self):
         quote = self.quote(7)

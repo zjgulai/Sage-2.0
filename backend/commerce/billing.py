@@ -1499,7 +1499,7 @@ def _round_task_credits(value):
 
 
 @transaction.atomic
-def settle_credits(account, reservation_id, actual_quantity):
+def settle_credits(account, reservation_id, actual_quantity, *, _lapsed=False):
     account = _lock_account(account)
     reservation = _get(Reservation.objects.select_for_update(), account=account, pk=reservation_id)
     actual = _quantity(actual_quantity)
@@ -1516,12 +1516,13 @@ def settle_credits(account, reservation_id, actual_quantity):
         raise ValueError("OVER_RESERVATION")
     # A hold that is not itself a multiple of 0.01 can be exceeded by rounding up.
     charged = min(charged, _quantity(reservation.quantity))
-    if reservation.shared_period_end and timezone.now() >= reservation.shared_period_end:
+    lapsed_release = _lapsed and whole_task and actual == 0
+    if reservation.shared_period_end and timezone.now() >= reservation.shared_period_end and not lapsed_release:
         raise ValueError('CONFIG_INCOMPLETE')
     allocations = list(reservation.entries.filter(kind="reserve").select_related("batch").order_by("id"))
     if sum(_quantity(entry.quantity) for entry in allocations) != _quantity(reservation.quantity):
         raise ValueError("LEDGER_INCONSISTENT")
-    if any(entry.batch.expires_at <= timezone.now() for entry in allocations):
+    if any(entry.batch.expires_at <= timezone.now() for entry in allocations) and not lapsed_release:
         # D11: do not guess whether an expired task allocation may be settled.
         raise ValueError("CONFIG_INCOMPLETE")
     remaining = charged
@@ -1552,6 +1553,27 @@ def release_credits(account, reservation_id):
     if reservation.state != "reserved":
         raise ValueError("IDEMPOTENCY_CONFLICT")
     result = settle_credits(account, reservation_id, "0")
+    reservation.refresh_from_db()
+    reservation.state = "released"
+    reservation.save(update_fields=["state"])
+    return {**result, "state": "released"}
+
+
+@transaction.atomic
+def release_lapsed_credits(account, reservation_id):
+    """Give back, uncharged, a whole-task hold that outlived its batch or company month.
+
+    Settling such a hold stays blocked (D11). Each part returns to the batch it came
+    from, so an expired batch's share lapses and a past month's share never moves into
+    the current month. Sage Store calls this when ordinary settlement is refused.
+    """
+    account = _lock_account(account)
+    reservation = _get(Reservation.objects.select_for_update(), account=account, pk=reservation_id)
+    if reservation.state == "released":
+        return _reservation_dict(reservation)
+    if reservation.state != "reserved" or reservation.shared_task_id is not None:
+        raise ValueError("IDEMPOTENCY_CONFLICT")
+    result = settle_credits(account, reservation_id, "0", _lapsed=True)
     reservation.refresh_from_db()
     reservation.state = "released"
     reservation.save(update_fields=["state"])

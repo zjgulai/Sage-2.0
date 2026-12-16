@@ -923,9 +923,78 @@ def billable(unit):
     return unit.state == 'reviewed' and unit.fetched and unit.coverage.get('coverage_state') != 'missing'
 
 
+# Seconds before each automatic settlement retry; after the last one the run waits for store_settle_pending.
+SETTLE_RETRY_SECONDS = (60, 300, 1800, 7200, 43200)
+
+
+def _settled(run, charged, *, waived=0):
+    run.charged, run.settle_error, run.next_sync_at = charged, '', None
+    if waived:
+        run.engine = {**run.engine, 'settle_waived': waived}
+
+
+def _settle(run, charge):
+    """Charge or give back the run's hold, never guessing a deduction when billing refuses.
+
+    A hold past its batch or company month is given back uncharged; a hold already closed
+    elsewhere is read back from the ledger; anything else stays pending for sync_due.
+    """
+    from .commerce import billing
+    from .commerce.models import Reservation
+    run.engine = {**run.engine, 'settle_charge': charge}
+    try:
+        if charge:
+            billing.settle_credits(run.account, run.reservation_id, str(charge))
+        else:
+            billing.release_credits(run.account, run.reservation_id)
+        return _settled(run, charge)
+    except ValueError as exc:
+        code = str(exc)
+    if code == 'CONFIG_INCOMPLETE':
+        try:
+            billing.release_lapsed_credits(run.account, run.reservation_id)
+            logger.warning('store_run_hold_lapsed run=%s waived=%s', run.number, charge)
+            return _settled(run, 0, waived=charge)
+        except ValueError as exc:
+            code = str(exc)
+    if code == 'IDEMPOTENCY_CONFLICT':
+        held = Reservation.objects.filter(pk=run.reservation_id).first()
+        if held is not None and held.state == 'released':
+            return _settled(run, 0)
+        if held is not None and held.state == 'settled':
+            try:
+                settled = Fraction(held.settled_quantity or '0')
+            except (TypeError, ValueError):
+                settled = None
+            if settled is not None and settled.denominator == 1 and 0 <= settled <= run.reserved:
+                return _settled(run, int(settled))
+    attempts = int(run.engine.get('settle_attempts') or 0) + 1
+    run.engine = {**run.engine, 'settle_attempts': attempts}
+    run.settle_error, run.charged = code[:40], 0
+    run.next_sync_at = (timezone.now() + timedelta(seconds=SETTLE_RETRY_SECONDS[attempts - 1])
+                        if attempts <= len(SETTLE_RETRY_SECONDS) else None)
+    logger.error('store_run_settle_failed run=%s code=%s attempt=%s', run.number, code, attempts)
+
+
+def retry_settlement(run_id):
+    """Try a pending settlement again; True once the run's hold is closed."""
+    with transaction.atomic():
+        run = StoreRun.objects.select_for_update().select_related('account').filter(pk=run_id).first()
+        if run is None:
+            return False
+        if run.state not in TERMINAL or not run.settle_error or not run.reservation_id:
+            return not run.settle_error
+        charge = run.engine.get('settle_charge')
+        if not isinstance(charge, int) or isinstance(charge, bool) or charge < 0:
+            # Runs that failed before the intended charge was recorded.
+            charge = 0 if run.beta else run.list_charge
+        _settle(run, min(charge, run.reserved))
+        run.save(update_fields=['charged', 'settle_error', 'engine', 'next_sync_at', 'updated_at'])
+        return not run.settle_error
+
+
 def finalize(run_id, outcome, *, failure=''):
     """Settle once: qualified units are charged (trial units first free), everything else is released."""
-    from .commerce.billing import release_credits, settle_credits
     with transaction.atomic():
         run = StoreRun.objects.select_for_update().select_related('account', 'workflow').get(pk=run_id)
         if run.state in TERMINAL:
@@ -964,16 +1033,7 @@ def finalize(run_id, outcome, *, failure=''):
             if delivered:
                 run.appeal_deadline = now + APPEAL_WINDOW
             if run.reservation_id:
-                charge = min(charge, run.reserved)
-                try:
-                    if charge:
-                        settle_credits(run.account, run.reservation_id, str(charge))
-                    else:
-                        release_credits(run.account, run.reservation_id)
-                    run.charged = charge
-                except ValueError as exc:
-                    run.settle_error, run.charged = str(exc)[:40], 0
-                    logger.error('store_run_settle_failed run=%s code=%s', run.number, exc)
+                _settle(run, min(charge, run.reserved))
             run.save()
             if delivered:
                 from . import store_drafts
@@ -1013,16 +1073,7 @@ def finalize(run_id, outcome, *, failure=''):
             if delivered:
                 run.appeal_deadline = now + APPEAL_WINDOW
             if run.reservation_id:
-                charge = min(charge, run.reserved)
-                try:
-                    if charge:
-                        settle_credits(run.account, run.reservation_id, str(charge))
-                    else:
-                        release_credits(run.account, run.reservation_id)
-                    run.charged = charge
-                except ValueError as exc:
-                    run.settle_error, run.charged = str(exc)[:40], 0
-                    logger.error('store_run_settle_failed run=%s code=%s', run.number, exc)
+                _settle(run, min(charge, run.reserved))
             run.save()
             if delivered:
                 from . import store_drafts
@@ -1050,17 +1101,7 @@ def finalize(run_id, outcome, *, failure=''):
         if delivered:
             run.appeal_deadline = now + APPEAL_WINDOW
         if run.reservation_id:
-            charge = min(charge, run.reserved)
-            try:
-                if charge:
-                    settle_credits(run.account, run.reservation_id, str(charge))
-                else:
-                    release_credits(run.account, run.reservation_id)
-                run.charged = charge
-            except ValueError as exc:
-                # Left reserved for reconciliation; never guess a deduction.
-                run.settle_error, run.charged = str(exc)[:40], 0
-                logger.error('store_run_settle_failed run=%s code=%s', run.number, exc)
+            _settle(run, min(charge, run.reserved))
         run.save()
         if run.trial_units and count:
             try:
@@ -1100,6 +1141,13 @@ def sync_due(limit=50):
             advance(run_id)
         except Exception:  # one bad run must not stop the pass
             logger.exception('store_run_sync_error run=%s', run_id)
+        done += 1
+    for run_id in StoreRun.objects.filter(state__in=TERMINAL, next_sync_at__lte=timezone.now()).exclude(
+            settle_error='').order_by('next_sync_at').values_list('pk', flat=True)[:limit]:
+        try:
+            retry_settlement(run_id)
+        except Exception:
+            logger.exception('store_run_settle_retry_error run=%s', run_id)
         done += 1
     return done
 
@@ -1220,6 +1268,9 @@ def decide_appeal(appeal, decisions, reason, operator):
         run = StoreRun.objects.select_for_update().get(pk=appeal.run_id)
         if appeal.state != 'open':
             raise StoreError('APPEAL_DECIDED', 409, '这条申诉已有结论。')
+        if run.settle_error:
+            # The refund is capped by run.charged, which stays 0 until the pending charge goes through.
+            raise StoreError('SETTLEMENT_PENDING', 409, '这次运行还在结算，结算完成后再判定申诉。')
         now = timezone.now()
         refund = refund_for(appeal, decisions)
         if refund:
@@ -1382,7 +1433,7 @@ def run_dict(run, *, detail=False, links=True):
         'confirmed_by': run.confirmed_by.first_name if run.confirmed_by_id else '',
         'category': run.category, 'units': run.units, 'progress': {'done': done, 'total': len(units)},
         'beta': run.beta, 'trial_units': run.trial_units, 'unit_price': run.unit_price,
-        'price_placeholder': run.quote.price_placeholder, 'reserved': run.reserved if run.state in ('queued', 'running') else 0,
+        'price_placeholder': run.quote.price_placeholder, 'reserved': run.reserved if run.state in ('queued', 'running') or run.settle_error else 0,
         'max_credits': run.reserved, 'charged': run.charged, 'list_charge': run.list_charge, 'refunded': run.refunded,
         'billable_units': run.billable_units, 'free_units': run.free_units, 'failure_code': run.failure_code,
         'sample_size': run.sample_size, 'sample_tier': run.sample_tier,
