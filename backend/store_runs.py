@@ -1268,6 +1268,9 @@ def decide_appeal(appeal, decisions, reason, operator):
         run = StoreRun.objects.select_for_update().get(pk=appeal.run_id)
         if appeal.state != 'open':
             raise StoreError('APPEAL_DECIDED', 409, '这条申诉已有结论。')
+        if run.settle_error:
+            # The refund is capped by run.charged, which stays 0 until the pending charge goes through.
+            raise StoreError('SETTLEMENT_PENDING', 409, '这次运行还在结算，结算完成后再判定申诉。')
         now = timezone.now()
         refund = refund_for(appeal, decisions)
         if refund:

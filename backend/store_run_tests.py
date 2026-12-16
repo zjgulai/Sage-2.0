@@ -439,6 +439,36 @@ class SettlementRecoveryTests(WebRunBase):
         run.refresh_from_db()
         self.assertEqual((run.charged, run.settle_error), (20, ''))
 
+    def test_appeal_waits_for_a_pending_settlement_so_the_refund_is_not_lost(self):
+        run = self.held_run()
+        with patch('backend.commerce.billing.settle_credits', side_effect=ValueError('LEDGER_INCONSISTENT')):
+            run = self.drive(run.number)
+        self.assertEqual((run.charged, run.settle_error), (0, 'LEDGER_INCONSISTENT'))
+        response = self.post(f'/api/store/runs/{run.number}/appeal', {'reason': '全部误判'})
+        self.assertEqual(response.status_code, 200, response.content)
+        appeal = StoreAppeal.objects.get(run=run)
+        units = ','.join(appeal.units)
+        shown = StringIO()
+        call_command('store_appeal_decide', appeal.number, stdout=shown)
+        self.assertTrue(json.loads(shown.getvalue())['settle_pending'])
+        for extra in ((), ('--confirm',)):
+            with self.assertRaisesMessage(CommandError, 'SETTLEMENT_PENDING'):
+                call_command('store_appeal_decide', appeal.number, '--upheld', units, '--reason', '误判',
+                             '--operator', 'LL', *extra, stdout=StringIO())
+        with self.assertRaises(store_runs.StoreError) as raised:
+            store_runs.decide_appeal(appeal, {ref: 'upheld' for ref in appeal.units}, '误判', 'LL')
+        self.assertEqual(raised.exception.code, 'SETTLEMENT_PENDING')
+        self.assertEqual(StoreAppeal.objects.get(pk=appeal.pk).state, 'open')
+        StoreRun.objects.filter(pk=run.pk).update(next_sync_at=timezone.now() - timedelta(seconds=1))
+        store_runs.sync_due()
+        run.refresh_from_db()
+        self.assertEqual((run.charged, run.settle_error), (20, ''))
+        out = StringIO()
+        call_command('store_appeal_decide', appeal.number, '--upheld', units, '--reason', '误判',
+                     '--operator', 'LL', '--confirm', stdout=out)
+        self.assertEqual(json.loads(out.getvalue())['refund_credits'], 20)
+        self.assertEqual(StoreRun.objects.get(pk=run.pk).refunded, 20)
+
 
 class CancelTests(WebRunBase):
     def test_cancel_keeps_reviewed_images_and_releases_the_rest(self):
