@@ -46,7 +46,8 @@ def main():
     assert 'json))$" "no-cache"' in gateway
     assert 'location = /releases {' in gateway
     assert 'return 302 /releases/latest-mac.json;' in gateway
-    assert 'location ^~ /releases/ { alias /srv/sage/dist/downloads/; }' in gateway
+    assert 'location /releases/ { alias /srv/sage/dist/downloads/; }' in gateway
+    assert 'location ^~ /releases/' not in gateway
 
     phase_a = contents(PROD / 'phase-a-procedure.md')
     assert phase_a.index('sage-log-archive.sh') < phase_a.index('stop app web')
