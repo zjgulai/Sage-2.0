@@ -7,16 +7,23 @@ authenticated fact, never a request-selected free string.
 Scope filtering for external knowledge happens here, before any excerpt is
 serialized. `usageProtocol` is rejected when present: it is a retrieval instruction,
 not a server-side range filter.
+
+Write routes authenticate the desktop bearer (`desktop.commerce.read` via
+`SAGE_DESKTOP_OIDC_SCOPE`) and additionally require an active account role of
+`owner` or `billing_admin` for account-level mutations; knowledge writes also
+enforce the six-layer scope intersection.
 """
 import ipaddress
 import json
 import math
 import re
+import socket
 import urllib.error
 import urllib.parse
 import urllib.request
 import uuid
 
+from django.db import transaction
 from django.db.models import Q
 from django.http import JsonResponse
 from django.utils import timezone
@@ -49,6 +56,7 @@ COST_CAP_KEYS = {
     'max_cost', 'max_cost_per_run', 'cost_cap', 'cost_limit', 'max_credits',
     'budget', 'budget_cap', 'per_run_cap',
 }
+COST_CAP_NORMALIZED = {key.replace('_', '') for key in COST_CAP_KEYS}
 WORKFLOW_SLUG = re.compile(r'^[a-z0-9][a-z0-9-]{0,63}$')
 
 
@@ -61,7 +69,14 @@ def _read_json(request):
         return None, _refused('desktop-method-not-allowed', 405)
     if (request.content_type or '').split(';', 1)[0].strip().lower() != 'application/json':
         return None, _refused('desktop-content-type-required', 415)
-    raw = request.body
+    declared = request.META.get('CONTENT_LENGTH')
+    if declared not in (None, ''):
+        try:
+            if int(declared) > MAX_BODY_BYTES:
+                return None, _refused('desktop-request-too-large', 413)
+        except (TypeError, ValueError):
+            return None, _refused('desktop-request-invalid')
+    raw = request.read(MAX_BODY_BYTES + 1)
     if len(raw) > MAX_BODY_BYTES:
         return None, _refused('desktop-request-too-large', 413)
     try:
@@ -99,6 +114,11 @@ def _guarded(handler):
 
 def _account_id(membership):
     return str(membership.account_id)
+
+
+def _require_manager(membership):
+    if membership.role not in ('owner', 'billing_admin'):
+        raise DesktopAuthError('ROLE_FORBIDDEN', 403)
 
 
 def _scope_of(value):
@@ -235,6 +255,23 @@ def _matching_count(base, query):
         excerpt__icontains=needle)).count()
 
 
+def _public_address(address):
+    try:
+        ip = ipaddress.ip_address(str(address))
+    except ValueError:
+        return False
+    return not (ip.is_private or ip.is_loopback or ip.is_link_local or ip.is_reserved
+                or ip.is_multicast or ip.is_unspecified)
+
+
+def _host_addresses(host):
+    try:
+        infos = socket.getaddrinfo(host, None, type=socket.SOCK_STREAM)
+    except OSError:
+        return []
+    return sorted({info[4][0] for info in infos if info and info[4]})
+
+
 def _valid_revocation_endpoint(url):
     parsed = urllib.parse.urlparse(url or '')
     if parsed.scheme != 'https' or not parsed.hostname:
@@ -243,11 +280,21 @@ def _valid_revocation_endpoint(url):
     if host == 'localhost' or host.endswith('.local'):
         return False
     try:
-        address = ipaddress.ip_address(host)
+        ip = ipaddress.ip_address(host)
     except ValueError:
-        return True
-    return not (address.is_private or address.is_loopback or address.is_link_local
-                or address.is_reserved or address.is_multicast)
+        addresses = _host_addresses(host)
+        return bool(addresses) and all(_public_address(address) for address in addresses)
+    return _public_address(ip)
+
+
+class _NoRedirectHandler(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        raise urllib.error.HTTPError(req.full_url, code, 'redirect refused', headers, fp)
+
+
+def _open_revoke(request):
+    opener = urllib.request.build_opener(_NoRedirectHandler)
+    return opener.open(request, timeout=5)
 
 
 def _remote_revoke(endpoint, token):
@@ -259,7 +306,7 @@ def _remote_revoke(endpoint, token):
     request = urllib.request.Request(endpoint, data=data, method='POST', headers={
         'Content-Type': 'application/x-www-form-urlencoded'})
     try:
-        with urllib.request.urlopen(request, timeout=5) as response:
+        with _open_revoke(request) as response:
             return ('revoked', '') if response.status in (200, 204) else (
                 'failed', 'remote-revoke-failed')
     except (urllib.error.URLError, urllib.error.HTTPError, ValueError, OSError):
@@ -344,6 +391,7 @@ def connector_impact(request):
 @_guarded
 def connector_probe(request, connection_id):
     _user, membership = _auth(request)
+    _require_manager(membership)
     body, error = _read_json(request)
     if error is not None:
         return error
@@ -370,6 +418,7 @@ def connector_probe(request, connection_id):
 @_guarded
 def connector_revoke(request, connection_id):
     _user, membership = _auth(request)
+    _require_manager(membership)
     body, error = _read_json(request)
     if error is not None:
         return error
@@ -379,10 +428,15 @@ def connector_revoke(request, connection_id):
     connector = _connector(membership, connection_id)
     if connector is None:
         return _refused('connector-not-found', 404)
-    connector.auth_state = 'revoked'
-    connector.runtime_state = 'unavailable'
-    connector.revoked_at = timezone.now()
-    connector.save(update_fields=['auth_state', 'runtime_state', 'revoked_at', 'updated_at'])
+    now = timezone.now()
+    with transaction.atomic():
+        connector.auth_state = 'revoked'
+        connector.runtime_state = 'unavailable'
+        connector.revoked_at = now
+        connector.save(update_fields=['auth_state', 'runtime_state', 'revoked_at', 'updated_at'])
+        KnowledgeBase.objects.filter(
+            account=membership.account, connector=connector, connector_removed_at__isnull=True,
+        ).update(connector_removed_at=now, connector_removed_reason='connector-revoked', updated_at=now)
     remote, code = _remote_revoke(connector.revocation_endpoint, token)
     _, step = _operation(
         membership, 'connector', connector.connection_id, 'save_connection', 'succeeded',
@@ -414,6 +468,8 @@ def knowledge_validate_range(request):
             return _refused('knowledge-base-not-found', 404)
         if base.scope == 'sage_pack':
             return _refused('knowledge-sage-pack-read-only', 403)
+        if not _can_access(_actor_grants(_user, membership), base):
+            return _refused('knowledge-scope-denied', 403)
         if not _has_tier(base, 'write'):
             return _refused('knowledge-write-not-granted', 403)
     connector = _connector(membership, body.get('connectionId'))
@@ -451,11 +507,12 @@ def knowledge_validate_range(request):
         validation, state, reason = 'verified', 'succeeded', ''
     else:
         resources = base.resources if base is not None else KnowledgeResource.objects.filter(
-            knowledge_base__connector=connector)
+            knowledge_base__account=membership.account, knowledge_base__connector=connector)
+        wanted = {ref['externalId'] for ref in refs}
         found = set(resources.filter(
-            external_id__in=[ref['externalId'] for ref in refs]).values_list(
-                'external_id', flat=True))
-        if len(found) == len(refs):
+            external_id__in=list(wanted)).values_list(
+            'external_id', flat=True))
+        if len(found) == len(wanted):
             validation, state, reason = 'verified', 'succeeded', ''
         else:
             validation, state, reason = 'inaccessible', 'failed', 'range-container-unresolved'
@@ -517,7 +574,10 @@ def knowledge_query_preview(request):
     if not isinstance(query, str) or query.strip() == '' or len(query) > MAX_QUERY_CHARS:
         return _refused('knowledge-query-invalid')
     query = query.strip()
-    if base.connector_removed_at is not None:
+    connector = base.connector
+    if base.connector_removed_at is not None or (connector is not None and (
+            connector.revoked_at is not None or connector.auth_state != 'authorized'
+            or connector.runtime_state == 'unavailable')):
         return JsonResponse({'state': 'denied', 'reason': 'knowledge-connector-removed'})
     grants = _actor_grants(_user, membership)
     if not _can_access(grants, base):
@@ -532,6 +592,9 @@ def knowledge_query_preview(request):
     mode = _range_mode(source)
     resources = KnowledgeResource.objects.filter(knowledge_base=base)
     partial = False
+    if mode == 'entire_connection' and _range_validation(source) != 'verified':
+        return JsonResponse({'state': 'unsupported',
+                             'reason': 'knowledge-range-unverified'})
     if mode == 'scoped_containers':
         if _range_validation(source) != 'verified':
             return JsonResponse({'state': 'unsupported',
@@ -566,7 +629,8 @@ def knowledge_query_preview(request):
 def _contains_cost_cap(value):
     if isinstance(value, dict):
         for key, entry in value.items():
-            if str(key).strip().lower() in COST_CAP_KEYS:
+            normalized = str(key).strip().lower().replace('_', '').replace('-', '')
+            if str(key).strip().lower() in COST_CAP_KEYS or normalized in COST_CAP_NORMALIZED:
                 return True
             if _contains_cost_cap(entry):
                 return True
@@ -578,6 +642,7 @@ def _contains_cost_cap(value):
 @_guarded
 def workflow_ref_save(request):
     user, membership = _auth(request)
+    _require_manager(membership)
     body, error = _read_json(request)
     if error is not None:
         return error
@@ -620,6 +685,7 @@ def workflow_ref_save(request):
 @_guarded
 def operation_retry(request, operation_id):
     _user, membership = _auth(request)
+    _require_manager(membership)
     body, error = _read_json(request)
     if error is not None:
         return error
@@ -648,17 +714,19 @@ def operation_retry(request, operation_id):
 @_guarded
 def operation_reconcile(request, operation_id):
     _user, membership = _auth(request)
+    _require_manager(membership)
     body, error = _read_json(request)
     if error is not None:
         return error
     if body:
         return _refused('desktop-request-invalid')
-    step = OperationStep.objects.select_related('operation').filter(
+    steps = OperationStep.objects.select_related('operation').filter(
         operation__account=membership.account,
-        operation__operation_id=operation_id).first()
+        operation__operation_id=operation_id)
+    step = steps.filter(state='unknown_timeout').first()
     if step is None:
-        return _refused('operation-step-not-found', 404)
-    if step.state != 'unknown_timeout':
+        if not steps.exists():
+            return _refused('operation-step-not-found', 404)
         return _refused('operation-reconcile-not-required', 409)
     state, reason = _evaluate_step(step)
     if state == 'unknown_timeout':

@@ -38,6 +38,9 @@ class DesktopGovernanceTests(TestCase):
         cls.membership = Membership.objects.create(account=cls.account, user=cls.user, role='owner')
         cls.other_membership = Membership.objects.create(
             account=cls.other_account, user=cls.other, role='owner')
+        cls.member = User.objects.create_user(username='w7-m', first_name='M', email='m@example.test')
+        ExternalIdentity.objects.create(issuer=ISSUER, subject='subject-m', user=cls.member)
+        Membership.objects.create(account=cls.account, user=cls.member, role='member')
 
     def setUp(self):
         desktop_auth.reset_jwks_cache()
@@ -134,13 +137,13 @@ class DesktopGovernanceTests(TestCase):
         response.status = 200
         response.__enter__.return_value = response
         response.__exit__.return_value = False
-        with mock.patch('backend.desktop_governance.api.urllib.request.urlopen',
-                        return_value=response) as urlopen:
+        with mock.patch('backend.desktop_governance.api._host_addresses', return_value=['93.184.216.34']), \
+                mock.patch('backend.desktop_governance.api._open_revoke', return_value=response) as opener:
             body = self.post(f'/api/desktop/connectors/{connector.connection_id}/revoke',
                              {'token': 'secret-value'}).json()
         self.assertEqual(body['remote'], 'revoked')
         self.assertNotIn('secret-value', json.dumps(body))
-        sent = urlopen.call_args.args[0]
+        sent = opener.call_args.args[0]
         self.assertIn(b'secret-value', sent.data)
         connector.refresh_from_db()
         self.assertEqual(connector.auth_state, 'revoked')
@@ -299,3 +302,75 @@ class DesktopGovernanceTests(TestCase):
             'rangeMode': 'entire_connection'})
         self.assertEqual(denied.status_code, 403)
         self.assertEqual(denied.json()['code'], 'knowledge-sage-pack-read-only')
+
+    def test_member_role_cannot_mutate_account_governance(self):
+        connector = self.connector()
+        revoked = self.post(f'/api/desktop/connectors/{connector.connection_id}/revoke', {},
+                            subject='subject-m')
+        self.assertEqual((revoked.status_code, revoked.json()['code']), (403, 'ROLE_FORBIDDEN'))
+        saved = self.post('/api/desktop/automations',
+                          {'workflow_slug': 'user-sentiment-analysis', 'inputs': {}},
+                          subject='subject-m')
+        self.assertEqual((saved.status_code, saved.json()['code']), (403, 'ROLE_FORBIDDEN'))
+        probe = self.post(f'/api/desktop/connectors/{connector.connection_id}/probe', {},
+                          subject='subject-m')
+        self.assertEqual((probe.status_code, probe.json()['code']), (403, 'ROLE_FORBIDDEN'))
+
+    def test_validate_range_enforces_scope_and_connector_revoke_denies_queries(self):
+        connector = self.connector()
+        base = self.kb(scope='personal', owner_ref=str(self.user.pk), connector=connector)
+        self.resource(base, 'c1', '资料', 'secret text')
+        allowed = self.post('/api/desktop/knowledge/validate-range', {
+            'baseId': str(base.base_id), 'connectionId': str(connector.connection_id),
+            'rangeMode': 'entire_connection'})
+        self.assertEqual(allowed.status_code, 200, allowed.content)
+        other_base = self.kb(scope='personal', owner_ref=str(self.user.pk), connector=connector)
+        blocked = self.post('/api/desktop/knowledge/validate-range', {
+            'baseId': str(other_base.base_id), 'connectionId': str(connector.connection_id),
+            'rangeMode': 'entire_connection'}, subject='subject-m')
+        self.assertEqual((blocked.status_code, blocked.json()['code']), (403, 'knowledge-scope-denied'))
+        preview = self.post('/api/desktop/knowledge/query-preview',
+                            {'baseId': str(base.base_id), 'query': 'secret'}).json()
+        self.assertEqual(preview['state'], 'hit')
+        revoked = self.post(f'/api/desktop/connectors/{connector.connection_id}/revoke', {}).json()
+        self.assertEqual(revoked['local'], 'revoked')
+        base.refresh_from_db()
+        self.assertIsNotNone(base.connector_removed_at)
+        self.assertEqual(base.connector_removed_reason, 'connector-revoked')
+        after = self.post('/api/desktop/knowledge/query-preview',
+                          {'baseId': str(base.base_id), 'query': 'secret'}).json()
+        self.assertEqual((after['state'], after['reason']), ('denied', 'knowledge-connector-removed'))
+
+    def test_duplicate_range_refs_and_64kb_governance_limit(self):
+        connector = self.connector()
+        base = self.kb(connector=connector)
+        self.resource(base, 'c1', '容器一', 'x')
+        repeated = self.post('/api/desktop/knowledge/validate-range', {
+            'baseId': str(base.base_id), 'connectionId': str(connector.connection_id),
+            'rangeMode': 'scoped_containers',
+            'containerRefs': [{'externalId': 'c1'}, {'externalId': 'c1'}]})
+        self.assertEqual((repeated.status_code, repeated.json()['validationState']), (200, 'verified'))
+        refs = [{'externalId': f'container-{i:02d}-' + 'e' * 140, 'label': 'x' * 200}
+                for i in range(32)]
+        large = self.post('/api/desktop/knowledge/validate-range', {
+            'baseId': str(base.base_id), 'connectionId': str(connector.connection_id),
+            'rangeMode': 'scoped_containers', 'containerRefs': refs})
+        self.assertEqual(large.status_code, 200, large.content)
+        too_large = self.post('/api/desktop/automations', {
+            'workflow_slug': 'user-sentiment-analysis',
+            'inputs': {'padding': 'x' * 70000}})
+        self.assertEqual((too_large.status_code, too_large.json()['code']),
+                         (413, 'desktop-request-too-large'))
+
+    def test_workflow_ref_rejects_camelcase_cost_cap_and_private_revoke_dns(self):
+        rejected = self.post('/api/desktop/automations', {
+            'workflow_slug': 'user-sentiment-analysis', 'inputs': {'perRunCap': 10}})
+        self.assertEqual((rejected.status_code, rejected.json()['code']),
+                         (400, 'workflow-ref-cost-cap-forbidden'))
+        connector = self.connector(revocation_endpoint='https://revoke.example.test/token')
+        with mock.patch('backend.desktop_governance.api._host_addresses', return_value=['127.0.0.1']), \
+                mock.patch('backend.desktop_governance.api._open_revoke') as opener:
+            body = self.post(f'/api/desktop/connectors/{connector.connection_id}/revoke',
+                             {'token': 'x'}).json()
+        self.assertEqual((body['remote'], body['code']), ('unavailable', 'remote-revoke-unavailable'))
+        opener.assert_not_called()
