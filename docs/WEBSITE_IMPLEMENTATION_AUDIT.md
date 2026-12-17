@@ -1,12 +1,21 @@
 ---
 title: 官网前后端实现审计与开发计划
 date: 2026-10-06
-updated: 2026-10-20
-status: 本轮代码同步范围已核实；本地验收与外部联调分开记录；未部署生产
-scope: 全官网及账户的七阶段商业上线；早期排除支付与录屏的范围仅为历史
+updated: 2026-12-18
+status: Store V2 本地特性分支封版与全栈门禁已核实；真实人民币扣费与外部店铺高危写穿透保持关闭，未自动部署公网
+scope: 全官网、账户与 Sage Store V2 的商业上线演进；早期排除支付与录屏的范围仅为历史
 ---
 
 # 结论与审计边界
+
+## Store V2 前后端重构与全栈门禁验收记录（2026-12）
+
+基线自 `main`（`6892bd2`）切出独立特性分支 `feat/store-v2-modernization`，完成 Sage Store V2 前后端现代化重构、平滑切流与全栈门禁封版验收：
+
+- **前端静态导出与公私物理隔离**：`web-store/` 基于 Next.js 15 App Router（`output: 'export'`、Apple HIG 零渐变语义令牌、亮暗双模、`tabular-nums`）交付 **52 条双语核心公开路由门禁**（五大支柱 + 控制台 18 条子路由 × 中英 + 8 条标准工作流详情 × 中英，连同 Wave 2 与桌面兼容别名预渲染共输出 72 个 `dist/store/**/*.html` 静态页），以及 32 个 `/pages/store*.html` 中英同源保参（`?query` + `#hash`）轻量跳转桥；官方供给内部评审台 `store-official` 独立编译输出至 `dist/internal/store-official/`，挂载于 `/internal/store-official/` 并受容器 Nginx Basic Auth 与 Django `is_staff` + 三权分离（提报 / 复核 / 裁决互斥）五道准入硬门双重保护，公开产物树、`⌘K` 与 `sitemap.xml` 零内部路由或 `BlueprintInspector` 泄漏。
+- **后端增量迁移、Clean-Room 范围与三轨 API**：新增向后兼容迁移 `backend/migrations/0024_store_v2_catalog_gaps_access.py` 与控制面事件账本迁移 `backend/desktop_governance/migrations/0002_ud04_capability_ledger.py`（严守「Store 不建第二企业经营状态账本」）；原生 Clean-Room 实现六维经营范围校验器 `backend/store_operating_scope.py` 与标准合成夹具 `backend/fixtures/store_synthetic_v1.json`（2 个合成租户、3 个测试实例，显式 `"synthetic": true`）；交付 Web 同源会话轨 `/api/store/v1/catalog*`、`/api/store/v1/gaps/*`、`/api/store/v1/trials/synthetic`、`/api/store/v1/runs/<number>/governance|stop|bind-matter|confirm-matter-receipt`、`/api/store/v1/access-plans*`、`/api/store/v1/governance/*`，桌面宿主 Bearer 轨 `/api/desktop/store/access-plans/*`（Claim-Check 一次性短效票据兑换与宿主签名四态 `AccessReceipt` 回传），以及内部评审轨 `/api/store/internal/official/reviews*`，同时平滑切换官网导航、账户中心控制台快捷入口与 OAuth/MCP/运行确认回调 URL。
+- **全栈自动化门禁实测证据**：① 隔离 PostgreSQL / Django 测试中 **153 项** Store 与桌面治理单测（含 `store_v2_m1/m2/m3_tests.py`、`desktop_governance_tests.py`、`desktop_store_tests.py` 及既有 Store 全套用例）全部通过，0 失败、0 跳过；② **Playwright E2E**（`tests/store-v2-e2e.cjs`、`tests/store-ui.cjs`）覆盖 1280×900 桌面与 390×844 移动视口、亮暗主题、五大支柱、32 个旧页保参跳转桥、`⌘K` 寻源、商品编码琥珀色一键脱敏、7 维门禁灯排障展开、离线签名接入回退与 `#WO-108` 共享依赖退出锁，0 页面错误、0 控制台错误；③ **6 大 CI 静态与动态契约断路器**（`tests/store-v2-contract-audit.py` 及其 `--self-test` 6 项负例注入自检）6/6 全绿，验证零渐变、Clean-Room 禁词零命中、公私产物隔离、卖家接口与 DOM `D04-05` 零内部研发编码、合成夹具纯净度、全量 `noindex,nofollow` 与法定主体 `深圳市众妙之门科技有限公司` / `粤ICP备2026173751号` 100% 覆盖及 Kander ≤1000 行门禁；④ **Docker 四阶段构建与 16 阶段容器安全审计**（`Dockerfile` 编译期 `store-build` 阶段 + 运行态 `db + app + web` 三容器只读根文件系统，`tests/store-infra-bridge-audit.py`、`tests/deployment-artifact-audit.py` 与 `tests/docker-audit.py` 16 阶段全绿）。
+- **安全与商业发布红线**：`BILLING_SALES_ENABLED`、`BILLING_CREDITS_PURCHASE_ENABLED`、`BILLING_ALIPAY_LIVE_ENABLED`、`BILLING_WECHAT_LIVE_ENABLED` 维持 `False`；**真实人民币扣费与外部店铺高危写穿透保持关闭，未自动部署公网**，本轮仅在本地 `feat/store-v2-modernization` 分支完成原子提交封版，未执行远端推送或生产库迁移。
 
 ## 当前代码整合同步 · 2026-10-20
 
