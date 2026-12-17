@@ -1,0 +1,72 @@
+name: Store Gate
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: Gate mode (quick or full)
+        required: false
+        default: full
+        type: choice
+        options: [quick, full]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: store-gate-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  gate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Setup Node 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+          cache-dependency-path: web-store/package-lock.json
+
+      - name: Install Python dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r backend/requirements-dev.txt
+
+      - name: Install web-store dependencies
+        run: npm --prefix web-store ci
+
+      - name: Run gate
+        env:
+          PYTHON_BIN: python
+          GATE_RESULT_PATH: tmp/gate-result.json
+          EVENT_NAME: ${{ github.event_name }}
+          GATE_MODE: ${{ inputs.mode }}
+        run: |
+          chmod +x scripts/gate.sh
+          if [ "$EVENT_NAME" = "pull_request" ]; then
+            ./scripts/gate.sh quick
+          elif [ "$EVENT_NAME" = "workflow_dispatch" ]; then
+            ./scripts/gate.sh "${GATE_MODE:-full}"
+          else
+            ./scripts/gate.sh full
+          fi
+
+      - name: Upload gate result
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: gate-result
+          path: tmp/gate-result.json

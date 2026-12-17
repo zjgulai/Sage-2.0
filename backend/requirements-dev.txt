@@ -1,0 +1,5 @@
+-r requirements.txt
+# Minimal CI/development tooling (D-79). Keep these independent from production requirements.txt.
+pytest>=8.3,<9
+ruff>=0.6,<0.15
+mypy>=1.11,<2
