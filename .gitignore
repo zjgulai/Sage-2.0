@@ -10,3 +10,7 @@ node_modules/
 .env
 .env.*
 tmp/
+web-store/node_modules/
+web-store/.next/
+web-store/out/
+web-store/out-internal/

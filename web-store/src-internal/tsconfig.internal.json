@@ -1,0 +1,18 @@
+{
+  "extends": "../tsconfig.json",
+  "compilerOptions": {
+    "paths": {
+      "@/*": ["../src/*"],
+      "@internal/*": ["./*"]
+    }
+  },
+  "include": [
+    "../next-env.d.ts",
+    "./**/*.ts",
+    "./**/*.tsx",
+    "../src/components/ui/**/*.tsx",
+    "../src/lib/**/*.ts",
+    "../src/stores/useSessionAccountStore.ts"
+  ],
+  "exclude": ["../node_modules", "../out", "../out-internal", "../.internal-build-tmp"]
+}

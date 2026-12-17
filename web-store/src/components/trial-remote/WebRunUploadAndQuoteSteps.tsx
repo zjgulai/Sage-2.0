@@ -1,0 +1,322 @@
+'use client';
+
+import React, { useEffect, useRef } from 'react';
+import type { CatalogAssetDto } from '@/lib/catalog-data';
+import { pickLocale, type Locale } from '@/lib/i18n';
+import { TRIAL_REMOTE_MESSAGES } from '@/locales/trial-remote.messages';
+import type { ActiveQuoteDraftDto } from '@/stores/useRuntimeConsoleStore';
+import { useShellUiStore } from '@/stores/useShellUiStore';
+import { CreditsAmount, Numeric } from '@/components/ui/Numeric';
+import { HairlineCard, StatusBadge } from '@/components/ui/Primitives';
+
+export function MobileWizardStickyBar({
+  summaryLabel,
+  primaryLabel,
+  disabled,
+  onPrimaryClick,
+}: {
+  readonly summaryLabel: string;
+  readonly primaryLabel: string;
+  readonly disabled?: boolean;
+  readonly onPrimaryClick: () => void;
+}): React.JSX.Element {
+  const barRef = useRef<HTMLDivElement | null>(null);
+  const setHeight = useShellUiStore((s) => s.setMobileActionBarHeight);
+
+  useEffect(() => {
+    const node = barRef.current;
+    if (!node) return;
+    const update = (): void => setHeight(node.getBoundingClientRect().height);
+    update();
+    let observer: ResizeObserver | null = null;
+    if (typeof ResizeObserver !== 'undefined') {
+      observer = new ResizeObserver(() => update());
+      observer.observe(node);
+    }
+    window.addEventListener('resize', update);
+    return () => {
+      observer?.disconnect();
+      window.removeEventListener('resize', update);
+      setHeight(0);
+    };
+  }, [setHeight]);
+
+  return (
+    <div
+      ref={barRef}
+      data-thumb-zone-bar="true"
+      style={{ paddingBottom: 'max(10px, env(safe-area-inset-bottom))' }}
+      className="liquid-glass-dock fixed inset-x-0 bottom-0 z-40 px-4 pt-2.5 md:hidden"
+    >
+      <div className="mx-auto flex max-w-lg items-center justify-between gap-2">
+        <div className="min-w-0 flex-1 truncate text-xs text-on-surface-muted tabular-nums">
+          {summaryLabel}
+        </div>
+        <button
+          type="button"
+          disabled={disabled}
+          onClick={onPrimaryClick}
+          className="inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-full bg-primary px-4 text-xs font-medium text-on-primary hover:bg-primary-hover active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-50"
+        >
+          {primaryLabel}
+        </button>
+      </div>
+    </div>
+  );
+}
+
+export function WebRunUploadStepCard({
+  locale,
+  runnableWorkflows,
+  selectedWorkflowSlug,
+  onSelectWorkflow,
+  uploadedFileSummary,
+  uploadError,
+  onFileInput,
+  onSimulateOversize,
+  productRef,
+  onProductRefChange,
+  windowDays,
+  onWindowDaysChange,
+  estimatedReviews,
+  onEstimateSentiment,
+  onCreateQuote,
+}: {
+  readonly locale: Locale;
+  readonly runnableWorkflows: readonly CatalogAssetDto[];
+  readonly selectedWorkflowSlug: string;
+  readonly onSelectWorkflow: (slug: string) => void;
+  readonly uploadedFileSummary: string | null;
+  readonly uploadError: string | null;
+  readonly onFileInput: (e: React.ChangeEvent<HTMLInputElement>) => void;
+  readonly onSimulateOversize: () => void;
+  readonly productRef: string;
+  readonly onProductRefChange: (val: string) => void;
+  readonly windowDays: number;
+  readonly onWindowDaysChange: (days: number) => void;
+  readonly estimatedReviews: number | null;
+  readonly onEstimateSentiment: () => void;
+  readonly onCreateQuote: () => void;
+}): React.JSX.Element {
+  const dict = pickLocale(TRIAL_REMOTE_MESSAGES, locale).wizard.upload;
+
+  return (
+    <HairlineCard elevated className="space-y-5 p-6">
+      <div>
+        <label className="block text-xs font-semibold text-on-surface sm:text-sm">
+          {dict.selectWorkflowLabel}
+        </label>
+        <select
+          value={selectedWorkflowSlug}
+          onChange={(e) => onSelectWorkflow(e.target.value)}
+          className="mt-2 min-h-[44px] w-full rounded-md border border-border bg-surface-soft px-3.5 text-xs text-on-surface sm:text-sm"
+        >
+          {runnableWorkflows.map((wf) => (
+            <option key={wf.slug} value={wf.slug}>
+              {locale === 'en' ? wf.name_en : wf.name_zh} (
+              {wf.pricing.unit_price_credits} credits /{' '}
+              {locale === 'en'
+                ? wf.pricing.unit_label_en
+                : wf.pricing.unit_label_zh}
+              )
+            </option>
+          ))}
+        </select>
+      </div>
+
+      <div className="rounded-md border border-dashed border-border bg-surface-soft p-5">
+        <div className="text-xs font-semibold text-on-surface sm:text-sm">
+          {dict.dropzoneTitle}
+        </div>
+        <p className="mt-1 text-xs text-on-surface-muted">{dict.dropzoneHint}</p>
+        <div className="mt-3 flex flex-wrap items-center gap-3">
+          <input
+            type="file"
+            onChange={onFileInput}
+            className="text-xs text-on-surface"
+          />
+          <button
+            type="button"
+            onClick={onSimulateOversize}
+            className="min-h-[36px] rounded-full border border-border bg-surface px-3.5 text-xs font-medium text-on-surface-muted hover:text-on-surface"
+          >
+            {dict.simulateOversizeBtn}
+          </button>
+        </div>
+        {uploadedFileSummary && (
+          <p className="mt-2 text-xs font-medium text-success">
+            {dict.selectedFilePrefix}
+            <Numeric value={uploadedFileSummary} />
+          </p>
+        )}
+        {uploadError && (
+          <p role="alert" className="mt-2 text-xs font-medium text-error">
+            {uploadError}
+          </p>
+        )}
+      </div>
+
+      <div className="rounded-md border border-border bg-surface p-4">
+        <div className="text-xs font-semibold text-on-surface sm:text-sm">
+          {dict.sentimentEstimateTitle}
+        </div>
+        <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-3">
+          <input
+            type="text"
+            value={productRef}
+            onChange={(e) => onProductRefChange(e.target.value)}
+            aria-label={dict.productRefLabel}
+            placeholder={dict.productRefLabel}
+            className="min-h-[40px] rounded border border-border bg-surface-soft px-3 font-mono text-xs text-on-surface"
+          />
+          <select
+            value={windowDays}
+            onChange={(e) => onWindowDaysChange(Number(e.target.value))}
+            aria-label={dict.windowDaysLabel}
+            className="min-h-[40px] rounded border border-border bg-surface-soft px-3 text-xs text-on-surface"
+          >
+            <option value={30}>30d</option>
+            <option value={90}>90d</option>
+            <option value={180}>180d</option>
+          </select>
+          <button
+            type="button"
+            onClick={onEstimateSentiment}
+            className="min-h-[40px] rounded-full border border-border bg-surface-soft px-4 text-xs font-medium text-on-surface hover:bg-surface-tint"
+          >
+            {dict.runEstimateBtn}
+          </button>
+        </div>
+        {estimatedReviews !== null && (
+          <p className="mt-2 text-xs font-medium text-primary-text">
+            {dict.estimateReadyPrefix}
+            <Numeric value={estimatedReviews} />
+          </p>
+        )}
+      </div>
+
+      <div className="hidden justify-end md:flex">
+        <button
+          type="button"
+          onClick={onCreateQuote}
+          className="min-h-[44px] rounded-full bg-primary px-6 text-sm font-medium text-on-primary hover:bg-primary-hover"
+        >
+          {dict.generateQuoteBtn}
+        </button>
+      </div>
+    </HairlineCard>
+  );
+}
+
+export function WebRunQuoteStepCard({
+  locale,
+  activeQuote,
+  isQuoteUnknownLocked,
+  quoteVoided,
+  onVerifyPendingQuote,
+  onRejectQuote,
+  onConfirmQuote,
+}: {
+  readonly locale: Locale;
+  readonly activeQuote: ActiveQuoteDraftDto;
+  readonly isQuoteUnknownLocked: boolean;
+  readonly quoteVoided: boolean;
+  readonly onVerifyPendingQuote: () => void;
+  readonly onRejectQuote: () => void;
+  readonly onConfirmQuote: () => void;
+}): React.JSX.Element {
+  const dict = pickLocale(TRIAL_REMOTE_MESSAGES, locale).wizard.quote;
+
+  return (
+    <HairlineCard elevated className="space-y-5 p-6">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 className="text-lg font-semibold text-on-surface">{dict.title}</h2>
+        <StatusBadge tone="primary">
+          {dict.lockTtlLabel}{' '}
+          <Numeric value={`${activeQuote.expiresInMinutes}m`} />
+        </StatusBadge>
+      </div>
+
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <div className="rounded-md border border-border bg-surface-soft p-3.5">
+          <div className="text-xs text-on-surface-muted">
+            {dict.quoteCodeLabel}
+          </div>
+          <Numeric
+            mono
+            value={activeQuote.quoteCode}
+            className="mt-1 block text-sm font-semibold text-on-surface"
+          />
+        </div>
+        <div className="rounded-md border border-border bg-surface-soft p-3.5">
+          <div className="text-xs text-on-surface-muted">
+            {dict.totalUnitsLabel}
+          </div>
+          <Numeric
+            value={activeQuote.units}
+            className="mt-1 block text-sm font-semibold text-on-surface"
+          />
+        </div>
+        <div className="rounded-md border border-border bg-surface-soft p-3.5">
+          <div className="text-xs text-on-surface-muted">
+            {dict.freeTrialUnitsLabel}
+          </div>
+          <Numeric
+            value={activeQuote.trialUnits}
+            className="mt-1 block text-sm font-semibold text-success"
+          />
+        </div>
+        <div className="rounded-md border border-border bg-surface-tint p-3.5">
+          <div className="text-xs text-primary-text">
+            {dict.maxCreditsLabel}
+          </div>
+          <CreditsAmount
+            amount={activeQuote.maxCredits}
+            className="mt-1 block text-sm font-semibold text-on-surface"
+          />
+        </div>
+      </div>
+
+      {isQuoteUnknownLocked && (
+        <div
+          role="alert"
+          className="rounded-md border border-border bg-warning-soft p-4 text-xs text-warning sm:text-sm"
+        >
+          <p>{dict.unknownLockedBanner}</p>
+          <button
+            type="button"
+            onClick={onVerifyPendingQuote}
+            className="mt-3 inline-flex min-h-[40px] items-center rounded-full bg-primary px-4 text-xs font-medium text-on-primary"
+          >
+            {dict.verifyReceiptBtn}
+          </button>
+        </div>
+      )}
+
+      {quoteVoided && (
+        <p className="text-xs font-medium text-on-surface-muted">
+          {dict.rejectedNotice}
+        </p>
+      )}
+
+      <div className="flex flex-wrap items-center justify-end gap-3">
+        <button
+          type="button"
+          disabled={isQuoteUnknownLocked || quoteVoided}
+          onClick={onRejectQuote}
+          className="min-h-[44px] rounded-full border border-border bg-surface px-5 text-xs font-medium text-on-surface hover:bg-surface-soft disabled:opacity-50 sm:text-sm"
+        >
+          {dict.rejectBtn}
+        </button>
+        <button
+          type="button"
+          disabled={isQuoteUnknownLocked || quoteVoided}
+          onClick={onConfirmQuote}
+          className="hidden min-h-[44px] rounded-full bg-primary px-6 text-sm font-medium text-on-primary hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-50 md:inline-flex md:items-center"
+        >
+          {dict.confirmBtn}
+        </button>
+      </div>
+    </HairlineCard>
+  );
+}
