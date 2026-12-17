@@ -1,7 +1,7 @@
 (() => {
  'use strict';
  const isHome=document.body.classList.contains('v1'), en=document.documentElement.lang==='en';
- const pageURL=name=>(isHome?'pages/':'')+name+(en?'-en':'')+'.html';
+ const pageURL=name=>name==='store'?(en?'/store/en/':'/store/'):(isHome?'pages/':'')+name+(en?'-en':'')+'.html';
  const text=(zh,english)=>en?english:zh;
  let notificationUser=null,notificationCount=null,notificationVersion=0;
  function notificationBell(){

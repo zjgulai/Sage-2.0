@@ -132,11 +132,11 @@ def _check_arguments(name, arguments):
 
 
 def _page(slug, lang):
-    return site() + f'/pages/store-{slug}' + ('-en' if lang == 'en' else '') + '.html'
+    return site() + ('/store/en/detail/' if lang == 'en' else '/store/detail/') + f'{slug}/'
 
 
 def _keys_page(lang):
-    return site() + '/pages/profile' + ('-en' if lang == 'en' else '') + '.html#api-keys'
+    return site() + ('/store/en/console/keys/' if lang == 'en' else '/store/console/keys/')
 
 
 def _workflow_row(slug):

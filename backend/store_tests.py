@@ -237,7 +237,7 @@ class StoreLaunchNoticeTests(TestCase):
             result = self.run_notices(send=True)
         self.assertEqual((result['eligible_email'], result['sent']), (2, 2))
         expected = {'workflow_name': '商品分镜', 'workflow_name_en': 'Product storyboard',
-                    'detail_url': 'https://sagegogo.com/pages/store-storyboard.html'}
+                    'detail_url': 'https://sagegogo.com/store/detail/storyboard/'}
         calls = {call.args[0]: call.args for call in mailer.call_args_list}
         self.assertEqual(calls['fixture@example.invalid'],
                          ('fixture@example.invalid', '124', expected))

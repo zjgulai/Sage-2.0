@@ -171,7 +171,7 @@ class KeyConsoleTests(StoreKeyBase):
         self.assertEqual(response.status_code, 401)
         self.assertEqual(response.json()['error']['data']['code'], 'KEY_INVALID')
         self.assertEqual((response.json()['error']['data']['keys_url'], response.json()['error']['data']['install_url']),
-                         ('https://sagegogo.com/pages/profile.html#api-keys', 'https://store.sagegogo.com/install/market.md'))
+                         ('https://sagegogo.com/store/console/keys/', 'https://store.sagegogo.com/install/market.md'))
         self.assertIn('invalid_token', response['WWW-Authenticate'])
         self.assertEqual(self.mcp(second['key'], 'ping').status_code, 200)
         self.assertEqual(self.post(f"/api/store/keys/{first['item']['id']}/revoke", {}).status_code, 404)
@@ -250,7 +250,7 @@ class DeviceGrantTests(StoreKeyBase):
     def test_full_device_flow(self):
         started = self.start()
         self.assertRegex(started['user_code'], r'^[B-Z]{4}-[2-9]{4}$')
-        self.assertEqual(started['verification_uri'], 'https://sagegogo.com/pages/store-device.html')
+        self.assertEqual(started['verification_uri'], 'https://sagegogo.com/store/device/')
         self.assertEqual(started['verification_uri_complete'], started['verification_uri'] + '?code=' + started['user_code'])
         self.assertEqual((started['expires_in'], started['interval']), (900, 5))
         self.assertNotIn(hashlib.sha256(started['device_code'].encode()).hexdigest(), started['device_code'])
@@ -420,7 +420,7 @@ class RemoteMcpTests(StoreKeyBase):
         self.assertEqual([item['workflow'] for item in filtered['items']], ['storyboard'])
         english = self.call(self.key, 'sage_describe', {'workflow': 'content-review', 'lang': 'en'})['structuredContent']
         self.assertEqual(english['name'], 'Industrial-grade content review')
-        self.assertTrue(english['detail_url'].endswith('/pages/store-content-review-en.html'))
+        self.assertTrue(english['detail_url'].endswith('/store/en/detail/content-review/'))
         self.assertIn('appeal', english)
         self.assertEqual(json.loads(self.call(self.key, 'sage_describe', {'workflow': 'x'})['content'][0]['text'])[
             'error']['code'], 'WORKFLOW_NOT_FOUND')
@@ -436,13 +436,13 @@ class RemoteMcpTests(StoreKeyBase):
         self.assertEqual(result['structuredContent']['error']['code'], 'WORKFLOW_NOT_READY')
         self.assertEqual(result['structuredContent']['error']['message'], '这个工作流正在准备，暂不能报价，请到网页登记需求。')
         self.assertEqual(result['structuredContent']['error']['detail_url'],
-                         'https://sagegogo.com/pages/store-storyboard.html')
+                         'https://sagegogo.com/store/detail/storyboard/')
         self.call(self.key, 'sage_quote', {'workflow': 'storyboard', 'inputs': {}})
         self.assertEqual(StoreDemandSignup.objects.count(), 0)
         StoreWorkflow.objects.filter(pk='content-review').update(status='listed')
         result = self.call(self.key, 'sage_quote', {'workflow': 'content-review', 'inputs': {}})
         self.assertEqual(result['structuredContent']['error']['code'], 'WORKFLOW_NOT_ENABLED')
-        self.assertIn('#api-keys', result['structuredContent']['error']['enable_url'])
+        self.assertIn('/store/console/keys/', result['structuredContent']['error']['enable_url'])
         codes = {name: self.call(self.key, name, args)['structuredContent']['error']['code'] for name, args in (
             ('sage_upload', {'filename': 'a.png', 'content_base64': ''}),
             ('sage_run', {'quote_id': 'q', 'idempotency_key': 'idem-key-1'}),

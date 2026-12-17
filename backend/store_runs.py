@@ -446,7 +446,7 @@ def create_quote(account, slug, *, source, user=None, key=None, membership=None,
 
 def confirm_url(quote, lang='zh'):
     from .store_keys import site
-    return site() + '/pages/store-confirm' + ('-en' if lang == 'en' else '') + '.html?quote=' + quote.code
+    return site() + ('/store/en/confirm/?quote=' if lang == 'en' else '/store/confirm/?quote=') + quote.code
 
 
 def quote_dict(quote, *, membership=None, lang='zh'):
@@ -1283,7 +1283,7 @@ def send_appeal_notice(appeal):
             from .email import send_notice
             reference = send_notice(identifier, settings.STORE_APPEAL_SES_TEMPLATE_ID, {
                 'appeal_number': row.number, 'result': result_zh, 'reason': row.decision_reason[:500],
-                'run_url': site() + '/pages/profile.html#review'})
+                'run_url': site() + '/store/console/review/'})
     except (OSError, ValueError):
         logger.warning('store_appeal_notice_failed appeal=%s', row.number)
     with transaction.atomic():

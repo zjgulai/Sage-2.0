@@ -1530,6 +1530,9 @@ Amazon 商品链接或 ASIN	An Amazon product link or ASIN
 确认一笔超出单次上限的费用	Confirm a charge over the per-run limit
 正在读取报价…	Loading the quote…
 请启用 JavaScript 后确认。	Enable JavaScript to confirm.
+正在跳转至新版 Sage Store…	Redirecting to Sage Store…
+前往新版 Sage Store	Continue to Sage Store
+如未自动跳转，请点击	If you are not redirected automatically, follow
 """
 
 def translate_store(text):
@@ -1543,6 +1546,7 @@ def write_store_page(destination, name, html):
     (destination / (name + '.html')).write_text(html, encoding='utf-8')
     en = english_links(translate_store(html)).replace('lang="zh-CN"', 'lang="en"')
     en = re.sub(r'(?<![\w-])store(?:-[a-z]+)*(?<!-en)\.html', lambda match: match.group()[:-5] + '-en.html', en)
+    en = re.sub(r'href="/store/(?!en(?:/|"))', 'href="/store/en/', en)
     # Fail closed rather than publish mixed-language content; the language link is swapped after the check.
     untranslated = re.findall(r'[\u4e00-\u9fff]+', en)
     if untranslated:
@@ -1659,7 +1663,14 @@ def build_localized_pages(root):
             continue  # Unreleased product-design route; not linked from English navigation.
         code = english_links(translate(path.read_text(encoding='utf-8')))
         (destination / (path.stem + '-en.js')).write_text(code, encoding='utf-8')
-    store_pages = {'store', 'store-content-review', 'store-storyboard', 'store-data-collect', 'store-ad-diagnosis', 'store-viral-remake', 'store-user-sentiment-analysis', 'store-voc-opportunity-insight', 'store-voc-nps-estimation', 'store-device', 'store-run', 'store-confirm'}
+    store_pages = {
+        'store', 'store-content-review', 'store-storyboard', 'store-data-collect',
+        'store-ad-diagnosis', 'store-viral-remake', 'store-user-sentiment-analysis',
+        'store-voc-opportunity-insight', 'store-voc-nps-estimation',
+        'store-device', 'store-run', 'store-confirm',
+        'store-industrial-content-audit', 'store-product-storyboard',
+        'store-external-data-collection', 'store-viral-video-replication',
+    }
     for path in source.glob('*.html'):
         html = path.read_text(encoding='utf-8')
         if path.stem in store_pages:
@@ -1704,7 +1715,8 @@ def build_localized_pages(root):
         en = re.sub(r'src="([\w-]+)\.js"',r'src="\1-en.js"',en)
         if path.stem in {'profile', 'notifications'}:
             en = en.replace(f'src="{path.stem}-en.js"', f'src="{path.stem}.js"')
-            for chinese, english in [('安全设置','Security'),('企业管理','Business management'),('通知','Notifications'),('正在读取通知…','Loading notifications…'),('个人设置','Personal settings'),('个人信息','Personal information'),('用量明细','Usage details'),('我的账单','My bills'),('API Key','API keys'),('运行记录','Runs'),('待验收与申诉','Acceptance & appeals'),('返回官网','Back to website'),('正在读取账户资料…','Loading account data…')]:
+            en = en.replace('href="/store/console/', 'href="/store/en/console/')
+            for chinese, english in [('Sage Store 控制台','Sage Store Console'),('安全设置','Security'),('企业管理','Business management'),('通知','Notifications'),('正在读取通知…','Loading notifications…'),('个人设置','Personal settings'),('个人信息','Personal information'),('用量明细','Usage details'),('我的账单','My bills'),('API Key','API keys'),('运行记录','Runs'),('待验收与申诉','Acceptance & appeals'),('返回官网','Back to website'),('正在读取账户资料…','Loading account data…')]:
                 en = en.replace(chinese, english)
         en = en.replace(f'href="{path.stem}-en.html">English',f'href="{path.stem}.html" lang="zh-CN">中文')
         (destination / (path.stem + '-en.html')).write_text(language_dropdown(en, path.stem, True),encoding='utf-8')

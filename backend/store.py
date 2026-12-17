@@ -200,7 +200,7 @@ def _send_launch_notice(notice, channel, identifier, workflow):
             from .email import send_store_launch_notice
             reference = send_store_launch_notice(identifier, settings.STORE_LAUNCH_SES_TEMPLATE_ID, {
                 'workflow_name': name_zh, 'workflow_name_en': name_en,
-                'detail_url': _site_url() + '/pages/store-' + workflow.slug + '.html'})
+                'detail_url': _site_url() + f'/store/detail/{workflow.slug}/'})
     except OSError:
         # A lost response can follow a real send; this row becomes failed and is
         # retried only by an explicit rerun, matching the failed-retry contract.

@@ -495,7 +495,7 @@ class AgentRunTests(WebRunBase):
         quote = self.agent_quote(8)
         self.assertEqual((quote['category'], quote['trial_units'], quote['max_credits'], quote['needs_confirm']),
                          ('吸奶器', 5, 30, True))
-        self.assertTrue(quote['confirm_url'].startswith('https://sagegogo.com/pages/store-confirm.html?quote=Q'))
+        self.assertTrue(quote['confirm_url'].startswith('https://sagegogo.com/store/confirm/?quote=Q'))
         error = self.tool('sage_run', {'quote_id': quote['quote_id'], 'idempotency_key': 'idem-0001'})['error']
         self.assertEqual((error['code'], error['confirm_url']), ('NEEDS_WEB_CONFIRM', quote['confirm_url']))
         page = self.client.get(f"/api/store/quotes/{quote['quote_id']}").json()['quote']

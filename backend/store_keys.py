@@ -660,7 +660,7 @@ def device_start(request):
             continue
     else:
         return _oauth_error('temporarily_unavailable', 'Retry the request.', 503)
-    page = site() + '/pages/store-device.html'
+    page = site() + '/store/device/'
     response = JsonResponse({'device_code': device_code, 'user_code': format_code(code),
                              'verification_uri': page,
                              'verification_uri_complete': page + '?code=' + format_code(code),

@@ -52,6 +52,8 @@
   const views=[['all',t('全部明细','All records')],['workflow',t('按工作流','By workflow')]];if(canManageStore())views.push(['key',t('按 Key','By key')]);
   return tabList(t('用量查看方式','Usage views'),views,selected,key=>{if(key==='all')usage(token,0,true);else usageGroup(token,key,true);},focus);
  }
+ const storeConsoleURL=sub=>(en?'/store/en/console/':'/store/console/')+sub+'/';
+ const storeConsoleButton=sub=>{const link=keyClass(el('a',t('在 Store 控制台打开','Open in Store Console')),'cp-button secondary');link.href=storeConsoleURL(sub);link.dataset.storeConsoleLink=sub;return link;};
  const usageNote=()=>{const note=el('p',t('余额、任务预占与充值见','Balance, reserved Credits and top-ups are in '));note.className='usage-balance-note';const link=el('a',t('我的账单 › Sage Credits','My bills › Sage Credits'));link.href=page('billing')+'#credits';note.append(link,t('。','.'));return note;};
  async function usage(token,offset=0,focusTab=false,previous=null){
   if(!previous)root.replaceChildren(el('p',t('正在读取本人用量…','Loading your usage…')));document.querySelector('#profile-title').textContent=t('用量明细','Usage details');
@@ -59,7 +61,7 @@
    if(String(data.user_id)!==String(session.user.id)||data.offset!==offset||!Array.isArray(data.items)||!Number.isSafeInteger(data.total)||data.total<0||(data.next_offset!==null&&data.next_offset!==offset+50))throw Error('INVALID_USAGE');
    const items=previous?appendNew(previous,data.items):data.items;
    const columns=[t('时间','Time'),t('账户','Account'),t('任务类型','Task type'),t('状态','Status'),'Credits'],rows=items.map(item=>{if(typeof item.id!=='string'||!Number.isFinite(Date.parse(item.occurred_at))||typeof item.task_type!=='string'||typeof item.status!=='string'||typeof item.account_name!=='string'||(item.credits!==null&&(typeof item.credits!=='string'||!/^\d+(\.\d+)?$/.test(item.credits))))throw Error('INVALID_USAGE_ITEM');return [new Date(item.occurred_at).toLocaleString(en?'en-GB':'zh-CN'),item.account_name,item.task_type,item.status,item.credits===null?t('待结算','Unsettled'):item.credits];});
-   const table=dataTable(columns,rows);root.replaceChildren(usageIntro(),usageTabs('all',token,focusTab),table);const more=listMore(table,data.next_offset!==null,previous?.length,()=>usage(token,data.next_offset,false,items));if(more)root.append(more);root.append(usageNote());const actions=el('div');actions.className='profile-business-toolbar';actions.append(button(t('刷新','Refresh'),()=>usage(token)));root.append(actions);if(previous)focusAppended(root,previous.length);
+   const table=dataTable(columns,rows);root.replaceChildren(usageIntro(),usageTabs('all',token,focusTab),table);const more=listMore(table,data.next_offset!==null,previous?.length,()=>usage(token,data.next_offset,false,items));if(more)root.append(more);root.append(usageNote());const actions=el('div');actions.className='profile-business-toolbar';actions.append(button(t('刷新','Refresh'),()=>usage(token)),storeConsoleButton('usage'));root.append(actions);if(previous)focusAppended(root,previous.length);
   }catch(error){if(previous){if(token===version)throw error;return;}if(token===version)root.replaceChildren(el('p',t('用量读取失败，当前用量未知。请重新读取。','Usage could not be loaded. Your usage is unknown. Retry.')),button(t('重新读取','Retry'),()=>usage(token,offset)));}
  }
  function activeAccount(){return (session?.accounts||[]).find(item=>item.id===session?.active_account_id)||null;}
@@ -68,14 +70,14 @@
  function stackTable(columns,rows,wide=true){const table=dataTable(columns,rows);table.classList.add('is-stack');
   // Narrow screens restyle cells as display:block, which drops native table semantics; explicit roles keep them.
   table.querySelectorAll('table').forEach(node=>node.setAttribute('role','table'));table.querySelectorAll('thead,tbody').forEach(node=>node.setAttribute('role','rowgroup'));table.querySelectorAll('tr').forEach(node=>node.setAttribute('role','row'));table.querySelectorAll('th').forEach(node=>node.setAttribute('role','columnheader'));table.querySelectorAll('td').forEach(node=>node.setAttribute('role','cell'));if(wide)table.classList.add('acct-wide');table.querySelectorAll('tbody tr').forEach(tr=>[...tr.children].forEach((td,index)=>{if(td.colSpan<=1)td.dataset.label=columns[index];}));return table;}
- function storeHead(view,lead=storeViews[view][1]){document.querySelector('#profile-title').textContent=storeViews[view][0];const head=keyClass(el('div'),'acct-head'),box=el('div');box.append(keyClass(el('p',lead),'acct-lead'));head.append(box);return head;}
+ function storeHead(view,lead=storeViews[view][1]){document.querySelector('#profile-title').textContent=storeViews[view][0];const head=keyClass(el('div'),'acct-head'),box=el('div');box.append(keyClass(el('p',lead),'acct-lead'));head.append(box);const consoleSub=({'api-keys':'keys',runs:'runs',review:'review'})[view];if(consoleSub){const acts=keyClass(el('div'),'acct-actions');acts.append(storeConsoleButton(consoleSub));head.append(acts);}return head;}
  function storeFailed(error,token){return token!==version||['AUTH_REQUIRED','STALE_RESPONSE'].includes(error.message);}
  function reviewBadge(count){const link=document.querySelector('[data-profile-view="review"]');if(!link)return;let badge=link.querySelector('.acct-badge');if(!Number.isSafeInteger(count)||count<1){badge?.remove();return;}if(!badge){badge=keyClass(el('span'),'acct-badge');link.append(badge);}badge.textContent=String(count);badge.setAttribute('aria-label',t(`${count} 个待验收`,`${count} awaiting acceptance`));}
  async function refreshBadge(token){try{const data=await api('/api/store/runs?view=review');if(token===version)reviewBadge(data.counts?.review);}catch(_){}}
  const runWorkflow=run=>(en?run.workflow_name_en:run.workflow_name_zh)||run.workflow;
  const runDelivered=run=>(run.unit_rows||[]).filter(unit=>unit.state==='reviewed'||unit.state==='no_content').length;
  const runActive=run=>run.state==='queued'||run.state==='running';
- function runLink(label,run,appeal=false){const link=keyClass(el('a',label),'acct-link');link.href=page('store-run')+'?run='+encodeURIComponent(run.run_id)+(appeal?'&appeal=1':'');return link;}
+ function runLink(label,run,appeal=false){const link=keyClass(el('a',label),'acct-link');link.href=(en?'/store/en/run/':'/store/run/')+'?run='+encodeURIComponent(run.run_id)+(appeal?'&appeal=1':'');return link;}
  function runSourceText(run){if(run.source==='app')return t('App','App');if(run.source!=='agent')return t('网页','Web');const name=run.key?.client_name||run.key?.name||'';return t('外部','External')+(name?' · '+name:'');}
  function runSource(run){const box=el('div',runSourceText(run));if(run.source==='agent'&&run.key?.display){const small=el('small');small.append(keyMono(run.key.display));box.append(small);}return box;}
  function storeChip(label,tone){return keyClass(el('span',label),'store-chip '+tone);}
@@ -117,7 +119,7 @@
   box.append(storeHead('runs',data.scope==='mine'?t(`你在${name}是成员，这里只显示你本人发起的运行。账单、企业管理和 API Key 由企业管理员查看。`,`You are a member of ${name}, so only runs you started are shown. Bills, business management and API keys are handled by business admins.`):storeViews.runs[1]));
   if(!data.items.length&&!offset&&!workflow){
    const empty=keyClass(el('div'),'acct-empty'),image=el('img'),actions=keyClass(el('div'),'acct-actions'),copyLabel=()=>[t('复制一句提示词','Copy the one-line prompt')],copy=keyClass(button('',()=>copyText(storePrompt,copy,copyLabel)),'cp-button secondary'),go=keyClass(el('a',t('去 Sage Store','Go to Sage Store')),'cp-button');
-   image.className='ui-icon';image.src='icons/list-check.svg';image.alt='';image.width=28;image.height=28;copy.replaceChildren(...copyLabel());copy.dataset.runsCopy='';go.href=page('store');actions.append(copy,go);
+   image.className='ui-icon';image.src='icons/list-check.svg';image.alt='';image.width=28;image.height=28;copy.replaceChildren(...copyLabel());copy.dataset.runsCopy='';go.href=en?'/store/en/':'/store/';actions.append(copy,go);
    empty.append(image,el('h3',t('还没有运行记录','No runs yet')),el('p',t('去 Sage Store 试一单，或在 AI 工具里调用。','Try a run in Sage Store, or call it from your AI tool.')),actions);box.append(empty);root.replaceChildren(box);if(focus)root.querySelector('[data-runs-copy]')?.focus();return;
   }
   const filters=keyClass(el('div'),'acct-filters'),select=el('select'),all=el('option',t('全部工作流','All workflows'));select.setAttribute('aria-label',t('工作流','Workflow'));select.dataset.runsFilter='';all.value='';select.append(all);
@@ -230,7 +232,7 @@
    }
    const table=stackTable(columns,rows,false);if(group==='workflow'&&data.items.length)table.querySelector('tbody tr:last-child').classList.add('acct-total');box.append(table);
    const note=keyClass(el('p',t('预留中的 credits 交付后按合格单位结算，没用到的退回。余额、任务预占与充值见','Reserved credits settle by qualifying units after delivery; anything unused is returned. Balance, task reservations and top-ups are in ')),'store-small acct-usage-note'),link=keyClass(el('a',t('我的账单 › Sage Credits','My bills › Sage Credits')),'acct-link');link.href=page('billing')+'#credits';note.append(link,t('。','.'));
-   const tools=keyClass(el('div'),'profile-business-toolbar');tools.append(button(t('刷新','Refresh'),()=>usageGroup(token,group)));box.append(note,tools);root.replaceChildren(box);
+   const tools=keyClass(el('div'),'profile-business-toolbar');tools.append(button(t('刷新','Refresh'),()=>usageGroup(token,group)),storeConsoleButton('usage'));box.append(note,tools);root.replaceChildren(box);
   }catch(error){if(storeFailed(error,token))return;root.replaceChildren(el('p',t('用量读取失败，请重新读取。','Usage could not be loaded. Retry.')),button(t('重新读取','Retry'),()=>usageGroup(token,group)));}
  } function dataTable(columns,rows){
   const wrapper=el('div');wrapper.className='profile-business-table-wrap';wrapper.tabIndex=0;wrapper.setAttribute('role','region');wrapper.setAttribute('aria-label',columns.join(' / '));const table=el('table');table.className='profile-business-table';const head=el('thead'),header=el('tr');for(const column of columns){const th=el('th',column);th.scope='col';header.append(th);}head.append(header);table.append(head);const body=el('tbody');
@@ -719,7 +721,7 @@
   const owner=data.can_manage,box=keyClass(el('div'),'acct-console'),names=new Map(data.workflows.map(item=>[item.slug,en?item.name_en:item.name_zh])),now=Date.now();
   const budget=data.budget,totalUsed=keyUsed(budget.month_used),totalCap=budget.monthly_budget,totalOut=totalCap!==null&&totalUsed>=totalCap,shared=data.shared_blocked&&typeof data.shared_blocked==='object'?data.shared_blocked:null;
   const selected=data.keys.find(key=>key.id===selectedId)||data.keys[0]||null,again=(id,message='',focus=null)=>renderKeys(token,data,id,message,focus);
-  function actions(){const group=keyClass(el('div'),'acct-actions'),copyLabel=()=>[t('复制一句提示词','Copy the one-line prompt')],copy=keyClass(button('',()=>copyText(storePrompt,copy,copyLabel)),'cp-button secondary');copy.replaceChildren(...copyLabel());copy.dataset.keyCopy='';group.append(copy);
+  function actions(){const group=keyClass(el('div'),'acct-actions'),copyLabel=()=>[t('复制一句提示词','Copy the one-line prompt')],copy=keyClass(button('',()=>copyText(storePrompt,copy,copyLabel)),'cp-button secondary');copy.replaceChildren(...copyLabel());copy.dataset.keyCopy='';group.append(storeConsoleButton('keys'),copy);
    if(owner){const create=button(t('新建 Key','New key'),event=>openNewKey(token,data,event.currentTarget));create.dataset.keyNew='';create.disabled=data.at_limit===true;group.append(create);}return group;}
   const head=keyClass(el('div'),'acct-head'),leadBox=el('div');leadBox.append(keyClass(el('p',storeViews['api-keys'][1]),'acct-lead'));head.append(leadBox);if(data.keys.length)head.append(actions());box.append(head);
   if(!owner)box.append(keyClass(el('p',t('你是这个账户的管理员：可以查看和吊销 Key；新建、修改和轮换需要账户所有者。','You are an administrator of this account: you can view and revoke keys; creating, editing and rotating need the account owner.')),'acct-note'));

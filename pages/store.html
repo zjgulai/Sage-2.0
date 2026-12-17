@@ -5,8 +5,13 @@
   <title>Sage Store · Sage</title>
   <link rel="icon" href="../assets/favicon.svg">
   <link rel="stylesheet" href="billing.css?v=caec314b0b96"><link rel="stylesheet" href="content-pages.css?v=ee5cc86decbc"><link rel="stylesheet" href="store.css?v=54e98f12fd22">
-  <script src="store.js?v=26ab1e3edffc" defer></script>
-<script src="site-shell.js?v=63c00f3f4a4c" defer></script>
+  <script>
+  (() => {
+    const target = document.documentElement.lang === 'en' ? '/store/en/' : '/store/';
+    window.location.replace(target + window.location.search + window.location.hash);
+  })();
+  </script>
+<script src="site-shell.js?v=24e085cc9007" defer></script>
 <meta name="description" content="Sage Store：按结果付费的出海工作流。首批工作流筹备中，可登记需求，上架时通知你。">
 <meta name="robots" content="noindex,nofollow">
 <link rel="canonical" href="https://sagegogo.com/pages/store.html">
@@ -18,40 +23,11 @@
   <a class="skip" href="#main">跳至内容</a>
   <header class="billing-nav"><a class="billing-brand" href="../index.html"><img class="sage-logo" src="../assets/brand/sage-logo-product.svg?v=5e57cd65e649" width="112" height="49" alt="Sage"></a><button id="r-menu-toggle" type="button" aria-expanded="false" aria-controls="r-menu" aria-label="打开导航菜单"><svg viewBox="0 0 18 18" fill="none" aria-hidden="true"><path d="M2 4.5h14M2 9h14M2 13.5h14" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button><nav id="r-menu" aria-label="主导航"><a href="../index.html#product">产品</a><a href="team.html">AI 团队</a><a href="enterprise.html">企业服务</a><a href="pricing.html">价格</a><a href="docs.html">文档</a></nav><div class="nav-actions"><a href="store-en.html" lang="en">English</a><a class="trial-account" href="auth.html">登录</a><a class="button primary" href="download.html">下载</a></div></header>
   <main id="main" class="page">
-    <div class="store-head">
-      <div><span class="eyebrow">SAGE STORE</span><h1>按结果付费的出海工作流</h1></div>
-      <div class="store-head__actions"><button class="button secondary" type="button" id="store-copy-prompt"><img class="ui-icon" src="icons/copy.svg?v=354cece87fe5" alt="" width="16">复制一句提示词</button></div>
+    <div class="store-narrow">
+      <div class="store-narrow__head"><h1>按结果付费的出海工作流</h1><p class="store-small" role="status">正在跳转至新版 Sage Store…</p></div>
+      <p><a class="button primary" data-store-bridge-link href="/store/">前往新版 Sage Store</a></p>
+      <noscript><p class="store-small">如未自动跳转，请点击：<a href="/store/">前往新版 Sage Store</a>。</p></noscript>
     </div>
-    <div class="store-tabs"><a href="store.html" aria-current="page" id="store-tab-all">全部工作流</a><button type="button" id="store-tab-scenes" aria-pressed="false" aria-controls="store-scene-panel">按场景</button><span aria-disabled="true">开发者接入</span></div>
-    <div class="store-scene-panel" id="store-scene-panel" hidden>
-      <button type="button" class="store-scene-chip" data-scene-value="" aria-pressed="true">全部场景</button>
-      <button type="button" class="store-scene-chip" data-scene-value="新市场进入与上架 · 商品上新" aria-pressed="false">新市场进入与上架 · 商品上新</button>
-      <button type="button" class="store-scene-chip" data-scene-value="内容与社媒 · 社媒与广告素材" aria-pressed="false">内容与社媒 · 社媒与广告素材</button>
-      <button type="button" class="store-scene-chip" data-scene-value="新品机会与老品改良 · 证据收集与监测" aria-pressed="false">新品机会与老品改良 · 证据收集与监测</button>
-      <button type="button" class="store-scene-chip" data-scene-value="新品机会与老品改良 · 机会点发现" aria-pressed="false">新品机会与老品改良 · 机会点发现</button>
-      <button type="button" class="store-scene-chip" data-scene-value="新品机会与老品改良 · 满意度基线测算" aria-pressed="false">新品机会与老品改良 · 满意度基线测算</button>
-      <button type="button" class="store-scene-chip" data-scene-value="存量增长与促销 · 广告投放监控与复盘" aria-pressed="false">存量增长与促销 · 广告投放监控与复盘</button>
-    </div>
-    <div class="store-filters">
-      <label class="store-search"><img src="icons/search.svg?v=de8c82ee512c" alt=""><input id="store-search-input" type="search" placeholder="搜索工作流，例如“主图审核”" aria-label="搜索工作流"></label>
-      <label class="store-select"><small>场景：</small><select id="store-filter-scene" aria-label="按场景筛选"><option value="">全部场景</option><option value="新市场进入与上架 · 商品上新">新市场进入与上架 · 商品上新</option><option value="内容与社媒 · 社媒与广告素材">内容与社媒 · 社媒与广告素材</option><option value="新品机会与老品改良 · 证据收集与监测">新品机会与老品改良 · 证据收集与监测</option><option value="新品机会与老品改良 · 机会点发现">新品机会与老品改良 · 机会点发现</option><option value="新品机会与老品改良 · 满意度基线测算">新品机会与老品改良 · 满意度基线测算</option><option value="存量增长与促销 · 广告投放监控与复盘">存量增长与促销 · 广告投放监控与复盘</option></select><img src="icons/chevron-down.svg?v=80e630fac433" alt=""></label>
-      <label class="store-select"><small>计价：</small><select id="store-filter-pricing" aria-label="按计价方式筛选"><option value="">全部</option><option value="按交付物">按交付物</option></select><img src="icons/chevron-down.svg?v=80e630fac433" alt=""></label>
-      <label class="store-select"><small>状态：</small><select id="store-filter-status" aria-label="按状态筛选"><option value="">全部</option><option value="preparing">筹备中</option><option value="listed">已上架</option></select><img src="icons/chevron-down.svg?v=80e630fac433" alt=""></label>
-      <span class="store-filters__end" id="store-count" aria-live="polite">共 8 条 · 0 条已上架</span>
-    </div>
-    <div class="store-grid" id="store-grid">
-      <a class="store-card" href="store-content-review.html" data-scene="新市场进入与上架 · 商品上新" data-pricing="按交付物" data-status="preparing"><div class="store-card__top"><div><h2>工业级内容审核</h2></div><span class="store-chip is-prep">筹备中</span></div><p>按设计规范和合规规则审核商品图：测安全距离，逐项判断法务合规、措辞、平台规则、设计常识是否符合</p><div class="store-card__price"><b>10 credits / 图</b><small>占位价</small></div><div class="store-card__meta"><span class="store-chip">可登记需求</span><span class="store-chip">新市场进入与上架 · 商品上新</span></div></a>
-      <a class="store-card" href="store-storyboard.html" data-scene="内容与社媒 · 社媒与广告素材" data-pricing="按交付物" data-status="preparing"><div class="store-card__top"><div><h2>商品分镜</h2></div><span class="store-chip is-prep">筹备中</span></div><p>只给商品资料和卖点，交付一整套商品视频素材：故事板与参考画面、产品六视图、15 秒视频</p><div class="store-card__price"><b>300 credits / 套</b><small>占位价</small></div><div class="store-card__meta"><span class="store-chip">可登记需求</span><span class="store-chip">内容与社媒 · 社媒与广告素材</span></div></a>
-      <a class="store-card" href="store-data-collect.html" data-scene="新品机会与老品改良 · 证据收集与监测" data-pricing="按交付物" data-status="preparing"><div class="store-card__top"><div><h2>外部数据采集</h2></div><span class="store-chip is-prep">筹备中</span></div><p>按你给的来源和条件采集电商平台与社媒的公开数据，交付结构化数据集，每条带出处</p><div class="store-card__price"><b>1 credit / 条</b><small>占位价</small></div><div class="store-card__meta"><span class="store-chip">可登记需求</span><span class="store-chip">新品机会与老品改良 · 证据收集与监测</span></div></a>
-      <a class="store-card" href="store-ad-diagnosis.html" data-scene="存量增长与促销 · 广告投放监控与复盘" data-pricing="按交付物" data-status="preparing"><div class="store-card__top"><div><h2>广告诊断</h2></div><span class="store-chip is-prep">筹备中</span></div><p>读取 Meta、TikTok 广告报表，按广告域知识库的诊断方法找出问题，给出调整建议</p><div class="store-card__price"><b>200 credits / 份</b><small>占位价</small></div><div class="store-card__meta"><span class="store-chip">可登记需求</span><span class="store-chip">存量增长与促销 · 广告投放监控与复盘</span></div></a>
-      <a class="store-card" href="store-viral-remake.html" data-scene="内容与社媒 · 社媒与广告素材" data-pricing="按交付物" data-status="preparing"><div class="store-card__top"><div><h2>爆款复刻</h2></div><span class="store-chip is-prep">筹备中</span></div><p>给一条爆款视频链接和自己的商品资料，按原视频结构复刻一条自己商品的投放视频</p><div class="store-card__price"><b>300 credits / 条视频</b><small>占位价</small></div><div class="store-card__meta"><span class="store-chip">可登记需求</span><span class="store-chip">内容与社媒 · 社媒与广告素材</span></div></a>
-      <a class="store-card" href="store-user-sentiment-analysis.html" data-scene="新品机会与老品改良 · 证据收集与监测" data-pricing="按交付物" data-status="preparing"><div class="store-card__top"><div><h2>用户情绪分析</h2></div><span class="store-chip is-prep">筹备中</span></div><p>给一个 Amazon 商品，采集近 90 天内的公开评论，按主题编码，交付情绪与主题报告、评论明细和主题编码表</p><div class="store-card__price"><b>200 credits / 份</b><small>占位价</small></div><div class="store-card__meta"><span class="store-chip">可登记需求</span><span class="store-chip">新品机会与老品改良 · 证据收集与监测</span></div></a>
-      <a class="store-card" href="store-voc-opportunity-insight.html" data-scene="新品机会与老品改良 · 机会点发现" data-pricing="按交付物" data-status="preparing"><div class="store-card__top"><div><h2>VOC 机会点洞察</h2></div><span class="store-chip is-prep">筹备中</span></div><p>聚合目标品类或竞品评论证据，按未满足需求、差评痛点与改良方向输出机会洞察报告与支撑清单</p><div class="store-card__price"><b>200 credits / 份</b><small>占位价</small></div><div class="store-card__meta"><span class="store-chip">可登记需求</span><span class="store-chip">新品机会与老品改良 · 机会点发现</span></div></a>
-      <a class="store-card" href="store-voc-nps-estimation.html" data-scene="新品机会与老品改良 · 满意度基线测算" data-pricing="按交付物" data-status="preparing"><div class="store-card__top"><div><h2>VOC NPS 测算</h2></div><span class="store-chip is-prep">筹备中</span></div><p>基于公开评价与星级结构计算代理 NPS 区间及推荐与贬损核心归因，帮助监控老品口碑变化</p><div class="store-card__price"><b>150 credits / 份</b><small>占位价</small></div><div class="store-card__meta"><span class="store-chip">可登记需求</span><span class="store-chip">新品机会与老品改良 · 满意度基线测算</span></div></a>
-    </div>
-    <p class="store-empty" id="store-empty" hidden>没有匹配的工作流，换个条件试试。</p>
-    <div class="credits-entry"><div><img class="ui-icon" src="icons/wallet2.svg?v=e87cb571e7ef" alt="" width="28"><div><h2>Sage Store 与 Sage App 共用 credits</h2><p>1 credit = 0.1 元。订阅和 credits 包都在 Sage 价格页购买。</p></div></div><a class="button secondary" href="pricing.html">查看价格</a></div>
-    <p class="notice"><img class="ui-icon" src="icons/info-circle.svg?v=328bdf233ff0" alt="">页面价格为占位价，内部测试完成后、对外开放前定正式价格。筹备中的工作流只展示，可以登记需求。</p>
   </main>
   <footer class="footer"><span>Sage · 你的出海 AI 团队</span><span>深圳主体 · 人民币计价 · Sage Credits</span><p class="sage-legal"><a href="privacy.html">隐私政策</a><a href="terms.html">服务条款</a><span lang="zh-CN">© 2026 深圳市众妙之门科技有限公司</span><a href="https://beian.miit.gov.cn/" target="_blank" rel="noopener noreferrer" lang="zh-CN">粤ICP备2026173751号</a></p></footer>
 <style>
