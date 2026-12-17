@@ -1,6 +1,9 @@
 from django.urls import path
 from django.contrib import admin
-from . import desktop_auth, desktop_billing, desktop_store, payments, store_keys, store_mcp, store_web, views
+from . import (desktop_auth, desktop_billing, desktop_store, payments,
+               store_internal_official, store_keys, store_mcp,
+               store_v2_access, store_v2_catalog, store_v2_gaps,
+               store_v2_governance, store_v2_trial_remote, store_web, views)
 from .desktop_governance import api as desktop_governance
 
 urlpatterns = [path('sales/', admin.site.urls), path('health/live', views.health),
@@ -28,5 +31,30 @@ urlpatterns = [path('sales/', admin.site.urls), path('health/live', views.health
                path('oauth/device', store_keys.device_start), path('oauth/token', store_keys.token),
                path('api/store/inputs/<uuid:file_id>', store_web.input_file),
                path('api/store/downloads/<str:number>/<str:name>', store_web.download),
+               path('api/store/v1/catalog', store_v2_catalog.catalog_list),
+               path('api/store/v1/catalog/<str:slug>', store_v2_catalog.catalog_detail),
+               path('api/store/v1/gaps/feedback', store_v2_gaps.gap_feedback_submit),
+               path('api/store/v1/gaps/feedback/<str:client_request_id>', store_v2_gaps.gap_feedback_verify),
+               path('api/store/v1/gaps/registry', store_v2_gaps.gap_registry_list),
+               path('api/store/v1/trials/synthetic', store_v2_trial_remote.synthetic_trial_view),
+               path('api/store/v1/runs/<str:number>/governance', store_v2_trial_remote.run_governance_view),
+               path('api/store/v1/runs/<str:number>/stop', store_v2_trial_remote.run_stop_view),
+               path('api/store/v1/runs/<str:number>/bind-matter', store_v2_trial_remote.run_bind_matter_view),
+               path('api/store/v1/runs/<str:number>/confirm-matter-receipt', store_v2_trial_remote.run_confirm_matter_receipt_view),
+               path('api/store/v1/access-plans', store_v2_access.access_plans_collection_view),
+               path('api/store/v1/access-plans/<str:plan_code>', store_v2_access.access_plan_detail_view),
+               path('api/store/v1/governance/owned', store_v2_governance.governance_owned_view),
+               path('api/store/v1/governance/entitlements', store_v2_governance.governance_entitlements_view),
+               path('api/store/v1/governance/versions', store_v2_governance.governance_versions_view),
+               path('api/store/v1/governance/versions/switch', store_v2_governance.governance_version_switch_view),
+               path('api/store/v1/governance/exit/preview', store_v2_governance.governance_exit_preview_view),
+               path('api/store/v1/governance/exit/execute', store_v2_governance.governance_exit_execute_view),
+               path('api/store/v1/governance/exit/<str:exit_code>', store_v2_governance.governance_exit_detail_view),
+               path('api/store/internal/official/reviews', store_internal_official.reviews_collection),
+               path('api/store/internal/official/reviews/<str:review_number>/verify', store_internal_official.review_verify),
+               path('api/store/internal/official/reviews/<str:review_number>/decide', store_internal_official.review_decide),
+               path('api/store/internal/official/reviews/<str:review_number>', store_internal_official.review_detail),
+               path('api/store/internal/official/<path:subpath>', store_internal_official.internal_official_fallback),
+               path('api/store/internal/official', store_internal_official.internal_official_fallback),
                path('api/<path:path>', views.api),
                path('', views.public_file), path('<path:path>', views.public_file)]

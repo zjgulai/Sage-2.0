@@ -1,0 +1,238 @@
+{
+  "fixture_standard": "D-64-v1",
+  "schema_version": "1.0.0",
+  "synthetic": true,
+  "generated_at": "2026-12-17T00:00:00Z",
+  "tenants": [
+    {
+      "tenant_key": "tenant_syn_01",
+      "fixture_standard": "D-64-v1",
+      "synthetic": true,
+      "account_id": "00000000-0000-4000-8000-000000000101",
+      "name": "Aurora Home Synthetic Lab",
+      "kind": "business",
+      "credits_shared_available": 2400,
+      "beta_workflows": [
+        "content-review",
+        "voc-opportunity-insight",
+        "ad-diagnosis"
+      ],
+      "members": [
+        {
+          "username": "syn_aurora_owner",
+          "display_name": "Lin (Synthetic Owner)",
+          "email": "owner@synthetic.sage.invalid",
+          "phone": "+8613800000101",
+          "role": "owner",
+          "fixture_standard": "D-64-v1",
+          "synthetic": true
+        },
+        {
+          "username": "syn_aurora_operator",
+          "display_name": "Chen (Synthetic Operator)",
+          "email": "operator@synthetic.sage.invalid",
+          "phone": "+8613800000102",
+          "role": "member",
+          "fixture_standard": "D-64-v1",
+          "synthetic": true
+        }
+      ],
+      "desktop_governance_seed": {
+        "synthetic": true,
+        "connectors": [
+          {
+            "connection_id": "00000000-0000-4000-8000-000000000201",
+            "connector_type": "amazon_public_reviews",
+            "external_account_id": "syn-amz-us-01",
+            "display_name": "Aurora US Public Storefront (Read-Only Synthetic)",
+            "config_state": "saved",
+            "auth_state": "authorized",
+            "runtime_state": "verified_active",
+            "permission_tier": "read_only",
+            "synthetic": true
+          }
+        ],
+        "knowledge_bases": [
+          {
+            "base_id": "00000000-0000-4000-8000-000000000301",
+            "name": "Aurora Brand Tone & Safety Rules (Synthetic)",
+            "scope": "business_scenario",
+            "access_tiers": [
+              "retrieve"
+            ],
+            "document_count": 18,
+            "synthetic": true
+          }
+        ]
+      }
+    },
+    {
+      "tenant_key": "tenant_syn_02",
+      "fixture_standard": "D-64-v1",
+      "synthetic": true,
+      "account_id": "00000000-0000-4000-8000-000000000102",
+      "name": "Harbor Solo Synthetic Studio",
+      "kind": "personal",
+      "credits_shared_available": 500,
+      "beta_workflows": [
+        "voc-nps-estimation",
+        "data-collect"
+      ],
+      "members": [
+        {
+          "username": "syn_harbor_owner",
+          "display_name": "Zhou (Synthetic Solo)",
+          "email": "solo@synthetic.sage.invalid",
+          "phone": "+8613800000103",
+          "role": "owner",
+          "fixture_standard": "D-64-v1",
+          "synthetic": true
+        }
+      ],
+      "desktop_governance_seed": {
+        "synthetic": true,
+        "connectors": [],
+        "knowledge_bases": []
+      }
+    }
+  ],
+  "instances": [
+    {
+      "instance_key": "inst_syn_01",
+      "tenant_key": "tenant_syn_01",
+      "fixture_standard": "D-64-v1",
+      "synthetic": true,
+      "title": "北美与德国站母婴家居上新合规与 VOC 实例（合成）",
+      "product_ref": "SYN0000101",
+      "category": "婴幼儿",
+      "operating_scope": {
+        "schema_version": "1.0",
+        "brand": [
+          "aurora_syn"
+        ],
+        "market": [
+          "DE",
+          "US"
+        ],
+        "channel": [
+          "amazon",
+          "shopify"
+        ],
+        "product": [
+          "SYN0000101"
+        ],
+        "period": {
+          "mode": "rolling_days",
+          "days": 90
+        },
+        "campaign": "*"
+      },
+      "recommended_workflows": [
+        "content-review",
+        "voc-opportunity-insight",
+        "user-sentiment-analysis"
+      ]
+    },
+    {
+      "instance_key": "inst_syn_02",
+      "tenant_key": "tenant_syn_01",
+      "fixture_standard": "D-64-v1",
+      "synthetic": true,
+      "title": "北美双渠道社媒投放 ROAS 波动诊断实例（合成）",
+      "account_ref": "syn-ad-acct-02",
+      "category": "家居",
+      "operating_scope": {
+        "schema_version": "1.0",
+        "brand": [
+          "aurora_syn"
+        ],
+        "market": [
+          "US"
+        ],
+        "channel": [
+          "meta_ads",
+          "tiktok_ads"
+        ],
+        "product": [
+          "SYN0000101",
+          "SYN0000102"
+        ],
+        "period": {
+          "mode": "date_range",
+          "start_date": "2026-11-01",
+          "end_date": "2026-11-30"
+        },
+        "campaign": [
+          "q4_black_friday_syn"
+        ]
+      },
+      "recommended_workflows": [
+        "ad-diagnosis"
+      ]
+    },
+    {
+      "instance_key": "inst_syn_03",
+      "tenant_key": "tenant_syn_02",
+      "fixture_standard": "D-64-v1",
+      "synthetic": true,
+      "title": "日本站便携小家电公开口碑与代理 NPS 实例（合成）",
+      "product_ref": "SYN0000103",
+      "category": "快消",
+      "operating_scope": {
+        "schema_version": "1.0",
+        "brand": [
+          "harbor_syn"
+        ],
+        "market": [
+          "JP"
+        ],
+        "channel": [
+          "tiktok_shop",
+          "youtube"
+        ],
+        "product": [
+          "SYN0000103"
+        ],
+        "period": {
+          "mode": "rolling_days",
+          "days": 30
+        },
+        "campaign": "none"
+      },
+      "recommended_workflows": [
+        "voc-nps-estimation",
+        "data-collect"
+      ]
+    }
+  ],
+  "public_gap_registry_seed": [
+    {
+      "feedback_number": "GAP-20261215-2B4C",
+      "fixture_standard": "D-64-v1",
+      "synthetic": true,
+      "asset_kind": "workflow",
+      "business_domain": "供应与履约",
+      "registry_state": "accepted",
+      "public_visible": true,
+      "public_title_zh": "多仓安全库存断货预警只读复盘",
+      "public_title_en": "Multi-warehouse stockout risk read-only review",
+      "public_summary_zh": "基于导出的库存周转与在途周期表计算断货风险窗口，不直接触发采购下单。",
+      "public_summary_en": "Calculates stockout risk windows from exported inventory turnover sheets without placing purchase orders.",
+      "boundary_reason": ""
+    },
+    {
+      "feedback_number": "GAP-20261216-8M3P",
+      "fixture_standard": "D-64-v1",
+      "synthetic": true,
+      "asset_kind": "tool_service",
+      "business_domain": "渠道经营",
+      "registry_state": "not_undertaken",
+      "public_visible": true,
+      "public_title_zh": "绕过平台登录态采集竞品后台私密转化率",
+      "public_title_en": "Scraping competitor private backend conversion rates behind login",
+      "public_summary_zh": "请求采集非公开卖家中心受保护经营数据。",
+      "public_summary_en": "Requests extraction of non-public seller-center protected metrics.",
+      "boundary_reason": "违反平台数据合规边界：Sage Store 仅处理卖家自有授权数据或无需登录即可公开访问的信息，明确不承接任何绕过访问控制的抓取需求。"
+    }
+  ]
+}

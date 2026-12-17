@@ -919,3 +919,219 @@ class StoreAppealMaterial(models.Model):
     created_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, on_delete=models.PROTECT, related_name='+')
     key = models.ForeignKey(StoreApiKey, null=True, on_delete=models.PROTECT, related_name='+')
     created_at = models.DateTimeField(auto_now_add=True)
+
+
+class StoreGapFeedback(models.Model):
+    """Structured unsupplied capability gap feedback and three-state public registry."""
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    feedback_number = models.CharField(max_length=24, unique=True)
+    client_request_id = models.UUIDField()
+    actor_scope_hash = models.CharField(max_length=64)
+    idempotency_day = models.DateField()
+    payload_sha256 = models.CharField(max_length=64)
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True,
+                             on_delete=models.PROTECT, related_name='store_gap_feedbacks')
+    account = models.ForeignKey(BillingAccount, null=True, blank=True,
+                                on_delete=models.PROTECT, related_name='store_gap_feedbacks')
+    gap_route = models.CharField(max_length=16, default='unsupplied', choices=[('unsupplied', 'unsupplied')])
+    attach_enterprise_data = models.BooleanField(default=False)
+    asset_kind = models.CharField(max_length=24, choices=[(value, value) for value in (
+        'workflow', 'workbench', 'skill', 'knowledge_base', 'extension_package', 'tool_service', 'bundle')])
+    business_domain = models.CharField(max_length=40)
+    scenario_title = models.CharField(max_length=120)
+    expected_outcome = models.TextField()
+    expected_deliverable = models.CharField(max_length=240, blank=True, default='')
+    operating_scope_json = models.JSONField(default=dict)
+    operating_scope_sha256 = models.CharField(max_length=64)
+    source_search_query = models.CharField(max_length=120, blank=True, default='')
+    registry_state = models.CharField(max_length=20, default='evaluating', choices=[
+        (value, value) for value in ('accepted', 'evaluating', 'not_undertaken')])
+    public_visible = models.BooleanField(default=False)
+    public_title_zh = models.CharField(max_length=120, blank=True, default='')
+    public_title_en = models.CharField(max_length=160, blank=True, default='')
+    public_summary_zh = models.CharField(max_length=500, blank=True, default='')
+    public_summary_en = models.CharField(max_length=600, blank=True, default='')
+    boundary_reason = models.CharField(max_length=500, blank=True, default='')
+    reviewed_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True,
+                                    on_delete=models.PROTECT, related_name='+')
+    reviewed_at = models.DateTimeField(null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        indexes = [
+            models.Index(fields=['client_request_id', '-created_at'], name='store_gap_client_req_idx'),
+            models.Index(fields=['public_visible', 'registry_state', '-updated_at'], name='store_gap_registry_idx'),
+        ]
+        constraints = [
+            models.UniqueConstraint(fields=['actor_scope_hash', 'client_request_id'],
+                                    name='store_gap_actor_client_req_unique'),
+            models.CheckConstraint(condition=models.Q(gap_route='unsupplied'),
+                                   name='store_gap_route_unsupplied_only'),
+            models.CheckConstraint(condition=models.Q(attach_enterprise_data=False),
+                                   name='store_gap_no_enterprise_data'),
+            models.CheckConstraint(
+                condition=~models.Q(registry_state='not_undertaken') | ~models.Q(boundary_reason=''),
+                name='store_gap_not_undertaken_requires_reason'),
+        ]
+
+
+class StoreAccessPlan(models.Model):
+    """Immutable signed declarative AccessPlan snapshot with zero credentials."""
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    plan_code = models.CharField(max_length=24, unique=True)
+    account = models.ForeignKey(BillingAccount, on_delete=models.PROTECT, related_name='store_access_plans')
+    created_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name='+')
+    plan_kind = models.CharField(max_length=16, default='initial', choices=[
+        (value, value) for value in ('initial', 'upgrade', 'scope_change')])
+    supersedes_plan = models.ForeignKey('self', null=True, blank=True,
+                                        on_delete=models.PROTECT, related_name='superseded_by')
+    operating_scope_json = models.JSONField(default=dict)
+    operating_scope_sha256 = models.CharField(max_length=64)
+    items_json = models.JSONField(default=list)
+    reuse_diff_json = models.JSONField(default=dict)
+    gate_snapshot_json = models.JSONField(default=dict)
+    payload_json = models.JSONField(default=dict)
+    payload_sha256 = models.CharField(max_length=64)
+    signature_alg = models.CharField(max_length=20, default='hmac-sha256',
+                                     choices=[('hmac-sha256', 'hmac-sha256'), ('ed25519', 'ed25519')])
+    signing_key_id = models.CharField(max_length=32, default='sage-store-ap-k1')
+    signature = models.CharField(max_length=256)
+    claim_ticket_hash = models.CharField(max_length=64, blank=True, default='')
+    claim_ticket_expires_at = models.DateTimeField(null=True, blank=True)
+    claimed_at = models.DateTimeField(null=True, blank=True)
+    claimed_host_instance_id = models.CharField(max_length=120, blank=True, default='')
+    plan_state = models.CharField(max_length=20, default='issued', choices=[(value, value) for value in (
+        'issued', 'claimed_pending', 'partial_blocked', 'succeeded', 'failed', 'superseded', 'expired')])
+    expires_at = models.DateTimeField()
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        indexes = [models.Index(fields=['account', '-created_at'], name='store_access_plan_acct_idx')]
+
+
+class StoreAccessReceipt(models.Model):
+    """Host-signed receipt reported exclusively via /api/desktop/store/."""
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    plan = models.ForeignKey(StoreAccessPlan, on_delete=models.PROTECT, related_name='receipts')
+    account = models.ForeignKey(BillingAccount, on_delete=models.PROTECT, related_name='+')
+    reported_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name='+')
+    idempotency_key = models.CharField(max_length=128)
+    request_sha256 = models.CharField(max_length=64)
+    host_instance_id = models.CharField(max_length=120)
+    host_version = models.CharField(max_length=32)
+    plan_sha256 = models.CharField(max_length=64)
+    overall_state = models.CharField(max_length=20, choices=[(value, value) for value in (
+        'succeeded', 'failed', 'pending', 'unknown', 'partial_blocked')])
+    retained_safe_components = models.BooleanField(default=False)
+    item_receipts_json = models.JSONField(default=list)
+    host_signature = models.CharField(max_length=256, blank=True, default='')
+    reported_at = models.DateTimeField()
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-created_at', '-id']
+        constraints = [
+            models.UniqueConstraint(fields=['plan', 'idempotency_key'], name='store_access_receipt_idem_unique'),
+        ]
+
+
+class StoreRunMatterBinding(models.Model):
+    """Post-delivery sanitized Sage matter binding without rerun or extra charge."""
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    run = models.OneToOneField(StoreRun, on_delete=models.PROTECT, related_name='matter_binding')
+    account = models.ForeignKey(BillingAccount, on_delete=models.PROTECT, related_name='+')
+    bound_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name='+')
+    matter_ref = models.CharField(max_length=24)
+    execution_context = models.CharField(max_length=16, default='matter_linked',
+                                         choices=[('matter_linked', 'matter_linked')])
+    re_executed = models.BooleanField(default=False)
+    additional_credits_charged = models.PositiveIntegerField(default=0)
+    requires_independent_recipient_acceptance = models.BooleanField(default=True)
+    recipient_acceptance_state = models.CharField(
+        max_length=32, default='pending_independent_recipient',
+        choices=[(value, value) for value in (
+            'pending_independent_recipient', 'accepted_by_recipient', 'rejected_by_recipient')])
+    independent_recipient = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True,
+                                              on_delete=models.PROTECT, related_name='+')
+    recipient_decided_at = models.DateTimeField(null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [
+            models.CheckConstraint(condition=models.Q(re_executed=False), name='store_matter_no_rerun'),
+            models.CheckConstraint(condition=models.Q(additional_credits_charged=0),
+                                   name='store_matter_zero_extra_charge'),
+            models.CheckConstraint(
+                condition=models.Q(requires_independent_recipient_acceptance=True),
+                name='store_matter_requires_independent_accept'),
+        ]
+
+
+class StoreLifecycleExitTicket(models.Model):
+    """Six-step exit state machine and cross-ticket shared dependency lock audit."""
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    exit_code = models.CharField(max_length=24, unique=True)
+    account = models.ForeignKey(BillingAccount, on_delete=models.PROTECT, related_name='store_exit_tickets')
+    initiated_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name='+')
+    target_slug = models.CharField(max_length=64)
+    target_asset_kind = models.CharField(max_length=24)
+    idempotency_key = models.CharField(max_length=128)
+    overall_state = models.CharField(max_length=24, default='in_progress', choices=[(value, value) for value in (
+        'previewed', 'in_progress', 'awaiting_host_unmount', 'completed', 'blocked_obligation')])
+    steps_json = models.JSONField(default=list)
+    shared_dependency_locks_json = models.JSONField(default=list)
+    export_manifest_json = models.JSONField(default=dict)
+    purge_requested = models.BooleanField(default=False)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=['account', 'idempotency_key'], name='store_exit_ticket_idem_unique'),
+        ]
+
+
+class StoreOfficialReviewRecord(models.Model):
+    """Internal official supply review enforcing is_staff, three-role SoD and five hard gates."""
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    review_number = models.CharField(max_length=24, unique=True)
+    candidate_slug = models.CharField(max_length=64)
+    asset_kind = models.CharField(max_length=24)
+    capability_standard_version = models.CharField(max_length=32)
+    solution_release_version = models.CharField(max_length=32)
+    engine_interface_version = models.CharField(max_length=32)
+    workflow = models.ForeignKey(StoreWorkflow, null=True, blank=True,
+                                 on_delete=models.PROTECT, related_name='official_reviews')
+    submitted_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT,
+                                     related_name='submitted_official_reviews')
+    submitted_at = models.DateTimeField(auto_now_add=True)
+    submission_notes = models.TextField(blank=True, default='')
+    verified_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True,
+                                    on_delete=models.PROTECT, related_name='verified_official_reviews')
+    verified_at = models.DateTimeField(null=True, blank=True)
+    gates_checklist_json = models.JSONField(default=dict)
+    decided_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True,
+                                   on_delete=models.PROTECT, related_name='decided_official_reviews')
+    decided_at = models.DateTimeField(null=True, blank=True)
+    verdict = models.CharField(max_length=24, default='pending_verification', choices=[(value, value) for value in (
+        'pending_verification', 'verified_ready', 'publish', 'return_for_revision', 'not_undertaken')])
+    verdict_reason = models.TextField(blank=True, default='')
+    boundary_reason = models.CharField(max_length=500, blank=True, default='')
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        constraints = [
+            models.CheckConstraint(
+                condition=models.Q(verified_by__isnull=True) | ~models.Q(verified_by=models.F('submitted_by')),
+                name='store_official_sod_submit_verify'),
+            models.CheckConstraint(
+                condition=models.Q(decided_by__isnull=True) | (
+                    ~models.Q(decided_by=models.F('submitted_by')) &
+                    (models.Q(verified_by__isnull=True) | ~models.Q(decided_by=models.F('verified_by')))),
+                name='store_official_sod_decide_distinct'),
+            models.CheckConstraint(
+                condition=~models.Q(verdict='not_undertaken') | ~models.Q(boundary_reason=''),
+                name='store_official_not_undertaken_reason'),
+        ]

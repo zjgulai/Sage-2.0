@@ -85,6 +85,11 @@ def _route(request, user, path):
     member, refused = _member(request, user, required=True)
     if refused:
         return refused
+    if path.startswith('access-plans/'):
+        from . import store_v2_access
+        access_result = store_v2_access.desktop_dispatch(request, member, path)
+        if access_result is not None:
+            return access_result
     result = store_web.dispatch(request, 'store/' + path, member=member, source=SOURCE)
     return error(request, 'NOT_FOUND', 404) if result is None else result
 

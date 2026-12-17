@@ -254,3 +254,137 @@ class OperationStep(models.Model):
     class Meta:
         constraints = [models.UniqueConstraint(fields=['operation', 'step_key'],
                                                name='desktop_operation_step_unique')]
+
+
+DUTY_SLOT_EVENT_TYPES = (
+    'slot_defined',
+    'candidate_bound',
+    'candidate_unbound',
+    'slot_retired',
+)
+CANDIDATE_ASSET_KINDS = (
+    'workflow',
+    'workbench',
+    'skill',
+    'knowledge_base',
+    'extension_package',
+    'tool_service',
+    'bundle',
+)
+CANDIDATE_ADMISSION_STATES = (
+    'draft',
+    'verified',
+    'published',
+    'superseded',
+    'withdrawn',
+)
+COMPETENCY_EVIDENCE_KINDS = (
+    'd64_synthetic_benchmark',
+    'a6_compliance_audit',
+    'schema_abi_contract',
+    'd04_05_redaction_proof',
+)
+COMPETENCY_VERDICTS = ('passed', 'failed', 'undetermined')
+
+
+class ImmutableGovernanceQuerySet(models.QuerySet):
+    def update(self, **kwargs):
+        raise ValueError('IMMUTABLE_GOVERNANCE_LEDGER')
+
+    def delete(self):
+        raise ValueError('IMMUTABLE_GOVERNANCE_LEDGER')
+
+    def bulk_update(self, objs, fields, batch_size=None):
+        raise ValueError('IMMUTABLE_GOVERNANCE_LEDGER')
+
+
+class ImmutableGovernanceModel(models.Model):
+    """Append-only governance ledger base; ORM updates and deletes are locked."""
+
+    objects = ImmutableGovernanceQuerySet.as_manager()
+
+    class Meta:
+        abstract = True
+
+    def save(self, *args, **kwargs):
+        db_alias = self._state.db or 'default'
+        if not self._state.adding or (
+                self.pk and type(self).objects.using(db_alias).filter(pk=self.pk).exists()):
+            raise ValueError('IMMUTABLE_GOVERNANCE_LEDGER')
+        if args or kwargs.get('force_update') or kwargs.get('update_fields') is not None:
+            raise ValueError('IMMUTABLE_GOVERNANCE_LEDGER')
+        kwargs['force_insert'] = True
+        return super().save(*args, **kwargs)
+
+    def delete(self, *args, **kwargs):
+        raise ValueError('IMMUTABLE_GOVERNANCE_LEDGER')
+
+
+class DutySlotEvent(ImmutableGovernanceModel):
+    """Append-only duty slot event stream owned by the control-plane governance domain."""
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    account = models.ForeignKey('backend.BillingAccount', on_delete=models.PROTECT,
+                                related_name='desktop_duty_slot_events')
+    slot_id = models.UUIDField()
+    sequence_no = models.PositiveIntegerField()
+    business_domain_id = models.CharField(max_length=40, choices=_choices(BUSINESS_DOMAINS))
+    event_type = models.CharField(max_length=32, choices=_choices(DUTY_SLOT_EVENT_TYPES))
+    operating_scope_json = models.JSONField(default=dict)
+    operating_scope_sha256 = models.CharField(max_length=64)
+    bound_candidate_ref = models.CharField(max_length=80, blank=True, default='')
+    prev_event_hash = models.CharField(max_length=64, blank=True, default='')
+    event_hash = models.CharField(max_length=64, unique=True)
+    actor_user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT,
+                                   related_name='+')
+    occurred_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['sequence_no', 'id']
+        constraints = [models.UniqueConstraint(
+            fields=['account', 'slot_id', 'sequence_no'],
+            name='desktop_duty_slot_seq_unique')]
+
+
+class CapabilityCandidateRecord(ImmutableGovernanceModel):
+    """Append-only capability candidate admission snapshot projected read-only to Store."""
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    candidate_ref = models.CharField(max_length=80)
+    asset_kind = models.CharField(max_length=24, choices=_choices(CANDIDATE_ASSET_KINDS))
+    slug = models.CharField(max_length=64)
+    capability_standard_version = models.CharField(max_length=32)
+    solution_release_version = models.CharField(max_length=32)
+    engine_interface_version = models.CharField(max_length=32)
+    admission_state = models.CharField(max_length=20,
+                                       choices=_choices(CANDIDATE_ADMISSION_STATES))
+    manifest_sha256 = models.CharField(max_length=64)
+    published_review_ref = models.CharField(max_length=32, blank=True, default='')
+    recorded_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-recorded_at', '-id']
+        constraints = [models.UniqueConstraint(
+            fields=['candidate_ref', 'admission_state'],
+            name='desktop_capability_candidate_state_unique')]
+
+
+class CompetencyEvidenceRecord(ImmutableGovernanceModel):
+    """Append-only competency verification evidence ledger."""
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    candidate_ref = models.CharField(max_length=80)
+    evidence_kind = models.CharField(max_length=40,
+                                     choices=_choices(COMPETENCY_EVIDENCE_KINDS))
+    verdict = models.CharField(max_length=16, choices=_choices(COMPETENCY_VERDICTS))
+    artifact_sha256 = models.CharField(max_length=64)
+    public_summary_zh = models.CharField(max_length=300, blank=True, default='')
+    public_summary_en = models.CharField(max_length=360, blank=True, default='')
+    verifier_role = models.CharField(max_length=40)
+    recorded_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-recorded_at', '-id']
+        constraints = [models.UniqueConstraint(
+            fields=['candidate_ref', 'evidence_kind', 'artifact_sha256'],
+            name='desktop_competency_evidence_unique')]
