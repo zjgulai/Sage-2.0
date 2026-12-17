@@ -5,6 +5,7 @@ import base64
 import json
 import re
 import shutil
+import subprocess
 import sys
 from hashlib import sha256
 from html import escape
@@ -69,6 +70,10 @@ def page_metadata(html, name, english=False):
         'store-user-sentiment-analysis': ('用户情绪分析：按主题编码 Amazon 商品公开评论，交付情绪报告、评论明细与主题编码表。', 'User sentiment analysis: topic-coded Amazon reviews delivered as a sentiment report, source review CSV, and topic table.'),
         'store-voc-opportunity-insight': ('VOC 机会点洞察：聚合品类或竞品评论证据，输出未满足需求与可验证产品改良方向。', 'VOC opportunity insight: prioritized unmet needs, pain points, and evidence-backed product improvements.'),
         'store-voc-nps-estimation': ('VOC NPS 测算：基于公开评价计算代理 NPS 置信区间与推荐/贬损归因。', 'VOC NPS estimation: public-review proxy NPS confidence intervals with promoter and detractor attribution.'),
+        'store-industrial-content-audit': ('工业级内容审核：按设计规范和合规规则逐张审核商品图，交付逐项结论的审核报告。筹备中，可登记需求。', 'Industrial-grade content review: per-image checks against design and compliance rules with itemized reports. In preparation; register your interest.'),
+        'store-product-storyboard': ('商品分镜：只给商品资料和卖点，交付故事板、参考画面、产品六视图和 15 秒视频。筹备中，可登记需求。', 'Product storyboard: from product details and selling points to a storyboard, reference frames, six views and a 15s video. In preparation; register your interest.'),
+        'store-external-data-collection': ('外部数据采集：按来源和条件采集电商与社媒公开数据，交付带出处的结构化数据集。筹备中，可登记需求。', 'External data collection: public e-commerce and social data delivered as a sourced, structured dataset. In preparation; register your interest.'),
+        'store-viral-video-replication': ('爆款复刻：按参考视频结构复刻一条自己商品的投放视频，画面全部重做。筹备中，可登记需求。', 'Viral video remake: an ad video for your product that follows the reference structure with every frame remade. In preparation; register your interest.'),
     }
     description = descriptions[name][int(english)]
     title = re.search(r'<title>(.*?)</title>', html, re.S)[1]
@@ -90,7 +95,7 @@ def page_metadata(html, name, english=False):
             tags.append(f'<meta property="{property_name}" content="{escape(value, quote=True)}">')
         for property_name, value in [('twitter:card','summary_large_image'), ('twitter:title',title), ('twitter:description',description), ('twitter:image',image), ('twitter:image:alt',alt)]:
             tags.append(f'<meta name="{property_name}" content="{escape(value, quote=True)}">')
-    html = re.sub(r'<meta name="(?:description|robots)" content="[^"]*">', '', html)
+    html = re.sub(r'[ \t]*<meta name="(?:description|robots)" content="[^"]*">\n?', '', html)
     return html.replace('</head>', '\n' + '\n'.join(tags) + '\n</head>', 1)
 
 def page_urls(name):
@@ -234,7 +239,98 @@ def build():
             shutil.copy2(ROOT / entry, output / entry)
         shutil.copytree(ROOT / 'assets/brand', output / 'assets/brand', dirs_exist_ok=True)
         shutil.copytree(ROOT / 'install', output / 'install', dirs_exist_ok=True)
+        sync_web_store_export(output)
     print(f"Built {destination.name} ({destination.stat().st_size:,} bytes)")
+
+
+STORE_ROBOTS_RE = re.compile(
+    r'<meta\b[^>]*\bname=["\']robots["\'][^>]*\bcontent=["\'][^"\']*noindex\s*,\s*nofollow[^"\']*["\']'
+    r'|<meta\b[^>]*\bcontent=["\'][^"\']*noindex\s*,\s*nofollow[^"\']*["\'][^>]*\bname=["\']robots["\']',
+    re.I,
+)
+STORE_TEXT_SUFFIXES = {'.html', '.js', '.css', '.txt', '.json', '.svg'}
+STORE_PUBLIC_FORBIDDEN_TOKENS = (
+    'store-official',
+    '/internal/store-official',
+    '/api/store/internal',
+    'BlueprintInspector',
+)
+
+
+def ensure_export_legal_footer(directory):
+    """Ensure static fallback pages (such as default 404) carry the required legal/ICP footer."""
+    for html_file in sorted(directory.rglob('*.html')):
+        html = html_file.read_text(encoding='utf-8')
+        if LEGAL_ENTITY in html and ICP_LICENSE in html:
+            continue
+        footer_block = f'<footer>{legal_line("/pages/")}</footer>'
+        if '</body>' in html:
+            html = html.replace('</body>', footer_block + '</body>', 1)
+        else:
+            html = html + footer_block
+        html_file.write_text(html, encoding='utf-8')
+
+
+def verify_store_static_tree(output):
+    """Enforce SEO isolation, ICP legal footer, and public/internal separation on release artifacts."""
+    store_dir = output / 'store'
+    internal_dir = output / 'internal' / 'store-official'
+    store_htmls = sorted(store_dir.rglob('*.html')) if store_dir.is_dir() else []
+    if len(store_htmls) < 52:
+        raise ValueError(f'Expected at least 52 exported /store/ HTML files, got {len(store_htmls)}')
+    internal_htmls = sorted(internal_dir.rglob('*.html')) if internal_dir.is_dir() else []
+    if not internal_htmls:
+        raise ValueError('Expected exported /internal/store-official/ HTML files in release output')
+    for html_file in store_htmls + internal_htmls:
+        rel = html_file.relative_to(output)
+        html = html_file.read_text(encoding='utf-8')
+        if not STORE_ROBOTS_RE.search(html):
+            raise ValueError(f'Missing noindex, nofollow robots meta tag in {rel}')
+        if LEGAL_ENTITY not in html or ICP_LICENSE not in html:
+            raise ValueError(f'Missing required legal entity or ICP license in {rel}')
+    for asset in sorted(store_dir.rglob('*')):
+        if not asset.is_file() or asset.suffix.lower() not in STORE_TEXT_SUFFIXES:
+            continue
+        content = asset.read_text(encoding='utf-8')
+        for token in STORE_PUBLIC_FORBIDDEN_TOKENS:
+            if token in content:
+                raise ValueError(f'Forbidden internal surface token {token!r} leaked into {asset.relative_to(output)}')
+    sitemap_path = output / 'sitemap.xml'
+    if not sitemap_path.is_file():
+        raise ValueError('Missing release sitemap.xml')
+    sitemap = sitemap_path.read_text(encoding='utf-8').lower()
+    if 'store' in sitemap or 'internal' in sitemap:
+        raise ValueError('sitemap.xml must never contain /store or /internal URLs')
+
+
+def sync_web_store_export(output):
+    """Bridge web-store static exports into dist/store/ and dist/internal/store-official/."""
+    web_store_dir = ROOT / 'web-store'
+    out_public = web_store_dir / 'out'
+    out_internal = web_store_dir / 'out-internal'
+    package_json = web_store_dir / 'package.json'
+    scripts = (
+        json.loads(package_json.read_text(encoding='utf-8')).get('scripts') or {}
+        if package_json.is_file()
+        else {}
+    )
+    if not (out_public / 'index.html').is_file():
+        if not package_json.is_file():
+            raise FileNotFoundError(f'Missing prebuilt web-store export and package.json: {out_public}')
+        subprocess.run(['npm', '--prefix', str(web_store_dir), 'run', 'build'], check=True)
+    if 'build:internal' in scripts and not (out_internal / 'index.html').is_file():
+        subprocess.run(['npm', '--prefix', str(web_store_dir), 'run', 'build:internal'], check=True)
+    store_dest = output / 'store'
+    shutil.rmtree(store_dest, ignore_errors=True)
+    shutil.copytree(out_public, store_dest)
+    if (out_internal / 'index.html').is_file():
+        internal_dest = output / 'internal' / 'store-official'
+        shutil.rmtree(internal_dest, ignore_errors=True)
+        internal_dest.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copytree(out_internal, internal_dest)
+        ensure_export_legal_footer(internal_dest)
+    ensure_export_legal_footer(store_dest)
+    verify_store_static_tree(output)
 
 if __name__ == "__main__":
     build()

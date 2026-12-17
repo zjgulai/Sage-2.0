@@ -1,3 +1,11 @@
+FROM node:22-alpine@sha256:83d923b3c7447fd998cbada9d918d67f64efc7375a104f4ce681f0e8cd496400 AS store-build
+ENV NEXT_TELEMETRY_DISABLED=1 CI=1
+WORKDIR /web-store
+COPY web-store/package.json web-store/package-lock.json ./
+RUN npm ci --ignore-scripts --no-audit --no-fund
+COPY web-store/ ./
+RUN npm run build && npm run build:internal --if-present
+
 FROM python:3.12-slim-bookworm@sha256:34386ef0cb081344d7ec1c103ba398e6e9f64e9ab3a1509accc92a4e24a07258 AS build
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
 WORKDIR /app
@@ -8,6 +16,8 @@ COPY src /app/src
 COPY assets /app/assets
 COPY install /app/install
 COPY backend /app/backend
+COPY --from=store-build /web-store/out /app/web-store/out
+COPY --from=store-build /web-store/out-internal /app/web-store/out-internal
 RUN python build.py --release && SAGE_ENV=test /opt/venv/bin/python manage.py collectstatic --noinput
 
 FROM python:3.12-slim-bookworm@sha256:34386ef0cb081344d7ec1c103ba398e6e9f64e9ab3a1509accc92a4e24a07258 AS app

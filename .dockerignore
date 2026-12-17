@@ -10,6 +10,8 @@
 !install/**
 !backend/
 !backend/**
+!web-store/
+!web-store/**
 !drafts/
 !drafts/restricted-deploy/
 !drafts/restricted-deploy/docker-entrypoint.py
@@ -26,3 +28,7 @@
 **/*.pem
 **/*.crt
 **/node_modules
+web-store/.next
+web-store/out
+web-store/out-internal
+web-store/.internal-build-tmp

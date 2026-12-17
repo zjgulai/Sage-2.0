@@ -1,0 +1,521 @@
+#!/usr/bin/env python3
+"""Contract audit for TKT-04: multi-stage Dockerfile, build.py export bridge, and docker-nginx.conf gates."""
+import base64
+import http.client
+import importlib.util
+import json
+from pathlib import Path
+import re
+import secrets
+import shutil
+import socket
+import ssl
+import subprocess
+import sys
+import tempfile
+import time
+
+
+ROOT = Path(__file__).resolve().parents[1]
+DOCKERFILE = ROOT / 'Dockerfile'
+DOCKERIGNORE = ROOT / '.dockerignore'
+BUILD_PY = ROOT / 'build.py'
+DOCKER_NGINX = ROOT / 'drafts' / 'restricted-deploy' / 'docker-nginx.conf'
+HOST_NGINX = ROOT / 'drafts' / 'restricted-deploy' / 'prod-20261107' / 'nginx-sagegogo.conf'
+
+
+def load_build_module():
+    spec = importlib.util.spec_from_file_location('sage_build_module', BUILD_PY)
+    assert spec and spec.loader, 'Unable to load build.py module spec'
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def parse_dockerfile_stages(text):
+    stages = {}
+    current = None
+    for raw_line in text.splitlines():
+        line = raw_line.strip()
+        if not line or line.startswith('#'):
+            continue
+        match = re.match(r'^FROM\s+(\S+)\s+AS\s+(\S+)$', line, re.I)
+        if match:
+            image, name = match.group(1), match.group(2)
+            current = name
+            stages[current] = {'image': image, 'lines': []}
+            continue
+        assert current is not None, f'Instruction before FROM: {line}'
+        stages[current]['lines'].append(line)
+    return stages
+
+
+def audit_dockerfile_and_ignore():
+    dockerfile = DOCKERFILE.read_text(encoding='utf-8')
+    stages = parse_dockerfile_stages(dockerfile)
+    assert list(stages.keys()) == ['store-build', 'build', 'app', 'web'], (
+        f'Expected exact 4-stage build topology [store-build, build, app, web], got {list(stages.keys())}'
+    )
+
+    store_stage = stages['store-build']
+    assert store_stage['image'].startswith('node:22-alpine@sha256:'), (
+        f'store-build must pin node:22-alpine by sha256 digest, got {store_stage["image"]}'
+    )
+    store_body = '\n'.join(store_stage['lines'])
+    assert 'COPY web-store/package.json web-store/package-lock.json ./' in store_body
+    assert 'npm ci --ignore-scripts' in store_body
+    assert 'npm run build' in store_body
+    assert 'npm run build:internal' in store_body
+
+    build_body = '\n'.join(stages['build']['lines'])
+    assert 'COPY --from=store-build /web-store/out /app/web-store/out' in build_body
+    assert 'COPY --from=store-build /web-store/out-internal /app/web-store/out-internal' in build_body
+    assert 'python build.py --release' in build_body
+
+    for runtime_name, expected_uid in (('app', 'USER 10001:10001'), ('web', 'USER 101:101')):
+        runtime_body = '\n'.join(stages[runtime_name]['lines'])
+        assert expected_uid in runtime_body, f'{runtime_name} UID drifted'
+        assert '--from=store-build' not in runtime_body, f'{runtime_name} must not copy directly from store-build'
+        assert 'node_modules' not in runtime_body, f'{runtime_name} must not retain node_modules'
+        assert not re.search(r'\b(node|npm|npx)\b', runtime_body), f'{runtime_name} must not invoke Node runtime'
+
+    web_body = '\n'.join(stages['web']['lines'])
+    assert 'COPY --from=build /app/dist /srv/sage/dist' in web_body
+
+    ignore_lines = [line.strip() for line in DOCKERIGNORE.read_text(encoding='utf-8').splitlines() if line.strip()]
+    for required in ('!web-store/', '!web-store/**', '**/node_modules', 'web-store/.next', 'web-store/out', 'web-store/out-internal'):
+        assert required in ignore_lines, f'.dockerignore missing required rule: {required}'
+
+    # Host nginx-sagegogo.conf must remain untouched in git working tree.
+    host_diff = subprocess.run(
+        ['git', 'status', '--porcelain', '--', str(HOST_NGINX.relative_to(ROOT))],
+        cwd=ROOT,
+        check=True,
+        capture_output=True,
+        text=True,
+    ).stdout.strip()
+    assert host_diff == '', f'Forbidden modification detected on {HOST_NGINX.relative_to(ROOT)}: {host_diff}'
+
+
+def audit_build_release_artifacts():
+    build_mod = load_build_module()
+    dist = ROOT / 'dist'
+    store_dir = dist / 'store'
+    internal_dir = dist / 'internal' / 'store-official'
+
+    assert (store_dir / 'index.html').is_file(), 'Missing dist/store/index.html'
+    assert (internal_dir / 'index.html').is_file(), 'Missing dist/internal/store-official/index.html'
+    assert any((store_dir / '_next' / 'static').rglob('*.js')), 'Missing dist/store/_next/static/*.js chunks'
+    assert any((internal_dir / '_next' / 'static').rglob('*.js')), 'Missing dist/internal/store-official/_next/static/*.js chunks'
+
+    store_htmls = sorted(store_dir.rglob('*.html'))
+    internal_htmls = sorted(internal_dir.rglob('*.html'))
+    assert len(store_htmls) >= 52, f'Expected >= 52 /store/ HTML pages, got {len(store_htmls)}'
+    assert len(internal_htmls) >= 1, 'Expected >= 1 /internal/store-official/ HTML pages'
+
+    # Run build.py's own verifier on live dist/
+    build_mod.verify_store_static_tree(dist)
+
+    for sitemap_path in (ROOT / 'sitemap.xml', dist / 'sitemap.xml'):
+        sitemap = sitemap_path.read_text(encoding='utf-8')
+        lowered = sitemap.lower()
+        assert 'store' not in lowered, f'{sitemap_path.relative_to(ROOT)} leaked /store URL'
+        assert 'internal' not in lowered, f'{sitemap_path.relative_to(ROOT)} leaked /internal URL'
+
+    # Negative tests on verify_store_static_tree using an isolated sandbox copy
+    with tempfile.TemporaryDirectory(prefix='sage-store-bridge-audit-') as tmp:
+        sandbox = Path(tmp) / 'dist'
+        shutil.copytree(store_dir, sandbox / 'store')
+        shutil.copytree(internal_dir, sandbox / 'internal' / 'store-official')
+        shutil.copy2(dist / 'sitemap.xml', sandbox / 'sitemap.xml')
+        build_mod.verify_store_static_tree(sandbox)
+
+        # Negative 1: strip noindex, nofollow
+        sample_html = sandbox / 'store' / 'index.html'
+        original_html = sample_html.read_text(encoding='utf-8')
+        sample_html.write_text(re.sub(r'noindex\s*,\s*nofollow', 'index, follow', original_html, flags=re.I), encoding='utf-8')
+        try:
+            build_mod.verify_store_static_tree(sandbox)
+        except ValueError as exc:
+            assert 'noindex, nofollow' in str(exc)
+        else:
+            raise AssertionError('verify_store_static_tree accepted HTML without noindex, nofollow')
+        sample_html.write_text(original_html, encoding='utf-8')
+
+        # Negative 2: strip ICP license
+        sample_html.write_text(original_html.replace(build_mod.ICP_LICENSE, 'MISSING_ICP'), encoding='utf-8')
+        try:
+            build_mod.verify_store_static_tree(sandbox)
+        except ValueError as exc:
+            assert 'ICP' in str(exc)
+        else:
+            raise AssertionError('verify_store_static_tree accepted HTML without ICP license')
+        sample_html.write_text(original_html, encoding='utf-8')
+
+        # Negative 3: leak store-official into public bundle
+        leak_probe = sandbox / 'store' / '_leak_probe.js'
+        leak_probe.write_text('const hidden = "/internal/store-official/";\n', encoding='utf-8')
+        try:
+            build_mod.verify_store_static_tree(sandbox)
+        except ValueError as exc:
+            assert 'store-official' in str(exc)
+        else:
+            raise AssertionError('verify_store_static_tree accepted internal token leak in public dist/store')
+        leak_probe.unlink()
+
+        # Negative 4: pollute sitemap.xml with /store/ or /internal/
+        original_sitemap = (sandbox / 'sitemap.xml').read_text(encoding='utf-8')
+        for bad_url in ('https://sagegogo.com/store/', 'https://sagegogo.com/internal/store-official/'):
+            (sandbox / 'sitemap.xml').write_text(
+                original_sitemap.replace('</urlset>', f'<url><loc>{bad_url}</loc></url></urlset>'),
+                encoding='utf-8',
+            )
+            try:
+                build_mod.verify_store_static_tree(sandbox)
+            except ValueError as exc:
+                assert 'sitemap.xml' in str(exc)
+            else:
+                raise AssertionError(f'verify_store_static_tree accepted polluted sitemap URL: {bad_url}')
+
+    return len(store_htmls), len(internal_htmls)
+
+
+def parse_nginx_cache_map(gateway_text):
+    match = re.search(
+        r'map\s+"\$sage_asset_version:\$uri"\s+\$sage_cache_control\s*\{(.*?)\n\s*\}',
+        gateway_text,
+        re.S,
+    )
+    assert match, 'Could not locate $sage_cache_control map block in docker-nginx.conf'
+    default_value = ''
+    rules = []
+    for raw_line in match.group(1).splitlines():
+        line = raw_line.strip()
+        if not line or line.startswith('#'):
+            continue
+        assert line.endswith(';'), f'Malformed map entry: {line}'
+        line = line[:-1].strip()
+        if line.startswith('default '):
+            default_value = line[len('default '):].strip().strip('"')
+            continue
+        entry = re.match(r'^"~(.+)"\s+"(.*)"$', line)
+        assert entry, f'Unsupported map rule format: {line}'
+        rules.append((re.compile(entry.group(1)), entry.group(2)))
+
+    def evaluate(arg_v, uri):
+        version = 'versioned' if arg_v else 'plain'
+        key = f'{version}:{uri}'
+        for pattern, value in rules:
+            if pattern.search(key):
+                return value
+        return default_value
+
+    return evaluate
+
+
+def extract_location_block(gateway_text, header):
+    pattern = re.compile(re.escape(header) + r'\s*\{', re.M)
+    match = pattern.search(gateway_text)
+    assert match, f'Missing nginx block: {header}'
+    depth = 1
+    idx = match.end()
+    while idx < len(gateway_text) and depth > 0:
+        char = gateway_text[idx]
+        if char == '{':
+            depth += 1
+        elif char == '}':
+            depth -= 1
+        idx += 1
+    assert depth == 0, f'Unbalanced braces in block: {header}'
+    return gateway_text[match.end():idx - 1]
+
+
+def audit_docker_nginx():
+    gateway = DOCKER_NGINX.read_text(encoding='utf-8')
+    assert 'json))$" "no-cache"' in gateway, 'Regression: deployment-artifact-audit literal lost'
+
+    evaluate_cache = parse_nginx_cache_map(gateway)
+    expected_cache_matrix = [
+        ('', '/store/_next/static/css/57dbb65160ceaee3.css', 'public, max-age=31536000, immutable'),
+        ('', '/store/_next/static/chunks/main-app-df36b127203da9b4.js', 'public, max-age=31536000, immutable'),
+        ('', '/store/_next/static/media/font.1a2b3c.woff2', 'public, max-age=31536000, immutable'),
+        ('', '/internal/store-official/_next/static/css/39b087fa85cc0acd.css', 'public, max-age=31536000, immutable'),
+        ('', '/internal/store-official/_next/static/chunks/webpack-aa13ae5d7abf5bef.js', 'public, max-age=31536000, immutable'),
+        ('', '/store/', 'no-cache'),
+        ('', '/store/index.html', 'no-cache'),
+        ('', '/store/en/', 'no-cache'),
+        ('', '/store/detail/content-review/', 'no-cache'),
+        ('', '/store/gap/index.txt', 'no-cache'),
+        ('', '/internal/store-official/', 'private, no-store'),
+        ('', '/internal/store-official/index.html', 'private, no-store'),
+        ('', '/api/auth/session', ''),
+        ('', '/api/store/internal/official/reviews', ''),
+        ('', '/sales/', ''),
+        ('', '/', 'no-cache'),
+        ('', '/index.html', 'no-cache'),
+        ('', '/robots.txt', 'no-cache'),
+        ('a1b2c3d4e5f6', '/assets/earth-texture.webp', 'public, max-age=31536000, immutable'),
+        ('', '/assets/og/sage-share.jpg', 'public, max-age=86400'),
+    ]
+    for arg_v, uri, expected in expected_cache_matrix:
+        actual = evaluate_cache(arg_v, uri)
+        assert actual == expected, f'Cache-Control drift for v={arg_v!r} uri={uri!r}: expected {expected!r}, got {actual!r}'
+
+    # Redirect blocks without internal port leak
+    for exact_path in ('/store', '/internal/store-official'):
+        block = extract_location_block(gateway, f'location = {exact_path}')
+        assert 'absolute_redirect off;' in block, f'{exact_path} missing absolute_redirect off'
+        assert f'return 308 {exact_path}/;' in block, f'{exact_path} missing 308 trailing-slash redirect'
+
+    # Internal API Basic Auth gates (both exact /api/store/internal and prefix ^~ /api/store/internal/)
+    for api_header in ('location = /api/store/internal', 'location ^~ /api/store/internal/'):
+        api_block = extract_location_block(gateway, api_header)
+        assert 'auth_basic "Sage internal";' in api_block, f'{api_header} missing auth_basic'
+        assert 'auth_basic_user_file /run/secrets/preview_htpasswd;' in api_block, f'{api_header} missing htpasswd'
+        assert 'gzip off;' in api_block, f'{api_header} missing gzip off'
+        assert 'proxy_pass http://app:8000;' in api_block, f'{api_header} missing proxy_pass'
+        assert 'proxy_set_header' not in api_block, (
+            f'{api_header} must inherit server-level proxy_set_header (preserving Host & stripping Authorization)'
+        )
+
+    required_headers = (
+        'add_header X-Content-Type-Options nosniff always;',
+        'add_header X-Frame-Options DENY always;',
+        'add_header Referrer-Policy no-referrer always;',
+        "add_header Strict-Transport-Security 'max-age=31536000' always;",
+        'add_header Cache-Control $sage_cache_control;',
+        'add_header X-Robots-Tag "noindex, nofollow, noarchive" always;',
+    )
+    for static_header, require_auth in (
+        ('location ^~ /internal/store-official/', True),
+        ('location ^~ /store/', False),
+    ):
+        block = extract_location_block(gateway, static_header)
+        if require_auth:
+            assert 'auth_basic "Sage internal";' in block
+            assert 'auth_basic_user_file /run/secrets/preview_htpasswd;' in block
+            assert 'gzip off;' in block
+        else:
+            assert 'auth_basic' not in block, 'Public /store/ must not require gateway Basic Auth'
+        for header_line in required_headers:
+            assert header_line in block, f'{static_header} dropped security/cache header: {header_line}'
+        assert 'try_files $uri $uri/ =404;' in block, f'{static_header} missing strict static try_files =404'
+
+    # Verify compatibility with docker-audit.py log-probe auth_basic line stripping
+    stripped = '\n'.join(
+        line for line in gateway.splitlines() if not line.strip().startswith(('ssl_', 'auth_basic'))
+    )
+    assert 'auth_basic' not in stripped, 'auth_basic directives must sit on dedicated lines for docker-audit log probe'
+    return len(expected_cache_matrix)
+
+
+def find_store_enabled_web_image():
+    if not shutil.which('docker') or not shutil.which('openssl'):
+        return None
+    info = subprocess.run(['docker', 'info'], capture_output=True, text=True)
+    if info.returncode != 0:
+        return None
+    candidates = []
+    if len(sys.argv) == 3 and sys.argv[1] == '--web-image':
+        candidates.append(sys.argv[2])
+    listed = subprocess.run(
+        ['docker', 'images', 'sage-web', '--format', '{{.Repository}}:{{.Tag}}'],
+        capture_output=True,
+        text=True,
+    )
+    if listed.returncode == 0:
+        for line in listed.stdout.splitlines():
+            tag = line.strip()
+            if tag and '<none>' not in tag and tag not in candidates:
+                candidates.append(tag)
+    for image in candidates:
+        probe = subprocess.run(
+            ['docker', 'run', '--rm', '--entrypoint', '/bin/sh', image, '-c',
+             'test -f /srv/sage/dist/store/index.html && test -f /srv/sage/dist/internal/store-official/index.html'],
+            capture_output=True,
+        )
+        if probe.returncode == 0:
+            return image
+    return None
+
+
+def free_loopback_port():
+    with socket.socket() as sock:
+        sock.bind(('127.0.0.1', 0))
+        return sock.getsockname()[1]
+
+
+def audit_live_web_container(image):
+    # Verify zero Node.js/npm binaries and zero node_modules in runtime web image
+    no_node = subprocess.run(
+        ['docker', 'run', '--rm', '--entrypoint', '/bin/sh', image, '-c',
+         '! which node >/dev/null 2>&1 && ! which npm >/dev/null 2>&1 && test -z "$(find /srv/sage -name node_modules)"'],
+        capture_output=True,
+    )
+    assert no_node.returncode == 0, f'Runtime web image {image} unexpectedly contains node/npm or node_modules'
+
+    public_css = next((ROOT / 'dist' / 'store' / '_next' / 'static' / 'css').glob('*.css')).name
+    internal_css = next((ROOT / 'dist' / 'internal' / 'store-official' / '_next' / 'static' / 'css').glob('*.css')).name
+
+    with tempfile.TemporaryDirectory(prefix='sage-store-live-gw-') as tmp:
+        sec_dir = Path(tmp)
+        subprocess.run(
+            [
+                'openssl', 'req', '-x509', '-newkey', 'rsa:2048', '-nodes', '-days', '1',
+                '-subj', '/CN=sagegogo.com',
+                '-addext', 'subjectAltName=DNS:sagegogo.com,DNS:www.sagegogo.com',
+                '-keyout', str(sec_dir / 'tls_key'),
+                '-out', str(sec_dir / 'tls_certificate'),
+            ],
+            check=True,
+            capture_output=True,
+        )
+        pw = secrets.token_urlsafe(24)
+        apr1 = subprocess.run(
+            ['openssl', 'passwd', '-apr1', '-stdin'],
+            input=pw + '\n',
+            text=True,
+            check=True,
+            capture_output=True,
+        ).stdout.strip()
+        (sec_dir / 'preview_htpasswd').write_text(f'audit:{apr1}\n', encoding='utf-8')
+        for item in sec_dir.iterdir():
+            item.chmod(0o644)
+
+        https_port = free_loopback_port()
+        name = f'sage-store-infra-bridge-{https_port}'
+        subprocess.run(
+            [
+                'docker', 'run', '-d', '--rm', '--pull', 'never', '--name', name,
+                '--read-only', '--tmpfs', '/tmp', '--add-host', 'app:127.0.0.1',
+                '-p', f'127.0.0.1:{https_port}:8444',
+                '-v', f'{DOCKER_NGINX}:/etc/nginx/nginx.conf:ro',
+                '-v', f'{sec_dir}:/run/secrets:ro',
+                '--entrypoint', 'nginx', image, '-g', 'daemon off;',
+            ],
+            check=True,
+            capture_output=True,
+        )
+        try:
+            ctx = ssl.create_default_context(cafile=str(sec_dir / 'tls_certificate'))
+            valid_auth = 'Basic ' + base64.b64encode(f'audit:{pw}'.encode()).decode()
+            wrong_auth = 'Basic ' + base64.b64encode(b'audit:wrong').decode()
+
+            def req(path, headers=None):
+                for _ in range(50):
+                    try:
+                        conn = http.client.HTTPSConnection('127.0.0.1', https_port, timeout=5, context=ctx)
+                        conn.sock = ctx.wrap_socket(
+                            socket.create_connection(('127.0.0.1', https_port), 5),
+                            server_hostname='sagegogo.com',
+                        )
+                        hdrs = {'Host': 'sagegogo.com'}
+                        if headers:
+                            hdrs.update(headers)
+                        conn.request('GET', path, headers=hdrs)
+                        resp = conn.getresponse()
+                        body = resp.read()
+                        lower_headers = {k.lower(): v for k, v in resp.getheaders()}
+                        conn.close()
+                        return resp.status, lower_headers, body
+                    except (ConnectionRefusedError, ssl.SSLError, OSError):
+                        time.sleep(0.1)
+                raise AssertionError('Live nginx gateway probe did not become ready')
+
+            # Wait ready
+            assert req('/index.html')[0] == 200
+
+            # 1. Trailing-slash 308 redirects without internal port leak
+            st, hdr, _ = req('/store')
+            assert st == 308 and hdr.get('location') == '/store/', f'Unexpected /store redirect: {st} {hdr}'
+            st, hdr, _ = req('/internal/store-official')
+            assert st == 308 and hdr.get('location') == '/internal/store-official/', (
+                f'Unexpected /internal/store-official redirect: {st} {hdr}'
+            )
+
+            # 2. Public /store/ HTML: 200 + no-cache + ETag 304 + full security headers
+            st, hdr, body = req('/store/')
+            assert st == 200 and b'<!DOCTYPE html>' in body
+            assert hdr.get('cache-control') == 'no-cache'
+            assert hdr.get('etag'), 'Missing ETag on /store/'
+            assert hdr.get('x-robots-tag') == 'noindex, nofollow, noarchive'
+            assert hdr.get('x-frame-options') == 'DENY'
+            assert hdr.get('x-content-type-options') == 'nosniff'
+            assert hdr.get('referrer-policy') == 'no-referrer'
+            assert 'max-age=31536000' in hdr.get('strict-transport-security', '')
+            assert req('/store/', {'If-None-Match': hdr['etag']})[0] == 304
+
+            # 3. Public /store/_next/static/ immutable cache & strict 404 / dotfile 404
+            st, hdr, _ = req(f'/store/_next/static/css/{public_css}')
+            assert st == 200 and hdr.get('cache-control') == 'public, max-age=31536000, immutable'
+            assert req('/store/nonexistent-probe-route/')[0] == 404
+            assert req('/store/.hidden')[0] == 404
+
+            # 4. Internal static & API Basic Auth second gate (401 unauthenticated / wrong password)
+            for protected in (
+                '/internal/store-official/',
+                f'/internal/store-official/_next/static/css/{internal_css}',
+                '/api/store/internal',
+                '/api/store/internal/',
+                '/api/store/internal/official',
+                '/api/store/internal/official/reviews',
+            ):
+                st_anon, hdr_anon, _ = req(protected)
+                assert st_anon == 401 and 'Basic' in hdr_anon.get('www-authenticate', ''), (
+                    f'Expected 401 Basic Auth on {protected}, got {st_anon}'
+                )
+                st_bad, _, _ = req(protected, {'Authorization': wrong_auth})
+                assert st_bad == 401, f'Wrong Basic Auth accepted on {protected}: {st_bad}'
+
+            # 5. Authenticated internal static UI & hashed chunks
+            st, hdr, body = req('/internal/store-official/', {'Authorization': valid_auth})
+            assert st == 200 and b'<!DOCTYPE html>' in body
+            assert hdr.get('cache-control') == 'private, no-store'
+            assert hdr.get('x-robots-tag') == 'noindex, nofollow, noarchive'
+            assert hdr.get('x-frame-options') == 'DENY'
+
+            st, hdr, _ = req(
+                f'/internal/store-official/_next/static/css/{internal_css}',
+                {'Authorization': valid_auth},
+            )
+            assert st == 200 and hdr.get('cache-control') == 'public, max-age=31536000, immutable'
+        finally:
+            subprocess.run(['docker', 'rm', '-f', name], capture_output=True)
+    return 14
+
+
+def main():
+    if sys.argv[1:] and not (len(sys.argv) == 3 and sys.argv[1] == '--web-image'):
+        print('Usage: store-infra-bridge-audit.py [--web-image <local-sage-web-image>]', file=sys.stderr)
+        return 2
+    audit_dockerfile_and_ignore()
+    store_html_count, internal_html_count = audit_build_release_artifacts()
+    cache_cases = audit_docker_nginx()
+    web_image = find_store_enabled_web_image()
+    live_checks = audit_live_web_container(web_image) if web_image else 0
+    print(
+        json.dumps(
+            {
+                'status': 'passed',
+                'dockerfile_stages': ['store-build', 'build', 'app', 'web'],
+                'runtime_node_footprint': 0,
+                'store_public_html_pages': store_html_count,
+                'store_internal_html_pages': internal_html_count,
+                'sitemap_store_or_internal_urls': 0,
+                'nginx_cache_cases_verified': cache_cases,
+                'live_container_image': web_image,
+                'live_gateway_checks': live_checks,
+                'internal_basic_auth_gates': [
+                    'location = /api/store/internal',
+                    'location ^~ /api/store/internal/',
+                    'location ^~ /internal/store-official/',
+                ],
+            },
+            ensure_ascii=False,
+        )
+    )
+    return 0
+
+
+if __name__ == '__main__':
+    raise SystemExit(main())
