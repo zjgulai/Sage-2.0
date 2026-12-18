@@ -63,7 +63,7 @@ export interface PublicGapRegistryEntryDto {
 
 export const SYNTHETIC_GAP_REGISTRY_SEED: readonly PublicGapRegistryEntryDto[] = [
   {
-    feedback_number: 'GAP-20261215-2B4C',
+    feedback_number: 'GFB-20261215-2B4C',
     asset_kind: 'workflow',
     biz_domain_id: 8,
     business_domain_zh: '供应与履约',
@@ -78,7 +78,7 @@ export const SYNTHETIC_GAP_REGISTRY_SEED: readonly PublicGapRegistryEntryDto[] =
     updated_at: '2026-12-15',
   },
   {
-    feedback_number: 'GAP-20261216-5H7N',
+    feedback_number: 'GFB-20261216-5H7N',
     asset_kind: 'workflow',
     biz_domain_id: 10,
     business_domain_zh: '出海准备与政策',
@@ -93,7 +93,7 @@ export const SYNTHETIC_GAP_REGISTRY_SEED: readonly PublicGapRegistryEntryDto[] =
     updated_at: '2026-12-16',
   },
   {
-    feedback_number: 'GAP-20261216-9Q1W',
+    feedback_number: 'GFB-20261216-9Q1W',
     asset_kind: 'extension_package',
     biz_domain_id: 1,
     business_domain_zh: '新市场进入',
@@ -108,7 +108,7 @@ export const SYNTHETIC_GAP_REGISTRY_SEED: readonly PublicGapRegistryEntryDto[] =
     updated_at: '2026-12-16',
   },
   {
-    feedback_number: 'GAP-20261217-8M3P',
+    feedback_number: 'GFB-20261217-8M3P',
     asset_kind: 'tool_service',
     biz_domain_id: 4,
     business_domain_zh: '渠道经营',
@@ -123,7 +123,7 @@ export const SYNTHETIC_GAP_REGISTRY_SEED: readonly PublicGapRegistryEntryDto[] =
     updated_at: '2026-12-17',
   },
   {
-    feedback_number: 'GAP-20261217-4R6T',
+    feedback_number: 'GFB-20261217-4R6T',
     asset_kind: 'workflow',
     biz_domain_id: 5,
     business_domain_zh: '营销与投放',
@@ -720,7 +720,7 @@ export const useGapFeedbackStore = create<GapFeedbackState>((set, get) => ({
 
     if (outcome.outcome === 'CONFIRMED') {
       const receipt: GapReceiptDto = outcome.data?.receipt ?? {
-        feedback_number: `GAP-20261218-${outcome.clientRequestId.slice(0, 4).toUpperCase()}`,
+        feedback_number: `GFB-20261218-${outcome.clientRequestId.slice(0, 4).toUpperCase()}`,
         client_request_id: outcome.clientRequestId,
         registry_state: 'evaluating',
         public_visible: false,
@@ -762,7 +762,7 @@ export const useGapFeedbackStore = create<GapFeedbackState>((set, get) => ({
 
     if (outcome.outcome === 'CONFIRMED') {
       const receipt: GapReceiptDto = outcome.data?.receipt ?? {
-        feedback_number: `GAP-20261218-${outcome.clientRequestId.slice(0, 4).toUpperCase()}`,
+        feedback_number: `GFB-20261218-${outcome.clientRequestId.slice(0, 4).toUpperCase()}`,
         client_request_id: outcome.clientRequestId,
         registry_state: 'evaluating',
         public_visible: false,

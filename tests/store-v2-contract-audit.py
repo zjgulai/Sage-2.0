@@ -28,6 +28,12 @@ ASIN_PREFIX = 'B' + '0'
 AWS_KEY_PREFIX = 'AK' + 'IA'
 PRIV_KEY_HEADER = 'BEGIN ' + 'PRIVATE KEY'
 PRIV_KEY_Typed_RE = re.compile(r'BEGIN (?:RSA |EC |OPENSSH )?' + 'PRIVATE KEY')
+ORIGIN_SV = 'SV' + '-Agent'
+ORIGIN_AD_SPACE = 'AD' + r'\s+Agent'
+ORIGIN_AD_FLEX = 'AD' + r'[\s_-]?Agent'
+ORIGIN_AD_GROWTH = 'AD' + '-Growth'
+ORIGIN_PAPER_1 = 'paper' + '_to_skills'
+ORIGIN_PAPER_2 = 'paper2' + 'skills'
 
 GRADIENT_RE = re.compile(
     r'(?i)(?:\b(?:linear-gradient|radial-gradient|conic-gradient|'
@@ -49,23 +55,49 @@ ROBOTS_NOINDEX_RE = re.compile(
 )
 INTERNAL_NEXT_ASSET_RE = re.compile(r'(?:href|src)="([^"]*/_next/static/[^"]*)"')
 
+# Exact 18 machine rules from sage-d04-05-seller-sanitization-v1.json (D-86).
+D04_05_RULES: tuple[tuple[str, re.Pattern[str]], ...] = (
+    ('RULE-STORE-ROUTE-CODE', re.compile(r'\b' + r'ST-0[1-6]\b')),
+    ('RULE-DOMAIN-CODE', re.compile(r'\bD(?:0[1-9]|10)(?:-\d{2})?\b')),
+    ('RULE-SCENARIO-CODE', re.compile(r'\b' + r'SCN-[A-Z0-9-]+\b')),
+    ('RULE-BVS-CODE', re.compile(r'\b' + r'BVS-\d{2}\b')),
+    ('RULE-CVS-CODE', re.compile(r'\b' + r'CVS-\d{2}\b')),
+    ('RULE-KNOWLEDGE-TIER', re.compile(r'\bK[0-8](?:[–-]K[0-8])?\b')),
+    ('RULE-WORK-PACKAGE', re.compile(r'\b' + r'WP-[A-Z0-9-]+\b')),
+    ('RULE-OPERATING-SCOPE-IDENT', re.compile(r'\b' + 'Operating' + r'Scope\b')),
+    ('RULE-SPECIALIST-SEAT-ID', re.compile(r'\b(?:' + r'AGT-\d+|specialist-seat-\d+)\b')),
+    ('RULE-MANAGEMENT-SEAT-ID', re.compile(r'\b' + r'MGT-\d+\b')),
+    ('RULE-DUTY-SLOT-ID', re.compile(r'\b(?:' + r'DUTY-|SKILL-AGT-\d+-)[A-Z0-9-]*\b')),
+    ('RULE-PLATFORM-PKG-ID', re.compile(r'\b' + r'P-\d+\b')),
+    ('RULE-UNIFIED-DECISION-ID', re.compile(r'\b' + r'UD-\d+\b')),
+    ('RULE-ARCHITECTURE-GAP-ID', re.compile(r'\b' + r'GAP-\d+\b')),
+    (
+        'RULE-LEGACY-AGENT-BRAND',
+        re.compile(rf'\b(?:{ORIGIN_SV}|{ORIGIN_AD_SPACE}|{ORIGIN_AD_GROWTH})\b'),
+    ),
+    (
+        'RULE-INTERNAL-SOURCE-REPO',
+        re.compile(rf'\b(?:{ORIGIN_PAPER_1}|{ORIGIN_PAPER_2})\b', re.IGNORECASE),
+    ),
+    (
+        'RULE-CLEANROOM-RED-SOURCE',
+        re.compile(rf'(?:\b{CLEAN_ROOM_TOKEN_A}\b|\b{CLEAN_ROOM_TOKEN_B}-015\b|{ENTERPRISE_TYPO})'),
+    ),
+    ('RULE-REAL-ASIN-LITERAL', re.compile(rf'\b{ASIN_PREFIX}[A-Z0-9]{{8}}\b')),
+)
+
 SELLER_FULL_FORBIDDEN_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
-    ('ST-*', re.compile(r'\b' + 'ST-(?:0[1-6]|[A-Z0-9-]+)\b')),
-    ('SCN-*', re.compile(r'\b' + 'SCN-[A-Z0-9-]+\b')),
-    ('BVS-*', re.compile(r'\b' + 'BVS-[A-Z0-9-]+\b')),
-    ('CVS-*', re.compile(r'\b' + 'CVS-[A-Z0-9-]+\b')),
-    ('WP-D*', re.compile(r'\b' + 'WP-D[A-Z0-9-]*\b')),
-    ('OperatingScope', re.compile(r'\b' + 'Operating' + 'Scope\b')),
+    *D04_05_RULES,
+    ('ST-*', re.compile(r'\b' + r'ST-(?:0[1-6]|[A-Z0-9-]+)\b')),
+    ('BVS-*', re.compile(r'\b' + r'BVS-[A-Z0-9-]+\b')),
+    ('CVS-*', re.compile(r'\b' + r'CVS-[A-Z0-9-]+\b')),
     (
         'internal_agent_or_cost',
         re.compile(
-            r'(?i)\b(?:'
-            + 'SV-Agent|AD[\\s_-]?Agent|AD-Growth|paper_to_skills|cost_micros'
-            + r')\b'
+            rf'(?i)\b(?:{ORIGIN_SV}|{ORIGIN_AD_FLEX}|{ORIGIN_AD_GROWTH}|{ORIGIN_PAPER_1}|{ORIGIN_PAPER_2}|cost_micros|execution_ledger)\b'
         ),
     ),
     ('trace_meta', re.compile(r'"trace' + '_meta"')),
-    ('enterprise_typo', re.compile(re.escape(ENTERPRISE_TYPO))),
 )
 SELLER_VISIBLE_FORBIDDEN_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
     ('D01-D10', re.compile(r'\bD(?:0[1-9]|10)-[A-Z0-9-]+\b')),
@@ -266,13 +298,27 @@ def _audit_live_seller_apis() -> int:
         connections['default'].close()
         try:
             call_command('migrate', verbosity=0, interactive=False)
+            from backend.store_v2_m1_tests import SYNTHETIC_FIXTURE_PATH, seed_synthetic_store_v1
+            fixture_payload = json.loads(Path(SYNTHETIC_FIXTURE_PATH).read_text(encoding='utf-8'))
+            seeded = seed_synthetic_store_v1(fixture_payload)
+
             anon_client = Client()
-            endpoints = (
+            cat_boot = anon_client.get('/api/store/v1/catalog', HTTP_HOST='127.0.0.1')
+            if cat_boot.status_code != 200:
+                raise CircuitBreakerFailure(
+                    'GATE_4_D04_05_SELLER_CODE_LEAK',
+                    f'Anonymous GET /api/store/v1/catalog returned HTTP {cat_boot.status_code}',
+                )
+            catalog_slugs = [row['slug'] for row in cat_boot.json().get('items', [])]
+            endpoints = [
                 '/api/store/v1/catalog',
-                '/api/store/v1/catalog/content-review',
+                '/api/store/v1/catalog?lang=en',
+                '/api/store/v1/catalog?perspective=architecture',
                 '/api/store/v1/gaps/registry',
+                '/api/store/v1/gaps/registry?lang=en',
                 '/api/store/workflows',
-            )
+                *[f'/api/store/v1/catalog/{slug}' for slug in catalog_slugs],
+            ]
             checked = 0
             violations: list[str] = []
             for endpoint in endpoints:
@@ -286,18 +332,16 @@ def _audit_live_seller_apis() -> int:
                 violations.extend(_scan_seller_payload(f'anon:{endpoint}', raw, is_html=False))
                 checked += 1
 
-            # Ordinary authenticated non-staff seller user check
-            from django.contrib.auth import get_user_model
-            User = get_user_model()
-            seller = User.objects.create_user(
-                username='audit_ordinary_seller',
-                email='seller@synthetic.sage.invalid',
-                is_staff=False,
-                is_superuser=False,
-            )
+            # Ordinary authenticated non-staff seller user check (including forged ?perspective=architecture)
+            seller = seeded['users']['syn_aurora_owner']
             authed_client = Client()
             authed_client.force_login(seller)
-            for endpoint in ('/api/store/v1/catalog', '/api/store/v1/catalog/content-review'):
+            for endpoint in (
+                '/api/store/v1/catalog',
+                '/api/store/v1/catalog?perspective=architecture',
+                '/api/store/v1/catalog/content-review',
+                '/api/store/v1/gaps/registry',
+            ):
                 resp = authed_client.get(endpoint, HTTP_HOST='127.0.0.1')
                 if resp.status_code != 200:
                     raise CircuitBreakerFailure(
@@ -341,6 +385,7 @@ def gate_4_seller_zero_jargon_and_typos(root: Path, *, run_live_api: bool = True
         )
     api_endpoints_checked = _audit_live_seller_apis() if run_live_api else 0
     return {
+        'd04_05_rules_enforced': len(D04_05_RULES),
         'public_artifacts_scanned': len(artifacts),
         'live_api_responses_checked': api_endpoints_checked,
         'jargon_or_typo_hits': 0,
@@ -625,16 +670,38 @@ def run_self_test() -> int:
             gate_3_public_internal_isolation,
         )[1],
     )
-    expect_code(
-        'GATE_4_D04_05_SELLER_CODE_LEAK',
-        lambda t: (
-            (t / 'dist' / 'store' / 'p0' / 'index.html').write_text(
-                f'<html><body>{"ST" + "-01"} {ENTERPRISE_TYPO}</body></html>',
-                encoding='utf-8',
-            ),
-            lambda r: gate_4_seller_zero_jargon_and_typos(r, run_live_api=False),
-        )[1],
-    )
+    for probe_token in (
+        'ST' + '-01',
+        'D04' + '-05',
+        'SCN' + '-NEW-02',
+        'BVS' + '-02',
+        'CVS' + '-04',
+        'K0' + '-K8',
+        'WP' + '-D08-10',
+        'Operating' + 'Scope',
+        'AGT' + '-006',
+        'specialist' + '-seat-06',
+        'MGT' + '-001',
+        'DUTY' + '-AGT-004-01',
+        'SKILL-AGT' + '-006-02',
+        'P' + '-10',
+        'UD' + '-29',
+        'GAP' + '-07',
+        ORIGIN_SV,
+        ORIGIN_PAPER_1,
+        f'{CLEAN_ROOM_TOKEN_B}-015 {ENTERPRISE_TYPO}',
+        f'{ASIN_PREFIX}SYNTH009',
+    ):
+        expect_code(
+            'GATE_4_D04_05_SELLER_CODE_LEAK',
+            lambda t, tok=probe_token: (
+                (t / 'dist' / 'store' / 'p0' / 'index.html').write_text(
+                    f'<html><body>{tok}</body></html>',
+                    encoding='utf-8',
+                ),
+                lambda r: gate_4_seller_zero_jargon_and_typos(r, run_live_api=False),
+            )[1],
+        )
     expect_code(
         'GATE_5_SYNTHETIC_FIXTURE_TAINTED',
         lambda t: (

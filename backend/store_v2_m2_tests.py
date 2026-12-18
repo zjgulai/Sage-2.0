@@ -57,8 +57,15 @@ _FORBIDDEN_RESPONSE_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
     ('SCN_CODE', re.compile(r'\bSCN-[A-Z0-9-]+\b')),
     ('BVS_CODE', re.compile(r'\bBVS-[A-Z0-9-]+\b')),
     ('CVS_CODE', re.compile(r'\bCVS-[A-Z0-9-]+\b')),
-    ('K0_K8_CODE', re.compile(r'\bK[0-8](?:-[A-Z0-9-]+)?\b')),
+    ('K0_K8_CODE', re.compile(r'\bK[0-8](?:[–-]K[0-8]|-[A-Z0-9-]+)?\b')),
     ('WP_CODE', re.compile(r'\bWP-[A-Z0-9-]+\b')),
+    ('OPERATING_SCOPE_IDENT', re.compile(r'\b' + 'Operating' + r'Scope\b')),
+    ('SPECIALIST_SEAT_ID', re.compile(r'\b(?:AGT-\d+|specialist-seat-\d+)\b')),
+    ('MANAGEMENT_SEAT_ID', re.compile(r'\bMGT-\d+\b')),
+    ('DUTY_SLOT_ID', re.compile(r'\b(?:DUTY-|SKILL-AGT-\d+-)[A-Z0-9-]*\b')),
+    ('PLATFORM_PKG_ID', re.compile(r'\bP-\d+\b')),
+    ('UNIFIED_DECISION_ID', re.compile(r'\bUD-\d+\b')),
+    ('ARCHITECTURE_GAP_ID', re.compile(r'\bGAP-\d+\b')),
     (
         'ORIGIN_TERMS',
         re.compile(
@@ -163,6 +170,15 @@ class StoreV2CatalogAndRedactionTests(TestCase):
             'CVS-04',
             'K4',
             'WP-D01-06',
+            'Operating' + 'Scope',
+            'AGT-006',
+            'specialist-seat-06',
+            'MGT-001',
+            'DUTY-AGT-004-01',
+            'SKILL-AGT-006-02',
+            'P-10',
+            'UD-29',
+            'GAP-07',
             'SV' + '-Agent',
             'AD' + ' Agent',
             'AD' + '-Growth',
@@ -485,7 +501,7 @@ class StoreV2GapFeedbackAndRegistryTests(TestCase):
         sample_row = StoreGapFeedback.objects.filter(public_visible=True).first()
         assert sample_row is not None
         StoreGapFeedback.objects.create(
-            feedback_number='GAP-20261217-EVAL',
+            feedback_number='GFB-20261217-EVAL',
             client_request_id=uuid.uuid4(),
             actor_scope_hash='1' * 64,
             idempotency_day=sample_row.idempotency_day,
@@ -506,7 +522,7 @@ class StoreV2GapFeedbackAndRegistryTests(TestCase):
             public_summary_en='Evaluating public data measurability and outcome unit boundaries.',
         )
         StoreGapFeedback.objects.create(
-            feedback_number='GAP-20261217-PRIV',
+            feedback_number='GFB-20261217-PRIV',
             client_request_id=uuid.uuid4(),
             actor_scope_hash='3' * 64,
             idempotency_day=sample_row.idempotency_day,
@@ -527,7 +543,7 @@ class StoreV2GapFeedbackAndRegistryTests(TestCase):
         self.assertEqual(resp.status_code, 200)
         body = resp.json()
         returned_numbers = {item['feedback_number'] for item in body['items']}
-        self.assertNotIn('GAP-20261217-PRIV', returned_numbers)
+        self.assertNotIn('GFB-20261217-PRIV', returned_numbers)
 
         returned_states = {item['registry_state'] for item in body['items']}
         self.assertEqual(returned_states, {'accepted', 'evaluating', 'not_undertaken'})

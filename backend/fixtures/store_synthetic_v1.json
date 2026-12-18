@@ -207,7 +207,7 @@
   ],
   "public_gap_registry_seed": [
     {
-      "feedback_number": "GAP-20261215-2B4C",
+      "feedback_number": "GFB-20261215-2B4C",
       "fixture_standard": "D-64-v1",
       "synthetic": true,
       "asset_kind": "workflow",
@@ -221,7 +221,7 @@
       "boundary_reason": ""
     },
     {
-      "feedback_number": "GAP-20261216-8M3P",
+      "feedback_number": "GFB-20261216-8M3P",
       "fixture_standard": "D-64-v1",
       "synthetic": true,
       "asset_kind": "tool_service",

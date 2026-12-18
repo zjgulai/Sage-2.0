@@ -255,10 +255,14 @@ def _clean_line(value: Any, *, field: str, min_len: int, max_len: int) -> str:
     return cleaned
 
 
+def _public_feedback_number(raw: str) -> str:
+    return re.sub(r'^GAP-(?=\d)', 'GFB-', str(raw or ''))
+
+
 def _receipt_payload(row: StoreGapFeedback, *, idempotent_replay: bool) -> dict[str, Any]:
     return {
         'receipt': {
-            'feedback_number': row.feedback_number,
+            'feedback_number': _public_feedback_number(row.feedback_number),
             'client_request_id': str(row.client_request_id),
             'gap_route': row.gap_route,
             'asset_kind': row.asset_kind,
@@ -512,9 +516,9 @@ def gap_feedback_submit(request: HttpRequest) -> JsonResponse:
             if not throttle('store-gap:' + actor_hash, GAP_THROTTLE_PER_HOUR):
                 return _json_error(request, 'RATE_LIMITED', 429, '提交过于频繁，请稍后再试。')
 
-            feedback_number = f"GAP-{utc_yyyymmdd}-{_code('', 4)}"
+            feedback_number = f"GFB-{utc_yyyymmdd}-{_code('', 4)}"
             while StoreGapFeedback.objects.filter(feedback_number=feedback_number).exists():
-                feedback_number = f"GAP-{utc_yyyymmdd}-{_code('', 4)}"
+                feedback_number = f"GFB-{utc_yyyymmdd}-{_code('', 4)}"
 
             row = StoreGapFeedback.objects.create(
                 feedback_number=feedback_number,
@@ -642,7 +646,7 @@ def gap_registry_list(request: HttpRequest) -> JsonResponse:
         title = (row.public_title_en if is_en else row.public_title_zh) or row.public_title_zh
         summary = (row.public_summary_en if is_en else row.public_summary_zh) or row.public_summary_zh
         items.append({
-            'feedback_number': row.feedback_number,
+            'feedback_number': _public_feedback_number(row.feedback_number),
             'asset_kind': row.asset_kind,
             'business_domain': row.business_domain,
             'registry_state': row.registry_state,

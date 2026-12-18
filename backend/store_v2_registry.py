@@ -765,15 +765,19 @@ def load_specialist_composition() -> dict[str, Any]:
         domain_zh = _normalize_domain_zh(str(person.get('domain') or '经营与组织'))
         dom_info = BIZ_DOMAIN_BY_ID[BIZ_DOMAIN_ID_BY_LABEL.get(domain_zh.lower(), 1)]
         domain_counts[dom_info['zh']] = domain_counts.get(dom_info['zh'], 0) + 1
+        persona_name = str(person.get('name') or '业务专家')
+        role_title_zh = str(person.get('role') or f"{dom_info['zh']}专家职责")
         specialist_templates.append({
-            'template_slug': f'specialist-seat-{idx:02d}',
+            'template_slug': f'{role_title_zh} · {persona_name}',
             'role_kind': 'specialist',
-            'persona_name': str(person.get('name') or f'专家席位 {idx:02d}'),
-            'role_title_zh': str(person.get('role') or ''),
+            'persona_name': persona_name,
+            'role_title_zh': role_title_zh,
             'deliverable_focus_zh': str(person.get('output') or ''),
             'domain_zh': dom_info['zh'],
             'domain_en': dom_info['en'],
             'recommended_asset_slugs': list(DOMAIN_RECOMMENDED_ASSETS.get(dom_info['zh'], ('content-review',))),
+            '_internal_seat_id': str(person.get('id') or f'AGT-{idx:03d}'),
+            '_internal_store_seat_ref': f'specialist-seat-{idx:02d}',
         })
 
     if not specialist_templates:
@@ -781,16 +785,20 @@ def load_specialist_composition() -> dict[str, Any]:
         for dom_meta, count in zip(BIZ_DOMAIN_CATALOG[:8], (5, 8, 7, 8, 7, 4, 5, 6)):
             domain_counts[dom_meta['zh']] = count
             rec_slugs = list(DOMAIN_RECOMMENDED_ASSETS.get(dom_meta['zh'], ('content-review',)))
-            for _ in range(count):
+            for local_idx in range(1, count + 1):
+                persona_name = f"{dom_meta['zh']}顾问"
+                role_title_zh = f"{dom_meta['zh']}专业职责模板"
                 specialist_templates.append({
-                    'template_slug': f'specialist-seat-{seat_no:02d}',
+                    'template_slug': f'{role_title_zh} · {persona_name}-{local_idx}',
                     'role_kind': 'specialist',
-                    'persona_name': f'专业席位 {seat_no:02d}',
-                    'role_title_zh': f"{dom_meta['zh']}专业职责模板",
+                    'persona_name': persona_name,
+                    'role_title_zh': role_title_zh,
                     'deliverable_focus_zh': '结构化分析与只读建议交付包',
                     'domain_zh': dom_meta['zh'],
                     'domain_en': dom_meta['en'],
                     'recommended_asset_slugs': rec_slugs,
+                    '_internal_seat_id': f'AGT-{seat_no:03d}',
+                    '_internal_store_seat_ref': f'specialist-seat-{seat_no:02d}',
                 })
                 seat_no += 1
 

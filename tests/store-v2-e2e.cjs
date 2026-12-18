@@ -76,7 +76,7 @@ function startLocalReleaseServer() {
     if (pathname === '/api/store/v1/gaps' && req.method === 'POST') {
       res.writeHead(201, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
       res.end(JSON.stringify({
-        feedback_number: 'GAP-20261218-E2E1',
+        feedback_number: 'GFB-20261218-E2E1',
         registry_state: 'triage_pending',
         created_at: '2026-12-18T00:00:00Z',
         synthetic: true,

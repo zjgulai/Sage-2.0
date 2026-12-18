@@ -2,15 +2,16 @@
   "pin_format": "sage-contracts-pin-v1",
   "consumer": "Store",
   "soul_repo": "Sage-Native-soul",
-  "soul_commit": "ca095fad0ef31d97174985cb119bd171b1b585af",
+  "soul_commit": "ce84a87d3a27a919bbcb6363eb111cf3007d153b",
+  "soul_pin_sha256": "7f84f0db2e22ec972acc571a705582e6d23bebf2010f82638aa528ef60ff0262",
   "pin_state": "pinned",
-  "updated_at": "2026-12-18",
+  "updated_at": "2026-12-19",
   "contracts": [
     {
       "file": "docs/contracts/sage-store-registration-access-v1.schema.json",
       "kind": "schema",
       "contract_version": "1.0",
-      "sha256": "eb527b2c4c091aa1ea2e2c42d6cdbe15ea0a0a2da0967f47355ab7d8fcf67237"
+      "sha256": "30e86cf2f4860616b6c0e9c3aaba42152c6b27cb0b9bfd70aa23fc78a8cab1eb"
     },
     {
       "file": "docs/contracts/sage-store-registration-access-v1.examples.json",
@@ -28,67 +29,91 @@
       "file": "docs/contracts/sage-desktop-bearer-v1.schema.json",
       "kind": "schema",
       "contract_version": "1.1",
-      "sha256": "cab0bf811729dce212d7e1eaffb85806bf7c1e83ccfac888e7872f23121511ef"
+      "sha256": "a118628906f53135e224da29669fb21f9e04644606b86bd8787517b0855bd335"
     },
     {
       "file": "docs/contracts/fixtures/desktop-bearer/contract.fixtures.json",
       "kind": "fixture",
       "contract_version": "1.1",
-      "sha256": "5354ee610e80ef343674bec3366dd1dba1896c9e7c3d4da6d8c3349012619b79"
+      "sha256": "97a679de39376c3b03b45408fd99c1e5b3f8ab7586f3e69e92151e6bca88655d"
     },
     {
       "file": "docs/contracts/sage-matter-event-replay-v1.schema.json",
       "kind": "schema",
       "contract_version": "1.0",
-      "sha256": "bd058ea76f52d07ceeadf4978b028aebcb5becdda6cc35baf08d5b650f69f4eb"
+      "sha256": "be1642cf6f7b6fba42f6ce42c5d68fcee0fec888ecee8ebf9dea67965c92da18"
     },
     {
       "file": "docs/contracts/fixtures/matter-event-replay/contract.fixtures.json",
       "kind": "fixture",
       "contract_version": "1.0",
-      "sha256": "51c5c65c57c17a37bb57d4fe19889fabe8d66d46ffe482489421cf9d48b12622"
+      "sha256": "41e7460dd132de932d1eb373d8e1e43f4c7faf2ffbd01b7d6559ab843e58686b"
     },
     {
       "file": "docs/contracts/sage-access-plan-v1.schema.json",
       "kind": "schema",
       "contract_version": "1.0",
-      "sha256": "68688d206546ab19277f63c7d0e5555fb09d81f2319b0340ebca4467e540572f"
+      "sha256": "15d257b04f6ceff40772d51286b3f1ce229755e1b121aaa2b8ed97b08860f926"
     },
     {
       "file": "docs/contracts/fixtures/access-plan/contract.fixtures.json",
       "kind": "fixture",
       "contract_version": "1.0",
-      "sha256": "5832eb42a6ecf54852c9aba7b6ff41aa5ac46e7a55c8a841c97f306878005837"
+      "sha256": "f2d545e4bc660400752929a41d5e7580a1479debbde58004b3dcebe967f898d2"
     },
     {
       "file": "docs/contracts/sage-access-receipt-v1.schema.json",
       "kind": "schema",
       "contract_version": "1.0",
-      "sha256": "cf764c363e9ebcad2d08e43c31266eb1fb3a913fdbdf8b4255edc8ed95897873"
+      "sha256": "a604de10a58bc84f40256abc80f69cb6e9f313efce96eaad67cf05e9fd9a7c63"
     },
     {
       "file": "docs/contracts/fixtures/access-receipt/contract.fixtures.json",
       "kind": "fixture",
       "contract_version": "1.0",
-      "sha256": "d40852177ec0a5583bf835aad7dccea497e135be644793a6f9a2fda42752aff2"
+      "sha256": "0b57779f4407046fd095da1514a2200cbac71438acc2517fb2f3f1a72466bc4c"
+    },
+    {
+      "file": "docs/contracts/sage-deterministic-calculators-v1.schema.json",
+      "kind": "schema",
+      "contract_version": "1.0",
+      "sha256": "015fd25e5fc1b6c2ebba386a3fb1c645ad6b88b07900e5aefc75f774987c9b7b"
+    },
+    {
+      "file": "docs/contracts/fixtures/deterministic-calculators/contract.fixtures.json",
+      "kind": "fixture",
+      "contract_version": "1.0",
+      "sha256": "76d04b3135ce27f63a759cf74ebc528c4b4f180cad7fdb453a9e9a1f6c9c3c55"
+    },
+    {
+      "file": "docs/contracts/sage-d04-05-seller-sanitization-v1.schema.json",
+      "kind": "schema",
+      "contract_version": "1.0",
+      "sha256": "9f7acaadc3c63c93fc9be842180dc634d5ff6195ecd71f6067fe80727f779cdb"
+    },
+    {
+      "file": "docs/contracts/sage-d04-05-seller-sanitization-v1.json",
+      "kind": "ruleset",
+      "contract_version": "1.0",
+      "sha256": "a1e4c678b8af9764df7f78f8f913a92a2b6b88e81add3de0b1a32b500bb54c01"
     },
     {
       "file": "docs/contracts/bindings/capability-binding.v1.json",
       "kind": "binding",
       "contract_version": "1.0",
-      "sha256": "3f5abcccdb9b19fa55b9975671ffe32e1fafe24c6459d0f1a0e7c17838b6d47e"
+      "sha256": "d418ad0c3361c08906cf71bb70c84a25d87edb4ba82daa400f0b61255d6bf725"
     },
     {
       "file": "docs/contracts/bindings/seat-bindings.v1.json",
       "kind": "binding",
       "contract_version": "1.0",
-      "sha256": "d30af8b8f682fab6ca713aa41a7839a3585e45489e151ef59f6241219230c089"
+      "sha256": "3d2a2df00966598deb801514c8af1fb7b403db7399408e09efe2dbac2d2f0cdf"
     },
     {
       "file": "docs/contracts/desktop-identity-provisioning-v1.md",
       "kind": "prose-contract",
       "contract_version": "1.0",
-      "sha256": "71ab47c7e344ef4a9d303fb6f9305cec6e33ff6098719855bb7182508a1a6a6d"
+      "sha256": "1b31668c64ed3bec98e0ad50296171ab64429c011599953f9a37eb86c7e09d68"
     }
   ]
 }

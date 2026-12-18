@@ -20,27 +20,61 @@ security_logger = logging.getLogger('sage.security')
 # never match literal historical identifiers.
 _PROVENANCE_PREFIX_A = 'B' + 'OS'
 _PROVENANCE_PREFIX_B = 'S' + 'RC'
+_ENTERPRISE_TYPO = '众' + '智之门'
+_ASIN_PREFIX = 'B' + '0'
 _CLEAN_ROOM_PROVENANCE_RE = re.compile(
     rf'(?i)(?:\b{_PROVENANCE_PREFIX_A}\b|{_PROVENANCE_PREFIX_A}_|_{_PROVENANCE_PREFIX_A}\b|\b{_PROVENANCE_PREFIX_B}[-_]?015\b)'
 )
 
 _ORIGIN_SV = 'SV' + '-Agent'
+_ORIGIN_AD_SPACE = 'AD' + r'\s+Agent'
 _ORIGIN_AD_1 = 'AD' + r'[\s_-]?Agent'
 _ORIGIN_AD_2 = 'AD' + '-Growth'
 _ORIGIN_PAPER = 'paper' + '_to_skills'
+_ORIGIN_PAPER_ALT = 'paper2' + 'skills'
+
+# Exact 18-rule machine ruleset aligned 1:1 with sage-d04-05-seller-sanitization-v1.json.
+D04_05_SELLER_SANITIZATION_RULES: tuple[tuple[str, re.Pattern[str]], ...] = (
+    ('RULE-STORE-ROUTE-CODE', re.compile(r'\bST-0[1-6]\b')),
+    ('RULE-DOMAIN-CODE', re.compile(r'\bD(?:0[1-9]|10)(?:-\d{2})?\b')),
+    ('RULE-SCENARIO-CODE', re.compile(r'\bSCN-[A-Z0-9-]+\b')),
+    ('RULE-BVS-CODE', re.compile(r'\bBVS-\d{2}\b')),
+    ('RULE-CVS-CODE', re.compile(r'\bCVS-\d{2}\b')),
+    ('RULE-KNOWLEDGE-TIER', re.compile(r'\bK[0-8](?:[–-]K[0-8])?\b')),
+    ('RULE-WORK-PACKAGE', re.compile(r'\bWP-[A-Z0-9-]+\b')),
+    ('RULE-OPERATING-SCOPE-IDENT', re.compile(r'\b' + 'Operating' + r'Scope\b')),
+    ('RULE-SPECIALIST-SEAT-ID', re.compile(r'\b(?:AGT-\d+|specialist-seat-\d+)\b')),
+    ('RULE-MANAGEMENT-SEAT-ID', re.compile(r'\bMGT-\d+\b')),
+    ('RULE-DUTY-SLOT-ID', re.compile(r'\b(?:DUTY-|SKILL-AGT-\d+-)[A-Z0-9-]*\b')),
+    ('RULE-PLATFORM-PKG-ID', re.compile(r'\bP-\d+\b')),
+    ('RULE-UNIFIED-DECISION-ID', re.compile(r'\bUD-\d+\b')),
+    ('RULE-ARCHITECTURE-GAP-ID', re.compile(r'\bGAP-\d+\b')),
+    (
+        'RULE-LEGACY-AGENT-BRAND',
+        re.compile(rf'\b(?:{_ORIGIN_SV}|{_ORIGIN_AD_SPACE}|{_ORIGIN_AD_2})\b'),
+    ),
+    (
+        'RULE-INTERNAL-SOURCE-REPO',
+        re.compile(rf'\b(?:{_ORIGIN_PAPER}|{_ORIGIN_PAPER_ALT})\b', re.IGNORECASE),
+    ),
+    (
+        'RULE-CLEANROOM-RED-SOURCE',
+        re.compile(rf'(?:\b{_PROVENANCE_PREFIX_A}\b|\b{_PROVENANCE_PREFIX_B}-015\b|{_ENTERPRISE_TYPO})'),
+    ),
+    ('RULE-REAL-ASIN-LITERAL', re.compile(rf'\b{_ASIN_PREFIX}[A-Z0-9]{{8}}\b')),
+)
 
 FORBIDDEN_SELLER_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
+    *D04_05_SELLER_SANITIZATION_RULES,
     ('INTERNAL_ST_CODE', re.compile(r'\bST-[A-Z0-9-]+\b')),
     ('INTERNAL_DOMAIN_CODE', re.compile(r'\bD(?:0[1-9]|10)(?:-[A-Z0-9-]+)?\b')),
-    ('INTERNAL_SCN_CODE', re.compile(r'\bSCN-[A-Z0-9-]+\b')),
     ('INTERNAL_BVS_CODE', re.compile(r'\bBVS-[A-Z0-9-]+\b')),
     ('INTERNAL_CVS_CODE', re.compile(r'\bCVS-[A-Z0-9-]+\b')),
     ('INTERNAL_KB_TIER_CODE', re.compile(r'\bK[0-8](?:-[A-Z0-9-]+)?\b')),
-    ('INTERNAL_WP_CODE', re.compile(r'\bWP-[A-Z0-9-]+\b')),
     (
         'INTERNAL_AGENT_ORIGIN',
         re.compile(
-            rf'(?i)(?:\b{_ORIGIN_SV}\b|\b{_ORIGIN_AD_1}\b|\b{_ORIGIN_AD_2}\b|\b{_ORIGIN_PAPER}\b)'
+            rf'(?i)(?:\b{_ORIGIN_SV}\b|\b{_ORIGIN_AD_1}\b|\b{_ORIGIN_AD_2}\b|\b{_ORIGIN_PAPER}\b|\b{_ORIGIN_PAPER_ALT}\b)'
         ),
     ),
     ('INTERNAL_LEDGER_KEY', re.compile(r'(?i)\b(?:cost_micros|execution_ledger)\b')),

@@ -162,7 +162,7 @@ test('IdempotentMutationGuard freezes clientRequestId on timeout/504 and replays
     }
     const headers = init?.headers as Record<string, string>;
     recordedIds.push(headers['X-Client-Request-Id'] ?? '');
-    return new Response(JSON.stringify({ receipt_id: 'GAP-20261218-TEST' }), {
+    return new Response(JSON.stringify({ receipt_id: 'GFB-20261218-TEST' }), {
       status: 201,
     });
   };
