@@ -2,11 +2,29 @@
 title: 官网前后端实现审计与开发计划
 date: 2026-10-06
 updated: 2026-12-18
-status: Store V2 本地特性分支封版与全栈门禁已核实；真实人民币扣费与外部店铺高危写穿透保持关闭，未自动部署公网
+status: Store V2 主站（sagegogo.com）与工具接入子域名（store.sagegogo.com）均已统一收口至源码锚点 5e46681c（9444 栈）并通过公网冒烟；真实人民币扣费与外部店铺高危写穿透保持关闭
 scope: 全官网、账户与 Sage Store V2 的商业上线演进；早期排除支付与录屏的范围仅为历史
 ---
 
 # 结论与审计边界
+
+## Store V2 生产主站零停机滚动上线台账 · 2026-12-18
+
+遵循仓库 `README.md` 铁律（**应用源码锚点、部署配置提交和运维记录分别核验，不能用后续文档 HEAD 替换已测镜像来源**），生产宿主机（`81.68.192.59` · 主站 `sage-preview` 栈，宿主机 Nginx 反代 `127.0.0.1:9444`）已完成 Store V2 零停机滚动发布与现网冒烟验收：
+
+- **已上线应用镜像源码锚点（冻结）**：`5e46681c464802a6064cd2ac7859301b1aacad9d`（`sage-app:5e46681c464802a6064cd2ac7859301b1aacad9d` 构建镜像 `sha256:6d5d97e5489e7cb2e2d1a65bf6a229d5275d95bef23b9a9010d17bff1870581f`；`sage-web:5e46681c464802a6064cd2ac7859301b1aacad9d` 构建镜像 `sha256:d0cd17d3cf1ccc9151315bd2435acab0c30ddaeb4d6a199b8584cc54769bc09a`）。**明确声明**：分支后续追加的离线契约测试/CI 门禁提交（`1d09336`、`54ae5ab`）及本条纯文档运维记录提交均**不改变**线上已测运行镜像源码锚点 `5e46681c464802a6064cd2ac7859301b1aacad9d`。
+- **部署包、PG16 热备与回滚锚点凭证**：
+  - 纯净 Git 归档部署包 `sage-docker-5e46681c464802a6064cd2ac7859301b1aacad9d-deployment.tar.gz`（`152,851,658` 字节）SHA-256 为 `20a80adba09324c78b6c237b28823250cde6c88e60be97a9b2634f324167afa3`（包内 `images-linux-amd64.tar.gz` SHA-256 为 `f757cf1357385c51b59a9d8628e91c117b723a97be9c219ec5f6ee6436fa26b3`，22 项清单 `sha256sum -c` 全 `OK`，一次性容器预检 `artifact_verified` 零 Node 残留，cron 脚本 `0755` 执行位已加固）；
+  - PG16 在线一致性热备路径 `/var/backups/sage/pre_store_v2_20261217_210805.dump`（`573 KB`），SHA-256 为 `b4a797902e0f1fe27513c6e2d66e0a0ef55fa3208a67c762ba87afd6da6147cb`（`pg_restore -l` 存量 `store_*` 表清单完整，替换前访问日志经 `sage-log-archive.sh` 快照归档）；
+  - 回滚镜像标签已固化：`sage-app:rollback-prev` → `aa2e478ba7a1`（`sha256:aa2e478ba7a1f70db1f013b45f78b4461e0cdc7fd63e9f780677283d04305b22`，原 `a1c07118...`），`sage-web:rollback-prev` → `187c9ce6df7c`（`sha256:187c9ce6df7c44f2a43cf5e59526e5a85c5eb7df45121457d0db50e4bef11984`，原 `87373e97...`）；配置快照 `/opt/sage-docker-preview/deployment.env.bak-pre-store-v2-20261217_210805`，原软链记录 `/tmp/sage_prev_release_20261217_210805.txt`。
+- **增量迁移与零停机切流顺序**：严格按 `DB 增量迁移 → app → web` 滚动执行，`sage-preview-db-1` 与 `sage-preview-egress-1` 全程零中断；`migrate`（`sage_migrate` 角色）经 `--plan` 校验仅含 2 项纯增量建表后执行 `--noinput`，依次应用 `backend.0024_store_v2_catalog_gaps_access`（`OK`）与 `desktop_governance.0002_ud04_capability_ledger`（`OK`），随后滚动替换 `sage-preview-app-1`、`sage-preview-web-1` 至 `healthy` 并切换 `/opt/sage-docker-preview/releases/current` 软链。
+- **公网六维冒烟读数（全部 PASS）**：
+  1. **公开页面与缓存头**：`https://sagegogo.com/` 返 `200`（SHA-256 `59c1fd511840a51a1b29bf2a17556aaffd034ab1dd611b3d03a1d6111a8f0d6b` 与构建包逐字节一致）；`https://sagegogo.com/store/` 返 `200` + `Cache-Control: no-cache` + `X-Robots-Tag: noindex, nofollow, noarchive` + `深圳市众妙之门科技有限公司` / `粤ICP备2026173751号`；`/store/_next/static/css/fd920cd0b6efb3f4.css` 返 `200` + `Cache-Control: public, max-age=31536000, immutable`；
+  2. **Catalog V2 与卖家面脱敏**：`GET /api/store/v1/catalog`、`/api/store/v1/catalog/content-review`、`/api/store/v1/gaps/registry` 均返 `200`，响应体零内部研发编码与成本字段泄漏；
+  3. **旧路由保参跳转桥**：`/pages/store.html`、`/pages/store-device.html?user_code=TEST`、`/pages/store-confirm-en.html?quote=Q12345`、`/pages/store-industrial-content-audit.html` 均返 `200` 并携带 `window.location.replace` 同源保参脚本；
+  4. **内部面双门锁死**：匿名访问 `https://sagegogo.com/internal/store-official/`、`/api/store/internal/official/reviews` 及 `/sales/` 均返 `401`；
+  5. **主站全站防漂移与 `store.sagegogo.com` 双栈统一收口**：主站 `https://sagegogo.com/install/market.md` 返 `200`（`text/markdown`），主站 `POST /oauth/device` 返 `200` 且 `verification_uri` 指向 `https://sagegogo.com/store/device/`，合式 `POST /api/auth/oidc/start` 返 `201`，`/releases/latest-mac.json` 返 `200`，`/api/desktop/account` 未带令牌返 `401`，`/health/ready` 返 `200`；随后经批准对宿主机 `/etc/nginx/conf.d/store.sagegogo.com.conf` 完成零停机热重载收口（原配置备份于 `/etc/nginx/backups/store.sagegogo.com.conf.pre-9444-20261218_160134`，不动 `8003` 旧容器），实测 `https://store.sagegogo.com/` 返 `301 -> https://sagegogo.com/store/`、其他网页路径 `301 -> https://sagegogo.com$request_uri`，而 `/install/market.md`（`200` / `text/markdown` / `7496B`）、`/oauth/device`、`/oauth/token`、`/mcp/v1`（无令牌 `401` 返回 `keys_url: https://sagegogo.com/store/console/keys/`）四路径已全部统一命中 `127.0.0.1:9444` 主站 `5e46681c` 栈，彻底消除 `store_files` 跨卷隔离与镜像代际差；
+  6. **Append-Only 锁与商业扣费开关红线**：生产库已挂载 `trg_immutable_capabilitycandidaterecord`、`trg_immutable_competencyevidencerecord`、`trg_immutable_dutyslotevent` 不可变触发器；8 条 `StoreWorkflow` 全部维持 `preparing`；线上 `sage-preview-app-1` 进程内四个商业扣费开关 **`BILLING_SALES_ENABLED=False`、`BILLING_CREDITS_PURCHASE_ENABLED=False`、`BILLING_ALIPAY_LIVE_ENABLED=False`、`BILLING_WECHAT_LIVE_ENABLED=False`** 全部实测为 `False`。
 
 ## Store V2 前后端重构与全栈门禁验收记录（2026-12）
 
