@@ -113,7 +113,7 @@ class DesktopGovernanceTests(TestCase):
         missing = self.get('/api/desktop/connectors/impact?connection_id=' + str(first.connection_id),
                            header=False)
         self.assertEqual(missing.status_code, 400)
-        self.assertEqual(missing.json()['code'], 'ACCOUNT_REQUIRED')
+        self.assertEqual(missing.json()['code'], 'ACCOUNT_CONTEXT_REQUIRED')
 
     def test_revoke_without_endpoint_reports_remote_unavailable(self):
         connector = self.connector()

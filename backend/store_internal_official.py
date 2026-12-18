@@ -575,14 +575,14 @@ def _append_governance_admission_ledger(record: StoreOfficialReviewRecord) -> No
         (
             'd64_synthetic_benchmark',
             record.gates_checklist_json.get('gate_3_d64_synthetic_fixture', {}),
-            'D-64 合成基准离线核验通过',
-            'D-64 synthetic benchmark verified',
+            '合成基准样例离线核验通过',
+            'Synthetic benchmark verified',
         ),
         (
             'd04_05_redaction_proof',
             record.gates_checklist_json.get('gate_5_d04_05_seller_redaction', {}),
-            'D04-05 卖家视角零内部编码泄漏核验通过',
-            'D04-05 seller redaction verified zero leaks',
+            '卖家公开视角零内部编码泄漏核验通过',
+            'Seller public redaction verified zero leaks',
         ),
     )
     for ev_kind, gate_dict, sum_zh, sum_en in evidence_specs:

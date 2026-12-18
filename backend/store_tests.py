@@ -138,6 +138,32 @@ class StoreWorkflowStatusCommandTests(TestCase):
 
     @patch.dict('backend.store_catalog.PRICES', {'storyboard': (300, False)})
     def test_dry_run_confirm_and_audit(self):
+        with self.assertRaisesMessage(CommandError, 'OFFICIAL_REVIEW_PUBLISH_REQUIRED'):
+            self.run_command('storyboard', 'listed', operator='ops fixture', reason='unreviewed attempt', confirm=True)
+        users = get_user_model().objects
+        producer = users.create_user(username='wf-staff-producer', is_staff=True)
+        verifier = users.create_user(username='wf-staff-verifier', is_staff=True)
+        publisher = users.create_user(username='wf-staff-publisher', is_staff=True)
+        from backend.models import StoreOfficialReviewRecord
+        from backend.store_internal_official import _CANONICAL_GATE_KEYS
+        StoreOfficialReviewRecord.objects.create(
+            review_number='ORV-20261219-ST01',
+            candidate_slug='storyboard',
+            asset_kind='workflow',
+            workflow_id='storyboard',
+            capability_standard_version='1.0.0',
+            solution_release_version='0.9.0',
+            engine_interface_version='storyboard-spec-v1',
+            submitted_by=producer,
+            verified_by=verifier,
+            decided_by=publisher,
+            gates_checklist_json={
+                key: {'passed': True, 'status': 'passed', 'evidence': 'SYN0000101 clean'}
+                for key in _CANONICAL_GATE_KEYS
+            },
+            verdict='publish',
+            verdict_reason='Approved after 5 hard gates',
+        )
         dry = self.run_command('storyboard', 'listed', operator='ops fixture', reason='fixture review')
         self.assertEqual(dry, {'workflow': 'storyboard', 'from_status': 'preparing',
                                'to_status': 'listed', 'changed': False, 'dry_run': True})
@@ -158,6 +184,11 @@ class StoreWorkflowStatusCommandTests(TestCase):
                                  reason='fixture review', confirm=True)
         self.assertEqual(again, {'workflow': 'storyboard', 'status': 'listed', 'changed': False})
         self.assertEqual(StoreWorkflowAudit.objects.count(), 1)
+        rollback = self.run_command('storyboard', 'preparing', operator='ops fixture',
+                                    reason='emergency circuit breaker', confirm=True)
+        self.assertEqual(rollback, {'workflow': 'storyboard', 'from_status': 'listed',
+                                    'to_status': 'preparing', 'changed': True})
+        self.assertEqual(StoreWorkflow.objects.get(pk='storyboard').status, 'preparing')
 
     def test_unknown_slug_and_bad_arguments(self):
         with self.assertRaises(CommandError):

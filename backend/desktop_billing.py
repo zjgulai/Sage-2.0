@@ -1,17 +1,19 @@
-"""Read-only personal commerce DTOs for `/api/desktop/*` (BR-20).
+"""Read-only commerce DTOs for `/api/desktop/*` (BR-20 / D-70 / D-86 #24).
 
-Every read derives the personal `BillingAccount` from the authenticated identity;
-no request parameter can name an account. The endpoints reuse the existing
-commerce read services and expose amounts in integer minor units with `CNY`
-where the ledger stores them. Nothing here writes, prices, invoices or charges.
+Account-bound commerce reads require `X-Billing-Account` via fail-closed
+`resolve_account_context`; no query parameter can select an account and missing
+or unconfirmed account headers fail closed with `400 ACCOUNT_CONTEXT_REQUIRED`.
+Nothing here writes, prices, invoices or charges.
 """
+import uuid
+
 from django.http import JsonResponse
 from django.views.decorators.csrf import csrf_exempt
 
 from .commerce.billing import account_summary, credit_transactions_page, order_detail, orders_page
 from .commerce.subscriptions import list_subscriptions
 from .desktop_auth import DesktopAuthError, authenticate_desktop_request
-from .models import BillingAccount, InvoiceRequest
+from .models import BillingAccount, InvoiceRequest, Membership
 
 SOURCE = 'django-commerce'
 
@@ -20,11 +22,43 @@ def _refused(code, status):
     return JsonResponse({'state': 'refused', 'code': code}, status=status)
 
 
-def _personal_account(user):
-    account = BillingAccount.objects.filter(kind='personal', personal_owner=user).first()
-    if account is None:
+def resolve_account_context(request, user):
+    """Fail-closed `X-Billing-Account` resolver for account-bound commerce reads."""
+    has_personal = BillingAccount.objects.filter(kind='personal', personal_owner=user).exists()
+    has_membership = Membership.objects.filter(user=user, is_active=True).exists()
+    if not has_personal and not has_membership:
         raise DesktopAuthError('desktop-account-not-provisioned', 403)
-    return account
+
+    raw = (request.headers.get('X-Billing-Account') or '').strip()
+    if raw == '':
+        raise DesktopAuthError('ACCOUNT_CONTEXT_REQUIRED', 400)
+    try:
+        account_id = uuid.UUID(raw)
+    except ValueError as exc:
+        raise DesktopAuthError('ACCOUNT_CONTEXT_REQUIRED', 400) from exc
+
+    member = Membership.objects.select_related('account').filter(
+        user=user, account_id=account_id, is_active=True
+    ).first()
+    if member is not None:
+        account = member.account
+        role = member.role
+    else:
+        personal = BillingAccount.objects.filter(
+            pk=account_id, kind='personal', personal_owner=user
+        ).first()
+        if personal is None:
+            raise DesktopAuthError('ACCOUNT_MISMATCH', 403)
+        account = personal
+        role = 'owner'
+
+    return account, {
+        'account_id': str(account.pk),
+        'kind': account.kind,
+        'tenant_id': str(account.pk),
+        'tenant_name': account.name,
+        'role': role,
+    }
 
 
 def _offset(request):
@@ -49,7 +83,8 @@ def _read(request, handler):
     except DesktopAuthError as error:
         return _refused(error.code, error.status)
     try:
-        payload = handler(user, _personal_account(user), request)
+        account, account_ctx = resolve_account_context(request, user)
+        payload = handler(user, account, account_ctx, request)
     except DesktopAuthError as error:
         return _refused(error.code, error.status)
     except ValueError as error:
@@ -61,11 +96,12 @@ def _read(request, handler):
 
 @csrf_exempt
 def desktop_billing(request):
-    def read(user, account, http_request):
+    def read(user, account, account_ctx, http_request):
         _no_query(http_request)
         summary = account_summary(account)
         return {
             'account': {'id': str(account.pk), 'displayName': user.first_name or user.username},
+            'account_context': account_ctx,
             'credits': summary['credits'],
             'capabilities': summary['capabilities'],
             'subscriptions': list_subscriptions(account),
@@ -75,14 +111,14 @@ def desktop_billing(request):
 
 @csrf_exempt
 def desktop_orders(request):
-    def read(user, account, http_request):
+    def read(user, account, _account_ctx, http_request):
         return orders_page(account, _offset(http_request))
     return _read(request, read)
 
 
 @csrf_exempt
 def desktop_order_detail(request, order_id):
-    def read(user, account, http_request):
+    def read(user, account, _account_ctx, http_request):
         _no_query(http_request)
         payload = order_detail(account, order_id)
         invoice = InvoiceRequest.objects.filter(order_id=payload['order']['id']).first()
@@ -93,7 +129,7 @@ def desktop_order_detail(request, order_id):
 
 @csrf_exempt
 def desktop_subscriptions(request):
-    def read(user, account, http_request):
+    def read(user, account, _account_ctx, http_request):
         _no_query(http_request)
         return {'items': list_subscriptions(account)}
     return _read(request, read)
@@ -101,6 +137,6 @@ def desktop_subscriptions(request):
 
 @csrf_exempt
 def desktop_usage(request):
-    def read(user, account, http_request):
+    def read(user, account, _account_ctx, http_request):
         return credit_transactions_page(account, _offset(http_request))
     return _read(request, read)

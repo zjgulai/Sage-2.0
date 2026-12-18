@@ -46,9 +46,15 @@ from .store_operating_scope import (
     validate_operating_scope,
 )
 from .store_runs import _code
-from .store_v2_registry import REGISTRY_BY_SLUG, resolve_registry_slug
+from .store_v2_registry import REGISTRY_BY_SLUG, SOLUTION_BUNDLE_BY_SLUG, resolve_registry_slug
 from .store_v2_serializers import seller_json_response
+from .store_v2_supply_admission import get_active_published_candidate, latest_candidate_by_slug
 from .store_v2_trial_remote import parse_json_object, resolve_tenant_member
+from .store_v2_wave2_bundles import (
+    build_artifact_delivery_descriptor,
+    build_wave2_component_artifact,
+    resolve_desktop_wire_seat_id,
+)
 
 PLAN_TTL = timedelta(hours=24)
 CLAIM_TICKET_TTL = timedelta(minutes=5)
@@ -99,6 +105,9 @@ def _sanbao_bucket_for_kind(asset_kind: str) -> tuple[str, str]:
     return _SANBAO_BUCKET_MAP.get(asset_kind, ('扩展', asset_kind))
 
 
+_EXPLICIT_GAP_INTERFACE_RE = re.compile(r'^gap-[a-z0-9-]+-v[0-9]+(?:\.[0-9]+)*$')
+
+
 def _expand_plan_items(
     raw_selection: Any,
 ) -> tuple[list[dict[str, Any]] | None, tuple[str, int, str] | None]:
@@ -106,9 +115,33 @@ def _expand_plan_items(
     if not isinstance(raw_selection, list) or not (1 <= len(raw_selection) <= MAX_PLAN_ITEMS):
         return None, ('INVALID_REQUEST', 422, f'selected_slugs 须为 1..{MAX_PLAN_ITEMS} 项非空列表。')
 
+    latest_cands = latest_candidate_by_slug()
+    published_cands = {k: v for k, v in latest_cands.items() if v.admission_state == 'published'}
+
     ordered_slugs: list[str] = []
     automation_slugs: set[str] = set()
     explicit_set: set[str] = set()
+
+    def _register_canonical_slug(canonical: str, *, enable_auto: bool) -> tuple[str, int, str] | None:
+        entry = REGISTRY_BY_SLUG[canonical]
+        cand = published_cands.get(canonical)
+        eff_engine_iface = (
+            cand.engine_interface_version if cand is not None else entry['versions']['engine_interface_version']
+        )
+        if (entry['static_supply_state'] == 'explicit_gap' and cand is None) or _EXPLICIT_GAP_INTERFACE_RE.fullmatch(
+            eff_engine_iface
+        ):
+            return (
+                'EXPLICIT_GAP_NOT_MOUNTABLE',
+                422,
+                f'资产 {canonical} 属于显式供给缺口，暂不支持生成挂载计划，请前往缺口反馈。',
+            )
+        if canonical not in explicit_set:
+            explicit_set.add(canonical)
+            ordered_slugs.append(canonical)
+        if enable_auto and entry['asset_kind'] == 'workflow':
+            automation_slugs.add(canonical)
+        return None
 
     for raw_item in raw_selection:
         if isinstance(raw_item, str):
@@ -127,21 +160,21 @@ def _expand_plan_items(
                 'Sage Store 接入计划权限上限锁定为 read_only，拒绝高危写或执行扩权。',
             )
 
+        norm_token = raw_slug.strip().lower() if isinstance(raw_slug, str) else ''
+        bundle = SOLUTION_BUNDLE_BY_SLUG.get(norm_token)
+        if bundle is not None:
+            for member_slug in bundle['included_assets']:
+                err = _register_canonical_slug(member_slug, enable_auto=enable_auto)
+                if err is not None:
+                    return None, err
+            continue
+
         canonical = resolve_registry_slug(raw_slug)
         if canonical is None:
             return None, ('ASSET_NOT_FOUND', 404, f'未找到指定的能力资产：{raw_slug}。')
-        entry = REGISTRY_BY_SLUG[canonical]
-        if entry['static_supply_state'] == 'explicit_gap':
-            return None, (
-                'EXPLICIT_GAP_NOT_MOUNTABLE',
-                422,
-                f'资产 {canonical} 属于显式供给缺口，暂不支持生成挂载计划，请前往缺口反馈。',
-            )
-        if canonical not in explicit_set:
-            explicit_set.add(canonical)
-            ordered_slugs.append(canonical)
-        if enable_auto and entry['asset_kind'] == 'workflow':
-            automation_slugs.add(canonical)
+        err = _register_canonical_slug(canonical, enable_auto=enable_auto)
+        if err is not None:
+            return None, err
 
     expanded: list[dict[str, Any]] = []
     visited: set[str] = set()
@@ -153,17 +186,32 @@ def _expand_plan_items(
         reg = REGISTRY_BY_SLUG[slug]
         for dep in reg['dependencies']['all']:
             dep_slug = dep['slug']
-            if dep_slug in REGISTRY_BY_SLUG and REGISTRY_BY_SLUG[dep_slug]['static_supply_state'] != 'explicit_gap':
+            if dep_slug in REGISTRY_BY_SLUG and (
+                REGISTRY_BY_SLUG[dep_slug]['static_supply_state'] != 'explicit_gap'
+                or dep_slug in published_cands
+            ):
                 _visit(dep_slug, is_direct=False)
+        cand = published_cands.get(slug)
+        pinned_ver = cand.solution_release_version if cand is not None else reg['versions']['solution_release_version']
+        cap_std_ver = (
+            cand.capability_standard_version if cand is not None else reg['versions']['capability_standard_version']
+        )
+        eng_iface_ver = (
+            cand.engine_interface_version if cand is not None else reg['versions']['engine_interface_version']
+        )
         bucket_zh, sub_kind = _sanbao_bucket_for_kind(reg['asset_kind'])
+        is_admitted = cand is not None or bool(reg.get('builtin_sage_pack') and reg['static_supply_state'] == 'runnable')
+        artifact_delivery = build_artifact_delivery_descriptor(
+            slug, reg['asset_kind'], pinned_ver, is_admitted=is_admitted
+        )
         expanded.append({
             'slug': slug,
             'asset_kind': reg['asset_kind'],
             'name_zh': reg['name_zh'],
             'name_en': reg['name_en'],
-            'pinned_version': reg['versions']['solution_release_version'],
-            'capability_standard_version': reg['versions']['capability_standard_version'],
-            'engine_interface_version': reg['versions']['engine_interface_version'],
+            'pinned_version': pinned_ver,
+            'capability_standard_version': cap_std_ver,
+            'engine_interface_version': eng_iface_ver,
             'dependency_tier': 'all',
             'required': True,
             'selection_origin': 'selected' if is_direct else 'required_dependency',
@@ -172,6 +220,8 @@ def _expand_plan_items(
             'sanbao_sub_kind': sub_kind,
             'automation_slot': slug in automation_slugs,
             'required_connectors': list(reg.get('required_connectors') or ()),
+            'artifact_delivery': artifact_delivery,
+            '_internal_seat_id': resolve_desktop_wire_seat_id(slug),
         })
 
     for s in ordered_slugs:
@@ -277,6 +327,25 @@ def _serialize_receipt(receipt: StoreAccessReceipt) -> dict[str, Any]:
     }
 
 
+def _seller_safe_offline_envelope(plan: StoreAccessPlan) -> dict[str, Any]:
+    """Strip wire-only `seat_id` (`AGT-*`/`MGT-*`) before seller Web JSON serialization."""
+    raw_payload = dict(plan.payload_json or {})
+    clean_items = []
+    for item in raw_payload.get('items', ()):
+        if isinstance(item, dict):
+            clean_items.append({k: v for k, v in item.items() if k != 'seat_id'})
+    raw_payload['items'] = clean_items
+    seller_sha, seller_sig = sign_access_plan_payload(raw_payload)
+    return {
+        'format': 'sage.store.access_plan_envelope.v1',
+        'payload': raw_payload,
+        'payload_sha256': seller_sha,
+        'signing_key_id': plan.signing_key_id,
+        'signature_alg': plan.signature_alg,
+        'signature': seller_sig,
+    }
+
+
 def _serialize_plan_web(plan: StoreAccessPlan, *, idempotent_replay: bool | None = None) -> dict[str, Any]:
     latest_receipt = plan.receipts.order_by('-created_at', '-id').first()
     receipt_state = _effective_receipt_state(plan, latest_receipt)
@@ -304,14 +373,7 @@ def _serialize_plan_web(plan: StoreAccessPlan, *, idempotent_replay: bool | None
                 'max_permission_tier': 'read_only',
                 'contains_credentials': False,
             },
-            'envelope': {
-                'format': 'sage.store.access_plan_envelope.v1',
-                'payload': plan.payload_json,
-                'payload_sha256': plan.payload_sha256,
-                'signing_key_id': plan.signing_key_id,
-                'signature_alg': plan.signature_alg,
-                'signature': plan.signature,
-            },
+            'envelope': _seller_safe_offline_envelope(plan),
         },
         'latest_receipt': _serialize_receipt(latest_receipt) if latest_receipt is not None else None,
     }
@@ -463,6 +525,26 @@ def access_plans_collection_view(request: HttpRequest) -> JsonResponse:
         claim_ticket = secrets.token_urlsafe(32)
         claim_ticket_hash = hashlib.sha256(claim_ticket.encode('utf-8')).hexdigest()
 
+        wire_items: list[dict[str, Any]] = []
+        for it in expanded_items:
+            wire_item: dict[str, Any] = {
+                'slug': it['slug'],
+                'asset_kind': it['asset_kind'],
+                'pinned_version': it['pinned_version'],
+                'capability_standard_version': it['capability_standard_version'],
+                'engine_interface_version': it['engine_interface_version'],
+                'dependency_tier': it['dependency_tier'],
+                'required': it['required'],
+                'permission_tier': 'read_only',
+                'sanbao_bucket': it['sanbao_bucket'],
+                'required_connectors': it['required_connectors'],
+            }
+            if it.get('artifact_delivery'):
+                wire_item['artifact_delivery'] = it['artifact_delivery']
+            if it.get('_internal_seat_id'):
+                wire_item['seat_id'] = it['_internal_seat_id']
+            wire_items.append(wire_item)
+
         payload_json: dict[str, Any] = {
             'schema_version': 'sage.store.access_plan.v1',
             'plan_id': str(plan_id),
@@ -476,21 +558,7 @@ def access_plans_collection_view(request: HttpRequest) -> JsonResponse:
             'operating_scope': scope_dict,
             'operating_scope_sha256': scope_sha256,
             'sanbao_resource_mapping': sanbao_mapping,
-            'items': [
-                {
-                    'slug': it['slug'],
-                    'asset_kind': it['asset_kind'],
-                    'pinned_version': it['pinned_version'],
-                    'capability_standard_version': it['capability_standard_version'],
-                    'engine_interface_version': it['engine_interface_version'],
-                    'dependency_tier': it['dependency_tier'],
-                    'required': it['required'],
-                    'permission_tier': 'read_only',
-                    'sanbao_bucket': it['sanbao_bucket'],
-                    'required_connectors': it['required_connectors'],
-                }
-                for it in expanded_items
-            ],
+            'items': wire_items,
         }
         payload_sha256, signature = sign_access_plan_payload(payload_json)
 
@@ -606,7 +674,7 @@ def _desktop_pull_plan(request: HttpRequest, member: Membership, plan_code: str)
         locked.save(update_fields=['claim_ticket_hash', 'plan_state', 'claimed_at', 'updated_at'])
 
     latest_receipt = locked.receipts.order_by('-created_at', '-id').first()
-    return seller_json_response({
+    resp = JsonResponse({
         'plan_id': str(locked.id),
         'plan_code': locked.plan_code,
         'account_id': str(locked.account_id),
@@ -626,6 +694,56 @@ def _desktop_pull_plan(request: HttpRequest, member: Membership, plan_code: str)
             'max_permission_tier': 'read_only',
         },
     })
+    resp['Cache-Control'] = 'no-store'
+    return resp
+
+
+def _desktop_pull_artifact(request: HttpRequest, member: Membership, plan_code: str, slug: str) -> JsonResponse:
+    """GET /api/desktop/store/access-plans/<plan_code>/artifacts/<slug> (signed .sagepack / SKILL.md)."""
+    if request.method != 'GET':
+        resp = error(request, 'METHOD_NOT_ALLOWED', 405)
+        resp['Allow'] = 'GET'
+        return resp
+    if request.GET:
+        return _json_err(request, 'INVALID_REQUEST', 422, '不支持未知查询参数。')
+
+    plan = StoreAccessPlan.objects.filter(plan_code=plan_code).first()
+    if plan is None:
+        return _json_err(request, 'ACCESS_PLAN_NOT_FOUND', 404, '未找到指定的接入计划。')
+    if member.account_id != plan.account_id:
+        return _json_err(request, 'ACCOUNT_MISMATCH', 403, '当前账户与接入计划归属不一致。')
+    if plan.expires_at <= timezone.now() or plan.plan_state == 'superseded':
+        return _json_err(request, 'ACCESS_PLAN_EXPIRED_OR_SUPERSEDED', 410, '接入计划已过期或已被替代。')
+
+    plan_item = next(
+        (it for it in (plan.payload_json or {}).get('items', ()) if isinstance(it, dict) and it.get('slug') == slug),
+        None,
+    )
+    if plan_item is None:
+        return _json_err(request, 'ASSET_NOT_FOUND', 404, '该资产不属于当前接入计划。')
+
+    reg_entry = REGISTRY_BY_SLUG.get(slug)
+    active_cand = get_active_published_candidate(slug)
+    is_builtin_admitted = bool(reg_entry and reg_entry.get('builtin_sage_pack') and reg_entry['static_supply_state'] == 'runnable')
+    if active_cand is None and not is_builtin_admitted:
+        return _json_err(
+            request,
+            'OFFICIAL_REVIEW_PUBLISH_REQUIRED',
+            403,
+            '该波 2 资产尚未通过官方五道硬门签发或已被紧急熔断撤回，禁止下发可挂载包体。',
+        )
+
+    bundle_payload = build_wave2_component_artifact(slug, plan_item['asset_kind'], plan_item['pinned_version'])
+    if bundle_payload is None:
+        return _json_err(request, 'ARTIFACT_BUNDLE_NOT_AVAILABLE', 404, '该资产类型采用远端托管或引用，无可下载本地包。')
+
+    resp = JsonResponse({
+        'plan_code': plan.plan_code,
+        'artifact_delivery': plan_item.get('artifact_delivery'),
+        'bundle': bundle_payload,
+    })
+    resp['Cache-Control'] = 'no-store'
+    return resp
 
 
 def _parse_iso_datetime(raw_value: Any) -> datetime | None:
@@ -837,11 +955,12 @@ def _desktop_report_receipt(request: HttpRequest, member: Membership, plan_code:
 
 
 def desktop_dispatch(request: HttpRequest, member: Membership, path: str) -> JsonResponse | None:
-    """Dispatch `access-plans/<plan_code>[/receipt]` from `backend/desktop_store.py`."""
+    """Dispatch `access-plans/<plan_code>[/receipt|/artifacts/<slug>]` from `backend/desktop_store.py`."""
+    art = re.fullmatch(r'access-plans/([A-Za-z0-9-]+)/artifacts/([A-Za-z0-9][A-Za-z0-9._-]{0,127})', path)
+    if art:
+        return _desktop_pull_artifact(request, member, art.group(1), art.group(2))
     matched = re.fullmatch(r'access-plans/([A-Za-z0-9-]+)(?:/(receipt))?', path)
     if not matched:
         return None
     plan_code, action = matched.groups()
-    if action is None:
-        return _desktop_pull_plan(request, member, plan_code)
-    return _desktop_report_receipt(request, member, plan_code)
+    return _desktop_pull_plan(request, member, plan_code) if action is None else _desktop_report_receipt(request, member, plan_code)

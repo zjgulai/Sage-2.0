@@ -132,7 +132,7 @@ class DesktopStoreAuthTests(DesktopStoreBase):
 
     def test_account_header_is_required_and_must_be_an_active_membership(self):
         missing = self.get('runs', account=False)
-        self.assertEqual((missing.status_code, missing.json()['error']['code']), (400, 'ACCOUNT_REQUIRED'))
+        self.assertEqual((missing.status_code, missing.json()['error']['code']), (400, 'ACCOUNT_CONTEXT_REQUIRED'))
         other = self.identity('other')
         foreign = personal(other)
         left = BillingAccount.objects.create(kind='business', name='已离开')
@@ -230,7 +230,7 @@ class DesktopStoreCatalogTests(DesktopStoreBase):
         workflow = StoreWorkflow.objects.filter(status='preparing').first()
         self.assertIsNotNone(workflow)
         missing = self.post('signups', {'workflow': workflow.slug, 'notify': True}, account=False)
-        self.assertEqual((missing.status_code, missing.json()['error']['code']), (400, 'ACCOUNT_REQUIRED'))
+        self.assertEqual((missing.status_code, missing.json()['error']['code']), (400, 'ACCOUNT_CONTEXT_REQUIRED'))
         created = self.post('signups', {'workflow': workflow.slug, 'notify': True})
         self.assertEqual((created.status_code, created.json()['created']), (201, True))
         signup = StoreDemandSignup.objects.get(workflow=workflow, user=self.owner)

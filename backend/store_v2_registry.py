@@ -686,6 +686,7 @@ REGISTRY_BY_SLUG: dict[str, dict[str, Any]] = {item['slug']: item for item in AS
 SOLUTION_BUNDLES: tuple[dict[str, Any], ...] = (
     {
         'bundle_slug': 'bundle-growth-acceleration',
+        'aliases': ('existing-gmv-growth-pack',),
         'title_zh': '增长提效与投放诊断整包',
         'title_en': 'Growth Acceleration & Ad Attribution Bundle',
         'scenario_tag_zh': '存量增长提效',
@@ -695,9 +696,16 @@ SOLUTION_BUNDLES: tuple[dict[str, Any], ...] = (
         'included_assets': ['ad-diagnosis', 'data-collect', 'ad-diagnosis-methodology-pack'],
         'optional_preparing_assets': ['viral-remake'],
         'declared_supply_state': 'runnable',
+        '_internal_bundle_id': 'BUNDLE-COLD-01',
+        '_internal_contract_slug': 'existing-gmv-growth-pack',
+        '_internal_value_streams': ['BVS-01', 'BVS-03'],
+        '_internal_required_seat_ids': ['AGT-021', 'AGT-023', 'AGT-026', 'AGT-016', 'AGT-005'],
+        '_internal_optional_seat_ids': ['AGT-032', 'AGT-041', 'AGT-045'],
+        '_internal_readonly_oversight_seat_ids': ['MGT-001', 'MGT-002'],
     },
     {
         'bundle_slug': 'bundle-new-product-launch',
+        'aliases': ('new-product-commercial-validation-pack',),
         'title_zh': '新品上市合规与洞察整包',
         'title_en': 'New Product Launch Insight & Compliance Bundle',
         'scenario_tag_zh': '新品冷启动',
@@ -707,9 +715,16 @@ SOLUTION_BUNDLES: tuple[dict[str, Any], ...] = (
         'included_assets': ['voc-opportunity-insight', 'content-review', 'platform-general-compliance-pack'],
         'optional_preparing_assets': ['storyboard'],
         'declared_supply_state': 'runnable',
+        '_internal_bundle_id': 'BUNDLE-COLD-02',
+        '_internal_contract_slug': 'new-product-commercial-validation-pack',
+        '_internal_value_streams': ['BVS-02'],
+        '_internal_required_seat_ids': ['AGT-006', 'AGT-007', 'AGT-008', 'AGT-009', 'AGT-005'],
+        '_internal_optional_seat_ids': ['AGT-041', 'AGT-044'],
+        '_internal_readonly_oversight_seat_ids': [],
     },
     {
         'bundle_slug': 'bundle-new-market-entry',
+        'aliases': ('new-market-compliant-entry-pack',),
         'title_zh': '新市场开拓口碑与本地化整包',
         'title_en': 'New Market Entry Sentiment & Localization Bundle',
         'scenario_tag_zh': '新站点开拓',
@@ -719,8 +734,20 @@ SOLUTION_BUNDLES: tuple[dict[str, Any], ...] = (
         'included_assets': ['user-sentiment-analysis', 'voc-nps-estimation'],
         'optional_preparing_assets': ['multi-market-locale-glossary'],
         'declared_supply_state': 'preparing',
+        '_internal_bundle_id': 'BUNDLE-COLD-03',
+        '_internal_contract_slug': 'new-market-compliant-entry-pack',
+        '_internal_value_streams': ['BVS-04'],
+        '_internal_required_seat_ids': ['AGT-024', 'AGT-028', 'AGT-019', 'AGT-027', 'AGT-044', 'AGT-005'],
+        '_internal_optional_seat_ids': ['AGT-007', 'AGT-042', 'AGT-043', 'AGT-040'],
+        '_internal_readonly_oversight_seat_ids': ['MGT-003'],
     },
 )
+
+SOLUTION_BUNDLE_BY_SLUG: dict[str, dict[str, Any]] = {
+    alias: bundle
+    for bundle in SOLUTION_BUNDLES
+    for alias in (bundle['bundle_slug'], *bundle.get('aliases', ()))
+}
 
 ORCHESTRATOR_TEMPLATES: tuple[dict[str, Any], ...] = (
     {
@@ -821,6 +848,24 @@ def load_specialist_composition() -> dict[str, Any]:
         'domains': domains_summary,
         'orchestrators': list(ORCHESTRATOR_TEMPLATES),
         'specialists': specialist_templates,
+    }
+
+
+def resolve_bundle_public_seat_labels(bundle: dict[str, Any]) -> dict[str, Any]:
+    """Project pure business role+persona labels for `[5, 5, 6]` bundle seats (zero AGT-/MGT- leak)."""
+    comp = load_specialist_composition()
+    label_by_seat = {
+        row['_internal_seat_id']: row['template_slug']
+        for row in comp['specialists']
+        if '_internal_seat_id' in row
+    }
+    req_ids = list(bundle.get('_internal_required_seat_ids') or ())
+    opt_ids = list(bundle.get('_internal_optional_seat_ids') or ())
+    return {
+        'required_seat_count': len(req_ids),
+        'optional_seat_count': len(opt_ids),
+        'required_specialist_roles': [label_by_seat.get(sid, '跨域专业协同岗位') for sid in req_ids],
+        'optional_specialist_roles': [label_by_seat.get(sid, '扩展专业协同岗位') for sid in opt_ids],
     }
 
 

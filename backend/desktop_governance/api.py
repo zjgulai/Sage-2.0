@@ -94,7 +94,7 @@ def _auth(request):
     try:
         account_id = uuid.UUID(raw)
     except (ValueError, AttributeError):
-        raise DesktopAuthError('ACCOUNT_REQUIRED', 400)
+        raise DesktopAuthError('ACCOUNT_CONTEXT_REQUIRED', 400)
     membership = Membership.objects.filter(
         account_id=account_id, user=user, is_active=True).select_related('account').first()
     if membership is None:

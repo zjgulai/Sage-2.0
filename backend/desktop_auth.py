@@ -245,6 +245,7 @@ def authenticate_desktop_request(request, scope=None):
         mapping = ExternalIdentity.objects.select_related('user').get(
             issuer=config['issuer'], subject=subject)
     except ExternalIdentity.DoesNotExist as error:
+        enforce_desktop_provisioning_rate_limit(request)
         raise DesktopAuthError('desktop-account-not-linked', 403) from error
     except ExternalIdentity.MultipleObjectsReturned as error:
         raise DesktopAuthError('desktop-account-ambiguous', 403) from error
@@ -253,12 +254,32 @@ def authenticate_desktop_request(request, scope=None):
     return mapping.user
 
 
+def enforce_desktop_provisioning_rate_limit(request):
+    """Guard desktop identity/provisioning probes against abuse (D-69 / D-86 #7)."""
+    from django.conf import settings
+    from django.db import transaction
+
+    from .http import client_ip
+    from .views import throttle
+
+    ip_limit = int(getattr(settings, 'DESKTOP_PROVISIONING_IP_LIMIT', 120))
+    dev_limit = int(getattr(settings, 'DESKTOP_PROVISIONING_DEVICE_LIMIT', 60))
+    ip_addr = client_ip(request) or 'unknown'
+    device_fp = (request.headers.get('X-Desktop-Device-Fingerprint') or '').strip()[:128]
+    with transaction.atomic():
+        if not throttle(f'desktop-prov-ip:{ip_addr}', ip_limit):
+            raise DesktopAuthError('PROVISIONING_RATE_LIMITED', 429)
+        if device_fp and not throttle(f'desktop-prov-dev:{device_fp}', dev_limit):
+            raise DesktopAuthError('PROVISIONING_RATE_LIMITED', 429)
+
+
 @csrf_exempt
 def desktop_account(request):
     if request.method != 'GET':
         return JsonResponse({'state': 'refused', 'code': 'desktop-method-not-allowed'}, status=405)
     try:
         user = authenticate_desktop_request(request)
+        enforce_desktop_provisioning_rate_limit(request)
     except DesktopAuthError as error:
         return JsonResponse({'state': 'refused', 'code': error.code}, status=error.status)
     return JsonResponse({

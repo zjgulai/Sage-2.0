@@ -48,7 +48,7 @@ def _member(request, user, required):
     raw = request.headers.get('X-Billing-Account', '')
     if raw == '':
         if required:
-            return None, error(request, 'ACCOUNT_REQUIRED', 400, '请先选择账户。')
+            return None, error(request, 'ACCOUNT_CONTEXT_REQUIRED', 400, '请先选择账户。')
         return None, None
     try:
         account_id = uuid.UUID(raw)
@@ -59,6 +59,22 @@ def _member(request, user, required):
     if not member:
         return None, error(request, 'ACCOUNT_UNAVAILABLE', 403, '这个账户已不可用，请重新选择账户。')
     return member, None
+
+
+def _enforce_supply_rate_limit(request, user, path):
+    if path not in ('accounts', 'quotes', 'signups') and not path.startswith('access-plans/'):
+        return None
+    from django.conf import settings
+    from django.db import transaction
+
+    from .views import throttle
+
+    limit = int(getattr(settings, 'DESKTOP_SUPPLY_RATE_LIMIT', 120))
+    bucket = 'accounts' if path == 'accounts' else 'supply'
+    with transaction.atomic():
+        if not throttle(f'desktop-store-{bucket}:{user.pk}', limit):
+            return error(request, 'PROVISIONING_RATE_LIMITED', 429, '供给与建档请求过于频繁，请稍后重试。')
+    return None
 
 
 def accounts(request, user):
@@ -72,6 +88,9 @@ def accounts(request, user):
 
 
 def _route(request, user, path):
+    throttled = _enforce_supply_rate_limit(request, user, path)
+    if throttled is not None:
+        return throttled
     if path == 'accounts':
         return _method(request, 'GET') or accounts(request, user)
     if path in ('workflows', 'signups'):

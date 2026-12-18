@@ -39,6 +39,7 @@ from .store_v2_registry import (
     REGISTRY_BY_SLUG,
     SOLUTION_BUNDLES,
     load_specialist_composition,
+    resolve_bundle_public_seat_labels,
     resolve_registry_slug,
 )
 from .store_v2_serializers import (
@@ -136,9 +137,14 @@ def _load_workspace_context(request: HttpRequest, member: Membership | None) -> 
     account = member.account if member is not None else None
     workflows_by_slug = {row.slug: row for row in StoreWorkflow.objects.all()}
 
-    published_candidates: dict[str, CapabilityCandidateRecord] = {}
-    for cand in CapabilityCandidateRecord.objects.filter(admission_state='published').order_by('-recorded_at'):
-        published_candidates.setdefault(cand.slug, cand)
+    latest_candidates: dict[str, CapabilityCandidateRecord] = {}
+    for cand in CapabilityCandidateRecord.objects.all().order_by('-recorded_at', '-id'):
+        latest_candidates.setdefault(cand.slug, cand)
+    published_candidates: dict[str, CapabilityCandidateRecord] = {
+        slug_key: cand
+        for slug_key, cand in latest_candidates.items()
+        if cand.admission_state == 'published'
+    }
 
     candidate_refs = [c.candidate_ref for c in published_candidates.values()]
     evidence_by_ref: dict[str, list[dict[str, str]]] = {}
@@ -309,7 +315,7 @@ def _project_catalog_item(
     # 1. Compute declared_supply_state & legacy_workflow_status
     legacy_workflow_status: str | None = None
     is_beta_account = False
-    if entry['static_supply_state'] == 'explicit_gap':
+    if entry['static_supply_state'] == 'explicit_gap' and published_cand is None:
         declared_supply_state = 'explicit_gap'
     elif asset_kind == 'workflow' and wf_row is not None:
         legacy_workflow_status = wf_row.status
@@ -323,7 +329,7 @@ def _project_catalog_item(
             else:
                 declared_supply_state = 'preparing'
     else:
-        if published_cand is not None and entry['static_supply_state'] != 'explicit_gap':
+        if published_cand is not None:
             declared_supply_state = 'runnable'
         else:
             declared_supply_state = entry['static_supply_state']
@@ -705,6 +711,7 @@ def _build_composition_previews(lang: str) -> dict[str, Any]:
         })
     bundles_out = []
     for b in SOLUTION_BUNDLES:
+        seat_projection = resolve_bundle_public_seat_labels(b)
         bundles_out.append({
             'bundle_slug': b['bundle_slug'],
             'title': b['title_en'] if is_en else b['title_zh'],
@@ -713,6 +720,7 @@ def _build_composition_previews(lang: str) -> dict[str, Any]:
             'included_assets': list(b['included_assets']),
             'optional_preparing_assets': list(b['optional_preparing_assets']),
             'declared_supply_state': b['declared_supply_state'],
+            **seat_projection,
         })
     return {
         'specialist_architecture': {

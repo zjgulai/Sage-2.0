@@ -75,8 +75,14 @@ class DesktopBillingTests(TestCase):
         return sign({'iss': ISSUER, 'aud': [AUDIENCE], 'sub': subject, 'client_id': CLIENT_ID,
                      'scope': SCOPE, 'exp': now + 300, 'nbf': now - 10}, self.rsa_key, 'rsa-1')
 
-    def get(self, path, subject='subject-a'):
-        return self.client.get(path, HTTP_AUTHORIZATION=f'Bearer {self.token(subject)}')
+    def get(self, path, subject='subject-a', account='default'):
+        headers = {'HTTP_AUTHORIZATION': f'Bearer {self.token(subject)}'}
+        if account == 'default':
+            if subject == 'subject-a':
+                headers['HTTP_X_BILLING_ACCOUNT'] = str(self.account.pk)
+        elif account is not None:
+            headers['HTTP_X_BILLING_ACCOUNT'] = str(getattr(account, 'pk', account))
+        return self.client.get(path, **headers)
 
     def test_billing_summary_is_personal_credits_and_subscriptions(self):
         response = self.get('/api/desktop/billing')
@@ -85,9 +91,19 @@ class DesktopBillingTests(TestCase):
         self.assertEqual(body['state'], 'read')
         self.assertEqual(body['source'], 'django-commerce')
         self.assertEqual(body['account']['id'], str(self.account.pk))
+        self.assertEqual(body['account_context']['account_id'], str(self.account.pk))
+        self.assertEqual(body['account_context']['kind'], 'personal')
         self.assertEqual(body['credits']['available'], '100')
         self.assertEqual([item['id'] for item in body['subscriptions']], [str(self.subscription.pk)])
         self.assertTrue(body['capabilities']['subscription'])
+
+    def test_missing_or_mismatched_account_context_fails_closed(self):
+        missing = self.get('/api/desktop/billing', account=None)
+        self.assertEqual((missing.status_code, missing.json()['code']), (400, 'ACCOUNT_CONTEXT_REQUIRED'))
+        malformed = self.get('/api/desktop/orders', account='not-a-uuid')
+        self.assertEqual((malformed.status_code, malformed.json()['code']), (400, 'ACCOUNT_CONTEXT_REQUIRED'))
+        foreign = self.get('/api/desktop/billing', account=self.other_account)
+        self.assertEqual((foreign.status_code, foreign.json()['code']), (403, 'ACCOUNT_MISMATCH'))
 
     def test_orders_paginate_and_never_cross_accounts(self):
         first = self.get('/api/desktop/orders')
