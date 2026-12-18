@@ -1,0 +1,94 @@
+{
+  "pin_format": "sage-contracts-pin-v1",
+  "consumer": "Store",
+  "soul_repo": "Sage-Native-soul",
+  "soul_commit": "ca095fad0ef31d97174985cb119bd171b1b585af",
+  "pin_state": "pinned",
+  "updated_at": "2026-12-18",
+  "contracts": [
+    {
+      "file": "docs/contracts/sage-store-registration-access-v1.schema.json",
+      "kind": "schema",
+      "contract_version": "1.0",
+      "sha256": "eb527b2c4c091aa1ea2e2c42d6cdbe15ea0a0a2da0967f47355ab7d8fcf67237"
+    },
+    {
+      "file": "docs/contracts/sage-store-registration-access-v1.examples.json",
+      "kind": "fixture",
+      "contract_version": "1.0",
+      "sha256": "9fe848eb6e715fe158d464e6f541eac6314cb3621f01265e27d383e86784a4a3"
+    },
+    {
+      "file": "docs/contracts/sage-store-registration-access-v1.validation.json",
+      "kind": "validation",
+      "contract_version": "1.0",
+      "sha256": "4a173dda72d758645b026b2f92b8b02cd6f713fe72b84c2e5ddb7cdd51bf273f"
+    },
+    {
+      "file": "docs/contracts/sage-desktop-bearer-v1.schema.json",
+      "kind": "schema",
+      "contract_version": "1.1",
+      "sha256": "cab0bf811729dce212d7e1eaffb85806bf7c1e83ccfac888e7872f23121511ef"
+    },
+    {
+      "file": "docs/contracts/fixtures/desktop-bearer/contract.fixtures.json",
+      "kind": "fixture",
+      "contract_version": "1.1",
+      "sha256": "5354ee610e80ef343674bec3366dd1dba1896c9e7c3d4da6d8c3349012619b79"
+    },
+    {
+      "file": "docs/contracts/sage-matter-event-replay-v1.schema.json",
+      "kind": "schema",
+      "contract_version": "1.0",
+      "sha256": "bd058ea76f52d07ceeadf4978b028aebcb5becdda6cc35baf08d5b650f69f4eb"
+    },
+    {
+      "file": "docs/contracts/fixtures/matter-event-replay/contract.fixtures.json",
+      "kind": "fixture",
+      "contract_version": "1.0",
+      "sha256": "51c5c65c57c17a37bb57d4fe19889fabe8d66d46ffe482489421cf9d48b12622"
+    },
+    {
+      "file": "docs/contracts/sage-access-plan-v1.schema.json",
+      "kind": "schema",
+      "contract_version": "1.0",
+      "sha256": "68688d206546ab19277f63c7d0e5555fb09d81f2319b0340ebca4467e540572f"
+    },
+    {
+      "file": "docs/contracts/fixtures/access-plan/contract.fixtures.json",
+      "kind": "fixture",
+      "contract_version": "1.0",
+      "sha256": "5832eb42a6ecf54852c9aba7b6ff41aa5ac46e7a55c8a841c97f306878005837"
+    },
+    {
+      "file": "docs/contracts/sage-access-receipt-v1.schema.json",
+      "kind": "schema",
+      "contract_version": "1.0",
+      "sha256": "cf764c363e9ebcad2d08e43c31266eb1fb3a913fdbdf8b4255edc8ed95897873"
+    },
+    {
+      "file": "docs/contracts/fixtures/access-receipt/contract.fixtures.json",
+      "kind": "fixture",
+      "contract_version": "1.0",
+      "sha256": "d40852177ec0a5583bf835aad7dccea497e135be644793a6f9a2fda42752aff2"
+    },
+    {
+      "file": "docs/contracts/bindings/capability-binding.v1.json",
+      "kind": "binding",
+      "contract_version": "1.0",
+      "sha256": "3f5abcccdb9b19fa55b9975671ffe32e1fafe24c6459d0f1a0e7c17838b6d47e"
+    },
+    {
+      "file": "docs/contracts/bindings/seat-bindings.v1.json",
+      "kind": "binding",
+      "contract_version": "1.0",
+      "sha256": "d30af8b8f682fab6ca713aa41a7839a3585e45489e151ef59f6241219230c089"
+    },
+    {
+      "file": "docs/contracts/desktop-identity-provisioning-v1.md",
+      "kind": "prose-contract",
+      "contract_version": "1.0",
+      "sha256": "71ab47c7e344ef4a9d303fb6f9305cec6e33ff6098719855bb7182508a1a6a6d"
+    }
+  ]
+}
