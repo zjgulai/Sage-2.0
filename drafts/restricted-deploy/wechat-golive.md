@@ -10,6 +10,8 @@
 - 微信支付公钥与公钥 ID（`PUB_KEY_ID_...`）：商户平台申请后存服务器。
 - AppID：公司名下认证服务号，在商户平台“AppID 账号管理”关联后填入 `app_id`。
 
+2026-12-19 商户平台核对：API 证书已签发（有效期至 2031-11-24），APIv3 密钥于 11-25 设置，微信支付公钥 11-25 申请并为当前验签方式。认证服务号 Sagegogo（AppID `wxfdc44ab64084d2ac`）已在商户平台发起关联并在公众平台“微信支付 → 商户号管理”授权，状态“已关联”；`app_id` 用此值。商户号另有一个企业微信 AppID（`wwfdb018961bc0fbde`）的早期关联，不用于 Native 下单，官方不支持解绑，保持不动。
+
 ## 2. `wechat_native.json`（属主 10001:10001，权限 0400）
 
 字段：`enabled, app_id, mch_id, merchant_entity, merchant_serial, private_key, public_key, public_key_id, api_v3_key, notify_origin, payment_ttl_seconds`。
