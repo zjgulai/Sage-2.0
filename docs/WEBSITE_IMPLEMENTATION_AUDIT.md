@@ -1,12 +1,19 @@
 ---
 title: 官网前后端实现审计与开发计划
 date: 2026-10-06
-updated: 2026-12-18
-status: Store V2 主站（sagegogo.com）与工具接入子域名（store.sagegogo.com）均已统一收口至源码锚点 5e46681c（9444 栈）并通过公网冒烟；真实人民币扣费与外部店铺高危写穿透保持关闭
+updated: 2026-12-19
+status: Store V2 主站（sagegogo.com）与工具接入子域名（store.sagegogo.com）均已统一收口至源码锚点 5e46681c（9444 栈）并通过公网冒烟；离线众测包 Sanbao@356a52069 已薄静态层叠加挂载至 /internal/app-crowdtest/ 二道门；真实人民币扣费与外部店铺高危写穿透保持关闭
 scope: 全官网、账户与 Sage Store V2 的商业上线演进；早期排除支付与录屏的范围仅为历史
 ---
 
 # 结论与审计边界
+
+## 离线众测工作台二道门薄静态层挂载台账 · 2026-12-19
+
+在不改变生产核心应用源码锚点（`sage-app:5e46681c464802a6064cd2ac7859301b1aacad9d`）且对 `sage-preview-db-1`、`sage-preview-app-1`、`sage-preview-egress-1` 及宿主机 `/etc/nginx/` 零触碰、零重启的前提下，已将 `Sanbao@356a52069` 封版离线众测包挂载至 `https://sagegogo.com/internal/app-crowdtest/`：
+
+- **众测静态包与薄叠加镜像凭证**：离线包 `sanbao-crowdtest-356a52069.tar.gz` SHA-256 为 `bcc1df46e867b13e4044591c426f87398f4e99af781926f49cf4b4c0e661a78c`（无内联脚本）；基于现网 `sage-web:5e46681c464802a6064cd2ac7859301b1aacad9d` 固化 `sage-web:crowdtest-clean-base` 与回滚锚点 `sage-web:pre-crowdtest-rollback`，叠加更新 `/etc/nginx/nginx.conf`（唯一差异为 `/internal/app-crowdtest` Basic Auth 二道门、`private` 缓存分级与离线沙盒 CSP `default-src 'self'; script-src 'self'; connect-src 'self'; object-src 'none'; frame-ancestors 'none'`）及 `/usr/share/nginx/html/internal/app-crowdtest/` 静态目录，构建运行镜像 `sage-web:crowdtest-356a52069`（`sha256:a5898f3ff82ee0087ad8eaed3cb9629b5b68684a93ea9bafadbc93dbeacc3e4b`），经一次性只读沙盒预检（`nginx -t` + 零 Node 残留）后仅对 `web` 单容器执行 `--no-deps` 热替换。
+- **公网 HTTPS 与无头 Chrome 六维实测**：公网匿名访问 `/internal/app-crowdtest`、`/internal/app-crowdtest/`、`harness.js` 均返 `401`（`Basic realm="Sage internal"`）；主站 `/`（`200`）、`/store/`（`200`）、`/api/store/v1/catalog`（`200`）、`/internal/store-official/`（`401`）及 `https://store.sagegogo.com/install/market.md`（`200`）全部零回归；授权态下 `index.html`、`harness.js`（`private, no-cache`）、`.woff2` 与 `.webp`（`private, max-age=86400`）均返 `200` 且携带离线 CSP 与 `noindex, nofollow, noarchive`，真实无头 Chrome 直连实测 `A05c-sentiment-3step-quote`、`a08f-calculators-pass-and-abstain`、`55b-excel-cell-diff` 三剧本 `.sage-desktop` 正常渲染，`0` CSP 拦截、`0` `console.error`。
 
 ## Store V2 生产主站零停机滚动上线台账 · 2026-12-18
 
