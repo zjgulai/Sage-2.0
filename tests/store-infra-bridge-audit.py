@@ -121,6 +121,17 @@ def audit_build_release_artifacts():
         lowered = sitemap.lower()
         assert 'store' not in lowered, f'{sitemap_path.relative_to(ROOT)} leaked /store URL'
         assert 'internal' not in lowered, f'{sitemap_path.relative_to(ROOT)} leaked /internal URL'
+        assert '/internal/app-crowdtest' not in lowered, f'{sitemap_path.relative_to(ROOT)} leaked /internal/app-crowdtest'
+
+    public_leak_roots = (store_dir, ROOT / 'pages', dist / 'pages')
+    for public_root in public_leak_roots:
+        for pub_file in sorted(public_root.rglob('*')):
+            if not pub_file.is_file() or pub_file.suffix.lower() not in {'.html', '.js', '.css', '.txt', '.json', '.xml', '.svg'}:
+                continue
+            pub_text = pub_file.read_text(encoding='utf-8', errors='replace').lower()
+            assert '/internal/app-crowdtest' not in pub_text and 'app-crowdtest' not in pub_text, (
+                f'Public artifact {pub_file.relative_to(ROOT)} leaked /internal/app-crowdtest'
+            )
 
     # Negative tests on verify_store_static_tree using an isolated sandbox copy
     with tempfile.TemporaryDirectory(prefix='sage-store-bridge-audit-') as tmp:
@@ -248,6 +259,12 @@ def audit_docker_nginx():
         ('', '/store/gap/index.txt', 'no-cache'),
         ('', '/internal/store-official/', 'private, no-store'),
         ('', '/internal/store-official/index.html', 'private, no-store'),
+        ('', '/internal/app-crowdtest/', 'private, no-cache'),
+        ('', '/internal/app-crowdtest/index.html', 'private, no-cache'),
+        ('', '/internal/app-crowdtest/harness.js', 'private, no-cache'),
+        ('', '/internal/app-crowdtest/assets/fonts/manrope-var.woff2', 'private, max-age=86400'),
+        ('', '/internal/app-crowdtest/assets/experts/probe.webp', 'private, max-age=86400'),
+        ('v1', '/internal/app-crowdtest/assets/experts/probe.webp', 'private, max-age=86400'),
         ('', '/api/auth/session', ''),
         ('', '/api/store/internal/official/reviews', ''),
         ('', '/sales/', ''),
@@ -266,6 +283,15 @@ def audit_docker_nginx():
         block = extract_location_block(gateway, f'location = {exact_path}')
         assert 'absolute_redirect off;' in block, f'{exact_path} missing absolute_redirect off'
         assert f'return 308 {exact_path}/;' in block, f'{exact_path} missing 308 trailing-slash redirect'
+
+    crowdtest_exact = extract_location_block(gateway, 'location = /internal/app-crowdtest')
+    assert 'auth_basic "Sage internal";' in crowdtest_exact
+    assert 'auth_basic_user_file /run/secrets/preview_htpasswd;' in crowdtest_exact
+    assert 'absolute_redirect off;' in crowdtest_exact
+    assert '@internal_app_crowdtest_slash' in crowdtest_exact
+    crowdtest_slash = extract_location_block(gateway, 'location @internal_app_crowdtest_slash')
+    assert 'absolute_redirect off;' in crowdtest_slash
+    assert 'return 308 /internal/app-crowdtest/;' in crowdtest_slash
 
     # Internal API Basic Auth gates (both exact /api/store/internal and prefix ^~ /api/store/internal/)
     for api_header in ('location = /api/store/internal', 'location ^~ /api/store/internal/'):
@@ -301,6 +327,21 @@ def audit_docker_nginx():
             assert header_line in block, f'{static_header} dropped security/cache header: {header_line}'
         assert 'try_files $uri $uri/ =404;' in block, f'{static_header} missing strict static try_files =404'
 
+    crowdtest_csp = (
+        'add_header Content-Security-Policy "default-src \'self\'; script-src \'self\'; '
+        'style-src \'self\' \'unsafe-inline\'; img-src \'self\' data: blob:; font-src \'self\'; '
+        'connect-src \'self\'; object-src \'none\'; base-uri \'self\'; frame-ancestors \'none\'" always;'
+    )
+    crowdtest_block = extract_location_block(gateway, 'location ^~ /internal/app-crowdtest/')
+    assert 'root /usr/share/nginx/html;' in crowdtest_block
+    assert 'auth_basic "Sage internal";' in crowdtest_block
+    assert 'auth_basic_user_file /run/secrets/preview_htpasswd;' in crowdtest_block
+    for header_line in required_headers:
+        assert header_line in crowdtest_block, f'app-crowdtest missing security/cache header: {header_line}'
+    assert crowdtest_csp in crowdtest_block, 'app-crowdtest missing offline sandbox CSP'
+    assert 'location ~ /\\. { return 404; }' in crowdtest_block
+    assert 'try_files $uri $uri/ =404;' in crowdtest_block
+
     # Verify compatibility with docker-audit.py log-probe auth_basic line stripping
     stripped = '\n'.join(
         line for line in gateway.splitlines() if not line.strip().startswith(('ssl_', 'auth_basic'))
@@ -311,10 +352,10 @@ def audit_docker_nginx():
 
 def find_store_enabled_web_image():
     if not shutil.which('docker') or not shutil.which('openssl'):
-        return None
+        return None, False
     info = subprocess.run(['docker', 'info'], capture_output=True, text=True)
     if info.returncode != 0:
-        return None
+        return None, False
     candidates = []
     if len(sys.argv) == 3 and sys.argv[1] == '--web-image':
         candidates.append(sys.argv[2])
@@ -335,8 +376,13 @@ def find_store_enabled_web_image():
             capture_output=True,
         )
         if probe.returncode == 0:
-            return image
-    return None
+            return image, False
+    stages = parse_dockerfile_stages(DOCKERFILE.read_text(encoding='utf-8'))
+    pinned_nginx = stages['web']['image']
+    inspect_base = subprocess.run(['docker', 'image', 'inspect', pinned_nginx], capture_output=True)
+    if inspect_base.returncode == 0 and (ROOT / 'dist' / 'store' / 'index.html').is_file():
+        return pinned_nginx, True
+    return None, False
 
 
 def free_loopback_port():
@@ -345,11 +391,11 @@ def free_loopback_port():
         return sock.getsockname()[1]
 
 
-def audit_live_web_container(image):
+def audit_live_web_container(image, *, mount_dist=False):
     # Verify zero Node.js/npm binaries and zero node_modules in runtime web image
     no_node = subprocess.run(
         ['docker', 'run', '--rm', '--entrypoint', '/bin/sh', image, '-c',
-         '! which node >/dev/null 2>&1 && ! which npm >/dev/null 2>&1 && test -z "$(find /srv/sage -name node_modules)"'],
+         '! which node >/dev/null 2>&1 && ! which npm >/dev/null 2>&1 && (test ! -d /srv/sage || test -z "$(find /srv/sage -name node_modules)")'],
         capture_output=True,
     )
     assert no_node.returncode == 0, f'Runtime web image {image} unexpectedly contains node/npm or node_modules'
@@ -358,7 +404,22 @@ def audit_live_web_container(image):
     internal_css = next((ROOT / 'dist' / 'internal' / 'store-official' / '_next' / 'static' / 'css').glob('*.css')).name
 
     with tempfile.TemporaryDirectory(prefix='sage-store-live-gw-') as tmp:
-        sec_dir = Path(tmp)
+        base_tmp = Path(tmp)
+        sec_dir = base_tmp / 'secrets'
+        sec_dir.mkdir()
+        crowdtest_dir = base_tmp / 'crowdtest'
+        (crowdtest_dir / 'assets' / 'fonts').mkdir(parents=True)
+        (crowdtest_dir / 'index.html').write_text(
+            '<!doctype html><html><head><meta name="robots" content="noindex, nofollow"></head>'
+            '<body><div id="sage-desktop-root"></div><script src="./harness.js"></script></body></html>',
+            encoding='utf-8',
+        )
+        (crowdtest_dir / 'harness.js').write_text('window.__CROWDTEST_PROBE__ = 1;\n', encoding='utf-8')
+        (crowdtest_dir / 'assets' / 'fonts' / 'probe.woff2').write_bytes(b'wOF2probe')
+        (crowdtest_dir / '.hidden').write_text('secret', encoding='utf-8')
+        for p in [crowdtest_dir, *crowdtest_dir.rglob('*')]:
+            p.chmod(0o755 if p.is_dir() else 0o644)
+
         subprocess.run(
             [
                 'openssl', 'req', '-x509', '-newkey', 'rsa:2048', '-nodes', '-days', '1',
@@ -384,6 +445,9 @@ def audit_live_web_container(image):
 
         https_port = free_loopback_port()
         name = f'sage-store-infra-bridge-{https_port}'
+        extra_mounts = ['-v', f'{crowdtest_dir}:/usr/share/nginx/html/internal/app-crowdtest:ro']
+        if mount_dist:
+            extra_mounts.extend(['-v', f'{ROOT / "dist"}:/srv/sage/dist:ro'])
         subprocess.run(
             [
                 'docker', 'run', '-d', '--rm', '--pull', 'never', '--name', name,
@@ -391,6 +455,7 @@ def audit_live_web_container(image):
                 '-p', f'127.0.0.1:{https_port}:8444',
                 '-v', f'{DOCKER_NGINX}:/etc/nginx/nginx.conf:ro',
                 '-v', f'{sec_dir}:/run/secrets:ro',
+                *extra_mounts,
                 '--entrypoint', 'nginx', image, '-g', 'daemon off;',
             ],
             check=True,
@@ -455,6 +520,10 @@ def audit_live_web_container(image):
             for protected in (
                 '/internal/store-official/',
                 f'/internal/store-official/_next/static/css/{internal_css}',
+                '/internal/app-crowdtest',
+                '/internal/app-crowdtest/',
+                '/internal/app-crowdtest/harness.js',
+                '/internal/app-crowdtest/assets/fonts/probe.woff2',
                 '/api/store/internal',
                 '/api/store/internal/',
                 '/api/store/internal/official',
@@ -479,9 +548,35 @@ def audit_live_web_container(image):
                 {'Authorization': valid_auth},
             )
             assert st == 200 and hdr.get('cache-control') == 'public, max-age=31536000, immutable'
+
+            # 6. Authenticated /internal/app-crowdtest slash redirect, HTML CSP/cache/noindex, asset cache & dotfile 404
+            st, hdr, _ = req('/internal/app-crowdtest', {'Authorization': valid_auth})
+            assert st == 308 and hdr.get('location') == '/internal/app-crowdtest/', (
+                f'Unexpected authenticated /internal/app-crowdtest redirect: {st} {hdr}'
+            )
+
+            st, hdr, body = req('/internal/app-crowdtest/', {'Authorization': valid_auth})
+            assert st == 200 and b'sage-desktop-root' in body
+            assert hdr.get('cache-control') == 'private, no-cache', f'Unexpected crowdtest HTML cache: {hdr}'
+            assert 'noindex' in hdr.get('x-robots-tag', ''), f'Missing noindex on crowdtest: {hdr}'
+            csp = hdr.get('content-security-policy', '')
+            assert "connect-src 'self'" in csp and "script-src 'self'" in csp and "frame-ancestors 'none'" in csp, (
+                f'Unexpected crowdtest CSP: {csp}'
+            )
+            assert hdr.get('x-frame-options') == 'DENY'
+            assert hdr.get('x-content-type-options') == 'nosniff'
+            assert hdr.get('referrer-policy') == 'no-referrer'
+            assert 'max-age=31536000' in hdr.get('strict-transport-security', '')
+
+            st, hdr, _ = req('/internal/app-crowdtest/assets/fonts/probe.woff2', {'Authorization': valid_auth})
+            assert st == 200 and hdr.get('cache-control') == 'private, max-age=86400', (
+                f'Unexpected crowdtest asset cache: {st} {hdr}'
+            )
+            assert "connect-src 'self'" in hdr.get('content-security-policy', '')
+            assert req('/internal/app-crowdtest/.hidden', {'Authorization': valid_auth})[0] == 404
         finally:
             subprocess.run(['docker', 'rm', '-f', name], capture_output=True)
-    return 14
+    return 20
 
 
 def main():
@@ -491,8 +586,8 @@ def main():
     audit_dockerfile_and_ignore()
     store_html_count, internal_html_count = audit_build_release_artifacts()
     cache_cases = audit_docker_nginx()
-    web_image = find_store_enabled_web_image()
-    live_checks = audit_live_web_container(web_image) if web_image else 0
+    web_image, mount_dist = find_store_enabled_web_image()
+    live_checks = audit_live_web_container(web_image, mount_dist=mount_dist) if web_image else 0
     print(
         json.dumps(
             {
@@ -509,6 +604,8 @@ def main():
                     'location = /api/store/internal',
                     'location ^~ /api/store/internal/',
                     'location ^~ /internal/store-official/',
+                    'location = /internal/app-crowdtest',
+                    'location ^~ /internal/app-crowdtest/',
                 ],
             },
             ensure_ascii=False,

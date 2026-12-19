@@ -46,6 +46,7 @@ CLEAN_ROOM_RE = re.compile(
 )
 INTERNAL_SURFACE_RE = re.compile(
     r'(?i)(?:store-official|StoreOfficial|/internal/store-official|'
+    r'/internal/app-crowdtest|app-crowdtest|'
     r'/api/store/internal/official|BlueprintInspector|data-blueprint-inspector)'
 )
 ROBOTS_NOINDEX_RE = re.compile(
@@ -670,6 +671,14 @@ def run_self_test() -> int:
             gate_3_public_internal_isolation,
         )[1],
     )
+    for leak_rel in ('dist/store/p0/index.html', 'pages/store-b0.html', 'sitemap.xml'):
+        expect_code(
+            'GATE_3_INTERNAL_SURFACE_LEAK',
+            lambda t, rel=leak_rel: (
+                (t / rel).write_text('<a href="/internal/app-crowdtest/">crowdtest</a>', encoding='utf-8'),
+                gate_3_public_internal_isolation,
+            )[1],
+        )
     for probe_token in (
         'ST' + '-01',
         'D04' + '-05',
