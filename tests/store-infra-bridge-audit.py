@@ -327,16 +327,22 @@ def audit_docker_nginx():
             assert header_line in block, f'{static_header} dropped security/cache header: {header_line}'
         assert 'try_files $uri $uri/ =404;' in block, f'{static_header} missing strict static try_files =404'
 
+    crowdtest_required_headers = tuple(
+        'add_header X-Frame-Options SAMEORIGIN always;' if 'X-Frame-Options' in h else h
+        for h in required_headers
+    )
     crowdtest_csp = (
         'add_header Content-Security-Policy "default-src \'self\'; script-src \'self\'; '
         'style-src \'self\' \'unsafe-inline\'; img-src \'self\' data: blob:; font-src \'self\'; '
-        'connect-src \'self\'; object-src \'none\'; base-uri \'self\'; frame-ancestors \'none\'" always;'
+        'connect-src \'self\'; frame-src \'self\'; object-src \'none\'; base-uri \'self\'; '
+        'frame-ancestors \'self\'" always;'
     )
     crowdtest_block = extract_location_block(gateway, 'location ^~ /internal/app-crowdtest/')
     assert 'root /usr/share/nginx/html;' in crowdtest_block
     assert 'auth_basic "Sage internal";' in crowdtest_block
     assert 'auth_basic_user_file /run/secrets/preview_htpasswd;' in crowdtest_block
-    for header_line in required_headers:
+    assert 'add_header X-Frame-Options DENY' not in crowdtest_block
+    for header_line in crowdtest_required_headers:
         assert header_line in crowdtest_block, f'app-crowdtest missing security/cache header: {header_line}'
     assert crowdtest_csp in crowdtest_block, 'app-crowdtest missing offline sandbox CSP'
     assert 'location ~ /\\. { return 404; }' in crowdtest_block
@@ -560,10 +566,13 @@ def audit_live_web_container(image, *, mount_dist=False):
             assert hdr.get('cache-control') == 'private, no-cache', f'Unexpected crowdtest HTML cache: {hdr}'
             assert 'noindex' in hdr.get('x-robots-tag', ''), f'Missing noindex on crowdtest: {hdr}'
             csp = hdr.get('content-security-policy', '')
-            assert "connect-src 'self'" in csp and "script-src 'self'" in csp and "frame-ancestors 'none'" in csp, (
-                f'Unexpected crowdtest CSP: {csp}'
-            )
-            assert hdr.get('x-frame-options') == 'DENY'
+            assert (
+                "connect-src 'self'" in csp
+                and "script-src 'self'" in csp
+                and "frame-src 'self'" in csp
+                and "frame-ancestors 'self'" in csp
+            ), f'Unexpected crowdtest CSP: {csp}'
+            assert hdr.get('x-frame-options') == 'SAMEORIGIN'
             assert hdr.get('x-content-type-options') == 'nosniff'
             assert hdr.get('referrer-policy') == 'no-referrer'
             assert 'max-age=31536000' in hdr.get('strict-transport-security', '')
