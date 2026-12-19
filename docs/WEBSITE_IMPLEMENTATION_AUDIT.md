@@ -2,11 +2,15 @@
 title: 官网前后端实现审计与开发计划
 date: 2026-10-06
 updated: 2026-12-19
-status: Wave 2 全栈合流已滚动上线至源码锚点 4e123da6（9444 栈），官网下载页与自动更新源已升级至 Apple 双公证 Sage.app 0.2.11；/internal/app-crowdtest/ 众测层（含 SAMEORIGIN 同源窄窗 iframe）已无缝重挂保活；真实人民币扣费与外部店铺高危写穿透保持关闭
+status: Git main 已无损汇合远端 83846b9（微信 Native + 支付宝固定期限套餐代码）与 4e123da6（Wave 2 全栈 + Sage.app 0.2.11 + 众测二道门），但生产现网运行镜像仍冻结在 4e123da6（待创始人敲定定价与条款后再统一部署 main）；旧 8003 独立 Store 栈已归档停用；真实人民币扣费与外部店铺高危写穿透保持关闭
 scope: 全官网、账户与 Sage Store V2 的商业上线演进；早期排除支付与录屏的范围仅为历史
 ---
 
 # 结论与审计边界
+
+## 统一 `main` 汇合（微信 Native / 支付宝固定期限支付就绪 + Wave 2）与旧 `8003` 栈退役台账 · 2026-12-19
+
+- **Git `main` 汇合与现网冻结边界**：已在本地 `main` 将远端 `83846b9`（`a7ae9c0` 微信支付 Native + 支付宝固定期限套餐/关单/退款、`compose.wechat.yaml`、`api.mch.weixin.qq.com` 出口白名单及交接清单）与 `4e123da6b4180553264822dde41d86403c10ae2c`（Wave 2 `W2-1` + `Sage.app 0.2.11` 双公证下载页 + `/internal/app-crowdtest/` 众测层）无损合并并通过隔离 PostgreSQL 16 全量实库与浏览器全门禁回归；**生产现网运行容器（`db / app / web / egress`）零触碰、镜像严格冻结在 `4e123da6b4180553264822dde41d86403c10ae2c`**（代码中 8 项 `BILLING_*_ENABLED` 默认值保持 `False`，待创始人敲定定价与条款后再部署统一 `main`）。生产宿主机零流量旧 `8003` 独立 Store 栈（`sage-store-web-1` / `sage-store-app-1`）已完成配置与日志归档（`/var/backups/sage/legacy-8003/`）并执行纯 `stop` 停机（未删卷、未触碰共享 `sage_preview` 库，释放 ~`163 MiB` 内存）。
 
 ## Wave 2 全栈合流与 Sage.app 0.2.11 生产滚动上线台账 · 2026-12-19
 
