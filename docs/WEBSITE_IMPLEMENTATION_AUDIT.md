@@ -2,11 +2,21 @@
 title: 官网前后端实现审计与开发计划
 date: 2026-10-06
 updated: 2026-12-19
-status: Store V2 主站（sagegogo.com）与工具接入子域名（store.sagegogo.com）均已统一收口至源码锚点 5e46681c（9444 栈）并通过公网冒烟；离线众测包 Sanbao@356a52069 已薄静态层叠加挂载至 /internal/app-crowdtest/ 二道门；真实人民币扣费与外部店铺高危写穿透保持关闭
+status: Wave 2 全栈合流已滚动上线至源码锚点 4e123da6（9444 栈），官网下载页与自动更新源已升级至 Apple 双公证 Sage.app 0.2.11；/internal/app-crowdtest/ 众测层（含 SAMEORIGIN 同源窄窗 iframe）已无缝重挂保活；真实人民币扣费与外部店铺高危写穿透保持关闭
 scope: 全官网、账户与 Sage Store V2 的商业上线演进；早期排除支付与录屏的范围仅为历史
 ---
 
 # 结论与审计边界
+
+## Wave 2 全栈合流与 Sage.app 0.2.11 生产滚动上线台账 · 2026-12-19
+
+遵循仓库铁律（**应用镜像源码锚点与后续纯文档运维台账 HEAD 分离**），已完成 `W2-1`（`90714715`）与官网 `Sage.app 0.2.11` 双公证下载页更新（`4e123da6`）纯快进合入 `main` 并零停机滚动升级腾讯云生产主站（`81.68.192.59` · `9444` 栈）：
+
+- **已上线应用镜像源码锚点（冻结）**：`4e123da6b4180553264822dde41d86403c10ae2c`（`sage-app:4e123da6b4180553264822dde41d86403c10ae2c` 镜像 `sha256:de1a7ce76c5d24ebe00a2c88698b0f607af591e4e400fd6d1c11a4d23154f05d`；干净母本 `sage-web:4e123da6b4180553264822dde41d86403c10ae2c` / `sage-web:crowdtest-clean-base` 镜像 `sha256:6181a2a10712680d9e6e3301052e5600933ba27d8e8d401cacb6035e23d71db2`；运行中 `web` 叠加镜像 `sage-web:crowdtest-356a52069-w2-4e123da` 镜像 `sha256:1b09b58ecebf9375cd9ed387aa57148e79b8866d517db6ceba6b636e3c95078a`）。本条纯文档运维记录提交**不改变**上述运行镜像源码锚点。
+- **双公证 `0.2.11` 安装包与更新源凭证**：宿主机 `/opt/sage-downloads/` 先行落盘并远端复核 SHA-256（保留 `0.2.7` 旧包及 `latest-mac.json.bak-0.2.7` 备回）：`Sage-0.2.11-arm64.dmg`（`532,221,845` bytes，`a930f3b46b5ca535ab53743560ed2a77b5d0012bea2d5e8bbf96f26199578cc0`）、`Sage-0.2.11-mac.zip`（`359,322,277` bytes，`c038f7e1578cc1844d6f962d225f89f5c0edc1e72fa4c0040c8be42865517f4d`）、`latest-mac.json`（`650` bytes，`fd173be43b19e545421c7f1fcde382e1449a82c2665dcc8c133bb37825760673`，`Cache-Control: no-cache`）。
+- **部署包、热备、回滚锚点与迁移检查**：纯净 `git archive` 部署包 `sage-docker-4e123da6b4180553264822dde41d86403c10ae2c-deployment.tar.gz`（SHA-256 `e54680744a4b50711d30deaf3d941f43c1029a54129e426e44a87dc73904f037`，22 项清单全 `OK`，`app`/`web` 零 Node 残留）；PG16 在线热备 `/var/backups/sage/pre_w2_20261219_175314.dump`（`629K`，SHA-256 `3e500d2bace8b530fdd56fd37e5d2c4fe44610ad7d309e8a7630d33a950b3849`，TOC `111` 项 `TABLE DATA`）；回滚标签 `sage-app:rollback-pre-w2`（`6d5d97e5489e`）与 `sage-web:rollback-pre-w2`（`16716e239a5d`）；`migrate --plan`（对 `4e123da` 镜像 `--no-deps`）确认 **0 迁移**（注：首次 `run migrate` 未加 `--no-deps` 曾因 `docker-init.sql` 挂载路径变更触发 `sage-preview-db-1` 瞬时重建并立即恢复 `healthy`，后续 `app`/`web` 均带 `--no-deps` 且 `egress` 全程 9 天零重启）。
+- **公网七维核验与红线读数**：`GET /`（`200`，`59c1fd51...`）、`/pages/download.html` 与 `/pages/download-en.html`（`200`，展示 `0.2.11` / `508 MB` / `Developer ID: KUCMBTLGS8` / `/releases/Sage-0.2.11-arm64.dmg` / `a930f3b4...`）、`HEAD /releases/Sage-0.2.11-arm64.dmg`（`200`，`532221845`）、`HEAD /releases/Sage-0.2.11-mac.zip`（`200`，`359322277`）、`GET /releases/latest-mac.json`（`200`，`currentRelease=0.2.11`）、`/health/ready`（`200`）、`POST /api/auth/oidc/start`（`201`）、桌面 Bearer 无令牌（`/api/desktop/account`、`/api/desktop/store/accounts`、`/api/desktop/store/access-plans/AP-PROBE-000` 均 `401`）、`/store/`（`200`）、`/api/store/v1/catalog`（`200`，`18/18 D04-05` 零命中）、`store.sagegogo.com/install/market.md`（`200`）、`/internal/store-official/` 与 `/api/store/internal/official/reviews` 与 `/sales/`（`401`）；生产 `app` 进程内 7 项 `BILLING_*_ENABLED` 均 `False`、`StoreWorkflow` 8 条均 `preparing`、`active_staff=0`、`store_v2_supply_admission`/`store_v2_wave2_bundles` 及 `store_supply_activate`/`store_workflow_status` 就绪。
+- **众测层无缝保活与旧 `8003` 只读审计**：运行中 `sage-preview-web-1` 内 `app-crowdtest/index.html`（`f8ba0697...`）、`harness.js`（`c6eafd7c...`）、`nginx.conf`（`63ef9647...`）与 `rollback-pre-w2` 逐字节一致；公网匿名 `/internal/app-crowdtest`、`/`、`harness.js` 均 `401` 且带 `X-Frame-Options: SAMEORIGIN` 与 `frame-ancestors 'self'`；以线上提取产物在本地合成口令容器（零触碰生产鉴权）跑无头 Chrome `viewport=800x840` 实测 `iframe` 渲染 `.sage-desktop` 返 `200`、侧栏折叠 `52px`、`0` 页面/`console` 错误。另对旧 `8003` 栈完成纯只读审计（未停机删数据）：`sage-store-web-1`（`10.27MiB`）+ `sage-store-app-1`（`152.7MiB`）共占 `162.97MiB`，直连同一 `sage_preview` 库、独立卷 `0` 文件，自 `2026-12-18 16:00+08` 起双方均 `0` 日志流量，`StoreDemandSignup/StoreApiKey/StoreRun` 为 `0`、`StoreDeviceAuth` 为 `1`、`StoreWorkflow` 为 `8`。
 
 ## 离线众测工作台二道门薄静态层挂载台账 · 2026-12-19
 
