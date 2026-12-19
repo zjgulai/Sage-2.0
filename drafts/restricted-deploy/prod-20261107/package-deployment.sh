@@ -56,7 +56,7 @@ ARCH_SHA=$(shasum -a 256 "$IMAGE_ARCHIVE" | cut -d' ' -f1)
 ARCH_BYTES=$(wc -c < "$IMAGE_ARCHIVE" | tr -d ' ')
 
 echo "== 复制部署文件 =="
-for f in compose.yaml compose.offline.yaml compose.egress.yaml compose.auth.yaml compose.alipay.yaml compose.sales.yaml compose.store.yaml compose.store-standalone.yaml docker-init.sql docker-nginx.conf; do
+for f in compose.yaml compose.offline.yaml compose.egress.yaml compose.auth.yaml compose.alipay.yaml compose.wechat.yaml compose.sales.yaml compose.store.yaml compose.store-standalone.yaml docker-init.sql docker-nginx.conf; do
     git -C "$ROOT" show "$SHA:drafts/restricted-deploy/$f" > "$TMP_CANDIDATE/drafts/restricted-deploy/$f"
 done
 git -C "$ROOT" archive --format=tar "$SHA" drafts/restricted-deploy/prod-20261107 | tar -xf - -C "$TMP_CANDIDATE"
@@ -85,7 +85,8 @@ echo "== sha256-manifest.json =="
 cat "$TMP_CANDIDATE/sha256-manifest.json"
 
 echo "== 外层包 =="
-tar -czf "$TMP_BUNDLE" -C "$TMP_CANDIDATE" .
+# macOS tar 默认附带 ._* 扩展属性文件，解包后会混入 release 目录
+COPYFILE_DISABLE=1 tar --no-xattrs -czf "$TMP_BUNDLE" -C "$TMP_CANDIDATE" .
 mv "$TMP_BUNDLE" "$FINAL_BUNDLE"
 mv "$TMP_CANDIDATE" "$CANDIDATE"
 TMP_CANDIDATE=''

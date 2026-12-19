@@ -20,7 +20,7 @@ def main():
     assert 'Unexpected web image platform' in package
     assert 'compose.egress.yaml' in package
     assert 'git -C "$ROOT" archive --format=tar "$SHA"' in package
-    assert package.index('tar -czf "$TMP_BUNDLE" -C "$TMP_CANDIDATE" .') < package.index('mv "$TMP_CANDIDATE" "$CANDIDATE"')
+    assert package.index('COPYFILE_DISABLE=1 tar --no-xattrs -czf "$TMP_BUNDLE" -C "$TMP_CANDIDATE" .') < package.index('mv "$TMP_CANDIDATE" "$CANDIDATE"')
 
     backup = contents(PROD / 'sage-prod-backup.sh')
     assert backup.index('pg_restore --file=/dev/null "$TMP"') < backup.index('mv "$TMP" "$FINAL"')
@@ -59,10 +59,10 @@ def main():
     assert 'sage-compose.sh' in cron
     assert '-f compose.yaml' not in cron
 
-    for name in ('compose.auth.yaml', 'compose.alipay.yaml', 'compose.sales.yaml', 'compose.store-standalone.yaml', 'docker-nginx.conf'):
+    for name in ('compose.auth.yaml', 'compose.alipay.yaml', 'compose.wechat.yaml', 'compose.sales.yaml', 'compose.store-standalone.yaml', 'docker-nginx.conf'):
         assert name in package
     helper = contents(PROD / 'sage-compose.sh')
-    order = ['compose.sales.yaml', 'compose.alipay.yaml', 'compose.egress.yaml', 'compose.auth.yaml', 'compose.offline.yaml']
+    order = ['compose.sales.yaml', 'compose.wechat.yaml', 'compose.alipay.yaml', 'compose.egress.yaml', 'compose.auth.yaml', 'compose.offline.yaml']
     positions = [helper.index('/' + name) for name in order]
     assert positions == sorted(positions), 'overlays must be prepended in reverse order'
     assert 'compose.public.yaml' not in helper
