@@ -843,11 +843,11 @@ Shopify 店铺诊断	Shopify store diagnosis
 官网中的方案和流程图是产品设计说明，不代表相应能力已接入或上线。	Website plans and diagrams describe the product design. They do not imply that the corresponding capabilities are connected or live.
 返回产品	Back to product
 下载 Sage 桌面客户端	Download Sage for desktop
-Sage 0.2.7 · macOS 13 及以上 · Apple Silicon（arm64）。安装包已通过 Apple 公证。	Sage 0.2.7 · macOS 13 or later · Apple Silicon (arm64). The installer is notarized by Apple.
+Sage 0.2.11 · macOS 13 及以上 · Apple Silicon（arm64）。安装包已通过 Apple 公证（Developer ID: KUCMBTLGS8）。	Sage 0.2.11 · macOS 13 or later · Apple Silicon (arm64). The installer is notarized by Apple (Developer ID: KUCMBTLGS8).
 macOS 客户端	macOS app
-v0.2.7 · 已公证	v0.2.7 · Notarized
-文件 Sage-0.2.7-arm64.dmg · 617 MB · 下载后可对照 SHA-256 校验值。	Sage-0.2.7-arm64.dmg · 617 MB · Compare against the SHA-256 checksum after download.
-下载 Sage-0.2.7-arm64.dmg	Download Sage-0.2.7-arm64.dmg
+v0.2.11 · 已公证	v0.2.11 · Notarized
+文件 Sage-0.2.11-arm64.dmg · 508 MB · 下载后可对照 SHA-256 校验值。	Sage-0.2.11-arm64.dmg · 508 MB · Compare against the SHA-256 checksum after download.
+下载 Sage-0.2.11-arm64.dmg	Download Sage-0.2.11-arm64.dmg
 尚未发布	Not released
 待确认	To be confirmed
 一个经营问题	One business question
@@ -861,9 +861,9 @@ macOS 13 及以上，Apple Silicon（arm64）。Intel 机型暂不支持。	macO
 首次打开	First launch
 若系统拦截，请在「系统设置 → 隐私与安全性」中选择仍要打开。	If macOS blocks the app, choose Open Anyway in System Settings → Privacy & Security.
 文件校验	File verification
-SHA-256：21cb744e7a61ba135ad0656267bcc7f5562f8367ba58f449d74d0587824bad6f	SHA-256 21cb744e7a61ba135ad0656267bcc7f5562f8367ba58f449d74d0587824bad6f
+SHA-256：a930f3b46b5ca535ab53743560ed2a77b5d0012bea2d5e8bbf96f26199578cc0	SHA-256 a930f3b46b5ca535ab53743560ed2a77b5d0012bea2d5e8bbf96f26199578cc0
 版本说明	Release notes
-0.2.7 接入 Sage Store MCP 与专家工作台外链，并启用正式云端授权与自动更新源。	0.2.7 connects Sage Store MCP and expert workbench links, and enables production cloud sign-in and auto-updates.
+0.2.11 支持从 Sage Store 一键配对导入能力方案，新增 5 套主题明暗外观与动态字号、内置四大跨境精准核算工具，并支持离线表格差异审查与安全回退。	0.2.11 adds one-click Sage Store capability pairing, 5 light/dark appearance themes with dynamic text scaling, four built-in cross-border precision calculators, and offline spreadsheet diff review with safe rollback.
 把 Sage 带进<br>你的经营流程。	Bring Sage into<br>your business operations.
 启用既有产品，或围绕企业的真实问题，共同定义落地路径。	Start with the existing product, or shape a deployment around your business needs.
 企业服务路径	Enterprise service paths
