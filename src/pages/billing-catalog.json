@@ -1,14 +1,21 @@
 {
-  "version": "2026-10-16.1",
+  "version": "2026-12-19.1",
+  "terms_version": "purchase-2026-12",
   "currency": "CNY",
   "mode": "development",
   "plans": [
     {"code":"trial","name":"体验版","audience":"personal","monthly_amount_minor":0,"annual_amount_minor":null,"minimum_seats":1,"credits":null,"purchasable":false},
-    {"code":"pro","name":"Pro","audience":"personal","monthly_amount_minor":19900,"annual_amount_minor":null,"minimum_seats":1,"credits":null,"purchasable":false},
-    {"code":"pro_plus","name":"Pro+","audience":"personal","monthly_amount_minor":49900,"annual_amount_minor":null,"minimum_seats":1,"credits":null,"purchasable":false},
-    {"code":"ultra","name":"Ultra","audience":"personal","monthly_amount_minor":199000,"annual_amount_minor":null,"minimum_seats":1,"credits":null,"purchasable":false},
-    {"code":"teams","name":"Teams","audience":"business","monthly_amount_minor":null,"annual_amount_minor":null,"minimum_seats":1,"credits":null,"purchasable":false},
+    {"code":"pro","name":"Pro","audience":"personal","monthly_amount_minor":19900,"annual_amount_minor":199000,"minimum_seats":1,"credits":2000,"purchasable":false},
+    {"code":"pro_plus","name":"Pro+","audience":"personal","monthly_amount_minor":49900,"annual_amount_minor":499000,"minimum_seats":1,"credits":6000,"purchasable":false},
+    {"code":"ultra","name":"Ultra","audience":"personal","monthly_amount_minor":199000,"annual_amount_minor":1990000,"minimum_seats":1,"credits":26000,"purchasable":false},
+    {"code":"teams","name":"Teams","audience":"business","monthly_amount_minor":69900,"annual_amount_minor":699000,"minimum_seats":1,"credits":8000,"purchasable":false},
     {"code":"enterprise","name":"Enterprise","audience":"business","monthly_amount_minor":null,"annual_amount_minor":null,"minimum_seats":10,"credits":null,"purchasable":false}
+  ],
+  "credit_packs": [
+    {"code":"credits_pack_1k","name":"1,000 Credits 加油包","audience":"personal","unit_amount_minor":11900,"credits":1000,"purchasable":false},
+    {"code":"credits_pack_5k","name":"5,000 Credits 加油包","audience":"personal","unit_amount_minor":54900,"credits":5000,"purchasable":false},
+    {"code":"credits_pack_10k_biz","name":"10,000 Credits 企业共享包","audience":"business","unit_amount_minor":99000,"credits":10000,"purchasable":false},
+    {"code":"credits_pack_50k_biz","name":"50,000 Credits 企业共享包","audience":"business","unit_amount_minor":469000,"credits":50000,"purchasable":false}
   ],
   "channels": [
     {"code":"alipay","name":"支付宝","enabled":false,"recurring":false},

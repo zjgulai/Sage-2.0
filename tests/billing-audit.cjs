@@ -148,7 +148,8 @@ assert.ok(['127.0.0.1', 'localhost'].includes(new URL(base).hostname), 'Use a lo
         await settledQuote(); await blockedPayment();
         assert.equal(await page.locator('#checkout-seats').inputValue(), String(count));
         assert.equal(await page.locator('#checkout-seats').getAttribute('min'), plan === 'enterprise' ? '10' : '1');
-        assert.equal(await page.locator('#quote-amount').innerText(), '—', 'Unpriced plans cannot become payable');
+        if (plan === 'enterprise') assert.equal(await page.locator('#quote-amount').innerText(), '—', 'Unpriced plans cannot become payable');
+        else assert.match(await page.locator('#quote-amount').innerText(), count === 1 ? /699\.00/ : /6,291\.00/);
         assert.deepEqual(await page.locator('.business-benefits .plan-pending dd').allTextContents(),Array(3).fill(lang?'Pending':'待定'));
         assert.ok((await page.locator('.business-benefits').innerText()).includes(lang?'available balance':'可用余额'));
         if (plan === 'enterprise') {
@@ -181,8 +182,7 @@ assert.ok(['127.0.0.1', 'localhost'].includes(new URL(base).hostname), 'Use a lo
       report.local_http.push(`${lang || 'zh'} personal inheritance and early access; three pending details per tier and review page; payment remains disabled`);
       await page.locator('[data-cycle="annual"]').click();
       await page.waitForURL(url => url.searchParams.get('cycle') === 'annual');
-      assert.equal(await page.locator('.price.pending').count(), 3);
-      assert.deepEqual(await page.locator('.price.pending').allTextContents(), Array(3).fill(lang ? 'Price pending' : '价格待定'));
+      assert.equal(await page.locator('.price.pending').count(), 0);
       assert.equal(new URL(page.url()).searchParams.get('cycle'), 'annual');
       await page.reload(); await page.waitForSelector('.plan');
       assert.equal(await page.locator('[data-cycle="annual"]').getAttribute('aria-pressed'), 'true');
@@ -192,7 +192,7 @@ assert.ok(['127.0.0.1', 'localhost'].includes(new URL(base).hostname), 'Use a lo
       await page.locator('[data-plan-link="teams"]').click();
       await settledQuote(); await blockedPayment();
       assert.equal(await page.locator('#checkout-seats').inputValue(), '1');
-      assert.equal(await page.locator('#quote-amount').innerText(), '—');
+      assert.match(await page.locator('#quote-amount').innerText(), /6,990\.00/);
       await page.locator('#checkout-seats').fill('0');
       assert.equal(await page.locator('#checkout-seats').getAttribute('aria-invalid'), 'true');
       assert.equal(await page.locator('#quote-refresh').isDisabled(), true);

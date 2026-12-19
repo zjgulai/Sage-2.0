@@ -1,0 +1,30 @@
+[
+  {
+    "code": "credits_verify_1c",
+    "version": 1,
+    "kind": "credits",
+    "audience": "personal",
+    "billing_cycle": "",
+    "currency": "CNY",
+    "unit_amount_minor": 1,
+    "credits_quantity": "1",
+    "minimum_seats": 1,
+    "entitlements": {
+      "benefits": {
+        "zh": [
+          "生产收退通道真钱联调验收专用（一次性发放 1 Sage Credit，上限锁死 1 Credit）",
+          "自确认付款起 1 个自然月顺延至次日北京时间 00:00 有效",
+          "支持微信支付 Native 与支付宝电脑网站支付实款及原路退回核销"
+        ],
+        "en": [
+          "Live payment & refund channel verification pack (grants 1 Sage Credit; capped at 1 Credit)",
+          "Valid for 1 calendar month from confirmed payment until the following 00:00 Beijing time",
+          "Verifies WeChat Pay Native and Alipay live settlement and original-channel refund reconciliation"
+        ]
+      }
+    },
+    "entitlement_version": "ent-2026-12",
+    "credit_rule_version": "credit-2026-12",
+    "terms_version": "purchase-2026-12"
+  }
+]

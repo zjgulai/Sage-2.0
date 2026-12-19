@@ -1,0 +1,356 @@
+[
+  {
+    "code": "pro",
+    "version": 1,
+    "kind": "subscription",
+    "audience": "personal",
+    "billing_cycle": "monthly",
+    "currency": "CNY",
+    "unit_amount_minor": 19900,
+    "credits_quantity": "2000",
+    "minimum_seats": 1,
+    "entitlements": {
+      "benefits": {
+        "zh": [
+          "1 个个人使用席位，覆盖跨境经营研究、选品与店铺诊断工作流",
+          "每服务月发放 2,000 Sage Credits（当月有效、不跨月结转）",
+          "支持在 Sage Store 与桌面客户端调用已授权能力及导出核验成果",
+          "固定 1 个月服务期，到期不自动扣款，支持随时手动顺延"
+        ],
+        "en": [
+          "1 personal seat for global commerce research, merchandising and store diagnostics",
+          "2,000 Sage Credits granted per service month (valid for the month, non-rollover)",
+          "Run authorized Sage Store capabilities and export verifiable deliverables on web and desktop",
+          "Fixed 1-month term with no automatic renewal charge; extend manually anytime"
+        ]
+      }
+    },
+    "entitlement_version": "ent-2026-12",
+    "credit_rule_version": "credit-2026-12",
+    "terms_version": "purchase-2026-12"
+  },
+  {
+    "code": "pro",
+    "version": 2,
+    "kind": "subscription",
+    "audience": "personal",
+    "billing_cycle": "annual",
+    "currency": "CNY",
+    "unit_amount_minor": 199000,
+    "credits_quantity": "2000",
+    "minimum_seats": 1,
+    "entitlements": {
+      "benefits": {
+        "zh": [
+          "1 个个人使用席位，覆盖跨境经营研究、选品与店铺诊断工作流",
+          "按 12 个服务月逐月发放 2,000 Sage Credits（全年合计 24,000 Credits，当月有效）",
+          "支持在 Sage Store 与桌面客户端调用已授权能力及导出核验成果",
+          "固定 1 年服务期（享年付优惠），到期不自动扣款"
+        ],
+        "en": [
+          "1 personal seat for global commerce research, merchandising and store diagnostics",
+          "2,000 Sage Credits granted monthly across 12 service months (24,000 Credits/year total)",
+          "Run authorized Sage Store capabilities and export verifiable deliverables on web and desktop",
+          "Fixed 1-year discounted term with no automatic renewal charge"
+        ]
+      }
+    },
+    "entitlement_version": "ent-2026-12",
+    "credit_rule_version": "credit-2026-12",
+    "terms_version": "purchase-2026-12"
+  },
+  {
+    "code": "pro_plus",
+    "version": 1,
+    "kind": "subscription",
+    "audience": "personal",
+    "billing_cycle": "monthly",
+    "currency": "CNY",
+    "unit_amount_minor": 49900,
+    "credits_quantity": "6000",
+    "minimum_seats": 1,
+    "entitlements": {
+      "benefits": {
+        "zh": [
+          "包含 Pro 全部功能，面向高频多品类经营分析与内容质检",
+          "每服务月发放 6,000 Sage Credits（当月有效、不跨月结转）",
+          "优先体验新上架的跨境分析方案与桌面协同能力",
+          "固定 1 个月服务期，到期不自动扣款，支持按需叠加个人加油包"
+        ],
+        "en": [
+          "Everything in Pro for high-frequency multi-category analysis and content audits",
+          "6,000 Sage Credits granted per service month (valid for the month, non-rollover)",
+          "Priority access to newly released commerce workflows and desktop collaboration features",
+          "Fixed 1-month term with no automatic renewal charge; compatible with personal credit packs"
+        ]
+      }
+    },
+    "entitlement_version": "ent-2026-12",
+    "credit_rule_version": "credit-2026-12",
+    "terms_version": "purchase-2026-12"
+  },
+  {
+    "code": "pro_plus",
+    "version": 2,
+    "kind": "subscription",
+    "audience": "personal",
+    "billing_cycle": "annual",
+    "currency": "CNY",
+    "unit_amount_minor": 499000,
+    "credits_quantity": "6000",
+    "minimum_seats": 1,
+    "entitlements": {
+      "benefits": {
+        "zh": [
+          "包含 Pro 全部功能，面向高频多品类经营分析与内容质检",
+          "按 12 个服务月逐月发放 6,000 Sage Credits（全年合计 72,000 Credits，当月有效）",
+          "优先体验新上架的跨境分析方案与桌面协同能力",
+          "固定 1 年服务期（享年付优惠），到期不自动扣款"
+        ],
+        "en": [
+          "Everything in Pro for high-frequency multi-category analysis and content audits",
+          "6,000 Sage Credits granted monthly across 12 service months (72,000 Credits/year total)",
+          "Priority access to newly released commerce workflows and desktop collaboration features",
+          "Fixed 1-year discounted term with no automatic renewal charge"
+        ]
+      }
+    },
+    "entitlement_version": "ent-2026-12",
+    "credit_rule_version": "credit-2026-12",
+    "terms_version": "purchase-2026-12"
+  },
+  {
+    "code": "ultra",
+    "version": 1,
+    "kind": "subscription",
+    "audience": "personal",
+    "billing_cycle": "monthly",
+    "currency": "CNY",
+    "unit_amount_minor": 199000,
+    "credits_quantity": "26000",
+    "minimum_seats": 1,
+    "entitlements": {
+      "benefits": {
+        "zh": [
+          "包含 Pro+ 全部功能，支持大规模评论洞察、批量商品图审与广告深度诊断",
+          "每服务月发放 26,000 Sage Credits（当月有效、不跨月结转）",
+          "优先体验新功能并支持高吞吐 API Key 预算配额管理",
+          "固定 1 个月服务期，到期不自动扣款，支持按需叠加个人加油包"
+        ],
+        "en": [
+          "Everything in Pro+ for large-scale review insights, batch creative audits and deep ad diagnostics",
+          "26,000 Sage Credits granted per service month (valid for the month, non-rollover)",
+          "Priority feature access with high-throughput API key budget governance",
+          "Fixed 1-month term with no automatic renewal charge; compatible with personal credit packs"
+        ]
+      }
+    },
+    "entitlement_version": "ent-2026-12",
+    "credit_rule_version": "credit-2026-12",
+    "terms_version": "purchase-2026-12"
+  },
+  {
+    "code": "ultra",
+    "version": 2,
+    "kind": "subscription",
+    "audience": "personal",
+    "billing_cycle": "annual",
+    "currency": "CNY",
+    "unit_amount_minor": 1990000,
+    "credits_quantity": "26000",
+    "minimum_seats": 1,
+    "entitlements": {
+      "benefits": {
+        "zh": [
+          "包含 Pro+ 全部功能，支持大规模评论洞察、批量商品图审与广告深度诊断",
+          "按 12 个服务月逐月发放 26,000 Sage Credits（全年合计 312,000 Credits，当月有效）",
+          "优先体验新功能并支持高吞吐 API Key 预算配额管理",
+          "固定 1 年服务期（享年付优惠），到期不自动扣款"
+        ],
+        "en": [
+          "Everything in Pro+ for large-scale review insights, batch creative audits and deep ad diagnostics",
+          "26,000 Sage Credits granted monthly across 12 service months (312,000 Credits/year total)",
+          "Priority feature access with high-throughput API key budget governance",
+          "Fixed 1-year discounted term with no automatic renewal charge"
+        ]
+      }
+    },
+    "entitlement_version": "ent-2026-12",
+    "credit_rule_version": "credit-2026-12",
+    "terms_version": "purchase-2026-12"
+  },
+  {
+    "code": "teams",
+    "version": 1,
+    "kind": "subscription",
+    "audience": "business",
+    "billing_cycle": "monthly",
+    "currency": "CNY",
+    "unit_amount_minor": 69900,
+    "credits_quantity": "8000",
+    "minimum_seats": 1,
+    "entitlements": {
+      "resource_mode": "seat_included",
+      "benefits": {
+        "zh": [
+          "1 个企业付费席位起购，支持席位分配、角色权限与组织用量审计",
+          "每席每服务月独享 8,000 Sage Credits（当月有效、不转给其他成员）",
+          "支持加购企业共享点数包，并由管理员按周期设置成员共享池用量上限",
+          "固定 1 个月服务期，到期不自动扣款，企业任务不扣减员工个人点数"
+        ],
+        "en": [
+          "Starts at 1 paid business seat with seat assignment, role permissions and usage auditing",
+          "8,000 individual Sage Credits per paid seat each service month (non-transferable, non-rollover)",
+          "Supports shared business credit packs with optional per-member billing-period usage caps",
+          "Fixed 1-month term with no automatic renewal charge; company tasks never consume private Credits"
+        ]
+      }
+    },
+    "entitlement_version": "ent-2026-12",
+    "credit_rule_version": "credit-2026-12",
+    "terms_version": "purchase-2026-12"
+  },
+  {
+    "code": "teams",
+    "version": 2,
+    "kind": "subscription",
+    "audience": "business",
+    "billing_cycle": "annual",
+    "currency": "CNY",
+    "unit_amount_minor": 699000,
+    "credits_quantity": "8000",
+    "minimum_seats": 1,
+    "entitlements": {
+      "resource_mode": "seat_included",
+      "benefits": {
+        "zh": [
+          "1 个企业付费席位起购，支持席位分配、角色权限与组织用量审计",
+          "每席按 12 个服务月逐月发放 8,000 Sage Credits（每席全年合计 96,000 Credits，当月有效）",
+          "支持加购企业共享点数包，并由管理员按周期设置成员共享池用量上限",
+          "固定 1 年服务期（享年付优惠），到期不自动扣款，企业任务不扣减员工个人点数"
+        ],
+        "en": [
+          "Starts at 1 paid business seat with seat assignment, role permissions and usage auditing",
+          "8,000 individual Sage Credits per paid seat monthly across 12 service months (96,000/seat/year)",
+          "Supports shared business credit packs with optional per-member billing-period usage caps",
+          "Fixed 1-year discounted term with no automatic renewal charge; company tasks never consume private Credits"
+        ]
+      }
+    },
+    "entitlement_version": "ent-2026-12",
+    "credit_rule_version": "credit-2026-12",
+    "terms_version": "purchase-2026-12"
+  },
+  {
+    "code": "credits_pack_1k",
+    "version": 1,
+    "kind": "credits",
+    "audience": "personal",
+    "billing_cycle": "",
+    "currency": "CNY",
+    "unit_amount_minor": 11900,
+    "credits_quantity": "1000",
+    "minimum_seats": 1,
+    "entitlements": {
+      "benefits": {
+        "zh": [
+          "一次性到账 1,000 Sage Credits（个人账户直购，无需生效订阅）",
+          "自确认付款起 1 个自然月顺延至次日北京时间 00:00 有效",
+          "可用于单专家对话、Sage Store 单次工作流运行与已授权 API Key"
+        ],
+        "en": [
+          "1,000 Sage Credits delivered once upon payment (available to any personal account)",
+          "Valid for 1 calendar month from confirmed payment until the following 00:00 Beijing time",
+          "Usable for single-specialist chats, one-off Sage Store runs and authorized API keys"
+        ]
+      }
+    },
+    "entitlement_version": "ent-2026-12",
+    "credit_rule_version": "credit-2026-12",
+    "terms_version": "purchase-2026-12"
+  },
+  {
+    "code": "credits_pack_5k",
+    "version": 1,
+    "kind": "credits",
+    "audience": "personal",
+    "billing_cycle": "",
+    "currency": "CNY",
+    "unit_amount_minor": 54900,
+    "credits_quantity": "5000",
+    "minimum_seats": 1,
+    "entitlements": {
+      "benefits": {
+        "zh": [
+          "一次性到账 5,000 Sage Credits（个人账户高频弹性加油包）",
+          "自确认付款起 1 个自然月顺延至次日北京时间 00:00 有效",
+          "可用于单专家对话、Sage Store 单次工作流运行与已授权 API Key"
+        ],
+        "en": [
+          "5,000 Sage Credits delivered once upon payment for intensive personal workloads",
+          "Valid for 1 calendar month from confirmed payment until the following 00:00 Beijing time",
+          "Usable for single-specialist chats, one-off Sage Store runs and authorized API keys"
+        ]
+      }
+    },
+    "entitlement_version": "ent-2026-12",
+    "credit_rule_version": "credit-2026-12",
+    "terms_version": "purchase-2026-12"
+  },
+  {
+    "code": "credits_pack_10k_biz",
+    "version": 1,
+    "kind": "credits",
+    "audience": "business",
+    "billing_cycle": "",
+    "currency": "CNY",
+    "unit_amount_minor": 99000,
+    "credits_quantity": "10000",
+    "minimum_seats": 1,
+    "entitlements": {
+      "benefits": {
+        "zh": [
+          "一次性到账 10,000 Sage Credits 汇入众妙之门 · 企业共享额度池（需生效企业套餐）",
+          "自确认付款起 1 个自然月顺延至次日北京时间 00:00 有效",
+          "团队席位成员与企业已授权 API Key 按预算共享使用"
+        ],
+        "en": [
+          "10,000 shared business Sage Credits added to the company pool (active business plan required)",
+          "Valid for 1 calendar month from confirmed payment until the following 00:00 Beijing time",
+          "Shared across assigned team seats and authorized business API keys within configured caps"
+        ]
+      }
+    },
+    "entitlement_version": "ent-2026-12",
+    "credit_rule_version": "credit-2026-12",
+    "terms_version": "purchase-2026-12"
+  },
+  {
+    "code": "credits_pack_50k_biz",
+    "version": 1,
+    "kind": "credits",
+    "audience": "business",
+    "billing_cycle": "",
+    "currency": "CNY",
+    "unit_amount_minor": 469000,
+    "credits_quantity": "50000",
+    "minimum_seats": 1,
+    "entitlements": {
+      "benefits": {
+        "zh": [
+          "一次性到账 50,000 Sage Credits 汇入众妙之门 · 企业共享额度池（需生效企业套餐）",
+          "自确认付款起 1 个自然月顺延至次日北京时间 00:00 有效",
+          "适合大促旺季多店铺批量审核、评论深挖与广告诊断共享调用"
+        ],
+        "en": [
+          "50,000 shared business Sage Credits added to the company pool (active business plan required)",
+          "Valid for 1 calendar month from confirmed payment until the following 00:00 Beijing time",
+          "Built for peak-season multi-store audits, review intelligence and ad diagnostics across seats"
+        ]
+      }
+    },
+    "entitlement_version": "ent-2026-12",
+    "credit_rule_version": "credit-2026-12",
+    "terms_version": "purchase-2026-12"
+  }
+]

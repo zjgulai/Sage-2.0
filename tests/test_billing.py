@@ -44,33 +44,47 @@ class BillingHTTPTests(unittest.TestCase):
         self.assertEqual(status, 200)
         plans = {plan['code']: plan for plan in data['plans']}
         self.assertEqual(plans['pro']['monthly_amount_minor'], 19900)
+        self.assertEqual(plans['pro']['annual_amount_minor'], 199000)
+        self.assertEqual(plans['pro']['credits'], 2000)
         self.assertEqual(plans['pro_plus']['monthly_amount_minor'], 49900)
+        self.assertEqual(plans['pro_plus']['annual_amount_minor'], 499000)
+        self.assertEqual(plans['pro_plus']['credits'], 6000)
         self.assertEqual(plans['ultra']['monthly_amount_minor'], 199000)
-        self.assertIsNone(plans['pro']['annual_amount_minor'])
+        self.assertEqual(plans['ultra']['annual_amount_minor'], 1990000)
+        self.assertEqual(plans['ultra']['credits'], 26000)
         self.assertEqual(plans['teams']['minimum_seats'], 1)
+        self.assertEqual(plans['teams']['monthly_amount_minor'], 69900)
+        self.assertEqual(plans['teams']['annual_amount_minor'], 699000)
+        self.assertEqual(plans['teams']['credits'], 8000)
         self.assertEqual(plans['enterprise']['minimum_seats'], 10)
+        self.assertIsNone(plans['enterprise']['monthly_amount_minor'])
+        self.assertIsNone(plans['enterprise']['annual_amount_minor'])
         self.assertIsNone(plans['enterprise']['credits'])
         self.assertTrue(all(not plan['purchasable'] for plan in plans.values()))
 
     def test_quote_is_server_priced_preview_not_an_order(self):
-        status, data = self.request('/api/billing/quotes',
-                                    {'plan_code': 'pro', 'billing_cycle': 'monthly', 'seat_quantity': 1})
-        self.assertEqual(status, 200)
-        self.assertEqual(data['amount_minor'], 19900)
-        self.assertEqual(data['renewal_amount_minor'], 19900)
-        self.assertFalse(data['purchasable'])
-        self.assertTrue(data['preview_only'])
-        self.assertNotIn('order_id', data)
+        for payload, expected in [
+            ({'plan_code': 'pro', 'billing_cycle': 'monthly', 'seat_quantity': 1}, 19900),
+            ({'plan_code': 'pro', 'billing_cycle': 'annual', 'seat_quantity': 1}, 199000),
+            ({'plan_code': 'teams', 'billing_cycle': 'monthly', 'seat_quantity': 2}, 139800),
+            ({'plan_code': 'teams', 'billing_cycle': 'annual', 'seat_quantity': 1}, 699000),
+        ]:
+            with self.subTest(payload=payload):
+                status, data = self.request('/api/billing/quotes', payload)
+                self.assertEqual(status, 200)
+                self.assertEqual(data['amount_minor'], expected)
+                self.assertEqual(data['renewal_amount_minor'], expected)
+                self.assertFalse(data['purchasable'])
+                self.assertTrue(data['preview_only'])
+                self.assertNotIn('order_id', data)
 
     def test_unconfigured_prices_and_invalid_seats_are_rejected(self):
         for payload, code in [
-            ({'plan_code': 'pro', 'billing_cycle': 'annual', 'seat_quantity': 1}, 'PRICE_NOT_CONFIGURED'),
             ({'plan_code': 'teams', 'billing_cycle': 'monthly', 'seat_quantity': 0}, 'INVALID_SEATS'),
-            ({'plan_code': 'teams', 'billing_cycle': 'monthly', 'seat_quantity': 1}, 'PRICE_NOT_CONFIGURED'),
-            ({'plan_code': 'teams', 'billing_cycle': 'monthly', 'seat_quantity': 2}, 'PRICE_NOT_CONFIGURED'),
             ({'plan_code': 'enterprise', 'billing_cycle': 'monthly', 'seat_quantity': 9}, 'INVALID_SEATS'),
             ({'plan_code': 'enterprise', 'billing_cycle': 'monthly', 'seat_quantity': 10}, 'PRICE_NOT_CONFIGURED'),
             ({'plan_code': 'enterprise', 'billing_cycle': 'monthly', 'seat_quantity': 11}, 'PRICE_NOT_CONFIGURED'),
+            ({'plan_code': 'enterprise', 'billing_cycle': 'annual', 'seat_quantity': 10}, 'PRICE_NOT_CONFIGURED'),
             ({'plan_code': 'pro', 'billing_cycle': 'monthly', 'seat_quantity': True}, 'INVALID_SEATS'),
             ({'plan_code': 'pro', 'billing_cycle': 'monthly', 'seat_quantity': 2}, 'INVALID_SEATS'),
             ({'plan_code': 'pro', 'billing_cycle': 'monthly', 'seat_quantity': 1, 'amount_minor': 1}, 'INVALID_REQUEST'),
