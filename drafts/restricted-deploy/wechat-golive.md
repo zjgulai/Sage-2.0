@@ -31,3 +31,11 @@
 - 付款结果只认两种证据：验签解密后的支付通知，或服务器主动查单返回的 SUCCESS。
 - 用户取消已出码的订单：先关单再查单，查到 CLOSED 才关闭订单；关单未确认时，用户再次取消或超时任务（`close_unpaid_orders`，每 5 分钟）会重发关单，普通查单从不重发。
 - 退款：每笔退款只提交一次（持久化认领），之后只查询；只有退款查询返回 SUCCESS 且金额、单号全部吻合才确认退款。
+
+
+## 5. 2026-12-19 服务器凭据与部署交接
+
+- 已在 `/opt/sage-docker-preview/shared/secrets/` 写入 `wechat_native.json`（10001:10001，0400，11 个字段）。来源：同目录已有的 `wechat_merchant_serial`、`wechat_apiclient_key.pem`、`wechat_pay_public.pem`、`wechat_pub_key_id`、`wechat_api_v3_key`；`app_id` 为 `wxfdc44ab64084d2ac`。写入前核对：证书序列号与商户平台一致，私钥与证书公钥匹配，平台公钥指纹与商户平台下载文件一致，APIv3 密钥 32 字节。
+- 校验：用生产 `sage-app:5e46681c` 镜像起一次性容器（`--network none`，只读挂载该文件）调用 `load_wechat_credentials`，输出 LOAD_OK。没有挂载给正在运行的 app，`SAGE_COMPOSE_OVERLAYS` 仍为空。
+- 合并 `a7ae9c0`（微信套餐、关单、退款，出站加 `api.mch.weixin.qq.com`）已在 main，但**尚未部署**：生产 web 现为今天手工叠加的 `sage-web:crowdtest-356a52069`，按原流程重建 web 会覆盖众测挂载。请在下一次发布时一并带上，并保留众测叠加。
+- 下次发布后开启微信收款仍需：`SAGE_COMPOSE_OVERLAYS` 加 `wechat`；`billing_sales.json` 增加 `approved_channels.wechat` 与成对的 `wechat_live_enabled`/`wechat_egress_proxy`；正式商品与条款就位；0.01 元实款与退款验收。
