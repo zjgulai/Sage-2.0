@@ -65,6 +65,7 @@ if [[ "$MODE" == "quick" ]]; then
     backend.store_v2_m1_tests
     backend.store_v2_m2_tests
     backend.store_v2_m3_tests
+    backend.store_v2_wave2_admission_tests
     backend.commerce.subscription_tests
     backend.security_tests
     backend.desktop_auth_tests

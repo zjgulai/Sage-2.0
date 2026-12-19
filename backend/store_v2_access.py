@@ -119,6 +119,7 @@ def _expand_plan_items(
     published_cands = {k: v for k, v in latest_cands.items() if v.admission_state == 'published'}
 
     ordered_slugs: list[str] = []
+    optional_bundle_slugs: list[str] = []
     automation_slugs: set[str] = set()
     explicit_set: set[str] = set()
 
@@ -167,6 +168,20 @@ def _expand_plan_items(
                 err = _register_canonical_slug(member_slug, enable_auto=enable_auto)
                 if err is not None:
                     return None, err
+            for opt_slug in bundle.get('optional_preparing_assets', ()):
+                opt_entry = REGISTRY_BY_SLUG.get(opt_slug)
+                if opt_entry is None:
+                    continue
+                opt_cand = published_cands.get(opt_slug)
+                opt_iface = (
+                    opt_cand.engine_interface_version
+                    if opt_cand is not None
+                    else opt_entry['versions']['engine_interface_version']
+                )
+                if (opt_entry['static_supply_state'] == 'explicit_gap' and opt_cand is None) or _EXPLICIT_GAP_INTERFACE_RE.fullmatch(opt_iface):
+                    continue
+                if opt_slug not in explicit_set and opt_slug not in optional_bundle_slugs:
+                    optional_bundle_slugs.append(opt_slug)
             continue
 
         canonical = resolve_registry_slug(raw_slug)
@@ -179,7 +194,7 @@ def _expand_plan_items(
     expanded: list[dict[str, Any]] = []
     visited: set[str] = set()
 
-    def _visit(slug: str, *, is_direct: bool) -> None:
+    def _visit(slug: str, *, is_direct: bool, is_optional: bool = False) -> None:
         if slug in visited:
             return
         visited.add(slug)
@@ -190,7 +205,7 @@ def _expand_plan_items(
                 REGISTRY_BY_SLUG[dep_slug]['static_supply_state'] != 'explicit_gap'
                 or dep_slug in published_cands
             ):
-                _visit(dep_slug, is_direct=False)
+                _visit(dep_slug, is_direct=False, is_optional=is_optional)
         cand = published_cands.get(slug)
         pinned_ver = cand.solution_release_version if cand is not None else reg['versions']['solution_release_version']
         cap_std_ver = (
@@ -204,6 +219,8 @@ def _expand_plan_items(
         artifact_delivery = build_artifact_delivery_descriptor(
             slug, reg['asset_kind'], pinned_ver, is_admitted=is_admitted
         )
+        dep_tier = 'optional' if is_optional else 'all'
+        origin = 'optional_bundle_member' if is_optional else ('selected' if is_direct else 'required_dependency')
         expanded.append({
             'slug': slug,
             'asset_kind': reg['asset_kind'],
@@ -212,9 +229,9 @@ def _expand_plan_items(
             'pinned_version': pinned_ver,
             'capability_standard_version': cap_std_ver,
             'engine_interface_version': eng_iface_ver,
-            'dependency_tier': 'all',
-            'required': True,
-            'selection_origin': 'selected' if is_direct else 'required_dependency',
+            'dependency_tier': dep_tier,
+            'required': not is_optional,
+            'selection_origin': origin,
             'permission_tier': 'read_only',
             'sanbao_bucket': bucket_zh,
             'sanbao_sub_kind': sub_kind,
@@ -225,7 +242,9 @@ def _expand_plan_items(
         })
 
     for s in ordered_slugs:
-        _visit(s, is_direct=True)
+        _visit(s, is_direct=True, is_optional=False)
+    for opt_s in optional_bundle_slugs:
+        _visit(opt_s, is_direct=False, is_optional=True)
 
     if len(expanded) > MAX_PLAN_ITEMS:
         return None, ('INVALID_REQUEST', 422, f'展开必选依赖后总组件数超过上限 {MAX_PLAN_ITEMS}。')

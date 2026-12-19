@@ -293,6 +293,28 @@ _CLEAN_ROOM_KNOWLEDGE_SPECS: dict[str, dict[str, Any]] = {
             ),
         ],
     },
+    'ad-diagnosis-methodology-pack': {
+        'name': '出海广告归因诊断方法包',
+        'ownership_scope': 'sage_pack',
+        'source_tier': _TIER_K0,
+        'half_life_days': 180,
+        'effective_from': '2026-12-19T00:00:00Z',
+        'expires_at': '2027-06-17T00:00:00Z',
+        'expert': {'id': 'ad-attribution-steward', 'name': '自航', 'role': '跨境广告归因与投放异常复核'},
+        'sop': [
+            '仅输出频次疲劳、点击率衰减与落地页承接断层的只读诊断判据，挂载于 sage_pack 作用域。',
+            '缺失真实广告花费输入时严格熔断投资回报率推算，到达 180 天半衰期后强制触发复核。',
+        ],
+        'files': [
+            (
+                'clauses/ad-attribution-diagnostic-rubric.md',
+                '# 出海效果广告异常归因标准判据\n\n'
+                '1. 频次攀升伴随点击率连续两个周期下滑判定为素材疲劳，优先轮换首帧而非盲目扩预算。\n'
+                '2. 点击率稳定但结账转化断层时优先核查落地页加载、库存尺码断码与配送费变动。\n'
+                '3. 缺失广告花费或成本字段时严禁模型估算投资回报率，必须返回缺参弃权并维持只读建议边界。\n',
+            ),
+        ],
+    },
     'eu-packaging-epr-compliance-pack': {
         'name': '欧洲包装法与环保回收标识核查知识包',
         'ownership_scope': 'sage_pack',
@@ -401,8 +423,14 @@ def build_wave2_skill_bundle_payload(slug: str, pinned_version: str) -> dict[str
         f'name: {slug}\n'
         f'version: {pinned_version}\n'
         f"description: {spec['name']}（Clean-Room M2 声明式只读技能包）\n"
+        'evidence_cap: M2_SYNTHETIC_VALIDATED\n'
         f'applicable_scopes: [{scopes_yaml}]\n'
         'required_knowledge_tiers: [platform_official_rules, verified_industry_rubric]\n'
+        'deterministic_calculator_catalog:\n'
+        '  - gross_margin_breakeven_roas\n'
+        '  - first_leg_dimensional_freight\n'
+        '  - listing_compliance_threshold\n'
+        '  - tiered_1688_procurement_quote\n'
         'required_calculators:\n'
         f"  - calculator_kind: {spec['calculator_kind']}\n"
         f"    formula_version: {spec['formula_version']}\n"

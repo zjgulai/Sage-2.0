@@ -9,6 +9,8 @@ from backend import store_catalog
 from backend.models import StoreWorkflow, StoreWorkflowAudit
 from backend.store_v2_supply_admission import (
     OfficialReviewPublishRequiredError,
+    _append_candidate_state,
+    get_active_published_candidate,
     verify_published_review_gate,
 )
 
@@ -36,10 +38,6 @@ class Command(BaseCommand):
         reason = options['reason'].strip()
         if not operator or not reason or len(operator) > 120 or len(reason) > 500:
             raise CommandError('INVALID_ARGUMENT')
-        if workflow.status == options['status']:
-            self.stdout.write(json.dumps({'workflow': workflow.slug, 'status': workflow.status,
-                                          'changed': False}))
-            return
         if options['status'] == 'listed':
             if store_catalog.PRICES.get(workflow.slug, (None, True))[1]:
                 raise CommandError('PRICE_PLACEHOLDER: set the real price before listing this workflow')
@@ -51,6 +49,10 @@ class Command(BaseCommand):
                 )
             except OfficialReviewPublishRequiredError as exc:
                 raise CommandError(str(exc)) from exc
+        if workflow.status == options['status']:
+            self.stdout.write(json.dumps({'workflow': workflow.slug, 'status': workflow.status,
+                                          'changed': False}))
+            return
         if not options['confirm']:
             self.stdout.write(json.dumps({'workflow': workflow.slug, 'from_status': workflow.status,
                                           'to_status': options['status'], 'changed': False,
@@ -62,9 +64,10 @@ class Command(BaseCommand):
                 self.stdout.write(json.dumps({'workflow': row.slug, 'status': row.status,
                                               'changed': False}))
                 return
+            review = None
             if options['status'] == 'listed':
                 try:
-                    verify_published_review_gate(
+                    review = verify_published_review_gate(
                         row.slug,
                         solution_version=options.get('solution_version'),
                         review_number=options.get('review_number'),
@@ -78,5 +81,27 @@ class Command(BaseCommand):
             StoreWorkflowAudit.objects.create(workflow=row, from_status=from_status,
                                               to_status=row.status, operator=operator,
                                               reason=reason)
+            if options['status'] == 'listed' and review is not None and get_active_published_candidate(row.slug) is None:
+                _append_candidate_state(
+                    slug=row.slug,
+                    asset_kind='workflow',
+                    capability_standard_version=review.capability_standard_version,
+                    solution_release_version=review.solution_release_version,
+                    engine_interface_version=review.engine_interface_version,
+                    admission_state='published',
+                    review_ref=review.review_number,
+                )
+            elif options['status'] == 'preparing':
+                prev_cand = get_active_published_candidate(row.slug)
+                if prev_cand is not None:
+                    _append_candidate_state(
+                        slug=row.slug,
+                        asset_kind='workflow',
+                        capability_standard_version=prev_cand.capability_standard_version,
+                        solution_release_version=prev_cand.solution_release_version,
+                        engine_interface_version=prev_cand.engine_interface_version,
+                        admission_state='withdrawn',
+                        review_ref=prev_cand.published_review_ref,
+                    )
         self.stdout.write(json.dumps({'workflow': row.slug, 'from_status': from_status,
                                       'to_status': row.status, 'changed': True}))

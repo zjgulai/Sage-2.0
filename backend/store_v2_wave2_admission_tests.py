@@ -8,6 +8,7 @@ import json
 import os
 from pathlib import Path
 import re
+import subprocess
 from unittest import mock, skipUnless
 
 from cryptography.hazmat.primitives.asymmetric import rsa
@@ -326,6 +327,18 @@ class StoreWave2AdmissionIronGateTests(TestCase):
                 with self.assertRaises(OfficialReviewPublishRequiredError):
                     verify_published_review_gate(slug='content-review', review_number=orv)
 
+            # Mismatched solution_version must fail closed with OFFICIAL_REVIEW_PUBLISH_REQUIRED
+            with self.assertRaisesMessage(CommandError, 'OFFICIAL_REVIEW_PUBLISH_REQUIRED'):
+                call_command(
+                    'store_workflow_status',
+                    'content-review',
+                    'listed',
+                    solution_version='9.9.9',
+                    operator='ops_release',
+                    reason='Mismatched version must fail closed',
+                    confirm=True,
+                )
+
             call_command(
                 'store_supply_activate',
                 'content-review',
@@ -348,9 +361,10 @@ class StoreWave2AdmissionIronGateTests(TestCase):
             # content-review grants 5 trial units on first order, so runtime_gate_state turns 'ready'
             self.assertEqual(active_item['runtime_gate_state'], 'ready')
 
-            # Emergency rollback (`active -> preparing`) succeeds immediately without a new review
+            # Emergency rollback via store_workflow_status (`listed -> preparing`) succeeds immediately
+            # without a new review AND appends `withdrawn` to CapabilityCandidateRecord
             call_command(
-                'store_supply_activate',
+                'store_workflow_status',
                 'content-review',
                 'preparing',
                 operator='ops_oncall',
@@ -614,7 +628,28 @@ class StoreWave2BundleAndAccessPlanContractTests(TestCase):
             'sagepack-signature-invalid',
         )
 
-        # Pull SKILL.md skill bundle and verify deterministic calculator binding & negative boundary
+        # Cross-language Ed25519 signature verification using Node.js crypto matching Sanbao sagepack-bundle.ts
+        node_verify = subprocess.run(
+            [
+                'node',
+                '-e',
+                'const crypto=require("node:crypto");'
+                'const b=JSON.parse(process.argv[1]);'
+                'function canonical(v){if(v===null||typeof v!=="object")return JSON.stringify(v);'
+                'if(Array.isArray(v))return "["+v.map(canonical).join(",")+"]";'
+                'return "{"+Object.keys(v).sort().map(k=>JSON.stringify(k)+":"+canonical(v[k])).join(",")+"}";}'
+                'const key=crypto.createPublicKey(b.publicKeyPem);'
+                'const ok=crypto.verify(null,Buffer.from(canonical(b.manifest),"utf8"),key,Buffer.from(b.signature,"base64"));'
+                'process.exit(ok?0:1);',
+                json.dumps(kb_bundle['sagepackBundle'], ensure_ascii=False),
+            ],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        self.assertEqual(node_verify.returncode, 0, node_verify.stderr)
+
+        # Pull SKILL.md skill bundle and verify 4 deterministic calculators, M2 evidence cap & negative boundary
         sk_art_resp = self.client.get(
             f'/api/desktop/store/access-plans/{plan_code}/artifacts/safety-distance-measure',
             **desktop_headers,
@@ -624,10 +659,40 @@ class StoreWave2BundleAndAccessPlanContractTests(TestCase):
         expected_sk_sha = wire_items['safety-distance-measure']['artifact_delivery']['artifact_sha256']
         self.assertEqual(hashlib.sha256(canonical_json_bytes(sk_bundle['files'])).hexdigest(), expected_sk_sha)
         skill_md_text = sk_bundle['files'][0]['content']
+        self.assertIn('evidence_cap: M2_SYNTHETIC_VALIDATED', skill_md_text)
         self.assertIn('urn:sage:contracts:deterministic-calculators:v1', skill_md_text)
-        self.assertIn('listing_compliance_threshold', skill_md_text)
+        for calc_kind in (
+            'gross_margin_breakeven_roas',
+            'first_leg_dimensional_freight',
+            'listing_compliance_threshold',
+            'tiered_1688_procurement_quote',
+        ):
+            self.assertIn(calc_kind, skill_md_text)
         self.assertIn('INDETERMINATE_MISSING_INPUT', skill_md_text)
         self.assertIn('permission_ceiling: read_only', skill_md_text)
+
+        # Cold-start bundle (`existing-gmv-growth-pack`) expands required (`all`) + Stage-2 (`optional`) wire items
+        bundle_plan_resp = web.post(
+            '/api/store/v1/access-plans',
+            data=json.dumps({
+                'operating_scope': SAMPLE_SCOPE,
+                'selected_slugs': ['existing-gmv-growth-pack'],
+            }),
+            content_type='application/json',
+            **web_headers,
+        )
+        self.assertEqual(bundle_plan_resp.status_code, 201, bundle_plan_resp.content)
+        self._assert_zero_d04_05_leaks(bundle_plan_resp.json())
+        bundle_code = bundle_plan_resp.json()['access_plan']['plan_code']
+        bundle_pull = self.client.get(f'/api/desktop/store/access-plans/{bundle_code}', **desktop_headers).json()
+        self.assertEqual(_validate_schema_node(bundle_pull, defs['DesktopAccessPlanPull'], defs), [])
+        bundle_wire = {it['slug']: it for it in bundle_pull['envelope']['payload']['items']}
+        self.assertEqual(bundle_wire['ad-diagnosis']['dependency_tier'], 'all')
+        self.assertTrue(bundle_wire['ad-diagnosis']['required'])
+        self.assertEqual(bundle_wire['ad-diagnosis']['seat_id'], 'AGT-023')
+        self.assertEqual(bundle_wire['viral-remake']['dependency_tier'], 'optional')
+        self.assertFalse(bundle_wire['viral-remake']['required'])
+        self.assertEqual(bundle_wire['viral-remake']['seat_id'], 'AGT-032')
 
         # Emergency rollback immediately cuts off artifact download with 403 OFFICIAL_REVIEW_PUBLISH_REQUIRED
         call_command(
