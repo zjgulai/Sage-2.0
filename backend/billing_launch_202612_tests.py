@@ -160,12 +160,13 @@ class BillingLaunch202612Tests(TransactionTestCase):
 
         with override_settings(**sales_cfg):
             call_command('import_billing_products', str(OFFICIAL_PRODUCTS), '--apply', stdout=StringIO())
-            call_command('publish_billing_products', 'pro:2', '--apply', stdout=StringIO())
-            pro_annual = ProductVersion.objects.get(code='pro', version=2)
             terms_doc = purchase_terms('purchase-2026-12')
 
             t0 = datetime(2026, 12, 20, 4, 0, 0, tzinfo=dt_timezone.utc)
             with patch('django.utils.timezone.now', return_value=t0):
+                # Publish under frozen clock so effective_at <= t0 regardless of when tests run.
+                call_command('publish_billing_products', 'pro:2', '--apply', stdout=StringIO())
+                pro_annual = ProductVersion.objects.get(code='pro', version=2)
                 q = create_quote(
                     account, user, pro_annual.pk, 1, t0 + timedelta(minutes=10),
                     channel='wechat', buyer_region='CN', terms_digest=terms_doc['digest'],
