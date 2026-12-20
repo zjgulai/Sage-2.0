@@ -1,12 +1,20 @@
 ---
 title: 官网前后端实现审计与开发计划
 date: 2026-10-06
-updated: 2026-12-19
-status: Git main 已无损汇合远端 83846b9（微信 Native + 支付宝固定期限套餐代码）与 4e123da6（Wave 2 全栈 + Sage.app 0.2.11 + 众测二道门），但生产现网运行镜像仍冻结在 4e123da6（待创始人敲定定价与条款后再统一部署 main）；旧 8003 独立 Store 栈已归档停用；真实人民币扣费与外部店铺高危写穿透保持关闭
+updated: 2026-12-20
+status: 生产现网运行应用锚点已升级并冻结于 276bd81b（微信 Native + 支付宝固定期限商业支付正式开售），web 运行叠加众测 V2 包 e0b752dc5 的 sage-web:crowdtest-e0b752dc5-billing-276bd81；credits_verify_1c:1 已 retired 下架，purchase-2026-12 全部 12 档正式商业套餐已 published 在售；外部店铺高危写穿透保持关闭
 scope: 全官网、账户与 Sage Store V2 的商业上线演进；早期排除支付与录屏的范围仅为历史
 ---
 
 # 结论与审计边界
+
+## 众测 V2 包（`e0b752dc5`）热更新、`credits_verify_1c:1` 退役与 12 档正式套餐全面挂牌台账 · 2026-12-20
+
+遵循仓库铁律（**应用镜像源码锚点与后续纯文档运维台账 HEAD 分离**），生产主站（`81.68.192.59` · `sage-preview` `9444` 栈）已在 `sage-preview-db-1`、`sage-preview-egress-1`、`sage-preview-app-1` 全程零重启的前提下，串行完成众测 V2 静态层热更新与 12 档正式商业套餐切流挂牌：
+
+- **已上线运行镜像锚点（冻结）**：`app` 与 `egress` 运行 `sage-app:276bd81b9ac67195e3afc8dcacd4a832b23752f1`；`web` 基于 `sage-web:crowdtest-356a52069-billing-276bd81`（`sha256:10d88cb9c138f847a84271c611ab03d67710a5bbff33fc95dc81a7c3dcb7c5e6`，保留作秒级回滚标签）仅热替换 `/usr/share/nginx/html/internal/app-crowdtest/` 为 `sanbao-v2-crowdtest-e0b752dc5.tar.gz`（本机与远端 `/var/backups/sage/` 双端复核 SHA-256 均为 `c8289e976f3ecfe7b3810ae8a4b3d553750a7e41531fb26d349ff6f87cdbbe54`；解压后 `index.html` `49,670B` SHA-256 `f8ba06978563c440f018a2d4980396e4a6b56e3d52109be19e99426839e32188`，`harness.js` `3,345,151B` SHA-256 `77dae95d12c4bcf48552b452c06aa825974b47c0774a80f1cff8294e157c6345`），构建并切换至 `sage-web:crowdtest-e0b752dc5-billing-276bd81`（`sha256:b2398beebffc78f054d49437f0f2c5cc09bf83836f38c141c28f558bb4eec26a`，`2026-12-20T14:16:16Z` `--no-deps` 启动达 `healthy`，`/etc/nginx/nginx.conf` 与全部 `276bd81b` 计费静态页逐字节零变化）。
+- **跳过 `¥0.01` 官网建单、`credits_verify_1c:1` 退役与 12 档正式套餐挂牌（`2026-12-20T14:17:19Z`）**：按创始人指令跳过官网 `¥0.01` 建单扫码环节（切流前实测 `sage_preview` 库 `Quote / Order / PaymentAttempt / PaymentFact / CreditBatch` 均为 `0`），在原子事务内将 `credits_verify_1c:1`（`9bbdb27c-9f5d-408f-9087-a88ce432e7c2`）置为 `retired`（严禁物理 `DELETE`），并通过 `publish_billing_products --apply` 原子挂牌全部 **12 档 `purchase-2026-12` 正式商业套餐**（`pro:1`/`pro:2` `19900`/`199000` 分、`2000` Credits/服务月；`pro_plus:1`/`pro_plus:2` `49900`/`499000` 分、`6000` Credits/服务月；`ultra:1`/`ultra:2` `199000`/`1990000` 分、`26000` Credits/服务月；`teams:1`/`teams:2` `69900`/`699000` 分/席、`8000` Credits/席/服务月；个人加油包 `credits_pack_1k:1` `11900` 分/`1000` 点、`credits_pack_5k:1` `54900` 分/`5000` 点；企业加油包 `credits_pack_10k_biz:1` `99000` 分/`10000` 点、`credits_pack_50k_biz:1` `469000` 分/`50000` 点）。硬断言生产库 `published` 总数精确等于 `12`、`draft = 0`、个人登录态 `/api/billing/purchase-catalog` 精确返回 8 档个人可购项且不含 `credits_verify_1c`。
+- **公网 HTTPS 双线实核与四容器健康读数**：公网匿名访问 `/internal/app-crowdtest`、`/internal/app-crowdtest/`、`harness.js` 均返 `401`（`Basic realm="Sage internal"`），同镜像 `SNI=sagegogo.com` 合成口令沙盒返 `200` 且哈希与 `SAMEORIGIN` / `private, no-cache` / CSP 响应头一致；`/pages/pricing.html`、`pricing-en.html`、`billing.html`、`/pages/billing-catalog.json`、`/api/billing/catalog` 均返 `200`（完整展示 12 档正式套餐价格，`0` 处残留 `credits_verify_1c` 或 `0.01`）；对已下架 UUID `9bbdb27c-9f5d-408f-9087-a88ce432e7c2` 发起 `POST /api/billing/purchase-quotes` 公网匿名返 `403`、登录态拦截拒绝（`CONFIG_INCOMPLETE`，库内 `Quote = 0`）；`/api/payments/webhooks/wechat` 与 `/api/payments/webhooks/alipay` `GET` 均返 `405`；`/store/`（`200`）、`/releases/latest-mac.json`（`200`，`0.2.11`）、`/health/ready`（`200`）全部零回归；`sage-preview-db-1`（自 `2026-12-19T09:57:27Z` 起 `restarts=0`）、`egress`、`app`、`web` 四容器全部 `Up (healthy)`。
 
 ## 统一 `main` 汇合（微信 Native / 支付宝固定期限支付就绪 + Wave 2）与旧 `8003` 栈退役台账 · 2026-12-19
 
