@@ -47,6 +47,7 @@ class Command(BaseCommand):
             self.stdout.write(json.dumps({
                 'appeal': appeal.number, 'run': run.number, 'state': appeal.state, 'units': appeal.units,
                 'item': appeal.item, 'reason': appeal.reason, 'charged': run.charged, 'refunded': run.refunded,
+                'settle_pending': bool(run.settle_error),
                 'decisions': appeal.decisions, 'notice_state': appeal.notice_state, 'files': appeal.file_ids,
                 'materials': [{'note': row.note, 'files': row.file_ids} for row in appeal.materials.all()]},
                 ensure_ascii=False))
@@ -61,6 +62,8 @@ class Command(BaseCommand):
             raise CommandError('INVALID_ARGUMENT: decide exactly these units: ' + ','.join(appeal.units))
         if appeal.state != 'open':
             raise CommandError('APPEAL_DECIDED')
+        if appeal.run.settle_error:
+            raise CommandError('SETTLEMENT_PENDING: settle the run first (store_settle_pending --retry)')
         refund = store_runs.refund_for(appeal, decisions)
         if not options['confirm']:
             self.stdout.write(json.dumps({'appeal': appeal.number, 'decisions': decisions, 'refund_credits': refund,
