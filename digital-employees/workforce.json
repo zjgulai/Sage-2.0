@@ -1,5 +1,35 @@
 [
   {
+    "ordinal": 0,
+    "id": "MGT-001",
+    "name": "天時",
+    "job": "首席执行官 CEO",
+    "count": 4,
+    "deliver": "全局目标取舍、优先级排序与资源再分配决策包",
+    "plane": "管理治理",
+    "domain": "经营与组织"
+  },
+  {
+    "ordinal": 0,
+    "id": "MGT-002",
+    "name": "地利",
+    "job": "首席增长官 CGO",
+    "count": 5,
+    "deliver": "需求侧 38 岗增量组合与异常分派决策包",
+    "plane": "管理治理",
+    "domain": "经营与组织"
+  },
+  {
+    "ordinal": 0,
+    "id": "MGT-003",
+    "name": "人和",
+    "job": "首席治理官 CGOv",
+    "count": 7,
+    "deliver": "财务合规与平台治理边界审计包",
+    "plane": "管理治理",
+    "domain": "经营与组织"
+  },
+  {
     "ordinal": 1,
     "id": "AGT-001",
     "name": "衡远",
@@ -473,7 +503,7 @@
     "ordinal": 49,
     "id": "AGT-048",
     "name": "积知",
-    "job": "知识技能与 Playbook 治理",
+    "job": "知识技能与工作流治理",
     "count": 17,
     "deliver": "能力版本与评估记录",
     "plane": "数据与 Agent 平台",
@@ -501,12 +531,12 @@
   },
   {
     "ordinal": 51,
-    "id": "AGT-051",
+    "id": "EXT-001",
     "name": "BoBo",
     "job": "管理员",
     "count": null,
     "deliver": "工作区配置、成员管理与变更记录",
-    "plane": "数据与 Agent 平台",
+    "plane": "扩展成员",
     "domain": "数据与 AI 运行",
     "responsibility": "维护工作区、成员和基础配置，执行已获授权的日常管理操作并保留变更记录。",
     "skillsProposed": [
@@ -516,16 +546,17 @@
       "数字员工启停配置",
       "连接器配置管理",
       "管理记录与问题分流"
-    ]
+    ],
+    "seat_namespace": "extension_pool"
   },
   {
     "ordinal": 52,
-    "id": "AGT-052",
+    "id": "EXT-002",
     "name": "筑程",
     "job": "全栈工程师",
     "count": null,
     "deliver": "可运行应用、测试报告与部署交付包",
-    "plane": "数据与 Agent 平台",
+    "plane": "扩展成员",
     "domain": "数据与 AI 运行",
     "responsibility": "将业务需求落实为前后端应用，完成数据库建模、测试与部署交付。",
     "skillsProposed": [
@@ -537,506 +568,557 @@
       "自动化测试",
       "部署发布",
       "缺陷定位与修复"
-    ]
+    ],
+    "seat_namespace": "extension_pool"
   },
   {
     "ordinal": 53,
-    "id": "AGT-053",
+    "id": "EXT-003",
     "name": "启澄",
     "job": "待分配岗位",
     "count": null,
     "deliver": "待岗位配置后确定",
     "plane": "扩展成员",
-    "domain": "待分配"
+    "domain": "待分配",
+    "seat_namespace": "extension_pool"
   },
   {
     "ordinal": 54,
-    "id": "AGT-054",
+    "id": "EXT-004",
     "name": "闻溪",
     "job": "待分配岗位",
     "count": null,
     "deliver": "待岗位配置后确定",
     "plane": "扩展成员",
-    "domain": "待分配"
+    "domain": "待分配",
+    "seat_namespace": "extension_pool"
   },
   {
     "ordinal": 55,
-    "id": "AGT-055",
+    "id": "EXT-005",
     "name": "予宁",
     "job": "待分配岗位",
     "count": null,
     "deliver": "待岗位配置后确定",
     "plane": "扩展成员",
-    "domain": "待分配"
+    "domain": "待分配",
+    "seat_namespace": "extension_pool"
   },
   {
     "ordinal": 56,
-    "id": "AGT-056",
+    "id": "EXT-006",
     "name": "昭禾",
     "job": "待分配岗位",
     "count": null,
     "deliver": "待岗位配置后确定",
     "plane": "扩展成员",
-    "domain": "待分配"
+    "domain": "待分配",
+    "seat_namespace": "extension_pool"
   },
   {
     "ordinal": 57,
-    "id": "AGT-057",
+    "id": "EXT-007",
     "name": "沐川",
     "job": "待分配岗位",
     "count": null,
     "deliver": "待岗位配置后确定",
     "plane": "扩展成员",
-    "domain": "待分配"
+    "domain": "待分配",
+    "seat_namespace": "extension_pool"
   },
   {
     "ordinal": 58,
-    "id": "AGT-058",
+    "id": "EXT-008",
     "name": "嘉树",
     "job": "待分配岗位",
     "count": null,
     "deliver": "待岗位配置后确定",
     "plane": "扩展成员",
-    "domain": "待分配"
+    "domain": "待分配",
+    "seat_namespace": "extension_pool"
   },
   {
     "ordinal": 59,
-    "id": "AGT-059",
+    "id": "EXT-009",
     "name": "云舒",
     "job": "待分配岗位",
     "count": null,
     "deliver": "待岗位配置后确定",
     "plane": "扩展成员",
-    "domain": "待分配"
+    "domain": "待分配",
+    "seat_namespace": "extension_pool"
   },
   {
     "ordinal": 60,
-    "id": "AGT-060",
+    "id": "EXT-010",
     "name": "景和",
     "job": "待分配岗位",
     "count": null,
     "deliver": "待岗位配置后确定",
     "plane": "扩展成员",
-    "domain": "待分配"
+    "domain": "待分配",
+    "seat_namespace": "extension_pool"
   },
   {
     "ordinal": 61,
-    "id": "AGT-061",
+    "id": "EXT-011",
     "name": "林序",
     "job": "待分配岗位",
     "count": null,
     "deliver": "待岗位配置后确定",
     "plane": "扩展成员",
-    "domain": "待分配"
+    "domain": "待分配",
+    "seat_namespace": "extension_pool"
   },
   {
     "ordinal": 62,
-    "id": "AGT-062",
+    "id": "EXT-012",
     "name": "若谷",
     "job": "待分配岗位",
     "count": null,
     "deliver": "待岗位配置后确定",
     "plane": "扩展成员",
-    "domain": "待分配"
+    "domain": "待分配",
+    "seat_namespace": "extension_pool"
   },
   {
     "ordinal": 63,
-    "id": "AGT-063",
+    "id": "EXT-013",
     "name": "知夏",
     "job": "待分配岗位",
     "count": null,
     "deliver": "待岗位配置后确定",
     "plane": "扩展成员",
-    "domain": "待分配"
+    "domain": "待分配",
+    "seat_namespace": "extension_pool"
   },
   {
     "ordinal": 64,
-    "id": "AGT-064",
+    "id": "EXT-014",
     "name": "舒言",
     "job": "待分配岗位",
     "count": null,
     "deliver": "待岗位配置后确定",
     "plane": "扩展成员",
-    "domain": "待分配"
+    "domain": "待分配",
+    "seat_namespace": "extension_pool"
   },
   {
     "ordinal": 65,
-    "id": "AGT-065",
+    "id": "EXT-015",
     "name": "青岑",
     "job": "待分配岗位",
     "count": null,
     "deliver": "待岗位配置后确定",
     "plane": "扩展成员",
-    "domain": "待分配"
+    "domain": "待分配",
+    "seat_namespace": "extension_pool"
   },
   {
     "ordinal": 66,
-    "id": "AGT-066",
+    "id": "EXT-016",
     "name": "宥安",
     "job": "待分配岗位",
     "count": null,
     "deliver": "待岗位配置后确定",
     "plane": "扩展成员",
-    "domain": "待分配"
+    "domain": "待分配",
+    "seat_namespace": "extension_pool"
   },
   {
     "ordinal": 67,
-    "id": "AGT-067",
+    "id": "EXT-017",
     "name": "星阑",
     "job": "待分配岗位",
     "count": null,
     "deliver": "待岗位配置后确定",
     "plane": "扩展成员",
-    "domain": "待分配"
+    "domain": "待分配",
+    "seat_namespace": "extension_pool"
   },
   {
     "ordinal": 68,
-    "id": "AGT-068",
+    "id": "EXT-018",
     "name": "映川",
     "job": "待分配岗位",
     "count": null,
     "deliver": "待岗位配置后确定",
     "plane": "扩展成员",
-    "domain": "待分配"
+    "domain": "待分配",
+    "seat_namespace": "extension_pool"
   },
   {
     "ordinal": 69,
-    "id": "AGT-069",
+    "id": "EXT-019",
     "name": "书砚",
     "job": "待分配岗位",
     "count": null,
     "deliver": "待岗位配置后确定",
     "plane": "扩展成员",
-    "domain": "待分配"
+    "domain": "待分配",
+    "seat_namespace": "extension_pool"
   },
   {
     "ordinal": 70,
-    "id": "AGT-070",
+    "id": "EXT-020",
     "name": "沅芷",
     "job": "待分配岗位",
     "count": null,
     "deliver": "待岗位配置后确定",
     "plane": "扩展成员",
-    "domain": "待分配"
+    "domain": "待分配",
+    "seat_namespace": "extension_pool"
   },
   {
     "ordinal": 71,
-    "id": "AGT-071",
+    "id": "EXT-021",
     "name": "时予",
     "job": "待分配岗位",
     "count": null,
     "deliver": "待岗位配置后确定",
     "plane": "扩展成员",
-    "domain": "待分配"
+    "domain": "待分配",
+    "seat_namespace": "extension_pool"
   },
   {
     "ordinal": 72,
-    "id": "AGT-072",
+    "id": "EXT-022",
     "name": "霁月",
     "job": "待分配岗位",
     "count": null,
     "deliver": "待岗位配置后确定",
     "plane": "扩展成员",
-    "domain": "待分配"
+    "domain": "待分配",
+    "seat_namespace": "extension_pool"
   },
   {
     "ordinal": 73,
-    "id": "AGT-073",
+    "id": "EXT-023",
     "name": "承晖",
     "job": "待分配岗位",
     "count": null,
     "deliver": "待岗位配置后确定",
     "plane": "扩展成员",
-    "domain": "待分配"
+    "domain": "待分配",
+    "seat_namespace": "extension_pool"
   },
   {
     "ordinal": 74,
-    "id": "AGT-074",
+    "id": "EXT-024",
     "name": "宁越",
     "job": "待分配岗位",
     "count": null,
     "deliver": "待岗位配置后确定",
     "plane": "扩展成员",
-    "domain": "待分配"
+    "domain": "待分配",
+    "seat_namespace": "extension_pool"
   },
   {
     "ordinal": 75,
-    "id": "AGT-075",
+    "id": "EXT-025",
     "name": "谨初",
     "job": "待分配岗位",
     "count": null,
     "deliver": "待岗位配置后确定",
     "plane": "扩展成员",
-    "domain": "待分配"
+    "domain": "待分配",
+    "seat_namespace": "extension_pool"
   },
   {
     "ordinal": 76,
-    "id": "AGT-076",
+    "id": "EXT-026",
     "name": "远音",
     "job": "待分配岗位",
     "count": null,
     "deliver": "待岗位配置后确定",
     "plane": "扩展成员",
-    "domain": "待分配"
+    "domain": "待分配",
+    "seat_namespace": "extension_pool"
   },
   {
     "ordinal": 77,
-    "id": "AGT-077",
+    "id": "EXT-027",
     "name": "怀瑾",
     "job": "待分配岗位",
     "count": null,
     "deliver": "待岗位配置后确定",
     "plane": "扩展成员",
-    "domain": "待分配"
+    "domain": "待分配",
+    "seat_namespace": "extension_pool"
   },
   {
     "ordinal": 78,
-    "id": "AGT-078",
+    "id": "EXT-028",
     "name": "溪桥",
     "job": "待分配岗位",
     "count": null,
     "deliver": "待岗位配置后确定",
     "plane": "扩展成员",
-    "domain": "待分配"
+    "domain": "待分配",
+    "seat_namespace": "extension_pool"
   },
   {
     "ordinal": 79,
-    "id": "AGT-079",
+    "id": "EXT-029",
     "name": "序白",
     "job": "待分配岗位",
     "count": null,
     "deliver": "待岗位配置后确定",
     "plane": "扩展成员",
-    "domain": "待分配"
+    "domain": "待分配",
+    "seat_namespace": "extension_pool"
   },
   {
     "ordinal": 80,
-    "id": "AGT-080",
+    "id": "EXT-030",
     "name": "南乔",
     "job": "待分配岗位",
     "count": null,
     "deliver": "待岗位配置后确定",
     "plane": "扩展成员",
-    "domain": "待分配"
+    "domain": "待分配",
+    "seat_namespace": "extension_pool"
   },
   {
     "ordinal": 81,
-    "id": "AGT-081",
+    "id": "EXT-031",
     "name": "以恒",
     "job": "待分配岗位",
     "count": null,
     "deliver": "待岗位配置后确定",
     "plane": "扩展成员",
-    "domain": "待分配"
+    "domain": "待分配",
+    "seat_namespace": "extension_pool"
   },
   {
     "ordinal": 82,
-    "id": "AGT-082",
+    "id": "EXT-032",
     "name": "清和",
     "job": "待分配岗位",
     "count": null,
     "deliver": "待岗位配置后确定",
     "plane": "扩展成员",
-    "domain": "待分配"
+    "domain": "待分配",
+    "seat_namespace": "extension_pool"
   },
   {
     "ordinal": 83,
-    "id": "AGT-083",
+    "id": "EXT-033",
     "name": "晴岚",
     "job": "待分配岗位",
     "count": null,
     "deliver": "待岗位配置后确定",
     "plane": "扩展成员",
-    "domain": "待分配"
+    "domain": "待分配",
+    "seat_namespace": "extension_pool"
   },
   {
     "ordinal": 84,
-    "id": "AGT-084",
+    "id": "EXT-034",
     "name": "望舒",
     "job": "待分配岗位",
     "count": null,
     "deliver": "待岗位配置后确定",
     "plane": "扩展成员",
-    "domain": "待分配"
+    "domain": "待分配",
+    "seat_namespace": "extension_pool"
   },
   {
     "ordinal": 85,
-    "id": "AGT-085",
+    "id": "EXT-035",
     "name": "若衡",
     "job": "待分配岗位",
     "count": null,
     "deliver": "待岗位配置后确定",
     "plane": "扩展成员",
-    "domain": "待分配"
+    "domain": "待分配",
+    "seat_namespace": "extension_pool"
   },
   {
     "ordinal": 86,
-    "id": "AGT-086",
+    "id": "EXT-036",
     "name": "书临",
     "job": "待分配岗位",
     "count": null,
     "deliver": "待岗位配置后确定",
     "plane": "扩展成员",
-    "domain": "待分配"
+    "domain": "待分配",
+    "seat_namespace": "extension_pool"
   },
   {
     "ordinal": 87,
-    "id": "AGT-087",
+    "id": "EXT-037",
     "name": "沐言",
     "job": "待分配岗位",
     "count": null,
     "deliver": "待岗位配置后确定",
     "plane": "扩展成员",
-    "domain": "待分配"
+    "domain": "待分配",
+    "seat_namespace": "extension_pool"
   },
   {
     "ordinal": 88,
-    "id": "AGT-088",
+    "id": "EXT-038",
     "name": "亦舟",
     "job": "待分配岗位",
     "count": null,
     "deliver": "待岗位配置后确定",
     "plane": "扩展成员",
-    "domain": "待分配"
+    "domain": "待分配",
+    "seat_namespace": "extension_pool"
   },
   {
     "ordinal": 89,
-    "id": "AGT-089",
+    "id": "EXT-039",
     "name": "栩然",
     "job": "待分配岗位",
     "count": null,
     "deliver": "待岗位配置后确定",
     "plane": "扩展成员",
-    "domain": "待分配"
+    "domain": "待分配",
+    "seat_namespace": "extension_pool"
   },
   {
     "ordinal": 90,
-    "id": "AGT-090",
+    "id": "EXT-040",
     "name": "语桐",
     "job": "待分配岗位",
     "count": null,
     "deliver": "待岗位配置后确定",
     "plane": "扩展成员",
-    "domain": "待分配"
+    "domain": "待分配",
+    "seat_namespace": "extension_pool"
   },
   {
     "ordinal": 91,
-    "id": "AGT-091",
+    "id": "EXT-041",
     "name": "泊宁",
     "job": "待分配岗位",
     "count": null,
     "deliver": "待岗位配置后确定",
     "plane": "扩展成员",
-    "domain": "待分配"
+    "domain": "待分配",
+    "seat_namespace": "extension_pool"
   },
   {
     "ordinal": 92,
-    "id": "AGT-092",
+    "id": "EXT-042",
     "name": "和颂",
     "job": "待分配岗位",
     "count": null,
     "deliver": "待岗位配置后确定",
     "plane": "扩展成员",
-    "domain": "待分配"
+    "domain": "待分配",
+    "seat_namespace": "extension_pool"
   },
   {
     "ordinal": 93,
-    "id": "AGT-093",
+    "id": "EXT-043",
     "name": "昭宁",
     "job": "待分配岗位",
     "count": null,
     "deliver": "待岗位配置后确定",
     "plane": "扩展成员",
-    "domain": "待分配"
+    "domain": "待分配",
+    "seat_namespace": "extension_pool"
   },
   {
     "ordinal": 94,
-    "id": "AGT-094",
+    "id": "EXT-044",
     "name": "景初",
     "job": "待分配岗位",
     "count": null,
     "deliver": "待岗位配置后确定",
     "plane": "扩展成员",
-    "domain": "待分配"
+    "domain": "待分配",
+    "seat_namespace": "extension_pool"
   },
   {
     "ordinal": 95,
-    "id": "AGT-095",
+    "id": "EXT-045",
     "name": "维清",
     "job": "待分配岗位",
     "count": null,
     "deliver": "待岗位配置后确定",
     "plane": "扩展成员",
-    "domain": "待分配"
+    "domain": "待分配",
+    "seat_namespace": "extension_pool"
   },
   {
     "ordinal": 96,
-    "id": "AGT-096",
+    "id": "EXT-046",
     "name": "云岫",
     "job": "待分配岗位",
     "count": null,
     "deliver": "待岗位配置后确定",
     "plane": "扩展成员",
-    "domain": "待分配"
+    "domain": "待分配",
+    "seat_namespace": "extension_pool"
   },
   {
     "ordinal": 97,
-    "id": "AGT-097",
+    "id": "EXT-047",
     "name": "安序",
     "job": "待分配岗位",
     "count": null,
     "deliver": "待岗位配置后确定",
     "plane": "扩展成员",
-    "domain": "待分配"
+    "domain": "待分配",
+    "seat_namespace": "extension_pool"
   },
   {
     "ordinal": 98,
-    "id": "AGT-098",
+    "id": "EXT-048",
     "name": "思齐",
     "job": "待分配岗位",
     "count": null,
     "deliver": "待岗位配置后确定",
     "plane": "扩展成员",
-    "domain": "待分配"
+    "domain": "待分配",
+    "seat_namespace": "extension_pool"
   },
   {
     "ordinal": 99,
-    "id": "AGT-099",
+    "id": "EXT-049",
     "name": "容与",
     "job": "待分配岗位",
     "count": null,
     "deliver": "待岗位配置后确定",
     "plane": "扩展成员",
-    "domain": "待分配"
+    "domain": "待分配",
+    "seat_namespace": "extension_pool"
   },
   {
     "ordinal": 100,
-    "id": "AGT-100",
+    "id": "EXT-050",
     "name": "予川",
     "job": "待分配岗位",
     "count": null,
     "deliver": "待岗位配置后确定",
     "plane": "扩展成员",
-    "domain": "待分配"
+    "domain": "待分配",
+    "seat_namespace": "extension_pool"
   },
   {
     "ordinal": 101,
-    "id": "AGT-101",
+    "id": "EXT-051",
     "name": "澄心",
     "job": "待分配岗位",
     "count": null,
     "deliver": "待岗位配置后确定",
     "plane": "扩展成员",
-    "domain": "待分配"
+    "domain": "待分配",
+    "seat_namespace": "extension_pool"
   },
   {
     "ordinal": 102,
-    "id": "AGT-102",
+    "id": "EXT-052",
     "name": "知微",
     "job": "待分配岗位",
     "count": null,
     "deliver": "待岗位配置后确定",
     "plane": "扩展成员",
-    "domain": "待分配"
+    "domain": "待分配",
+    "seat_namespace": "extension_pool"
   }
 ]

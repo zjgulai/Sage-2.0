@@ -33,7 +33,8 @@ _ORIGIN_AD_2 = 'AD' + '-Growth'
 _ORIGIN_PAPER = 'paper' + '_to_skills'
 _ORIGIN_PAPER_ALT = 'paper2' + 'skills'
 
-# Exact 18-rule machine ruleset aligned 1:1 with sage-d04-05-seller-sanitization-v1.json.
+# Exact 24-rule machine ruleset aligned 1:1 with sage-d04-05-seller-sanitization-v1.json (Epoch v1.2).
+D04_05_UI_WARNING_RULE_IDS: frozenset[str] = frozenset({'RULE-INTERNAL-PROTOCOL-JARGON'})
 D04_05_SELLER_SANITIZATION_RULES: tuple[tuple[str, re.Pattern[str]], ...] = (
     ('RULE-STORE-ROUTE-CODE', re.compile(r'\bST-0[1-6]\b')),
     ('RULE-DOMAIN-CODE', re.compile(r'\bD(?:0[1-9]|10)(?:-\d{2})?\b')),
@@ -62,10 +63,20 @@ D04_05_SELLER_SANITIZATION_RULES: tuple[tuple[str, re.Pattern[str]], ...] = (
         re.compile(rf'(?:\b{_PROVENANCE_PREFIX_A}\b|\b{_PROVENANCE_PREFIX_B}-015\b|{_ENTERPRISE_TYPO})'),
     ),
     ('RULE-REAL-ASIN-LITERAL', re.compile(rf'\b{_ASIN_PREFIX}[A-Z0-9]{{8}}\b')),
+    ('RULE-OFFICIAL-REVIEW-ID', re.compile(r'\bORV-\d{8}-[A-Z0-9-]+\b')),
+    ('RULE-INTERNAL-FLOW-ID', re.compile(r'\bFLOW-[A-Z0-9-]+\b')),
+    ('RULE-MGT-SKILL-SLOT-ID', re.compile(r'\bSKILL-MGT-\d+-[A-Z0-9-]+\b')),
+    ('RULE-SOURCE-CATALOG-ID', re.compile(rf'\b{_PROVENANCE_PREFIX_B}-\d{{3,4}}\b')),
+    ('RULE-INTERNAL-COST-MICROS', re.compile(r'\bcost_micros\b')),
+    ('RULE-INTERNAL-PROTOCOL-JARGON', re.compile(r'\b(?:MCP|JSON-RPC|Cordis)\b')),
 )
 
 FORBIDDEN_SELLER_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
-    *D04_05_SELLER_SANITIZATION_RULES,
+    *(
+        (rid, rx)
+        for rid, rx in D04_05_SELLER_SANITIZATION_RULES
+        if rid not in D04_05_UI_WARNING_RULE_IDS
+    ),
     ('INTERNAL_ST_CODE', re.compile(r'\bST-[A-Z0-9-]+\b')),
     ('INTERNAL_DOMAIN_CODE', re.compile(r'\bD(?:0[1-9]|10)(?:-[A-Z0-9-]+)?\b')),
     ('INTERNAL_BVS_CODE', re.compile(r'\bBVS-[A-Z0-9-]+\b')),

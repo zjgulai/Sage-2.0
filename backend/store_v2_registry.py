@@ -59,15 +59,27 @@ DOMAIN_RECOMMENDED_ASSETS: dict[str, tuple[str, ...]] = {
 }
 
 
-def _trace(st: str, dom: str, scn: str, bvs: str, cvs: str, kb: str, wp: str) -> dict[str, str]:
+def _trace(
+    st: str,
+    dom: str,
+    scn: str,
+    bvs: str,
+    ssl: str,
+    kb: str,
+    wp_st: str,
+    soul_caps: tuple[str, ...] = (),
+) -> dict[str, Any]:
     return {
         'store_ticket_code': st,
         'domain_code': dom,
         'scenario_code': scn,
         'value_slice_code': bvs,
-        'capability_slice_code': cvs,
+        'store_slice_code': ssl,
+        'capability_slice_code': ssl,
         'kb_tier_code': kb,
-        'work_package_code': wp,
+        'store_workpackage_code': wp_st,
+        'work_package_code': wp_st,
+        'soul_capability_ids': list(soul_caps),
     }
 
 
@@ -240,7 +252,7 @@ ASSET_REGISTRY: tuple[dict[str, Any], ...] = (
         ),
         deps_opt=(_dep('extension_package', 'category-rubric-maternity-baby', min_version='1.0.0'),),
         benchmarks=_CONTENT_REVIEW_BENCHMARKS,
-        trace_meta=_trace('ST-001', 'D02-PRODUCT', 'SCN-001', 'BVS-02', 'CVS-01', 'K2', 'WP-D04-01'),
+        trace_meta=_trace('ST-001', 'D02-PRODUCT', 'SCN-001', 'BVS-02', 'SSL-01', 'K2', 'WP-ST-001', ('D04-06', 'D04-07')),
     ),
     _wf_entry(
         'storyboard', biz_domain_id=5, problem_family='video_creative', interface_l4='declarative_preview',
@@ -249,13 +261,13 @@ ASSET_REGISTRY: tuple[dict[str, Any], ...] = (
             ('商品卖点分镜与视觉构图编排', 'Selling-Point Storyboarding & Visual Framing'),
             ('15 秒短视频故事板与六视图生成', '15s storyboard PDF, six views, and MP4 kit'),
         ),
-        versions=('1.0.0', '1.1.0', 'storyboard-spec-v1'),
+        versions=('1.0.0', '1.1.0', 'mcp-v1'),
         channels=('tiktok_shop', 'instagram', 'youtube'),
         deps_all=(_dep('knowledge_base', 'platform-general-compliance-pack', min_version='1.0.0'),),
         deps_one=(_dep('tool_service', 'web-direct-upload-channel', label='网页上传商品主图与卖点说明'),),
         deps_opt=(_dep('extension_package', 'multi-market-locale-glossary', min_version='1.0.0'),),
         clause_prefix='VID-STORY',
-        trace_meta=_trace('ST-002', 'D05-GROWTH', 'SCN-004', 'BVS-04', 'CVS-02', 'K3', 'WP-D04-02'),
+        trace_meta=_trace('ST-002', 'D05-GROWTH', 'SCN-004', 'BVS-04', 'SSL-02', 'K3', 'WP-ST-002', ('D04-06',)),
     ),
     _wf_entry(
         'data-collect', biz_domain_id=4, problem_family='public_data_collection', interface_l4='web_and_mcp',
@@ -264,7 +276,7 @@ ASSET_REGISTRY: tuple[dict[str, Any], ...] = (
             ('跨平台公开页面去重采集与溯源', 'Cross-Platform Public Page Deduplicated Collection'),
             ('带时间戳与原文出处的数据集构建', 'Source-attributed public dataset extraction'),
         ),
-        versions=('1.2.0', '1.3.0', 'mcp-collect-v1'),
+        versions=('1.2.0', '1.3.0', 'mcp-data-collect-v1'),
         channels=('amazon', 'tiktok_shop', 'instagram', 'reddit', 'youtube'),
         deps_all=(_dep('tool_service', 'public-review-collector-service', min_version='1.0.0'),),
         deps_one=(
@@ -272,7 +284,7 @@ ASSET_REGISTRY: tuple[dict[str, Any], ...] = (
             _dep('tool_service', 'web-direct-upload-channel', label='网页端条件任务发起'),
         ),
         fixture_ref='SYN0000103', clause_prefix='PUB-DATA',
-        trace_meta=_trace('ST-003', 'D04-CHANNEL', 'SCN-002', 'BVS-01', 'CVS-03', 'K1', 'WP-D04-03'),
+        trace_meta=_trace('ST-003', 'D04-CHANNEL', 'SCN-002', 'BVS-01', 'SSL-03', 'K1', 'WP-ST-003', ('D04-03', 'D07-02')),
     ),
     _wf_entry(
         'ad-diagnosis', biz_domain_id=5, problem_family='ad_attribution', interface_l4='web_and_mcp',
@@ -281,7 +293,7 @@ ASSET_REGISTRY: tuple[dict[str, Any], ...] = (
             ('ROAS/CPA 异动诊断与只读调优清单', 'ROAS/CPA Anomaly Diagnosis & Read-Only Action Sheet'),
             ('单广告账户周期报表归因诊断', 'Single-account period ad report attribution diagnosis'),
         ),
-        versions=('1.2.0', '1.3.0', 'mcp-ad-diag-v1'),
+        versions=('1.2.0', '1.3.0', 'mcp-ad-diagnosis-v1'),
         channels=('meta_ads', 'tiktok_ads', 'google_ads'),
         deps_all=(_dep('knowledge_base', 'ad-diagnosis-methodology-pack', min_version='1.0.0'),),
         deps_one=(
@@ -289,7 +301,7 @@ ASSET_REGISTRY: tuple[dict[str, Any], ...] = (
             _dep('tool_service', 'store-remote-mcp-gateway', label='远程 MCP 传入结构化报表行'),
         ),
         fixture_ref='SYN0000102', clause_prefix='AD-DIAG',
-        trace_meta=_trace('ST-004', 'D05-GROWTH', 'SCN-005', 'BVS-01', 'CVS-04', 'K2', 'WP-D04-04'),
+        trace_meta=_trace('ST-004', 'D05-GROWTH', 'SCN-005', 'BVS-01', 'SSL-04', 'K2', 'WP-ST-004', ('D04-04', 'D01-03')),
     ),
     _wf_entry(
         'viral-remake', biz_domain_id=5, problem_family='video_creative', interface_l4='declarative_preview',
@@ -298,13 +310,13 @@ ASSET_REGISTRY: tuple[dict[str, Any], ...] = (
             ('高互动视频节奏拆解与原创重制', 'High-Engagement Video Pacing Teardown & Remake'),
             ('按参考结构全画面原创重制 9:16 视频', 'Original 9:16 video remake from structural teardown'),
         ),
-        versions=('1.0.0', '1.0.0', 'remake-spec-v1'),
+        versions=('1.0.0', '1.0.0', 'mcp-v1'),
         channels=('tiktok_shop', 'instagram', 'youtube'),
         deps_all=(_dep('knowledge_base', 'platform-general-compliance-pack', min_version='1.0.0'),),
         deps_one=(_dep('tool_service', 'web-direct-upload-channel', label='网页提交自有商品图片与参考结构'),),
         deps_opt=(_dep('extension_package', 'multi-market-locale-glossary', min_version='1.0.0'),),
         clause_prefix='VID-REMAKE',
-        trace_meta=_trace('ST-005', 'D05-GROWTH', 'SCN-004', 'BVS-04', 'CVS-05', 'K3', 'WP-D04-05'),
+        trace_meta=_trace('ST-005', 'D05-GROWTH', 'SCN-004', 'BVS-04', 'SSL-05', 'K3', 'WP-ST-005', ('D04-06',)),
     ),
     _wf_entry(
         'user-sentiment-analysis', biz_domain_id=6, problem_family='review_sentiment', interface_l4='web_and_mcp',
@@ -325,7 +337,7 @@ ASSET_REGISTRY: tuple[dict[str, Any], ...] = (
         ),
         deps_opt=(_dep('workbench', 'voc-evidence-workbench', min_version='1.0.0'),),
         clause_prefix='VOC-SENT',
-        trace_meta=_trace('ST-006', 'D06-SERVICE', 'SCN-003', 'BVS-02', 'CVS-06', 'K2', 'WP-D04-06'),
+        trace_meta=_trace('ST-006', 'D06-SERVICE', 'SCN-003', 'BVS-02', 'SSL-06', 'K2', 'WP-ST-006', ('D04-02', 'D01-05')),
     ),
     _wf_entry(
         'voc-opportunity-insight', biz_domain_id=2, problem_family='opportunity_discovery', interface_l4='web_and_mcp',
@@ -346,7 +358,7 @@ ASSET_REGISTRY: tuple[dict[str, Any], ...] = (
         ),
         deps_opt=(_dep('extension_package', 'multi-market-locale-glossary', min_version='1.0.0'),),
         clause_prefix='VOC-OPP',
-        trace_meta=_trace('ST-007', 'D02-PRODUCT', 'SCN-003', 'BVS-02', 'CVS-07', 'K2', 'WP-D04-07'),
+        trace_meta=_trace('ST-007', 'D02-PRODUCT', 'SCN-003', 'BVS-02', 'SSL-07', 'K2', 'WP-ST-007', ('D04-02', 'D01-01')),
     ),
     _wf_entry(
         'voc-nps-estimation', biz_domain_id=6, problem_family='satisfaction_baseline', interface_l4='web_and_mcp',
@@ -355,7 +367,7 @@ ASSET_REGISTRY: tuple[dict[str, Any], ...] = (
             ('公开星级与评价代理净推荐值估算', 'Public Rating Proxy Net Promoter Band Estimation'),
             ('代理 NPS 置信区间与推荐/贬损归因交付', 'Proxy NPS confidence interval & promoter/detractor drivers'),
         ),
-        versions=('1.2.0', '1.3.0', 'mcp-voc-nps-v1'),
+        versions=('1.2.0', '1.3.0', 'mcp-v1'),
         channels=('amazon', 'shopify', 'tiktok_shop'),
         deps_all=(_dep('skill', 'proxy-nps-confidence', min_version='1.0.0'),),
         deps_one=(
@@ -363,7 +375,7 @@ ASSET_REGISTRY: tuple[dict[str, Any], ...] = (
             _dep('tool_service', 'store-remote-mcp-gateway', label='远程 MCP 调用'),
         ),
         fixture_ref='SYN0000103', clause_prefix='VOC-NPS',
-        trace_meta=_trace('ST-008', 'D06-SERVICE', 'SCN-006', 'BVS-03', 'CVS-08', 'K2', 'WP-D04-08'),
+        trace_meta=_trace('ST-008', 'D06-SERVICE', 'SCN-006', 'BVS-03', 'SSL-08', 'K2', 'WP-ST-008', ('D04-02', 'D01-05')),
     ),
     _declarative_entry(
         'cross-site-pricing-retrospective', asset_kind='workflow', biz_domain_id=4,
@@ -380,7 +392,7 @@ ASSET_REGISTRY: tuple[dict[str, Any], ...] = (
         ),
         versions=('0.9.0', '0.9.0', 'gap-spec-v1'), channels=('amazon', 'shopify'),
         static_supply_state='explicit_gap', clause_prefix='GAP-PRICE',
-        trace_meta=_trace('ST-009', 'D04-CHANNEL', 'SCN-007', 'BVS-01', 'CVS-09', 'K4', 'WP-D04-09'),
+        trace_meta=_trace('ST-009', 'D04-CHANNEL', 'SCN-007', 'BVS-01', 'SSL-09', 'K4', 'WP-ST-009', ('D04-05', 'D09-01')),
     ),
 
     # 2. Workbenches (workbench)
@@ -404,7 +416,7 @@ ASSET_REGISTRY: tuple[dict[str, Any], ...] = (
             _dep('skill', 'safety-distance-measure', min_version='1.0.0'),
         ),
         clause_prefix='WB-COMP',
-        trace_meta=_trace('ST-010', 'D02-PRODUCT', 'SCN-001', 'BVS-02', 'CVS-10', 'K2', 'WP-D05-01'),
+        trace_meta=_trace('ST-010', 'D02-PRODUCT', 'SCN-001', 'BVS-02', 'SSL-10', 'K2', 'WP-ST-010', ('D04-06', 'D10-03')),
     ),
     _declarative_entry(
         'voc-evidence-workbench', asset_kind='workbench', biz_domain_id=2,
@@ -423,7 +435,7 @@ ASSET_REGISTRY: tuple[dict[str, Any], ...] = (
         static_supply_state='preparing',
         deps_all=(_dep('skill', 'review-topic-clustering', min_version='1.0.0'),),
         clause_prefix='WB-VOC',
-        trace_meta=_trace('ST-011', 'D02-PRODUCT', 'SCN-003', 'BVS-02', 'CVS-11', 'K2', 'WP-D05-02'),
+        trace_meta=_trace('ST-011', 'D02-PRODUCT', 'SCN-003', 'BVS-02', 'SSL-11', 'K2', 'WP-ST-011', ('D04-02', 'D10-03')),
     ),
     _declarative_entry(
         'multi-channel-margin-workbench', asset_kind='workbench', biz_domain_id=7,
@@ -440,7 +452,7 @@ ASSET_REGISTRY: tuple[dict[str, Any], ...] = (
         ),
         versions=('0.9.0', '0.9.0', 'gap-wb-v1'), channels=('amazon', 'shopify', 'tiktok_shop'),
         static_supply_state='explicit_gap', fixture_ref='SYN0000102', clause_prefix='WB-FIN',
-        trace_meta=_trace('ST-012', 'D07-FINANCE', 'SCN-008', 'BVS-05', 'CVS-12', 'K5', 'WP-D05-03'),
+        trace_meta=_trace('ST-012', 'D07-FINANCE', 'SCN-008', 'BVS-05', 'SSL-12', 'K5', 'WP-ST-012', ('D09-01', 'D09-04')),
     ),
 
     # 3. Atomic Skills (skill)
@@ -459,7 +471,7 @@ ASSET_REGISTRY: tuple[dict[str, Any], ...] = (
         ),
         versions=('1.2.0', '1.0.0', 'skill-cv-v1'), channels=('amazon', 'shopify', 'tiktok_shop'),
         static_supply_state='preparing', clause_prefix='SKL-DIST',
-        trace_meta=_trace('ST-013', 'D02-PRODUCT', 'SCN-001', 'BVS-02', 'CVS-13', 'K1', 'WP-D05-04'),
+        trace_meta=_trace('ST-013', 'D02-PRODUCT', 'SCN-001', 'BVS-02', 'SSL-13', 'K1', 'WP-ST-013', ('D04-06',)),
     ),
     _declarative_entry(
         'review-topic-clustering', asset_kind='skill', biz_domain_id=6,
@@ -474,10 +486,10 @@ ASSET_REGISTRY: tuple[dict[str, Any], ...] = (
             ('多语种评价语义聚类原子能力', 'Multilingual Review Semantic Clustering Skill'),
             ('带原句引文的主题编码器', 'Quote-grounded topic coder'),
         ),
-        versions=('1.2.0', '1.0.0', 'skill-nlp-v1'),
+        versions=('1.2.0', '1.0.0', 'skill-cv-v1'),
         channels=('amazon', 'shopify', 'tiktok_shop', 'reddit', 'youtube'),
         static_supply_state='preparing', clause_prefix='SKL-TOPIC',
-        trace_meta=_trace('ST-014', 'D06-SERVICE', 'SCN-003', 'BVS-02', 'CVS-14', 'K2', 'WP-D05-05'),
+        trace_meta=_trace('ST-014', 'D06-SERVICE', 'SCN-003', 'BVS-02', 'SSL-14', 'K2', 'WP-ST-014', ('D04-02',)),
     ),
     _declarative_entry(
         'proxy-nps-confidence', asset_kind='skill', biz_domain_id=6,
@@ -492,9 +504,9 @@ ASSET_REGISTRY: tuple[dict[str, Any], ...] = (
             ('小样本置信度修正与区间估计', 'Small-Sample Confidence Adjustment & Interval Estimation'),
             ('代理 NPS 区间计算器', 'Proxy NPS confidence interval calculator'),
         ),
-        versions=('1.0.0', '1.0.0', 'skill-stats-v1'), channels=('amazon', 'shopify', 'tiktok_shop'),
+        versions=('1.0.0', '1.0.0', 'gap-skill-v1'), channels=('amazon', 'shopify', 'tiktok_shop'),
         static_supply_state='explicit_gap', fixture_ref='SYN0000103', clause_prefix='SKL-NPS',
-        trace_meta=_trace('ST-015', 'D06-SERVICE', 'SCN-006', 'BVS-03', 'CVS-15', 'K2', 'WP-D05-06'),
+        trace_meta=_trace('ST-015', 'D06-SERVICE', 'SCN-006', 'BVS-03', 'SSL-15', 'K2', 'WP-ST-015', ('D04-02',)),
     ),
 
     # 4. Official Knowledge Packs (knowledge_base · scope='sage_pack')
@@ -513,7 +525,7 @@ ASSET_REGISTRY: tuple[dict[str, Any], ...] = (
         ),
         versions=('1.2.0', '1.2.0', 'sage-pack-v1'), channels=('amazon', 'shopify', 'tiktok_shop'),
         static_supply_state='runnable', builtin_sage_pack=True, clause_prefix='KB-COMP',
-        trace_meta=_trace('ST-016', 'D07-FINANCE', 'SCN-001', 'BVS-02', 'CVS-16', 'K0', 'WP-D05-07'),
+        trace_meta=_trace('ST-016', 'D07-FINANCE', 'SCN-001', 'BVS-02', 'SSL-16', 'K0', 'WP-ST-016', ('D06-01', 'D06-02')),
     ),
     _declarative_entry(
         'ad-diagnosis-methodology-pack', asset_kind='knowledge_base', biz_domain_id=5,
@@ -530,7 +542,7 @@ ASSET_REGISTRY: tuple[dict[str, Any], ...] = (
         ),
         versions=('1.1.0', '1.1.0', 'sage-pack-v1'), channels=('meta_ads', 'tiktok_ads', 'google_ads'),
         static_supply_state='runnable', builtin_sage_pack=True, fixture_ref='SYN0000102', clause_prefix='KB-AD',
-        trace_meta=_trace('ST-017', 'D05-GROWTH', 'SCN-005', 'BVS-01', 'CVS-17', 'K0', 'WP-D05-08'),
+        trace_meta=_trace('ST-017', 'D05-GROWTH', 'SCN-005', 'BVS-01', 'SSL-17', 'K0', 'WP-ST-017', ('D06-01', 'D04-04')),
     ),
     _declarative_entry(
         'eu-packaging-epr-compliance-pack', asset_kind='knowledge_base', biz_domain_id=3,
@@ -547,7 +559,7 @@ ASSET_REGISTRY: tuple[dict[str, Any], ...] = (
         ),
         versions=('0.8.0', '0.8.0', 'gap-pack-v1'), channels=('amazon', 'shopify'),
         static_supply_state='explicit_gap', clause_prefix='KB-EPR',
-        trace_meta=_trace('ST-018', 'D03-SUPPLY', 'SCN-009', 'BVS-06', 'CVS-18', 'K1', 'WP-D05-09'),
+        trace_meta=_trace('ST-018', 'D03-SUPPLY', 'SCN-009', 'BVS-06', 'SSL-18', 'K1', 'WP-ST-018', ('D06-02', 'D02-05')),
     ),
 
     # 5. Extension Packages (extension_package)
@@ -568,7 +580,7 @@ ASSET_REGISTRY: tuple[dict[str, Any], ...] = (
         static_supply_state='preparing',
         deps_all=(_dep('knowledge_base', 'platform-general-compliance-pack', min_version='1.0.0'),),
         clause_prefix='EXT-BABY',
-        trace_meta=_trace('ST-019', 'D02-PRODUCT', 'SCN-001', 'BVS-02', 'CVS-19', 'K3', 'WP-D05-10'),
+        trace_meta=_trace('ST-019', 'D02-PRODUCT', 'SCN-001', 'BVS-02', 'SSL-19', 'K3', 'WP-ST-019', ('D04-07', 'D06-02')),
     ),
     _declarative_entry(
         'multi-market-locale-glossary', asset_kind='extension_package', biz_domain_id=4,
@@ -583,10 +595,10 @@ ASSET_REGISTRY: tuple[dict[str, Any], ...] = (
             ('多语种禁用宣称与安全替代表达', 'Multilingual Restricted Claims & Safe Phrasing'),
             ('美德日三语种宣称词表扩展', 'US/DE/JP restricted claim glossary extension'),
         ),
-        versions=('1.0.0', '1.0.0', 'ext-glossary-v1'),
+        versions=('1.0.0', '1.0.0', 'ext-rubric-v1'),
         channels=('amazon', 'shopify', 'tiktok_shop', 'youtube'),
         static_supply_state='preparing', fixture_ref='SYN0000103', clause_prefix='EXT-LOC',
-        trace_meta=_trace('ST-020', 'D04-CHANNEL', 'SCN-010', 'BVS-03', 'CVS-20', 'K3', 'WP-D05-11'),
+        trace_meta=_trace('ST-020', 'D04-CHANNEL', 'SCN-010', 'BVS-03', 'SSL-20', 'K3', 'WP-ST-020', ('D04-07', 'D02-04')),
     ),
     _declarative_entry(
         'customs-hs-tariff-extension', asset_kind='extension_package', biz_domain_id=3,
@@ -603,7 +615,7 @@ ASSET_REGISTRY: tuple[dict[str, Any], ...] = (
         ),
         versions=('0.8.0', '0.8.0', 'gap-ext-v1'), channels=('amazon', 'shopify'),
         static_supply_state='explicit_gap', fixture_ref='SYN0000103', clause_prefix='EXT-CUSTOMS',
-        trace_meta=_trace('ST-021', 'D03-SUPPLY', 'SCN-009', 'BVS-06', 'CVS-21', 'K4', 'WP-D05-12'),
+        trace_meta=_trace('ST-021', 'D03-SUPPLY', 'SCN-009', 'BVS-06', 'SSL-21', 'K4', 'WP-ST-021', ('D02-05', 'D06-02')),
     ),
 
     # 6. Controlled Tool Services (tool_service)
@@ -624,7 +636,7 @@ ASSET_REGISTRY: tuple[dict[str, Any], ...] = (
         channels=('amazon', 'tiktok_shop', 'reddit', 'youtube'),
         static_supply_state='preparing', required_connectors=('amazon_public_reviews',),
         clause_prefix='SVC-COLLECT',
-        trace_meta=_trace('ST-022', 'D08-PLATFORM', 'SCN-002', 'BVS-01', 'CVS-22', 'K1', 'WP-D05-13'),
+        trace_meta=_trace('ST-022', 'D08-PLATFORM', 'SCN-002', 'BVS-01', 'SSL-22', 'K1', 'WP-ST-022', ('D07-02', 'D08-03')),
     ),
     _declarative_entry(
         'store-remote-mcp-gateway', asset_kind='tool_service', biz_domain_id=8,
@@ -642,7 +654,7 @@ ASSET_REGISTRY: tuple[dict[str, Any], ...] = (
         versions=('1.3.0', '1.3.0', 'mcp-v1'),
         channels=('amazon', 'shopify', 'tiktok_shop', 'meta_ads', 'tiktok_ads', 'google_ads', 'youtube', 'instagram', 'reddit'),
         static_supply_state='runnable', clause_prefix='SVC-MCP',
-        trace_meta=_trace('ST-023', 'D08-PLATFORM', 'SCN-011', 'BVS-01', 'CVS-23', 'K0', 'WP-D05-14'),
+        trace_meta=_trace('ST-023', 'D08-PLATFORM', 'SCN-011', 'BVS-01', 'SSL-23', 'K0', 'WP-ST-023', ('D08-02', 'D10-06')),
     ),
     _declarative_entry(
         'web-direct-upload-channel', asset_kind='tool_service', biz_domain_id=8,
@@ -657,10 +669,10 @@ ASSET_REGISTRY: tuple[dict[str, Any], ...] = (
             ('魔数校验与时效签名传输通道', 'Magic-Byte Verified & Time-Signed Transfer Channel'),
             ('同源受控上传与签名下载服务', 'Same-origin upload and signed download service'),
         ),
-        versions=('1.2.0', '1.2.0', 'svc-upload-v1'),
+        versions=('1.2.0', '1.2.0', 'svc-collector-v1'),
         channels=('amazon', 'shopify', 'tiktok_shop', 'meta_ads', 'tiktok_ads'),
         static_supply_state='runnable', clause_prefix='SVC-UPLOAD',
-        trace_meta=_trace('ST-024', 'D08-PLATFORM', 'SCN-001', 'BVS-02', 'CVS-24', 'K0', 'WP-D05-15'),
+        trace_meta=_trace('ST-024', 'D08-PLATFORM', 'SCN-001', 'BVS-02', 'SSL-24', 'K0', 'WP-ST-024', ('D07-02', 'D08-05')),
     ),
     _declarative_entry(
         'cross-carrier-tracking-readonly-service', asset_kind='tool_service', biz_domain_id=3,
@@ -677,7 +689,7 @@ ASSET_REGISTRY: tuple[dict[str, Any], ...] = (
         ),
         versions=('0.8.0', '0.8.0', 'gap-svc-v1'), channels=('amazon', 'shopify', 'tiktok_shop'),
         static_supply_state='explicit_gap', fixture_ref='SYN0000102', clause_prefix='SVC-TRACK',
-        trace_meta=_trace('ST-025', 'D03-SUPPLY', 'SCN-012', 'BVS-06', 'CVS-25', 'K4', 'WP-D05-16'),
+        trace_meta=_trace('ST-025', 'D03-SUPPLY', 'SCN-012', 'BVS-06', 'SSL-25', 'K4', 'WP-ST-025', ('D02-06', 'D07-02')),
     ),
 )
 

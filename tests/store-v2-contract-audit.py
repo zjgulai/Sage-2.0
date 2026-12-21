@@ -56,7 +56,8 @@ ROBOTS_NOINDEX_RE = re.compile(
 )
 INTERNAL_NEXT_ASSET_RE = re.compile(r'(?:href|src)="([^"]*/_next/static/[^"]*)"')
 
-# Exact 18 machine rules from sage-d04-05-seller-sanitization-v1.json (D-86).
+# Exact 24 machine rules from sage-d04-05-seller-sanitization-v1.json (Epoch v1.2).
+D04_05_UI_WARNING_RULE_IDS: frozenset[str] = frozenset({'RULE-INTERNAL-PROTOCOL-JARGON'})
 D04_05_RULES: tuple[tuple[str, re.Pattern[str]], ...] = (
     ('RULE-STORE-ROUTE-CODE', re.compile(r'\b' + r'ST-0[1-6]\b')),
     ('RULE-DOMAIN-CODE', re.compile(r'\bD(?:0[1-9]|10)(?:-\d{2})?\b')),
@@ -85,10 +86,20 @@ D04_05_RULES: tuple[tuple[str, re.Pattern[str]], ...] = (
         re.compile(rf'(?:\b{CLEAN_ROOM_TOKEN_A}\b|\b{CLEAN_ROOM_TOKEN_B}-015\b|{ENTERPRISE_TYPO})'),
     ),
     ('RULE-REAL-ASIN-LITERAL', re.compile(rf'\b{ASIN_PREFIX}[A-Z0-9]{{8}}\b')),
+    ('RULE-OFFICIAL-REVIEW-ID', re.compile(r'\b' + r'ORV-\d{8}-[A-Z0-9-]+\b')),
+    ('RULE-INTERNAL-FLOW-ID', re.compile(r'\b' + r'FLOW-[A-Z0-9-]+\b')),
+    ('RULE-MGT-SKILL-SLOT-ID', re.compile(r'\b' + r'SKILL-MGT-\d+-[A-Z0-9-]+\b')),
+    ('RULE-SOURCE-CATALOG-ID', re.compile(rf'\b{CLEAN_ROOM_TOKEN_B}-\d{{3,4}}\b')),
+    ('RULE-INTERNAL-COST-MICROS', re.compile(r'\b' + r'cost_micros\b')),
+    ('RULE-INTERNAL-PROTOCOL-JARGON', re.compile(r'\b(?:MCP|JSON-RPC|Cordis)\b')),
 )
 
 SELLER_FULL_FORBIDDEN_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
-    *D04_05_RULES,
+    *(
+        (rid, rx)
+        for rid, rx in D04_05_RULES
+        if rid not in D04_05_UI_WARNING_RULE_IDS
+    ),
     ('ST-*', re.compile(r'\b' + r'ST-(?:0[1-6]|[A-Z0-9-]+)\b')),
     ('BVS-*', re.compile(r'\b' + r'BVS-[A-Z0-9-]+\b')),
     ('CVS-*', re.compile(r'\b' + r'CVS-[A-Z0-9-]+\b')),

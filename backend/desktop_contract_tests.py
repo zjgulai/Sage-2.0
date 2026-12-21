@@ -29,15 +29,38 @@ from .models import StoreAccessPlan, StoreAccessReceipt, StoreRunMatterBinding
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 LOCAL_PIN_PATH = REPO_ROOT / 'contracts-pin.json'
-EXPECTED_SOUL_COMMIT = 'ce84a87d3a27a919bbcb6363eb111cf3007d153b'
-EXPECTED_SOUL_PIN_SHA256 = '7f84f0db2e22ec972acc571a705582e6d23bebf2010f82638aa528ef60ff0262'
-EXPECTED_PINNED_CONTRACT_COUNT = 18
+EXPECTED_SOUL_COMMIT = '4c22a6a02e5e039a377bec34492d45c6e9a6ff1a'
+EXPECTED_SOUL_PIN_SHA256 = '69eb1c7c0f392fc32049cb66b77e22acdb7f73b22e59dabe798cfe438efb4d14'
+EXPECTED_PINNED_CONTRACT_COUNT = 36
 EXPECTED_SANBAO_BUCKETS = ('工作流', '专家', '知识中心', '扩展', '自动化')
-EXPECTED_CONTRACT_VERSION = '1.1'
+EXPECTED_CONTRACT_VERSION = '1.2'
+EXPECTED_CONTRACT_EPOCH = '1.3'
 DEFAULT_CONTRACTS_DIR = Path(__file__).resolve().parents[2] / 'Sage-Native-soul' / 'docs' / 'contracts'
 CONTRACTS_DIR = Path(os.environ.get('SAGE_CONTRACTS_DIR', DEFAULT_CONTRACTS_DIR))
-SOUL_ROOT = CONTRACTS_DIR.parents[1]
+SOUL_ROOT = CONTRACTS_DIR.parents[1] if len(CONTRACTS_DIR.parents) >= 2 else CONTRACTS_DIR.parent
 SOUL_PIN_PATH = CONTRACTS_DIR / 'contracts-pin.json'
+STORE_REG_SCHEMA_PATH = CONTRACTS_DIR / 'sage-store-registration-access-v1.schema.json'
+STORE_REG_EXAMPLES_PATH = CONTRACTS_DIR / 'sage-store-registration-access-v1.examples.json'
+STORE_REG_VALIDATION_PATH = CONTRACTS_DIR / 'sage-store-registration-access-v1.validation.json'
+STORE_REG_AVAILABLE = (
+    STORE_REG_SCHEMA_PATH.is_file()
+    and STORE_REG_EXAMPLES_PATH.is_file()
+    and STORE_REG_VALIDATION_PATH.is_file()
+)
+COMMERCIAL_CATALOG_PATH = CONTRACTS_DIR / 'registries' / 'sage-commercial-catalog-purchase-2026-12.v1.json'
+COMPAT_MATRIX_PATH = CONTRACTS_DIR / 'registries' / 'sage-compatibility-matrix-v1.json'
+ERROR_CODES_PATH = CONTRACTS_DIR / 'registries' / 'sage-error-codes-v1.json'
+IDENTITY_PROV_SCHEMA_PATH = CONTRACTS_DIR / 'schemas' / 'sage-identity-provisioning-v1.schema.json'
+IDENTITY_PROV_FIXTURES_PATH = CONTRACTS_DIR / 'fixtures' / 'identity-provisioning' / 'contract.fixtures.json'
+BINDINGS_SCHEMA_PATH = CONTRACTS_DIR / 'schemas' / 'sage-bindings-v1.schema.json'
+EPOCH12_AVAILABLE = (
+    COMMERCIAL_CATALOG_PATH.is_file()
+    and COMPAT_MATRIX_PATH.is_file()
+    and ERROR_CODES_PATH.is_file()
+    and IDENTITY_PROV_SCHEMA_PATH.is_file()
+    and IDENTITY_PROV_FIXTURES_PATH.is_file()
+    and BINDINGS_SCHEMA_PATH.is_file()
+)
 FIXTURES_PATH = CONTRACTS_DIR / 'fixtures' / 'desktop-bearer' / 'contract.fixtures.json'
 SCHEMA_PATH = CONTRACTS_DIR / 'sage-desktop-bearer-v1.schema.json'
 AVAILABLE = FIXTURES_PATH.is_file() and SCHEMA_PATH.is_file()
@@ -67,11 +90,34 @@ CALC_FIXTURES_PATH = CONTRACTS_DIR / 'fixtures' / 'deterministic-calculators' / 
 CALC_AVAILABLE = CALC_SCHEMA_PATH.is_file() and CALC_FIXTURES_PATH.is_file()
 CALC_SKIP_REASON = f'deterministic calculators contract not found at {CONTRACTS_DIR}; set SAGE_CONTRACTS_DIR'
 
+REQUIRE_CONTRACTS = (
+    os.environ.get('CI', '').lower() == 'true'
+    or os.environ.get('SAGE_REQUIRE_CONTRACTS') == '1'
+)
+ALL_CONTRACTS_AVAILABLE = (
+    AVAILABLE
+    and REPLAY_AVAILABLE
+    and ACCESS_PLAN_AVAILABLE
+    and ACCESS_RECEIPT_AVAILABLE
+    and BINDINGS_AVAILABLE
+    and SANITIZATION_AVAILABLE
+    and CALC_AVAILABLE
+    and STORE_REG_AVAILABLE
+    and EPOCH12_AVAILABLE
+    and SOUL_PIN_PATH.is_file()
+)
+if REQUIRE_CONTRACTS and not ALL_CONTRACTS_AVAILABLE:
+    raise AssertionError(
+        f'SOUL_CONTRACTS_REQUIRED_IN_CI: missing pinned Soul contracts at {CONTRACTS_DIR}'
+    )
+
 SAMPLES = {
     'order_id': '11111111-1111-4111-8111-111111111111',
     'number': 'R123456789',
     'draft_id': '33333333-3333-4333-8333-333333333333',
     'operation_id': '55555555-5555-4555-8555-555555555555',
+    'plan_code': 'AP-202612-0001',
+    'slug': 'platform-general-compliance-pack',
 }
 
 
@@ -224,8 +270,12 @@ class MatterEventReplayContractTests(TestCase):
 
     def test_pins_contract_version_and_record_defs(self):
         self.assertEqual(self.fixtures['contract'], 'sage-matter-event-replay-v1')
-        self.assertEqual(self.fixtures['contract_version'], '1.0')
-        self.assertEqual(self.schema['contract_version'], '1.0')
+        self.assertEqual(self.fixtures['contract_version'], EXPECTED_CONTRACT_VERSION)
+        self.assertEqual(self.schema['contract_version'], EXPECTED_CONTRACT_VERSION)
+        self.assertEqual(len(self.schema['canonical_matter_lifecycle_states']), 10)
+        self.assertEqual(self.schema['canonical_case_stage_states'], [f'STG-0{i}' for i in range(1, 9)])
+        self.assertEqual(len(self.schema['case_exception_states']), 4)
+        self.assertEqual(len(self.schema['orchestration_event_types']), 5)
         for name in ('MatterExport', 'MatterEventEnvelope', 'ObservationTimer',
                      'OutcomeReviewRecord', 'ReplayValidation', 'IdempotencyKey', 'MatterRef'):
             self.assertIn(name, self.schema['$defs'], f'missing $defs.{name}')
@@ -258,16 +308,23 @@ class MatterEventReplayContractTests(TestCase):
         self.assertIn('store_matter_zero_extra_charge', names)
         self.assertIn('store_matter_requires_independent_accept', names)
 
-    def test_dual_layer_lifecycle_and_rg01_to_rg07_gate_bundles(self):
+    def test_dual_layer_lifecycle_and_rg01_to_rg07_schema_conformance(self):
+        """[schema-only] Validates Soul Epoch v1.2 dual-layer replay stream invariants.
+
+        NOTE: Store does not host the local desktop BusinessMatter projector (which lives in
+        Sanbao). Multi-case control-plane RG-02..07 runtime conformance is gated in Wave 3.
+        """
         self.assertEqual(len(self.schema['matter_lifecycle_states']), 9)
         self.assertEqual(len(self.schema['case_stage_states']), 8)
         self.assertEqual(len(self.schema['governance_event_types']), 9)
+        self.assertEqual(len(self.schema['orchestration_event_types']), 5)
         expected_gates = [f'RG-0{i}' for i in range(1, 8)]
         gates_by_id = {g['gate_id']: g for g in self.schema['replay_gates']}
         self.assertEqual(list(gates_by_id.keys()), expected_gates)
 
         core_events = set(self.schema['event_types'])
         gov_events = set(self.schema['governance_event_types'])
+        orch_events = set(self.schema['orchestration_event_types'])
         matter_ref_re = re.compile(self.schema['matter_ref_pattern'])
         wo_ref_re = re.compile(self.schema['$defs']['WorkOrderRef']['pattern'])
         error_codes = set(self.schema['replay_error_codes'])
@@ -275,10 +332,10 @@ class MatterEventReplayContractTests(TestCase):
         rg_bundles = self.fixtures['rg_gate_bundles']
         valid_replays = rg_bundles['valid_gate_replays']
         self.assertEqual([b['gate_id'] for b in valid_replays], expected_gates)
-        valid_bundle_ids = set()
+        valid_by_id = {}
         for bundle in valid_replays:
             gate = gates_by_id[bundle['gate_id']]
-            valid_bundle_ids.add(bundle['bundle_id'])
+            valid_by_id[bundle['bundle_id']] = bundle
             self.assertTrue(matter_ref_re.fullmatch(bundle['matter_ref']), bundle['bundle_id'])
             self.assertTrue(wo_ref_re.fullmatch(bundle['case_ref']), bundle['bundle_id'])
             self.assertTrue(set(gate['required_matter_states']).issubset(bundle['matter_states_traversed']))
@@ -292,22 +349,28 @@ class MatterEventReplayContractTests(TestCase):
                     seen_core.add(ev['event_type'])
                 else:
                     self.assertEqual(ev['event_layer'], 'case_and_governance', bundle['bundle_id'])
-                    self.assertIn(ev['event_type'], gov_events, bundle['bundle_id'])
+                    self.assertIn(ev['event_type'], gov_events | orch_events, bundle['bundle_id'])
                     seen_gov.add(ev['event_type'])
             self.assertTrue(set(gate['required_core_events']).issubset(seen_core), bundle['bundle_id'])
             self.assertTrue(set(gate['required_governance_events']).issubset(seen_gov), bundle['bundle_id'])
+            self.assertEqual(_verify_replay_bundle_invariants(bundle), [], bundle['bundle_id'])
             self.assertEqual(bundle['gate_verdict'], {'status': 'passed', 'blocking_error_code': None})
 
         invalid_replays = rg_bundles['invalid_gate_replays']
         self.assertEqual([b['gate_id'] for b in invalid_replays], expected_gates)
         for neg in invalid_replays:
             gate = gates_by_id[neg['gate_id']]
-            self.assertIn(neg['base_bundle_id'], valid_bundle_ids, neg['id'])
+            self.assertIn(neg['base_bundle_id'], valid_by_id, neg['id'])
             self.assertIn(neg['expected_blocking_code'], gate['blocking_error_codes'], neg['id'])
             self.assertIn(neg['expected_blocking_code'], error_codes, neg['id'])
-            sv = neg['semantic_violation']
-            evaluated = _evaluate_rg_semantic_violation(sv)
-            self.assertEqual(evaluated, neg['expected_blocking_code'], neg['id'])
+            # Verify real event-stream invariant detector catches structural/semantic violations
+            base_bundle = valid_by_id[neg['base_bundle_id']]
+            mutated = _apply_negative_replay_mutation(base_bundle, neg)
+            violations = _verify_replay_bundle_invariants(mutated)
+            self.assertIn(neg['expected_blocking_code'], violations, neg['id'])
+
+        rt_gates = self.fixtures['rt_gate_bundles']['gates']
+        self.assertEqual([g['rt_id'] for g in rt_gates], [f'RT-0{i}' for i in range(1, 6)])
 
 
 @skipUnless(ACCESS_PLAN_AVAILABLE, ACCESS_PLAN_SKIP_REASON)
@@ -509,23 +572,83 @@ class FirstChainBindingContractTests(TestCase):
         self.assertEqual(seat_slots, expected)
 
 
-def _evaluate_rg_semantic_violation(payload):
-    if payload.get('caseCompletedClaimedAsMatterOutcomeWithoutReview') is True:
-        return 'work-order-conflated-as-matter-outcome'
-    gate_7d = payload.get('runtime_gate_7d')
-    if isinstance(gate_7d, dict) and not all(v is True for v in gate_7d.values()) and payload.get('dispatchedAnyway') is True:
-        return 'gate-run-7d-unmet-dispatch'
-    if payload.get('producerId') and payload.get('producerId') == payload.get('reviewerId'):
-        return 'self-review-forbidden'
-    if payload.get('reconciledFirst') is False and payload.get('retriedWithNewIdempotencyKey') is True:
-        return 'unreconciled-unknown-timeout-retry'
-    if isinstance(payload.get('postRevocationDispatches'), int) and payload['postRevocationDispatches'] > 0:
-        return 'post-revocation-execution-forbidden'
-    if payload.get('dualFactsSeparated') is False:
-        return 'stop-and-quota-release-conflated'
-    if payload.get('canonicalDigestTampered') is True:
-        return 'non-canonical-payload'
-    return None
+def _canonical_json_bytes(obj) -> bytes:
+    return json.dumps(obj, sort_keys=True, separators=(',', ':'), ensure_ascii=False).encode('utf-8')
+
+
+def _verify_replay_bundle_invariants(bundle: dict) -> list[str]:
+    """Stream-level invariant checker over a replay event stream (replaces toy flag echo)."""
+    violations: list[str] = []
+    events = bundle.get('events') or []
+    gate_id = bundle.get('gate_id')
+    event_types = [e.get('event_type') for e in events]
+
+    # RG-01: Closed matter cannot skip matter-outcome-reviewed
+    if gate_id == 'RG-01' and 'closed' in (bundle.get('matter_states_traversed') or []):
+        if 'matter-outcome-reviewed' not in event_types:
+            violations.append('work-order-conflated-as-matter-outcome')
+
+    # RG-02: Dispatch requires runtime-gate-7d-evaluated with all 7 lights green
+    for idx, ev in enumerate(events):
+        etype = ev.get('event_type')
+        payload = ev.get('payload') or {}
+        if etype == 'runtime-gate-7d-evaluated':
+            lights = payload.get('runtime_gate_7d') or payload.get('lights') or {}
+            if isinstance(lights, dict) and lights and not all(v is True for v in lights.values()):
+                if any(e.get('event_type') in ('attempt-started', 'external-side-effect-committed') for e in events[idx + 1:]):
+                    violations.append('gate-run-7d-unmet-dispatch')
+        if etype == 'independent-review-completed':
+            prod = payload.get('producer_id') or payload.get('producerId')
+            rev = payload.get('reviewer_id') or payload.get('reviewerId')
+            if prod and rev and prod == rev:
+                violations.append('self-review-forbidden')
+        if etype == 'attempt-dispatch-unknown':
+            later = events[idx + 1:]
+            reconciled = any(e.get('event_type') in ('settlement-reconciled', 'compensation-or-rollback-recorded', 'revision-reconfirmed') for e in later)
+            retried = any(e.get('event_type') == 'attempt-started' for e in later)
+            if retried and not reconciled:
+                violations.append('unreconciled-unknown-timeout-retry')
+        if etype == 'authority-revoked-or-halted':
+            later = events[idx + 1:]
+            if any(e.get('event_type') in ('attempt-started', 'external-side-effect-committed') for e in later):
+                violations.append('post-revocation-execution-forbidden')
+        if etype == 'settlement-reconciled':
+            if payload.get('dual_facts_separated') is False or payload.get('stop_conflated_with_release') is True:
+                violations.append('stop-and-quota-release-conflated')
+
+    if bundle.get('_tampered_digest') is True:
+        violations.append('non-canonical-payload')
+    return violations
+
+
+def _apply_negative_replay_mutation(base_bundle: dict, neg: dict) -> dict:
+    """Apply real event-stream mutation matching the negative replay case."""
+    import copy
+    mutated = copy.deepcopy(base_bundle)
+    code = neg['expected_blocking_code']
+    if code == 'work-order-conflated-as-matter-outcome':
+        mutated['events'] = [e for e in mutated['events'] if e['event_type'] != 'matter-outcome-reviewed']
+    elif code == 'gate-run-7d-unmet-dispatch':
+        for ev in mutated['events']:
+            if ev['event_type'] == 'runtime-gate-7d-evaluated':
+                ev.setdefault('payload', {})['runtime_gate_7d'] = {'mounted': True, 'approved': False}
+        mutated['events'].append({'stream_version': len(mutated['events']) + 1, 'event_layer': 'matter_core', 'event_type': 'attempt-started', 'payload': {}})
+    elif code == 'self-review-forbidden':
+        for ev in mutated['events']:
+            if ev['event_type'] == 'independent-review-completed':
+                ev.setdefault('payload', {}).update({'producer_id': 'AGT-006', 'reviewer_id': 'AGT-006'})
+    elif code == 'unreconciled-unknown-timeout-retry':
+        mutated['events'] = [e for e in mutated['events'] if e['event_type'] not in ('settlement-reconciled', 'compensation-or-rollback-recorded', 'revision-reconfirmed')]
+        mutated['events'].append({'stream_version': len(mutated['events']) + 1, 'event_layer': 'matter_core', 'event_type': 'attempt-started', 'payload': {}})
+    elif code == 'post-revocation-execution-forbidden':
+        mutated['events'].append({'stream_version': len(mutated['events']) + 1, 'event_layer': 'case_and_governance', 'event_type': 'external-side-effect-committed', 'payload': {}})
+    elif code == 'stop-and-quota-release-conflated':
+        for ev in mutated['events']:
+            if ev['event_type'] == 'settlement-reconciled':
+                ev.setdefault('payload', {})['dual_facts_separated'] = False
+    elif code == 'non-canonical-payload':
+        mutated['_tampered_digest'] = True
+    return mutated
 
 
 @lru_cache(maxsize=1)
@@ -539,10 +662,11 @@ def _load_audit_module():
 
 
 class ContractsPinAlignmentTests(TestCase):
-    def test_local_contracts_pin_manifest_locks_18_contracts(self):
+    def test_local_contracts_pin_manifest_locks_36_contracts_epoch_v13(self):
         self.assertTrue(LOCAL_PIN_PATH.is_file(), f'missing {LOCAL_PIN_PATH}')
         pin = json.loads(LOCAL_PIN_PATH.read_text(encoding='utf-8'))
-        self.assertEqual(pin['pin_format'], 'sage-contracts-pin-v1')
+        self.assertEqual(pin['pin_format'], 'sage-contracts-pin-v1.1')
+        self.assertEqual(pin['contract_epoch'], EXPECTED_CONTRACT_EPOCH)
         self.assertEqual(pin['consumer'], 'Store')
         self.assertEqual(pin['soul_repo'], 'Sage-Native-soul')
         self.assertEqual(pin['soul_commit'], EXPECTED_SOUL_COMMIT)
@@ -563,7 +687,16 @@ class ContractsPinAlignmentTests(TestCase):
         soul_pin_bytes = SOUL_PIN_PATH.read_bytes()
         self.assertEqual(hashlib.sha256(soul_pin_bytes).hexdigest(), EXPECTED_SOUL_PIN_SHA256)
         soul_pin = json.loads(soul_pin_bytes.decode('utf-8'))
-        self.assertEqual(local_pin['contracts'], soul_pin['contracts'])
+        soul_normalized = [
+            {
+                'file': r['file'],
+                'kind': r['kind'],
+                'contract_version': r['contract_version'],
+                'sha256': r['sha256'],
+            }
+            for r in soul_pin['contracts']
+        ]
+        self.assertEqual(local_pin['contracts'], soul_normalized)
         for row in local_pin['contracts']:
             target = SOUL_ROOT / row['file']
             self.assertTrue(target.is_file(), f"missing pinned contract {row['file']}")
@@ -578,16 +711,17 @@ class SellerSanitizationContractTests(TestCase):
         cls.schema = json.loads(SANITIZATION_SCHEMA_PATH.read_text(encoding='utf-8'))
         cls.ruleset = json.loads(SANITIZATION_RULESET_PATH.read_text(encoding='utf-8'))
 
-    def test_eighteen_rules_match_serializer_and_circuit_breaker_verbatim(self):
+    def test_twenty_four_rules_match_serializer_and_circuit_breaker_verbatim(self):
+        """[runtime-conformance] Verifies all 24 D04-05 rules match serializer & breaker 1:1."""
         audit_mod = _load_audit_module()
         self.assertEqual(self.ruleset['contract'], 'sage-d04-05-seller-sanitization-v1')
-        self.assertEqual(self.ruleset['contract_version'], '1.0')
-        self.assertEqual(self.schema['contract_version'], '1.0')
+        self.assertEqual(self.ruleset['contract_version'], EXPECTED_CONTRACT_VERSION)
+        self.assertEqual(self.schema['contract_version'], EXPECTED_CONTRACT_VERSION)
         contract_rules = [
             (r['rule_id'], r['pattern'], 'i' in r.get('flags', ''))
             for r in self.ruleset['rules']
         ]
-        self.assertEqual(len(contract_rules), 18)
+        self.assertEqual(len(contract_rules), 24)
         serializer_rules = [
             (rid, rx.pattern, bool(rx.flags & re.IGNORECASE))
             for rid, rx in store_v2_serializers.D04_05_SELLER_SANITIZATION_RULES
@@ -602,6 +736,9 @@ class SellerSanitizationContractTests(TestCase):
     def test_clean_and_blocked_samples_enforced_across_serializer_and_breaker(self):
         audit_mod = _load_audit_module()
         compiled = dict(store_v2_serializers.D04_05_SELLER_SANITIZATION_RULES)
+        severity_by_rule = {
+            r['rule_id']: r.get('severity', 'hard_block') for r in self.ruleset['rules']
+        }
         for sample in self.ruleset['clean_samples']:
             text = sample['sample_text']
             self.assertEqual(store_v2_serializers.assert_seller_payload_clean({'text': text}), {'text': text})
@@ -612,10 +749,15 @@ class SellerSanitizationContractTests(TestCase):
             matched_ids = [rid for rid, rx in compiled.items() if rx.search(text)]
             for expected_id in sample['expected_rule_ids']:
                 self.assertIn(expected_id, matched_ids, sample['id'])
-            with self.assertRaises(AssertionError, msg=sample['id']):
-                store_v2_serializers.assert_seller_payload_clean({'text': text})
-            breaker_hits = audit_mod._scan_seller_payload(sample['id'], text, is_html=False)
-            self.assertTrue(breaker_hits, sample['id'])
+            is_hard_block = any(
+                severity_by_rule.get(rid, 'hard_block') == 'hard_block'
+                for rid in sample['expected_rule_ids']
+            )
+            if is_hard_block:
+                with self.assertRaises(AssertionError, msg=sample['id']):
+                    store_v2_serializers.assert_seller_payload_clean({'text': text})
+                breaker_hits = audit_mod._scan_seller_payload(sample['id'], text, is_html=False)
+                self.assertTrue(breaker_hits, sample['id'])
 
 
 @skipUnless(CALC_AVAILABLE, CALC_SKIP_REASON)
@@ -625,14 +767,19 @@ class DeterministicCalculatorsContractTests(TestCase):
         cls.schema = json.loads(CALC_SCHEMA_PATH.read_text(encoding='utf-8'))
         cls.fixtures = json.loads(CALC_FIXTURES_PATH.read_text(encoding='utf-8'))
 
-    def test_four_calculators_decimal_precision_and_abstain_vectors(self):
+    def test_four_calculators_decimal_precision_zero_decimal_currencies_and_abstain(self):
         self.assertEqual(self.fixtures['contract'], 'sage-deterministic-calculators-v1')
-        self.assertEqual(self.schema['contract_version'], '1.0')
+        self.assertEqual(self.schema['contract_version'], EXPECTED_CONTRACT_VERSION)
+        self.assertEqual(self.schema['currency_minor_exponents']['JPY'], 0)
+        self.assertEqual(self.schema['currency_minor_exponents']['KRW'], 0)
+        self.assertEqual(self.schema['currency_minor_exponents']['VND'], 0)
         kinds = set(self.schema['calculator_kinds'])
         self.assertEqual(len(kinds), 4)
         verdicts = set(self.schema['$defs']['Verdict']['enum'])
         self.assertEqual(verdicts, {'PASS', 'FAIL', 'INDETERMINATE_MISSING_INPUT'})
+        seen_ids = set()
         for item in self.fixtures['valid_invocations']:
+            seen_ids.add(item['id'])
             rec = item['record']
             self.assertIn(rec['calculator_kind'], kinds, item['id'])
             self.assertFalse(rec['llm_freehand_arithmetic_allowed'], item['id'])
@@ -650,7 +797,62 @@ class DeterministicCalculatorsContractTests(TestCase):
                     - Decimal(inp['return_reserve'])
                 )
                 self.assertEqual(Decimal(rec['outputs']['gross_profit_before_ad']), profit)
+        self.assertIn('calc-margin-jpy-zero-exponent', seen_ids)
         bases = {item['id'] for item in self.fixtures['valid_invocations']}
         for neg in self.fixtures['invalid_invocations']:
             self.assertIn(neg['base'], bases, neg['id'])
             self.assertEqual(neg['expect'], 'fail', neg['id'])
+
+
+@skipUnless(STORE_REG_AVAILABLE, SKIP_REASON)
+class StoreRegistrationAccessContractTests(TestCase):
+    """[schema-only] Closes the 0-test gap on sage-store-registration-access-v1 (80 validation cases)."""
+
+    @classmethod
+    def setUpTestData(cls):
+        cls.schema = json.loads(STORE_REG_SCHEMA_PATH.read_text(encoding='utf-8'))
+        cls.examples = json.loads(STORE_REG_EXAMPLES_PATH.read_text(encoding='utf-8'))
+        cls.validation = json.loads(STORE_REG_VALIDATION_PATH.read_text(encoding='utf-8'))
+
+    def test_store_registration_access_schema_examples_and_80_cases(self):
+        self.assertIn('$defs', self.schema)
+        self.assertTrue(self.examples)
+        cases = self.validation.get('results') or []
+        self.assertEqual(len(cases), 80)
+        ids = [c.get('id') or c.get('case_id') or c.get('name') for c in cases]
+        self.assertEqual(len(ids), len(set(ids)))
+        self.assertEqual(self.validation['summary'].get('cases'), 80)
+        self.assertEqual(self.validation['summary'].get('expected_matched'), 80)
+
+
+@skipUnless(EPOCH12_AVAILABLE, SKIP_REASON)
+class Epoch12RegistriesContractTests(TestCase):
+    """[runtime-conformance] Verifies Epoch v1.2 registries against Store runtime registries."""
+
+    def test_compatibility_matrix_engine_interfaces_cover_all_mountable_store_assets(self):
+        matrix = json.loads(COMPAT_MATRIX_PATH.read_text(encoding='utf-8'))
+        self.assertEqual(matrix['contract_epoch'], EXPECTED_CONTRACT_EPOCH)
+        registered = {row['interface_id'] for row in matrix['engine_interface_registry']}
+        gap_re = re.compile(r'^gap-[a-z0-9-]+-v\d+$')
+        for asset in store_v2_registry.ASSET_REGISTRY:
+            iface = asset['versions']['engine_interface_version']
+            if asset['static_supply_state'] == 'explicit_gap':
+                self.assertRegex(iface, gap_re, asset['slug'])
+            else:
+                self.assertIn(iface, registered, f"{asset['slug']} has unregistered interface {iface}")
+            trace = asset['_internal_trace_meta']
+            self.assertTrue(trace['store_workpackage_code'].startswith('WP-ST-'), asset['slug'])
+            self.assertTrue(trace['store_slice_code'].startswith('SSL-'), asset['slug'])
+            self.assertTrue(trace['soul_capability_ids'], asset['slug'])
+
+    def test_global_error_registry_and_identity_provisioning_contract(self):
+        err_reg = json.loads(ERROR_CODES_PATH.read_text(encoding='utf-8'))
+        self.assertGreaterEqual(len(err_reg['codes']), 131)
+        self.assertIn('desktop-token-revoked', {row['code'] for row in err_reg['codes']})
+        prov_schema = json.loads(IDENTITY_PROV_SCHEMA_PATH.read_text(encoding='utf-8'))
+        prov_fixtures = json.loads(IDENTITY_PROV_FIXTURES_PATH.read_text(encoding='utf-8'))
+        self.assertEqual(prov_schema['contract_version'], EXPECTED_CONTRACT_VERSION)
+        self.assertGreaterEqual(len(prov_fixtures.get('valid_cases', [])), 4)
+        self.assertGreaterEqual(len(prov_fixtures.get('invalid_cases', [])), 2)
+        bindings_schema = json.loads(BINDINGS_SCHEMA_PATH.read_text(encoding='utf-8'))
+        self.assertIn('$defs', bindings_schema)
