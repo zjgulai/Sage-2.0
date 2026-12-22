@@ -3,10 +3,10 @@
   "contract_epoch": "1.3",
   "consumer": "Store",
   "soul_repo": "Sage-Native-soul",
-  "soul_commit": "4c22a6a02e5e039a377bec34492d45c6e9a6ff1a",
-  "soul_pin_sha256": "69eb1c7c0f392fc32049cb66b77e22acdb7f73b22e59dabe798cfe438efb4d14",
+  "soul_commit": "049ea001141b409ede03a11242c32ca57ab09bc6",
+  "soul_pin_sha256": "71f2bad97411e2b581f97076f45f273c3c78aa4d4b71697354975ad5d8a85567",
   "pin_state": "pinned",
-  "updated_at": "2026-12-21",
+  "updated_at": "2026-12-22",
   "contracts": [
     {
       "file": "docs/contracts/sage-store-registration-access-v1.schema.json",
@@ -114,7 +114,7 @@
       "file": "docs/contracts/bindings/capability-trace-manifest.v1.json",
       "kind": "binding",
       "contract_version": "1.3",
-      "sha256": "a49b4945b41a72e5fce87ae5ebbc5832a7c2b9bcd59b02d89c853f6d76aa21de"
+      "sha256": "af92d0f3042031fa9e2f74db46d5be0e7c8afbe364b964567bc064d29487ba29"
     },
     {
       "file": "docs/contracts/bindings/seat-bindings.v1.json",
@@ -180,7 +180,7 @@
       "file": "docs/contracts/schemas/capability-trace-manifest-v1.schema.json",
       "kind": "schema",
       "contract_version": "1.3",
-      "sha256": "a2220eb1963e07b072b0462d7557b9ddd745302e63b29edb1844d40299b32785"
+      "sha256": "65db252311cb8df52b3432f83b0e03aeb85ea23925f916a558a3e2799cbd456e"
     },
     {
       "file": "docs/contracts/schemas/sage-operating-scope-v1.schema.json",
