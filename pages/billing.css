@@ -51,3 +51,5 @@
 .plan-release-note{margin:16px 0 0;font-size:12px;line-height:1.6;color:#626d73}
 /* Checkout billing-account switch for people with several accounts. */
 .identity-row>div{min-width:0}.identity-switch-label{display:block;margin:0 0 6px;font-size:12px;color:var(--muted)}.identity-row .sage-select{display:flex;width:100%}.identity-row .sage-select__toggle{width:100%}.identity-row>div>select{width:100%;min-height:44px;border:1px solid #d7e2ed;border-radius:8px;background:#fff;color:#202b38;padding:8px}
+/* Deep-link anchors (#credits, #quota, etc.) align with the sticky header. */
+.billing-center-content{scroll-margin-top:106px}
