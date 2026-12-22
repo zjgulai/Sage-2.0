@@ -90,6 +90,13 @@ export const DISCOVER_MESSAGES = defineMessages({
       registerCtaGeneric: '携带当前筛选条件一键登记供给缺口 →',
       relaxFiltersBtn: '清空筛选恢复全部目录',
     },
+    apply: {
+      eyebrow: '申请与需求登记',
+      title: '申请使用 Sage Store 能力',
+      description: '没有找到完全匹配的工作流？可在缺口反馈页登记脱敏业务诉求；已有工作流可直接查看规格或进入受控试用。',
+      registerCta: '登记需求与能力缺口 →',
+      trialCta: '查看试用与远程 →',
+    },
     compare: {
       dockTitle: '能力横向对比坞',
       dockCountSuffix: '/ 4 项基础资产',
@@ -265,6 +272,13 @@ export const DISCOVER_MESSAGES = defineMessages({
       registerCtaSuffix: '" to Register Supply Gap →',
       registerCtaGeneric: 'Carry current filters to Register Supply Gap →',
       relaxFiltersBtn: 'Clear Filters & Restore Full Catalog',
+    },
+    apply: {
+      eyebrow: 'Application & Requirement Intake',
+      title: 'Apply to Use Sage Store Capabilities',
+      description: 'No exact workflow match yet? Register a redacted business requirement in Gap Feedback. For existing workflows, review the specification or start a controlled trial.',
+      registerCta: 'Register Requirement & Capability Gap →',
+      trialCta: 'Explore Trial & Remote →',
     },
     compare: {
       dockTitle: 'Capability Compare Dock',

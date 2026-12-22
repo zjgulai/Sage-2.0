@@ -303,6 +303,32 @@ def verify_store_static_tree(output):
         raise ValueError('sitemap.xml must never contain /store or /internal URLs')
 
 
+def web_store_export_stale(web_store_dir, out_dir):
+    """Rebuild the prebuilt store export when tracked store sources changed."""
+    index = out_dir / 'index.html'
+    if not index.is_file():
+        return True
+    if not (web_store_dir / 'node_modules').is_dir():
+        return False
+    built_at = index.stat().st_mtime
+    sources = [
+        web_store_dir / name
+        for name in ('src', 'src-internal', 'scripts', 'package.json')
+    ] + [
+        web_store_dir / name
+        for name in ('next.config.ts', 'tailwind.config.ts', 'postcss.config.mjs')
+        if (web_store_dir / name).is_file()
+    ]
+    for source in sources:
+        if not source.exists():
+            continue
+        files = source.rglob('*') if source.is_dir() else (source,)
+        for path in files:
+            if path.is_file() and path.stat().st_mtime > built_at:
+                return True
+    return False
+
+
 def sync_web_store_export(output):
     """Bridge web-store static exports into dist/store/ and dist/internal/store-official/."""
     web_store_dir = ROOT / 'web-store'
@@ -314,11 +340,11 @@ def sync_web_store_export(output):
         if package_json.is_file()
         else {}
     )
-    if not (out_public / 'index.html').is_file():
+    if web_store_export_stale(web_store_dir, out_public):
         if not package_json.is_file():
             raise FileNotFoundError(f'Missing prebuilt web-store export and package.json: {out_public}')
         subprocess.run(['npm', '--prefix', str(web_store_dir), 'run', 'build'], check=True)
-    if 'build:internal' in scripts and not (out_internal / 'index.html').is_file():
+    if 'build:internal' in scripts and web_store_export_stale(web_store_dir, out_internal):
         subprocess.run(['npm', '--prefix', str(web_store_dir), 'run', 'build:internal'], check=True)
     store_dest = output / 'store'
     shutil.rmtree(store_dest, ignore_errors=True)

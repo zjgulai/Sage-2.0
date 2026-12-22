@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useEffect, useMemo, useState } from 'react';
+import Link from 'next/link';
 import {
   fetchCatalogWithFallback,
   filterCatalogAssets,
@@ -11,7 +12,7 @@ import {
   type DeclaredSupplyState,
   type MarketplacePlatformKey,
 } from '@/lib/catalog-data';
-import { pickLocale, type Locale } from '@/lib/i18n';
+import { localizeHref, pickLocale, type Locale } from '@/lib/i18n';
 import { DISCOVER_MESSAGES } from '@/locales/discover.messages';
 import { CapabilityCard } from '@/components/catalog/CapabilityCard';
 import { StickyCompareDock } from '@/components/catalog/StickyCompareDock';
@@ -94,6 +95,30 @@ export function DiscoverCatalogView({
       window.history.replaceState(null, '', cleanUrl);
     }
   }, [hydrateFromUrlSearch]);
+
+  // Deep link `/pages/store.html#apply` → `/store/#apply` (and `/store/en/#apply`):
+  // align the target after hydration and on same-page hash navigation.
+  useEffect(() => {
+    const alignApplyAnchor = (): void => {
+      if (window.location.hash !== '#apply') {
+        return;
+      }
+      const target = document.getElementById('apply');
+      if (!target) {
+        return;
+      }
+      const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      target.scrollIntoView({
+        behavior: reduced ? 'auto' : 'smooth',
+        block: 'start',
+      });
+    };
+    alignApplyAnchor();
+    window.addEventListener('hashchange', alignApplyAnchor);
+    return () => {
+      window.removeEventListener('hashchange', alignApplyAnchor);
+    };
+  }, []);
 
   // Responsive page size: Desktop = 3 items/page, Mobile (<768px) = 2 items/page
   useEffect(() => {
@@ -410,7 +435,40 @@ export function DiscoverCatalogView({
         </section>
       )}
 
-      {/* ⑤ Sticky Frosted-Glass Compare Dock with Cross-Layer Guard */}
+      {/* ⑤ Requirement intake / application deep-link target (#apply) */}
+      <section
+        id="apply"
+        data-store-apply="true"
+        aria-labelledby="store-apply-title"
+        className="scroll-mt-24 rounded-xl border border-border bg-surface p-5 text-on-surface sm:p-6"
+      >
+        <p className="text-xs font-medium text-primary-text">{dict.apply.eyebrow}</p>
+        <h2
+          id="store-apply-title"
+          className="mt-1 text-lg font-semibold tracking-tight sm:text-xl"
+        >
+          {dict.apply.title}
+        </h2>
+        <p className="mt-2 max-w-3xl text-xs leading-relaxed text-on-surface-muted sm:text-sm">
+          {dict.apply.description}
+        </p>
+        <div className="mt-4 flex flex-wrap items-center gap-3">
+          <Link
+            href={localizeHref('/gap/', locale)}
+            className="inline-flex min-h-[44px] items-center justify-center rounded-full bg-primary px-5 text-xs font-medium text-on-primary hover:bg-primary-hover sm:text-sm"
+          >
+            {dict.apply.registerCta}
+          </Link>
+          <Link
+            href={localizeHref('/trial/', locale)}
+            className="inline-flex min-h-[44px] items-center justify-center rounded-full border border-border bg-surface-soft px-5 text-xs font-medium text-on-surface hover:bg-surface sm:text-sm"
+          >
+            {dict.apply.trialCta}
+          </Link>
+        </div>
+      </section>
+
+      {/* ⑥ Sticky Frosted-Glass Compare Dock with Cross-Layer Guard */}
       <StickyCompareDock locale={locale} />
     </div>
   );
