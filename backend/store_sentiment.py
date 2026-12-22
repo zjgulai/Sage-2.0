@@ -5,7 +5,10 @@ seller never sees this contract. Deliverables are copied into StoreDeliverable,
 while every provider call is written to ExecutionLedger for internal costing.
 
 Without SAGE_STORE_SENTIMENT_ENGINE_URL / _KEY the workflow is honestly
-unavailable: submit raises NOT_CONFIGURED and the run fails with a refund.
+unavailable for real runs: submit raises NOT_CONFIGURED and the run fails with a
+refund. Explicit synthetic benchmark refs (SYN0000101..SYN0000103) always use
+the built-in deterministic corpus below and produce 0-charge deliverables
+without any external call.
 """
 from __future__ import annotations
 
@@ -27,6 +30,45 @@ KINDS = ('report', 'reviews', 'topics')
 CONTENT_TYPES = {'report': 'text/markdown; charset=utf-8', 'reviews': 'text/csv; charset=utf-8',
                  'topics': 'text/csv; charset=utf-8'}
 FILENAMES = {'report': 'sentiment-report.md', 'reviews': 'reviews.csv', 'topics': 'topic-coding.csv'}
+SYNTHETIC_DEMO_ASINS = frozenset({'SYN0000101', 'SYN0000102', 'SYN0000103'})
+SYNTHETIC_DEMO_COUNTS = {30: 32, 90: 128}
+_SYNTHETIC_TOPICS = (
+    {
+        'topic': '包装防护',
+        'sentiment': 'negative',
+        'rating': 2,
+        'texts': ('到货时外盒压瘪，内衬缓冲不足，密封扣有松动。', '外包装较薄，运输后盒角变形，建议加强内衬保护。'),
+        'evidence_quote': '到货时外盒压瘪，内衬缓冲不足，密封扣有松动。',
+    },
+    {
+        'topic': '清洗与拆装',
+        'sentiment': 'negative',
+        'rating': 2,
+        'texts': ('硅胶圈拆装步骤偏多，夜间清洗不太方便，希望减少零件。', '每次拆洗要分开多个部件，晾干时间长，清洗说明可以更清楚。'),
+        'evidence_quote': '硅胶圈拆装步骤偏多，夜间清洗不太方便，希望减少零件。',
+    },
+    {
+        'topic': '噪音与夜用',
+        'sentiment': 'negative',
+        'rating': 2,
+        'texts': ('夜间档位仍有明显噪音，宝宝容易被吵醒。', '放在卧室使用时声音偏大，安静模式还有提升空间。'),
+        'evidence_quote': '夜间档位仍有明显噪音，宝宝容易被吵醒。',
+    },
+    {
+        'topic': '材质与做工',
+        'sentiment': 'positive',
+        'rating': 5,
+        'texts': ('材质柔软无异味，边缘做工细致，使用起来比较放心。', '整体做工扎实，接触面光滑，日常使用体验良好。'),
+        'evidence_quote': '材质柔软无异味，边缘做工细致，使用起来比较放心。',
+    },
+    {
+        'topic': '性价比与说明',
+        'sentiment': 'neutral',
+        'rating': 4,
+        'texts': ('整体符合描述，价格适中，但说明书图示还可以更清楚。', '功能满足日常需要，配件齐全，希望能补充更详细的中文说明。'),
+        'evidence_quote': '整体符合描述，价格适中，但说明书图示还可以更清楚。',
+    },
+)
 
 
 class SentimentError(Exception):
@@ -76,6 +118,125 @@ def configured():
     return _engine_configured() or (_llm_configured() and _reviews_source_configured())
 
 
+def synthetic_demo_asin(product_ref):
+    asin = _extract_asin(product_ref)
+    return asin if asin in SYNTHETIC_DEMO_ASINS else None
+
+
+def is_synthetic_demo_ref(product_ref):
+    return synthetic_demo_asin(product_ref) is not None
+
+
+def synthetic_demo_count(product_ref, days):
+    if not is_synthetic_demo_ref(product_ref):
+        return 0
+    return SYNTHETIC_DEMO_COUNTS[30 if days == 30 else 90]
+
+
+def _synthetic_review_rows(asin, window):
+    total = SYNTHETIC_DEMO_COUNTS[window]
+    rows = []
+    for index in range(total):
+        topic = _SYNTHETIC_TOPICS[index % len(_SYNTHETIC_TOPICS)]
+        rating = topic['rating']
+        if topic['sentiment'] == 'negative':
+            rating = 1 if index % 11 == 0 else (2 if index % 2 == 0 else 3)
+        elif topic['sentiment'] == 'positive':
+            rating = 5 if index % 3 else 4
+        else:
+            rating = 4 if index % 2 == 0 else 3
+        if index < SYNTHETIC_DEMO_COUNTS[30]:
+            month, day = 12, (index % 18) + 1
+        elif index < 80:
+            month, day = 11, (index % 28) + 1
+        else:
+            month, day = 10, (index % 28) + 1
+        text = topic['texts'][(index // len(_SYNTHETIC_TOPICS)) % len(topic['texts'])]
+        rows.append({
+            'review_id': f'SYN-R{index + 1:03d}',
+            'rating': rating,
+            'date': f'2026-{month:02d}-{day:02d}',
+            'source_url': f'https://www.amazon.com/dp/{asin}',
+            'text': f'{text}（合成评论 {index + 1:03d}）',
+            'topic': topic['topic'],
+            'sentiment': topic['sentiment'],
+            'evidence_quote': topic['evidence_quote'],
+        })
+    return rows
+
+
+def synthetic_demo_job(product_ref, days):
+    """Deterministic built-in benchmark trial: no external call, 0 cost."""
+    asin = synthetic_demo_asin(product_ref)
+    if asin is None:
+        raise SentimentError('BAD_RESPONSE')
+    window = 30 if days == 30 else 90
+    rows = _synthetic_review_rows(asin, window)
+    valid_count = len(rows)
+    topics = []
+    for definition in _SYNTHETIC_TOPICS:
+        topics.append({
+            'topic': definition['topic'],
+            'sentiment': definition['sentiment'],
+            'count': sum(1 for row in rows if row['topic'] == definition['topic']),
+            'evidence_quote': definition['evidence_quote'],
+        })
+    negative = sum(1 for row in rows if row['sentiment'] == 'negative')
+    positive = sum(1 for row in rows if row['sentiment'] == 'positive')
+    neutral = valid_count - negative - positive
+    average_rating = sum(row['rating'] for row in rows) / valid_count
+    lines = [
+        f'# 用户情绪与主题分析报告（合成基准样例 {asin} · 近 {window} 天）',
+        '',
+        '> 本报告由 Sage 内置合成基准评论离线生成，供免授权示例试跑体验交付流程；'
+        '不采集真实 Amazon 评论，不调用外部模型，本次 0 credit。',
+        '',
+        f'- 商品编号：{asin}',
+        f'- 时间窗：近 {window} 天',
+        f'- 有效评论数：{valid_count}',
+        f'- 平均星级：{average_rating:.1f}',
+        f'- 情绪分布：负面 {negative} 条 · 中性 {neutral} 条 · 正面 {positive} 条',
+        '',
+        '## 总体结论',
+        '',
+        '合成基准样本中，负面反馈主要集中于包装防护、清洗拆装与夜间噪音；'
+        '正面反馈集中于材质做工与整体性价比。建议优先核验包装内衬缓冲、减少拆洗零件，'
+        '并在详情页如实说明夜用噪音与清洁步骤。',
+        '',
+        '## 核心主题分布',
+        '',
+    ]
+    for topic in topics:
+        lines.append(f"- **{topic['topic']}**（{topic['sentiment']}，n={topic['count']}）：{topic['evidence_quote']}")
+    lines.extend(['', '## 代表原话', ''])
+    for definition in _SYNTHETIC_TOPICS:
+        sample = next(row for row in rows if row['topic'] == definition['topic'])
+        lines.append(f"- “{sample['text']}”（{sample['rating']} 星，{sample['date']}）")
+    report_md = '\n'.join(lines) + '\n'
+    reviews_csv = _render_csv(
+        ['review_id', 'rating', 'date', 'source_url', 'text'],
+        [(row['review_id'], row['rating'], row['date'], row['source_url'], row['text']) for row in rows],
+    )
+    topics_csv = _render_csv(
+        ['topic', 'sentiment', 'count', 'evidence_quote'],
+        [(topic['topic'], topic['sentiment'], topic['count'], topic['evidence_quote']) for topic in topics],
+    )
+    insights = [
+        {'key': 'assortment', 'text': '合成基准样例显示，包装防护与清洗拆装是优先改良项；可优先评估内衬结构与零件简化。'},
+        {'key': 'narrative', 'text': '建议在详情页如实说明清洗步骤与夜用噪音表现，避免夸大静音与省力卖点。'},
+        {'key': 'competitor', 'text': '可对照同品类公开评论，重点关注包装破损与夜用场景的差评比例。'},
+        {'key': 'echo', 'text': '评论回声：用户反复提及密封扣松动与硅胶圈拆装偏多，可安排客服话术答疑。'},
+        {'key': 'market', 'text': '合成样本仅用于演示交付流程，不代表真实市场份额或销量结论。'},
+    ]
+    return {
+        'status': 'succeeded',
+        'valid_review_count': valid_count,
+        'cost_micros': 0,
+        'insights': insights,
+        'deliverables': {'report': report_md, 'reviews': reviews_csv, 'topics': topics_csv},
+    }
+
+
 def account_ref(account):
     return 'sage_' + hashlib.sha256(('sentiment:' + str(account.pk)).encode()).hexdigest()[:32]
 
@@ -118,6 +279,8 @@ def _request(method, path, payload=None, *, timeout=None):
 
 def estimate(product_ref, days):
     """Quote-time review-count estimate; never invents a number when unknown."""
+    if is_synthetic_demo_ref(product_ref):
+        return {'state': 'ok', 'estimated_reviews': synthetic_demo_count(product_ref, days)}
     if not _engine_configured() and _llm_configured():
         reviews = _load_local_reviews(product_ref, days, raise_if_missing=False)
         if reviews is None:
@@ -133,6 +296,8 @@ def estimate(product_ref, days):
 
 
 def submit(run, product_ref, days):
+    if is_synthetic_demo_ref(product_ref):
+        return _store_llm_job(run, synthetic_demo_job(product_ref, days))
     if not _engine_configured() and _llm_configured():
         return _llm_submit(run, product_ref, days)
     data = _request('POST', '/jobs', {'request_id': f'{run.number}:attempt-{run.submit_attempts or 1}',

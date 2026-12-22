@@ -12,6 +12,7 @@ from pathlib import Path
 from unittest.mock import patch
 from urllib.parse import urlsplit
 
+from django.conf import settings
 from django.test import Client, TestCase, override_settings
 from django.utils import timezone
 
@@ -21,6 +22,7 @@ from .models import StoreBetaAccess, ExecutionLedger, StoreRun, StoreWorkflow
 from .store_key_tests import StoreKeyBase, make_user
 
 SLUG = 'user-sentiment-analysis'
+SYNTHETIC_URL = 'https://www.amazon.com/dp/SYN0000101'
 INPUT = {'product_ref': 'https://www.amazon.com/dp/B08C1W5N87', 'asin': 'B08C1W5N87',
          'review_window_days': 90}
 
@@ -131,15 +133,29 @@ class SentimentQuoteTests(SentimentBase):
 
     def test_retry_failed_sentiment_run_restores_inputs(self):
         quote = self.quote(review_window_days=30).json()['quote']
-        started = self.start(quote['quote_id']).json()['run']
-        self.assertEqual((started['state'], started['failure_code']), ('failed', 'ENGINE_UNAVAILABLE'))
-        retry = self.post(f"/api/store/runs/{started['run_id']}/retry", {})
+        with self.engine(FakeEngine(29)):
+            started = self.start(quote['quote_id']).json()['run']
+            run = self.drive(started['run_id'])
+        self.assertEqual((run.state, run.failure_code, run.charged), ('failed', 'SAMPLE_INSUFFICIENT', 0))
+        retry = self.post(f"/api/store/runs/{run.number}/retry", {})
         self.assertEqual(retry.status_code, 201, retry.content)
         retried = retry.json()['quote']
         self.assertEqual(retried['workflow'], SLUG)
         self.assertEqual(retried['input']['product_ref'], INPUT['product_ref'])
         self.assertEqual(retried['input']['asin'], INPUT['asin'])
         self.assertEqual(retried['input']['review_window_days'], 30)
+
+    def test_unconfigured_real_asin_start_returns_preparation_prompt(self):
+        quote = self.quote(review_window_days=30).json()['quote']
+        response = self.post('/api/store/runs', {'quote_id': quote['quote_id']})
+        self.assertEqual(response.status_code, 409, response.content)
+        error = response.json()['error']
+        self.assertEqual(error['code'], 'WORKFLOW_NOT_READY')
+        self.assertIn('准备', error['message'])
+        self.assertIn('SYN0000101', error['message'])
+        for jargon in ('ENGINE', 'LLM', 'API', '503'):
+            self.assertNotIn(jargon, error['message'])
+        self.assertFalse(StoreRun.objects.filter(quote__code=quote['quote_id']).exists())
 
     def test_lowercase_asin_and_url_normalized(self):
         data = self.quote(product_ref='https://www.amazon.com/dp/b08c1w5n87').json()['quote']
@@ -235,6 +251,204 @@ class SentimentSettlementTests(SentimentBase):
         download = Client().get(parts.path + '?' + parts.query)
         self.assertEqual(download.status_code, 200, (link, download.content))
         self.assertIn(b'report', download.content)
+
+
+class SentimentSyntheticDemoTests(StoreKeyBase):
+    """Unconfigured keys must still allow the 0-charge SYN0000101 synthetic demo."""
+
+    def setUp(self):
+        super().setUp()
+        root = tempfile.mkdtemp(prefix='sentiment-demo-files-')
+        self.addCleanup(shutil.rmtree, root, ignore_errors=True)
+        overrides = override_settings(
+            STORE_FILE_ROOT=Path(root),
+            STORE_SENTIMENT_ENGINE_URL='',
+            STORE_SENTIMENT_ENGINE_KEY='',
+            STORE_SENTIMENT_LLM_API_KEY='',
+            STORE_SENTIMENT_LLM_BASE_URL='https://api.deepseek.com',
+            STORE_SENTIMENT_REVIEWS_JSONL='',
+            STORE_SENTIMENT_REVIEWS_CORPUS=None,
+        )
+        overrides.enable()
+        self.addCleanup(overrides.disable)
+        StoreWorkflow.objects.filter(pk=SLUG).update(status='preparing')
+
+    def _post_quote(self, product_ref=SYNTHETIC_URL, days=90):
+        return self.post('/api/store/quotes', {
+            'workflow': SLUG, 'product_ref': product_ref, 'review_window_days': days,
+        })
+
+    def _download(self, url):
+        parts = urlsplit(url)
+        return Client().get(parts.path + '?' + parts.query)
+
+    def test_unconfigured_synthetic_demo_runs_end_to_end_with_three_deliverables(self):
+        self.assertFalse(store_sentiment.configured())
+        self.assertEqual(StoreWorkflow.objects.get(pk=SLUG).status, 'preparing')
+        self.assertEqual(store_runs.funding(self.account, 'web', None)['available'], '0')
+
+        estimate = self.post('/api/store/sentiment/estimate', {
+            'product_ref': SYNTHETIC_URL, 'review_window_days': 90,
+        })
+        self.assertEqual(estimate.status_code, 200, estimate.content)
+        self.assertEqual(estimate.json()['estimate'], {
+            'state': 'ok', 'estimated_reviews': 128, 'tier': 'ok', 'suggest_90_days': False,
+        })
+
+        quote_response = self._post_quote()
+        self.assertEqual(quote_response.status_code, 201, quote_response.content)
+        quote = quote_response.json()['quote']
+        self.assertEqual((quote['workflow'], quote['unit_price'], quote['max_credits'],
+                          quote['beta'], quote['trial_units'], quote['blocked']),
+                         (SLUG, 0, 0, False, 0, None))
+        self.assertEqual(quote['input']['asin'], 'SYN0000101')
+        self.assertEqual(quote['input']['review_window_days'], 90)
+        self.assertIn('合成基准', quote['summary'])
+        self.assertIn('0 credit', quote['summary'])
+
+        started = self.post('/api/store/runs', {'quote_id': quote['quote_id']})
+        self.assertEqual(started.status_code, 201, started.content)
+        run = started.json()['run']
+        self.assertEqual((run['state'], run['charged'], run['reserved'], run['max_credits'],
+                          run['unit_price'], run['beta'], run['sample_size'], run['sample_tier'],
+                          run['failure_code']),
+                         ('delivered', 0, 0, 0, 0, False, 128, 'ok', ''))
+        self.assertEqual([item['kind'] for item in run['deliverables']], ['report', 'reviews', 'topics'])
+        for item in run['deliverables']:
+            self.assertGreater(item['size'], 0)
+            self.assertTrue(item['url'])
+
+        detail_response = self.client.get('/api/store/runs/' + run['run_id'],
+                                          HTTP_X_BILLING_ACCOUNT=str(self.account.pk))
+        self.assertEqual(detail_response.status_code, 200, detail_response.content)
+        detail = detail_response.json()
+        serialized = json.dumps(detail)
+        for forbidden in ('execution_ledger', 'ExecutionLedger', 'cost_micros', 'provider_call', 'ledger'):
+            self.assertNotIn(forbidden, serialized)
+        self.assertEqual([item['kind'] for item in detail['run']['deliverables']], ['report', 'reviews', 'topics'])
+
+        contents = {}
+        for item in detail['run']['deliverables']:
+            downloaded = self._download(item['url'])
+            self.assertEqual(downloaded.status_code, 200, item)
+            contents[item['kind']] = downloaded.content
+        self.assertIn(b'SYN0000101', contents['report'])
+        self.assertIn('合成基准样例'.encode('utf-8'), contents['report'])
+        self.assertIn(b'SYN-R001', contents['reviews'])
+        self.assertIn(b'SYN-R128', contents['reviews'])
+        self.assertIn('包装防护'.encode('utf-8'), contents['topics'])
+
+        row = StoreRun.objects.get(number=run['run_id'])
+        self.assertEqual((row.charged, row.reserved, row.list_charge, row.reservation_id, row.beta),
+                         (0, 0, 0, '', False))
+        self.assertFalse(ExecutionLedger.objects.filter(run=row).exists())
+        self.assertEqual(store_runs.funding(self.account, 'web', None)['available'], '0')
+
+        # Repeating the synthetic demo stays free and does not consume a one-time trial.
+        again = self._post_quote(product_ref='SYN0000101', days=90)
+        self.assertEqual(again.status_code, 201, again.content)
+        again_run = self.post('/api/store/runs', {'quote_id': again.json()['quote']['quote_id']})
+        self.assertEqual((again_run.status_code, again_run.json()['run']['state'],
+                          again_run.json()['run']['charged']), (201, 'delivered', 0))
+
+    def test_synthetic_demo_30_day_window_is_delivered_and_deterministic(self):
+        def snapshot(run):
+            contents = {}
+            for item in run['deliverables']:
+                downloaded = self._download(item['url'])
+                self.assertEqual(downloaded.status_code, 200, item)
+                contents[item['kind']] = downloaded.content
+            return contents
+
+        with (
+            patch('requests.request', side_effect=AssertionError('external request')),
+            patch('requests.post', side_effect=AssertionError('external request')),
+        ):
+            estimate = self.post('/api/store/sentiment/estimate', {
+                'product_ref': SYNTHETIC_URL, 'review_window_days': 30,
+            }).json()['estimate']
+            self.assertEqual((estimate['state'], estimate['estimated_reviews'], estimate['tier']),
+                             ('ok', 32, 'low'))
+
+            first_quote = self._post_quote(days=30).json()['quote']
+            self.assertEqual((first_quote['max_credits'], first_quote['unit_price']), (0, 0))
+            first = self.post('/api/store/runs', {'quote_id': first_quote['quote_id']})
+            self.assertEqual(first.status_code, 201, first.content)
+            first_run = first.json()['run']
+            self.assertEqual((first_run['state'], first_run['sample_size'], first_run['sample_tier'],
+                              first_run['charged']), ('delivered', 32, 'low', 0))
+            self.assertEqual([item['kind'] for item in first_run['deliverables']], ['report', 'reviews', 'topics'])
+            first_contents = snapshot(first_run)
+
+            second_quote = self._post_quote(days=30).json()['quote']
+            second = self.post('/api/store/runs', {'quote_id': second_quote['quote_id']})
+            self.assertEqual(second.status_code, 201, second.content)
+            second_contents = snapshot(second.json()['run'])
+
+        self.assertEqual(first_contents, second_contents)
+        self.assertIn('SYN0000101'.encode(), first_contents['report'])
+        self.assertIn('近 30 天'.encode(), first_contents['report'])
+        self.assertIn(b'SYN-R032', first_contents['reviews'])
+        self.assertNotIn(b'SYN-R033', first_contents['reviews'])
+        self.assertIn('包装防护'.encode(), first_contents['topics'])
+
+    def test_unconfigured_real_refs_never_use_synthetic_demo_and_get_preparation_prompt(self):
+        StoreWorkflow.objects.filter(pk=SLUG).update(status='listed')
+        for ref in ('https://www.amazon.com/dp/B0TEST1234', 'SYN0000104'):
+            with self.subTest(ref=ref):
+                self.assertFalse(store_sentiment.is_synthetic_demo_ref(ref))
+                quote_response = self._post_quote(product_ref=ref, days=90)
+                self.assertEqual(quote_response.status_code, 201, quote_response.content)
+                quote = quote_response.json()['quote']
+                self.assertEqual((quote['unit_price'], quote['max_credits']), (200, 200))
+                started = self.post('/api/store/runs', {'quote_id': quote['quote_id']})
+                self.assertEqual(started.status_code, 409, started.content)
+                error = started.json()['error']
+                self.assertEqual(error['code'], 'WORKFLOW_NOT_READY')
+                self.assertIn('准备', error['message'])
+                self.assertIn('SYN0000101', error['message'])
+                for jargon in ('ENGINE', 'LLM', 'API', '503'):
+                    self.assertNotIn(jargon, error['message'])
+                self.assertFalse(StoreRun.objects.filter(quote__code=quote['quote_id']).exists())
+        self.assertEqual(store_runs.funding(self.account, 'web', None)['available'], '0')
+
+    def test_demo_does_not_mutate_supply_state_or_unlock_switches(self):
+        from .store_v2_supply_admission import (
+            OfficialReviewPublishRequiredError, assert_supply_activation_enabled,
+            assert_workflow_live_charge_locked,
+        )
+        assert_workflow_live_charge_locked()
+        self.assertFalse(settings.STORE_SUPPLY_ACTIVATION_ENABLED)
+        self.assertFalse(settings.STORE_WORKFLOW_LIVE_CHARGE_ENABLED)
+        for name in ('BILLING_SALES_ENABLED', 'BILLING_RENEWAL_CHARGING_ENABLED',
+                     'BILLING_ALIPAY_LIVE_ENABLED', 'BILLING_ALIPAY_LIVE_REFUND_ENABLED',
+                     'BILLING_WECHAT_LIVE_ENABLED', 'BILLING_WECHAT_LIVE_REFUND_ENABLED',
+                     'BILLING_CREDITS_PURCHASE_ENABLED', 'BILLING_SEAT_PURCHASE_ENABLED'):
+            self.assertFalse(getattr(settings, name), name)
+        with self.assertRaises(OfficialReviewPublishRequiredError):
+            assert_supply_activation_enabled()
+
+        quote = self._post_quote().json()['quote']
+        started = self.post('/api/store/runs', {'quote_id': quote['quote_id']})
+        self.assertEqual(started.json()['run']['state'], 'delivered')
+        self.assertEqual(StoreWorkflow.objects.get(pk=SLUG).status, 'preparing')
+
+        catalog = self.client.get('/api/store/v1/catalog').json()['items']
+        item = next(row for row in catalog if row['slug'] == SLUG)
+        self.assertEqual(item['declared_supply_state'], 'preparing')
+        self.assertEqual(item['runtime_gate_state'], 'degraded_sample_only')
+        self.assertNotEqual(item['runtime_gate_state'], 'runnable')
+        self.assertFalse(item['pricing']['trial_available'])
+        workflows = self.client.get('/api/store/workflows').json()['items']
+        wf = next(row for row in workflows if row['slug'] == SLUG)
+        self.assertEqual((wf['status'], wf['runnable']), ('preparing', False))
+
+        trial = self.client.get('/api/store/v1/trials/synthetic', {'slug': SLUG, 'instance': 'inst_syn_01'})
+        self.assertEqual(trial.status_code, 200, trial.content)
+        body = trial.json()
+        self.assertTrue(body['sandbox_eligible'])
+        self.assertEqual(body['selected_instance']['product_ref'], 'SYN0000101')
+        self.assertEqual(body['simulated_settlement']['charged_credits'], 0)
 
 
 class SentimentTierUnitTests(TestCase):

@@ -343,13 +343,21 @@ class QueueTests(WebRunBase):
             self.assertEqual(self.quote(2, expect=429)['code'], 'DAILY_LIMIT_REACHED')
         self.assertEqual((error['code'], error['message']), ('DAILY_LIMIT_REACHED', '今天的审核量已满，请明天再试。'))
 
-    def test_unconfigured_workbench_fails_and_releases(self):
+    def test_unconfigured_workbench_returns_preparation_prompt_without_hold(self):
         self.grant()
         self.run_once(1)
+        quote = self.quote(1)
         with override_settings(STORE_REVIEW_KEY=''):
-            run = self.start(self.quote(1)['quote_id'])
-        self.assertEqual((run['state'], run['failure_code']), ('failed', 'ENGINE_UNAVAILABLE'))
+            error = self.start(quote['quote_id'], expect=409)
+        self.assertEqual(error['code'], 'WORKFLOW_NOT_READY')
+        self.assertIn('准备', error['message'])
+        self.assertIn('合成基准', error['message'])
+        for jargon in ('ENGINE', 'LLM', 'API', '503'):
+            self.assertNotIn(jargon, error['message'])
+        self.assertFalse(StoreRun.objects.filter(quote__code=quote['quote_id']).exists())
+        self.assertEqual(len(self.bench.tools('review_submit')), 1)
         self.assertEqual(self.balance()['available'], '100')
+        self.assertEqual(self.balance()['reserved'], '0')
 
     def test_sync_command_advances_due_runs(self):
         run = self.start(self.quote(1)['quote_id'])

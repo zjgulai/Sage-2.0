@@ -84,6 +84,30 @@ def _clean_text(value, limit=TEXT_LIMIT, required=False):
     return value
 
 
+SENTIMENT_PREPARATION_MESSAGE = (
+    '这个工作流正在准备中，暂未接通真实评论分析服务；'
+    '你可以先用示例 SYN0000101 免扣费试跑合成基准样例，或登记需求等待开放。'
+)
+CONTENT_REVIEW_PREPARATION_MESSAGE = (
+    '这个工作流正在准备中，暂未接通云端图片审核服务；'
+    '你可以先到试跑页体验合成基准样例，或登记需求等待开放。'
+)
+
+
+def _synthetic_demo_input(input_json):
+    return isinstance(input_json, dict) and store_sentiment.is_synthetic_demo_ref(input_json.get('product_ref'))
+
+
+def _synthetic_demo_quote(quote):
+    return quote.workflow_id == SENTIMENT_SLUG and _synthetic_demo_input(quote.input_json)
+
+
+def _synthetic_demo_run(run):
+    if run.workflow_id != SENTIMENT_SLUG:
+        return False
+    return _synthetic_demo_input(run.engine.get('input') if isinstance(run.engine, dict) else None)
+
+
 # ---- Files ----
 
 def _root():
@@ -427,14 +451,17 @@ def create_quote(account, slug, *, source, user=None, key=None, membership=None,
     if row is None or row.slug not in store_catalog.DETAILS:
         raise StoreError('WORKFLOW_NOT_FOUND', 404, '没有这个工作流编号。')
     state = access(account, row)
-    if state == 'preparing':
+    demo_candidate = row.slug == SENTIMENT_SLUG and store_sentiment.is_synthetic_demo_ref(product_ref)
+    if state == 'preparing' and not demo_candidate:
         raise StoreError('WORKFLOW_NOT_READY', 409, '这个工作流正在准备，暂不能报价，请到网页登记需求。')
     if key is not None and row.slug not in key.workflows:
         raise StoreError('WORKFLOW_NOT_ENABLED', 409, '这个工作流还没开通给当前 Key。')
     if row.slug not in QUOTABLE:
         raise StoreError('WORKFLOW_NOT_READY', 409, '这个工作流暂时不能运行。')
+    synthetic_demo = False
     if row.slug == SENTIMENT_SLUG:
         input_json = _sentiment_input(product_ref, review_window_days)
+        synthetic_demo = store_sentiment.is_synthetic_demo_ref(input_json['product_ref'])
         normalized = ''
         files = []
         units = 1
@@ -460,16 +487,23 @@ def create_quote(account, slug, *, source, user=None, key=None, membership=None,
         trial = min(TRIAL_UNITS, units) if trial_available(account, row) else 0
     if row.slug == 'content-review':
         _check_daily(account, units)
-    elif row.slug == SENTIMENT_SLUG:
+    elif row.slug == SENTIMENT_SLUG and not synthetic_demo:
         _check_daily(account, units, workflow=SENTIMENT_SLUG)
-    price, placeholder = store_catalog.PRICES[row.slug]
-    list_max = price * (units - trial)
-    beta = state == 'beta'
-    maximum = 0 if beta else list_max
-    needs_confirm = False
-    if key is not None:
-        _check_budgets(account, key, maximum)
-        needs_confirm = maximum > key.per_run_cap
+    if synthetic_demo:
+        price, placeholder = 0, False
+        list_max = 0
+        beta = False
+        maximum = 0
+        needs_confirm = False
+    else:
+        price, placeholder = store_catalog.PRICES[row.slug]
+        list_max = price * (units - trial)
+        beta = state == 'beta'
+        maximum = 0 if beta else list_max
+        needs_confirm = False
+        if key is not None:
+            _check_budgets(account, key, maximum)
+            needs_confirm = maximum > key.per_run_cap
     now = timezone.now()
     for _ in range(8):
         try:
@@ -524,6 +558,9 @@ def quote_summary(quote, lang='zh'):
     if quote.workflow_id in V13_SLUGS:
         return store_v13_executors.quote_summary(quote, lang)
     if quote.workflow_id == SENTIMENT_SLUG:
+        if _synthetic_demo_quote(quote):
+            return ('合成基准样例试跑：本次 0 credit（使用内置合成评论数据，不采集真实评论、不调用外部模型）' if lang != 'en'
+                    else 'Synthetic benchmark trial: 0 credits (built-in synthetic reviews; no real crawl or external model call)')
         if quote.beta:
             return (f'预计消耗 0 credit（内测期间不收费，原价 {price} credits / 份{placeholder}）' if lang != 'en'
                     else f'Estimated 0 credits (free during the beta; list price {price} credits / delivery{placeholder})')
@@ -618,8 +655,9 @@ def start_run(account, code, *, user=None, key=None, membership=None, idempotenc
         if quote.needs_confirm and quote.decision != 'confirmed':
             raise StoreError('NEEDS_WEB_CONFIRM', 409, '超出这把 Key 的单次上限，请把确认链接交给账户所有者或计费管理员。',
                              confirm_url=confirm_url(quote))
+        synthetic_demo = _synthetic_demo_quote(quote)
         state = access(account, quote.workflow)
-        if state == 'preparing' or (state == 'beta') != quote.beta:
+        if not synthetic_demo and (state == 'preparing' or (state == 'beta') != quote.beta):
             raise StoreError('QUOTE_EXPIRED', 409, '工作流状态已变化，请重新报价。')
         if quote.trial_units and not trial_available(account, quote.workflow):
             raise StoreError('TRIAL_USED', 409, '首次免费试用已用过，请重新报价。')
@@ -627,6 +665,11 @@ def start_run(account, code, *, user=None, key=None, membership=None, idempotenc
             raise StoreError('WORKFLOW_NOT_READY', 409, '这个工作流的执行器正在准备，暂不可运行。')
         if key is not None and (quote.workflow_id not in key.workflows):
             raise StoreError('WORKFLOW_NOT_ENABLED', 409, '这个工作流还没开通给当前 Key。')
+        if not synthetic_demo:
+            if quote.workflow_id == SENTIMENT_SLUG and not store_sentiment.configured():
+                raise StoreError('WORKFLOW_NOT_READY', 409, SENTIMENT_PREPARATION_MESSAGE)
+            if quote.workflow_id == 'content-review' and not store_review.configured():
+                raise StoreError('WORKFLOW_NOT_READY', 409, CONTENT_REVIEW_PREPARATION_MESSAGE)
         sentiment = quote.workflow_id == SENTIMENT_SLUG
         v13 = quote.workflow_id in V13_SLUGS
         no_upload = sentiment or v13
@@ -635,7 +678,7 @@ def start_run(account, code, *, user=None, key=None, membership=None, idempotenc
             _check_budgets(account, key, quote.max_credits)
         if quote.workflow_id == 'content-review':
             _check_daily(account, quote.units)
-        elif quote.workflow_id == SENTIMENT_SLUG:
+        elif quote.workflow_id == SENTIMENT_SLUG and not synthetic_demo:
             _check_daily(account, quote.units, workflow=SENTIMENT_SLUG)
         now = timezone.now()
         run = StoreRun(
@@ -722,8 +765,32 @@ def _sentiment_input_of(run):
     return value if isinstance(value, dict) else {}
 
 
+def _deliver_synthetic_sentiment(run):
+    """Deliver the built-in synthetic benchmark sample synchronously at 0 charge."""
+    input_json = _sentiment_input_of(run)
+    try:
+        job = store_sentiment.synthetic_demo_job(input_json.get('product_ref'), input_json.get('review_window_days'))
+        store_sentiment.persist_deliverables(run, job)
+    except store_sentiment.SentimentError as exc:
+        logger.warning('store_run_synthetic_demo_rejected run=%s code=%s', run.number, exc.code)
+        return finalize(run.pk, 'failed', failure='INPUT_REJECTED')
+    insights = job.get('insights') if isinstance(job.get('insights'), list) else []
+    run.engine = {
+        **run.engine,
+        'valid_review_count': job.get('valid_review_count', 0),
+        'cost_micros': 0,
+        'insights': [{'key': item.get('key'), 'text': item.get('text')}
+                     for item in insights if isinstance(item, dict) and isinstance(item.get('key'), str)],
+        'result_state': 'succeeded',
+    }
+    run.save(update_fields=['engine', 'updated_at'])
+    return finalize(run.pk, 'done')
+
+
 def _submit_sentiment(run):
     now = timezone.now()
+    if _synthetic_demo_run(run):
+        return _deliver_synthetic_sentiment(run)
     if not store_sentiment.configured():
         return finalize(run.pk, 'failed', failure='ENGINE_UNAVAILABLE')
     if now - run.created_at > BUSY_DEADLINE:
@@ -1045,6 +1112,7 @@ def finalize(run_id, outcome, *, failure=''):
         units = list(run.unit_rows.order_by('position').select_for_update())
         now = timezone.now()
         if run.workflow_id == SENTIMENT_SLUG:
+            synthetic_demo = _synthetic_demo_run(run)
             count = run.engine.get('valid_review_count')
             count = count if isinstance(count, int) and not isinstance(count, bool) and count >= 0 else 0
             succeeded = run.engine.get('result_state') == 'succeeded'
@@ -1053,11 +1121,11 @@ def finalize(run_id, outcome, *, failure=''):
             if unit is not None:
                 unit.state = 'reviewed' if delivered else ('cancelled' if outcome == 'cancelled' else 'failed')
                 unit.billable = delivered
-                unit.free = delivered and run.beta
+                unit.free = delivered and (run.beta or synthetic_demo)
                 unit.save(update_fields=['state', 'billable', 'free'])
             count = 1 if delivered else 0
-            free = 1 if delivered and run.beta else 0
-            list_charge = 0 if run.beta else (run.unit_price if delivered else 0)
+            free = 1 if delivered and (run.beta or synthetic_demo) else 0
+            list_charge = 0 if (run.beta or synthetic_demo) else (run.unit_price if delivered else 0)
             charge = list_charge
             run.sample_size = run.engine.get('valid_review_count') or 0
             run.sample_tier = store_sentiment.sample_tier(run.sample_size)

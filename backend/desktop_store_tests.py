@@ -9,7 +9,7 @@ from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import Client, TestCase, override_settings
 from django.utils import timezone
 
-from . import desktop_auth
+from . import desktop_auth, store_review
 from .commerce.billing import grant_credits
 from .desktop_auth_tests import AUDIENCE, CLIENT_ID, ISSUER, JWKS_URI, SCOPE, public_jwk, sign
 from .models import AuditEvent, BillingAccount, ExternalIdentity, Membership, StoreDemandSignup, StoreQuote, StoreRun, StoreWorkflow
@@ -175,9 +175,49 @@ class DesktopStoreRunTests(DesktopStoreBase):
         self.assertEqual(web.get(f"/api/store/runs/{run['run_id']}").json()['run']['source'], 'app')
 
     @override_settings(STORE_REVIEW_KEY='')
+    def test_unconfigured_workbench_returns_preparation_prompt(self):
+        quote = self.quote(1)
+        response = self.post('runs', {'quote_id': quote['quote_id']})
+        self.assertEqual(response.status_code, 409, response.content)
+        error = response.json()['error']
+        self.assertEqual(error['code'], 'WORKFLOW_NOT_READY')
+        self.assertIn('准备', error['message'])
+        for jargon in ('ENGINE', 'LLM', 'API', '503'):
+            self.assertNotIn(jargon, error['message'])
+        self.assertFalse(StoreRun.objects.filter(quote__code=quote['quote_id']).exists())
+
+    def test_unconfigured_sentiment_synthetic_demo_runs_from_desktop(self):
+        with override_settings(
+            STORE_SENTIMENT_ENGINE_URL='', STORE_SENTIMENT_ENGINE_KEY='',
+            STORE_SENTIMENT_LLM_API_KEY='', STORE_SENTIMENT_LLM_BASE_URL='https://api.deepseek.com',
+            STORE_SENTIMENT_REVIEWS_JSONL='', STORE_SENTIMENT_REVIEWS_CORPUS=None,
+        ):
+            StoreWorkflow.objects.filter(pk='user-sentiment-analysis').update(status='preparing')
+            listed = self.get('workflows').json()['items']
+            sentiment = next(row for row in listed if row['slug'] == 'user-sentiment-analysis')
+            self.assertEqual((sentiment['status'], sentiment['runnable']), ('preparing', False))
+
+            quote_response = self.post('quotes', {
+                'workflow': 'user-sentiment-analysis',
+                'product_ref': 'https://www.amazon.com/dp/SYN0000101',
+                'review_window_days': 90,
+            })
+            self.assertEqual(quote_response.status_code, 201, quote_response.content)
+            quote = quote_response.json()['quote']
+            self.assertEqual((quote['unit_price'], quote['max_credits'], quote['beta']), (0, 0, False))
+            self.assertIn('合成基准', quote['summary'])
+
+            started = self.post('runs', {'quote_id': quote['quote_id']})
+            self.assertEqual(started.status_code, 201, started.content)
+            run = started.json()['run']
+            self.assertEqual((run['source'], run['state'], run['charged'], run['sample_size']),
+                             ('app', 'delivered', 0, 128))
+            self.assertEqual([item['kind'] for item in run['deliverables']], ['report', 'reviews', 'topics'])
+
     def test_retry_a_failed_app_run_makes_a_new_app_quote(self):
+        self.bench.submit_errors = [store_review.ReviewError('BAD_RESPONSE', retryable=False)]
         run = self.start(self.quote(1)['quote_id'])
-        self.assertEqual((run['state'], run['failure_code']), ('failed', 'ENGINE_UNAVAILABLE'))
+        self.assertEqual((run['state'], run['failure_code']), ('failed', 'INPUT_REJECTED'))
         retry = self.post(f"runs/{run['run_id']}/retry", {})
         self.assertEqual((retry.status_code, retry.json()['quote']['units']), (201, 1))
         self.assertEqual(StoreQuote.objects.get(code=retry.json()['quote']['quote_id']).source, 'app')
