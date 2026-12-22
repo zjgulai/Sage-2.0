@@ -9,6 +9,7 @@ from .desktop_governance import api as desktop_governance
 urlpatterns = [path('sales/', admin.site.urls), path('health/live', views.health),
                path('health/ready', views.health, {'readiness': True}),
                path('api/desktop/account', desktop_auth.desktop_account),
+               path('api/desktop/token/revoke', desktop_auth.desktop_token_revoke),
                path('api/desktop/billing', desktop_billing.desktop_billing),
                path('api/desktop/orders', desktop_billing.desktop_orders),
                path('api/desktop/orders/<uuid:order_id>', desktop_billing.desktop_order_detail),

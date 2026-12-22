@@ -6,22 +6,27 @@ verifies the token against cached JWKS, maps the exact `(issuer, subject)` to an
 existing `ExternalIdentity`, and returns a minimal account DTO. It never creates a
 mapping, never reads a Django session/cookie, and never logs token material.
 """
+from datetime import datetime, timezone as dt_timezone
 import base64
 import json
 import logging
 import os
+import re
 import threading
 import time
+import uuid
 
 import requests
 from cryptography.exceptions import InvalidSignature
 from cryptography.hazmat.primitives import hashes
 from cryptography.hazmat.primitives.asymmetric import ec, padding, rsa
 from cryptography.hazmat.primitives.asymmetric.utils import encode_dss_signature
+from django.db import transaction
 from django.http import JsonResponse
+from django.utils import timezone
 from django.views.decorators.csrf import csrf_exempt
 
-from .models import ExternalIdentity
+from .models import AuditEvent, BillingAccount, DesktopTokenRevocation, ExternalIdentity
 
 logger = logging.getLogger('sage')
 
@@ -50,10 +55,104 @@ _jwks_cache = {}
 class DesktopAuthError(Exception):
     """Named, fail-closed refusal; the code is safe to return and audit."""
 
-    def __init__(self, code, status):
+    def __init__(self, code, status, *, retry_after=None):
         self.code = code
         self.status = status
+        self.retry_after = retry_after
         super().__init__(code)
+
+
+MIN_DESKTOP_VERSION = (0, 2, 11)
+MIN_CONTRACT_EPOCH = (1, 1)
+_SEMVER_RE = re.compile(r'^(\d+)\.(\d+)\.(\d+)(?:-[A-Za-z0-9.-]+)?$')
+_EPOCH_RE = re.compile(r'^(\d+)\.(\d+)$')
+
+
+def _enforce_version_negotiation(request):
+    """Enforce X-Sage-Desktop-Version & X-Sage-Contract-Epoch negotiation floor (W2-04 / HTTP 426)."""
+    raw_ver = (request.headers.get('X-Sage-Desktop-Version') or '').strip()
+    if raw_ver:
+        m = _SEMVER_RE.fullmatch(raw_ver)
+        if not m:
+            raise DesktopAuthError('HOST_VERSION_UNSUPPORTED', 426)
+        parsed_ver = (int(m.group(1)), int(m.group(2)), int(m.group(3)))
+        if parsed_ver < MIN_DESKTOP_VERSION:
+            raise DesktopAuthError('HOST_VERSION_UNSUPPORTED', 426)
+    raw_epoch = (request.headers.get('X-Sage-Contract-Epoch') or '').strip()
+    if raw_epoch:
+        em = _EPOCH_RE.fullmatch(raw_epoch)
+        if not em:
+            raise DesktopAuthError('UPGRADE_REQUIRED', 426)
+        parsed_epoch = (int(em.group(1)), int(em.group(2)))
+        if parsed_epoch < MIN_CONTRACT_EPOCH:
+            raise DesktopAuthError('UPGRADE_REQUIRED', 426)
+
+
+def revoke_desktop_token(issuer: str, subject: str, *, jti: str = '', reason: str = '',
+                         now: datetime | None = None, revoked_by=None) -> DesktopTokenRevocation:
+    """Persist an exact token revocation or advance an identity's monotonic cutoff."""
+    for value, limit in ((issuer, 512), (subject, 255), (jti, 128), (reason, 200)):
+        if not isinstance(value, str) or len(value) > limit:
+            raise ValueError('INVALID_ARGUMENT')
+    if not issuer or not (subject or jti):
+        raise ValueError('INVALID_ARGUMENT')
+    cutoff = timezone.now() if now is None else now
+    if not isinstance(cutoff, datetime) or not timezone.is_aware(cutoff):
+        raise ValueError('INVALID_ARGUMENT')
+    with transaction.atomic():
+        query = DesktopTokenRevocation.objects.select_for_update().filter(issuer=issuer, jti=jti)
+        if not jti:
+            query = query.filter(subject=subject)
+        record = query.order_by('-revoked_before', 'id').first()
+        if record is None:
+            return DesktopTokenRevocation.objects.create(
+                issuer=issuer, subject=subject, jti=jti, revoked_before=cutoff,
+                reason=reason, revoked_by=revoked_by,
+            )
+        if jti and subject and not record.subject:
+            record.subject = subject
+            record.save(update_fields=['subject'])
+        # Exact jti revocation is permanent; subject cutoffs must never move backwards.
+        if not jti and cutoff > record.revoked_before:
+            record.revoked_before, record.reason, record.revoked_by = cutoff, reason, revoked_by
+            record.save(update_fields=['revoked_before', 'reason', 'revoked_by'])
+        return record
+
+
+def revoke_all_user_desktop_tokens(user, *, reason: str = '', now: datetime | None = None, actor=None) -> int:
+    """Revoke every mapped desktop identity without copying credential data to audit."""
+    cutoff = timezone.now() if now is None else now
+    actor = user if actor is None else actor
+    with transaction.atomic():
+        identities = list(ExternalIdentity.objects.select_for_update().filter(user=user)
+                          .order_by('pk').values_list('issuer', 'subject'))
+        for issuer, subject in identities:
+            revoke_desktop_token(issuer, subject, reason=reason, now=cutoff, revoked_by=actor)
+        AuditEvent.objects.create(actor=actor, action='auth.desktop_tokens_revoked', request_id=uuid.uuid4())
+    return len(identities)
+
+
+def _check_token_revocation(issuer, subject, payload):
+    """D-72 instant bearer revocation check (<=1s enforcement by jti or subject cutoff)."""
+    raw_jti = payload.get('jti')
+    if raw_jti is not None and (not isinstance(raw_jti, str) or len(raw_jti) > 128):
+        raise DesktopAuthError('desktop-token-malformed', 401)
+    jti = raw_jti.strip() if isinstance(raw_jti, str) else ''
+    if jti and DesktopTokenRevocation.objects.filter(issuer=issuer, jti=jti).exists():
+        raise DesktopAuthError('desktop-token-revoked', 401)
+    revocations = DesktopTokenRevocation.objects.filter(issuer=issuer, subject=subject, jti='')
+    raw_iat = payload.get('iat')
+    if raw_iat is not None:
+        if not isinstance(raw_iat, (int, float)) or isinstance(raw_iat, bool):
+            raise DesktopAuthError('desktop-token-malformed', 401)
+        try:
+            token_iat = datetime.fromtimestamp(raw_iat, tz=dt_timezone.utc)
+        except (OverflowError, OSError, ValueError) as error:
+            raise DesktopAuthError('desktop-token-malformed', 401) from error
+        revocations = revocations.filter(revoked_before__gte=token_iat)
+    # A legacy token without iat cannot prove it was minted after a subject cutoff.
+    if revocations.exists():
+        raise DesktopAuthError('desktop-token-revoked', 401)
 
 
 def _config():
@@ -197,16 +296,25 @@ def _validate_claims(payload, config, now):
             raise DesktopAuthError('desktop-token-not-yet-valid', 401)
     scope = payload.get('scope')
     scopes = scope.split() if isinstance(scope, str) else []
-    if config['scope'] not in scopes:
+    required_scope = config['scope']
+    accepted_scopes = (
+        required_scope if isinstance(required_scope, (tuple, list, set, frozenset)) else (required_scope,)
+    )
+    if not any(req in scopes for req in accepted_scopes):
         raise DesktopAuthError('desktop-token-scope-denied', 403)
-    return subject
+    return subject, scopes
 
 
 def authenticate_desktop_request(request, scope=None):
-    """Return the mapped Django user or raise DesktopAuthError. Never creates mappings.
+    """Return the mapped Django user or raise DesktopAuthError.
 
-    `scope` replaces the commerce read scope for resources that need their own.
+    Supports:
+      - Version negotiation floor (`X-Sage-Desktop-Version` / `X-Sage-Contract-Epoch` -> HTTP 426)
+      - D-72 instant revocation via `DesktopTokenRevocation` (`401 desktop-token-revoked`)
+      - D-69 silent provisioning when unlinked token carries `email_verified=True` or
+        `phone_verified=True`, guarded by IP (3/h, 10/d) & device (2/d) sliding windows.
     """
+    _enforce_version_negotiation(request)
     config = _config()
     if scope is not None:
         config['scope'] = scope
@@ -240,37 +348,71 @@ def authenticate_desktop_request(request, scope=None):
     except InvalidSignature as error:
         raise DesktopAuthError('desktop-token-signature-invalid', 401) from error
     payload = _json_object(_b64url(parts[1]))
-    subject = _validate_claims(payload, config, time.time())
+    subject, scopes = _validate_claims(payload, config, time.time())
+    _check_token_revocation(config['issuer'], subject, payload)
+    request.desktop_token_scopes = set(scopes)
     try:
         mapping = ExternalIdentity.objects.select_related('user').get(
             issuer=config['issuer'], subject=subject)
     except ExternalIdentity.DoesNotExist as error:
         enforce_desktop_provisioning_rate_limit(request)
-        raise DesktopAuthError('desktop-account-not-linked', 403) from error
+        verified_email = payload.get('email') if payload.get('email_verified') is True else None
+        verified_phone = payload.get('phone_number') if payload.get('phone_verified') is True else None
+        if not verified_email and not verified_phone:
+            raise DesktopAuthError('desktop-account-not-linked', 403) from error
+        from . import identity_link
+        try:
+            linked = identity_link.resolve_or_link(
+                issuer=config['issuer'],
+                subject=subject,
+                verified_email=verified_email,
+                verified_phone=verified_phone,
+                display_name=payload.get('name') or payload.get('preferred_username'),
+            )
+        except identity_link.IdentityLinkError as link_err:
+            if link_err.code == 'ambiguous-identity':
+                raise DesktopAuthError('desktop-account-ambiguous', 403) from link_err
+            if link_err.code == 'account-disabled':
+                raise DesktopAuthError('desktop-account-disabled', 403) from link_err
+            raise DesktopAuthError('desktop-account-not-linked', 403) from link_err
+        user = linked.user
     except ExternalIdentity.MultipleObjectsReturned as error:
         raise DesktopAuthError('desktop-account-ambiguous', 403) from error
-    if not mapping.user.is_active:
+    else:
+        user = mapping.user
+    if not user.is_active:
         raise DesktopAuthError('desktop-account-disabled', 403)
-    return mapping.user
+    request.desktop_token_claims = payload
+    request.desktop_token_issuer = config['issuer']
+    request.desktop_token_subject = subject
+    request.desktop_token_jti = (payload.get('jti') or '').strip()
+    return user
 
 
 def enforce_desktop_provisioning_rate_limit(request):
-    """Guard desktop identity/provisioning probes against abuse (D-69 / D-86 #7)."""
+    """Guard desktop identity/provisioning probes with D-69 sliding windows (IP 3/h·10/d, device 2/d)."""
     from django.conf import settings
     from django.db import transaction
 
     from .http import client_ip
     from .views import throttle
 
-    ip_limit = int(getattr(settings, 'DESKTOP_PROVISIONING_IP_LIMIT', 120))
-    dev_limit = int(getattr(settings, 'DESKTOP_PROVISIONING_DEVICE_LIMIT', 60))
+    ip_hourly = int(getattr(settings, 'DESKTOP_PROVISIONING_IP_HOURLY_LIMIT', 3))
+    ip_daily = int(getattr(settings, 'DESKTOP_PROVISIONING_IP_DAILY_LIMIT', 10))
+    dev_daily = int(getattr(settings, 'DESKTOP_PROVISIONING_DEVICE_DAILY_LIMIT', 2))
+    legacy_ip = int(getattr(settings, 'DESKTOP_PROVISIONING_IP_LIMIT', max(ip_hourly, ip_daily)))
+    legacy_device = int(getattr(settings, 'DESKTOP_PROVISIONING_DEVICE_LIMIT', dev_daily))
+    ip_hourly, ip_daily = min(ip_hourly, legacy_ip), min(ip_daily, legacy_ip)
+    dev_daily = min(dev_daily, legacy_device)
     ip_addr = client_ip(request) or 'unknown'
     device_fp = (request.headers.get('X-Desktop-Device-Fingerprint') or '').strip()[:128]
     with transaction.atomic():
-        if not throttle(f'desktop-prov-ip:{ip_addr}', ip_limit):
-            raise DesktopAuthError('PROVISIONING_RATE_LIMITED', 429)
-        if device_fp and not throttle(f'desktop-prov-dev:{device_fp}', dev_limit):
-            raise DesktopAuthError('PROVISIONING_RATE_LIMITED', 429)
+        if not throttle(f'desktop-prov-ip-1h:{ip_addr}', ip_hourly, window_seconds=3600):
+            raise DesktopAuthError('PROVISIONING_RATE_LIMITED', 429, retry_after=3600)
+        if not throttle(f'desktop-prov-ip-24h:{ip_addr}', ip_daily, window_seconds=86400):
+            raise DesktopAuthError('PROVISIONING_RATE_LIMITED', 429, retry_after=86400)
+        if device_fp and not throttle(f'desktop-prov-dev-24h:{device_fp}', dev_daily, window_seconds=86400):
+            raise DesktopAuthError('PROVISIONING_RATE_LIMITED', 429, retry_after=86400)
 
 
 @csrf_exempt
@@ -278,10 +420,14 @@ def desktop_account(request):
     if request.method != 'GET':
         return JsonResponse({'state': 'refused', 'code': 'desktop-method-not-allowed'}, status=405)
     try:
+        # Provisioning rate limits apply only on unlinked first-login probes inside
+        # `authenticate_desktop_request`, never on normal linked account reads (W0-05 / F5).
         user = authenticate_desktop_request(request)
-        enforce_desktop_provisioning_rate_limit(request)
     except DesktopAuthError as error:
-        return JsonResponse({'state': 'refused', 'code': error.code}, status=error.status)
+        resp = JsonResponse({'state': 'refused', 'code': error.code}, status=error.status)
+        if error.retry_after is not None:
+            resp['Retry-After'] = str(error.retry_after)
+        return resp
     return JsonResponse({
         'state': 'read',
         'account': {
@@ -290,3 +436,45 @@ def desktop_account(request):
             'email': user.email,
         },
     })
+
+
+@csrf_exempt
+def desktop_token_revoke(request):
+    """Self logout accepts only the verified bearer, never a cookie-selected user."""
+    if request.method != 'POST':
+        return JsonResponse({'state': 'refused', 'code': 'desktop-method-not-allowed'}, status=405)
+    try:
+        user = authenticate_desktop_request(request)
+        request.user = user
+        from django.core.exceptions import RequestDataTooBig
+        try:
+            raw = request.body
+        except RequestDataTooBig as error:
+            raise DesktopAuthError('desktop-request-too-large', 413) from error
+        if len(raw) > 4096:
+            raise DesktopAuthError('desktop-request-too-large', 413)
+        data = {}
+        if raw:
+            if request.content_type != 'application/json':
+                raise DesktopAuthError('desktop-content-type-required', 415)
+            try:
+                data = json.loads(raw)
+            except (ValueError, UnicodeDecodeError, RecursionError) as error:
+                raise DesktopAuthError('desktop-request-invalid', 400) from error
+        if not isinstance(data, dict) or set(data) - {'reason'}:
+            raise DesktopAuthError('desktop-request-invalid', 400)
+        reason = data.get('reason', 'desktop_self_logout')
+        if not isinstance(reason, str) or len(reason) > 200 or not reason.strip():
+            raise DesktopAuthError('desktop-request-invalid', 400)
+        with transaction.atomic():
+            revoke_desktop_token(request.desktop_token_issuer, request.desktop_token_subject,
+                                 jti=request.desktop_token_jti, reason=reason.strip(), revoked_by=user)
+            account = BillingAccount.objects.filter(kind='personal', personal_owner=user).first()
+            AuditEvent.objects.create(actor=user, account=account, action='desktop.token_revoked',
+                                      request_id=uuid.uuid4())
+    except DesktopAuthError as error:
+        response = JsonResponse({'state': 'refused', 'code': error.code}, status=error.status)
+        if error.retry_after is not None:
+            response['Retry-After'] = str(error.retry_after)
+        return response
+    return JsonResponse({'state': 'revoked', 'revoked': True, 'jti': bool(request.desktop_token_jti)})

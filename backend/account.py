@@ -1377,6 +1377,10 @@ def dispatch(request, path):
                 targets = [row for row in rows if row.pk in ids]
                 Session.objects.filter(pk__in=[row.session_key for row in targets]).delete()
                 AccountSession.objects.filter(pk__in=ids).update(revoked_at=timezone.now())
+                if data.get('other_sessions') is True:
+                    from .desktop_auth import revoke_all_user_desktop_tokens
+                    revoke_all_user_desktop_tokens(request.user, reason='user_logout_all_devices',
+                                                   actor=request.user)
                 _audit(request, 'auth.other_sessions_revoked')
             return JsonResponse({'revoked_count': len(targets)})
         if path == 'account/avatar-image':
