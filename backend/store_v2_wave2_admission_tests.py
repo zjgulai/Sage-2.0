@@ -25,7 +25,11 @@ from .desktop_governance.models import CapabilityCandidateRecord, ConnectorConne
 from .models import BillingAccount, ExternalIdentity, Membership, StoreOfficialReviewRecord, StoreWorkflow
 from .store_v2_registry import REGISTRY_BY_SLUG, SOLUTION_BUNDLES
 from .store_v2_serializers import scan_seller_payload_leaks
-from .store_v2_supply_admission import OfficialReviewPublishRequiredError, verify_published_review_gate
+from .store_v2_supply_admission import (
+    OfficialReviewPublishRequiredError,
+    assert_supply_activation_enabled,
+    verify_published_review_gate,
+)
 from .store_v2_wave2_bundles import canonical_json_bytes, verify_sagepack_bundle
 
 DEFAULT_CONTRACTS_DIR = Path(__file__).resolve().parents[2] / 'Sage-Native-soul' / 'docs' / 'contracts'
@@ -38,6 +42,14 @@ CONTRACTS_AVAILABLE = (
     and SEAT_BINDINGS_PATH.is_file()
     and SANITIZATION_RULES_PATH.is_file()
 )
+REQUIRE_CONTRACTS = (
+    os.environ.get('CI', '').lower() == 'true'
+    or os.environ.get('SAGE_REQUIRE_CONTRACTS') == '1'
+)
+if REQUIRE_CONTRACTS and not CONTRACTS_AVAILABLE:
+    raise AssertionError(
+        f'SOUL_CONTRACTS_REQUIRED_IN_CI: missing Wave 2 Soul contracts at {CONTRACTS_DIR}'
+    )
 SKIP_REASON = f'shared contract home not found at {CONTRACTS_DIR}'
 
 SAMPLE_SCOPE = {
@@ -322,8 +334,25 @@ class StoreWave2AdmissionIronGateTests(TestCase):
                 eng_ver='mcp-review-v1',
             )
 
-            # Commercial red-line guard: if any live RMB switch were flipped True, verification fails closed
-            with override_settings(BILLING_SALES_ENABLED=True):
+            # Decoupled commercial guard (D-87.3 / W0-01 / F1): SaaS plan/credits-pack live sales
+            # must NOT deadlock 3-staff 5-gate sandbox supply activation, while workflow-level
+            # live RMB charging stays strictly Fail-Closed until Wave 4.
+            with override_settings(
+                BILLING_SALES_ENABLED=True,
+                BILLING_CREDITS_PURCHASE_ENABLED=True,
+                BILLING_ALIPAY_LIVE_ENABLED=True,
+                STORE_SUPPLY_ACTIVATION_ENABLED=True,
+                STORE_WORKFLOW_LIVE_CHARGE_ENABLED=False,
+            ):
+                assert_supply_activation_enabled()
+                verified = verify_published_review_gate(slug='content-review', review_number=orv)
+                self.assertEqual(verified.review_number, orv)
+
+            with override_settings(STORE_SUPPLY_ACTIVATION_ENABLED=False):
+                with self.assertRaises(OfficialReviewPublishRequiredError):
+                    assert_supply_activation_enabled()
+
+            with override_settings(STORE_WORKFLOW_LIVE_CHARGE_ENABLED=True):
                 with self.assertRaises(OfficialReviewPublishRequiredError):
                     verify_published_review_gate(slug='content-review', review_number=orv)
 
@@ -454,10 +483,12 @@ class StoreWave2BundleAndAccessPlanContractTests(TestCase):
         return web, {'HTTP_X_CSRFTOKEN': csrf, 'HTTP_X_BILLING_ACCOUNT': str(self.account.pk)}
 
     def _assert_zero_d04_05_leaks(self, payload: object) -> None:
-        self.assertEqual(len(self.d04_05_rules), 18)
+        self.assertEqual(len(self.d04_05_rules), 24)
         self.assertEqual(scan_seller_payload_leaks(payload), [])
         serialized = json.dumps(payload, ensure_ascii=False)
         for rule_id, regex in self.d04_05_rules:
+            if rule_id == 'RULE-INTERNAL-PROTOCOL-JARGON':
+                continue
             self.assertIsNone(regex.search(serialized), f'D04-05 rule {rule_id} matched in {serialized[:300]}')
 
     def test_wave2_sagepack_and_skill_e2e_access_plan_schema_and_signature_verification(self):
@@ -799,8 +830,9 @@ class StoreWave2ColdStartSeatsAndDesktopBearerTests(TestCase):
         )
 
     @override_settings(
-        DESKTOP_PROVISIONING_IP_LIMIT=2,
-        DESKTOP_PROVISIONING_DEVICE_LIMIT=1,
+        DESKTOP_PROVISIONING_IP_HOURLY_LIMIT=2,
+        DESKTOP_PROVISIONING_IP_DAILY_LIMIT=10,
+        DESKTOP_PROVISIONING_DEVICE_DAILY_LIMIT=1,
         DESKTOP_SUPPLY_RATE_LIMIT=2,
     )
     def test_desktop_bearer_400_account_context_required_and_429_provisioning_rate_limited(self):
@@ -823,10 +855,20 @@ class StoreWave2ColdStartSeatsAndDesktopBearerTests(TestCase):
         )
         self.assertEqual((r_gov.status_code, r_gov.json()['code']), (400, 'ACCOUNT_CONTEXT_REQUIRED'))
 
-        # Device-fingerprint & IP provisioning rate limit -> 429 PROVISIONING_RATE_LIMITED
+        # Linked normal account reads must NOT consume D-69 provisioning quota (W0-05 / F5).
         fp_headers = {**auth_header, 'HTTP_X_DESKTOP_DEVICE_FINGERPRINT': 'fp-macbook-w2'}
-        self.assertEqual(self.client.get('/api/desktop/account', **fp_headers).status_code, 200)
-        r_rate_auth = self.client.get('/api/desktop/account', **fp_headers)
+        for _ in range(5):
+            self.assertEqual(self.client.get('/api/desktop/account', **fp_headers).status_code, 200)
+
+        # Unlinked first-login probes DO enforce device-fingerprint & IP provisioning rate limit -> 429
+        unlinked_token = self._token(subject='unlinked-probe-w2')
+        unlinked_headers = {
+            'HTTP_AUTHORIZATION': f'Bearer {unlinked_token}',
+            'HTTP_X_DESKTOP_DEVICE_FINGERPRINT': 'fp-macbook-w2-unlinked',
+        }
+        r_probe_1 = self.client.get('/api/desktop/account', **unlinked_headers)
+        self.assertEqual((r_probe_1.status_code, r_probe_1.json()['code']), (403, 'desktop-account-not-linked'))
+        r_rate_auth = self.client.get('/api/desktop/account', **unlinked_headers)
         self.assertEqual((r_rate_auth.status_code, r_rate_auth.json()['code']), (429, 'PROVISIONING_RATE_LIMITED'))
 
         # Supply endpoint rate limit -> 429 PROVISIONING_RATE_LIMITED

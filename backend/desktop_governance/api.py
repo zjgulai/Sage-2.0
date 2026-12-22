@@ -30,7 +30,7 @@ from django.utils import timezone
 from django.views.decorators.csrf import csrf_exempt
 
 from ..desktop_auth import DesktopAuthError, authenticate_desktop_request
-from ..models import Membership
+from ..models import AuditEvent, Membership
 from .models import (
     ACCESS_TIERS,
     BUSINESS_DOMAINS,
@@ -88,8 +88,31 @@ def _read_json(request):
     return value, None
 
 
-def _auth(request):
-    user = authenticate_desktop_request(request)
+GOVERNANCE_WRITE_SCOPE = 'desktop.governance.write'
+GOVERNANCE_READ_SCOPE_FALLBACK = 'desktop.commerce.read'
+GOVERNANCE_WRITE_SCOPE_SUNSET = '2027-03-21'
+
+
+def _auth(request, *, write=False):
+    from datetime import date
+    from django.conf import settings
+
+    if write:
+        strict = bool(getattr(settings, 'DESKTOP_GOVERNANCE_WRITE_SCOPE_STRICT', False))
+        past_sunset = timezone.now().date() > date.fromisoformat(GOVERNANCE_WRITE_SCOPE_SUNSET)
+        accepted = (
+            (GOVERNANCE_WRITE_SCOPE,)
+            if (strict or past_sunset)
+            else (GOVERNANCE_WRITE_SCOPE, GOVERNANCE_READ_SCOPE_FALLBACK)
+        )
+        user = authenticate_desktop_request(request, scope=accepted)
+        token_scopes = getattr(request, 'desktop_token_scopes', set())
+        if GOVERNANCE_WRITE_SCOPE not in token_scopes:
+            request._sage_deprecation_warning = (
+                f'{GOVERNANCE_READ_SCOPE_FALLBACK}-for-governance-write; sunset={GOVERNANCE_WRITE_SCOPE_SUNSET}'
+            )
+    else:
+        user = authenticate_desktop_request(request)
     raw = (request.headers.get('X-Billing-Account') or '').strip()
     try:
         account_id = uuid.UUID(raw)
@@ -106,9 +129,16 @@ def _guarded(handler):
     @csrf_exempt
     def view(request, *args, **kwargs):
         try:
-            return handler(request, *args, **kwargs)
+            response = handler(request, *args, **kwargs)
         except DesktopAuthError as error:
-            return _refused(error.code, error.status)
+            resp = _refused(error.code, error.status)
+            if error.retry_after is not None:
+                resp['Retry-After'] = str(error.retry_after)
+            return resp
+        deprecation = getattr(request, '_sage_deprecation_warning', None)
+        if deprecation:
+            response['X-Sage-Deprecation-Warning'] = deprecation
+        return response
     return view
 
 
@@ -119,6 +149,20 @@ def _account_id(membership):
 def _require_manager(membership):
     if membership.role not in ('owner', 'billing_admin'):
         raise DesktopAuthError('ROLE_FORBIDDEN', 403)
+
+
+def _record_governance_audit(user, membership, action, request=None):
+    raw_rid = (request.headers.get('X-Request-Id') or '').strip() if request is not None else ''
+    try:
+        request_id = uuid.UUID(raw_rid)
+    except (ValueError, AttributeError):
+        request_id = uuid.uuid4()
+    AuditEvent.objects.create(
+        actor=user,
+        account=membership.account,
+        action=action[:60],
+        request_id=request_id,
+    )
 
 
 def _scope_of(value):
@@ -390,7 +434,7 @@ def connector_impact(request):
 
 @_guarded
 def connector_probe(request, connection_id):
-    _user, membership = _auth(request)
+    _user, membership = _auth(request, write=True)
     _require_manager(membership)
     body, error = _read_json(request)
     if error is not None:
@@ -412,12 +456,13 @@ def connector_probe(request, connection_id):
         membership, 'connector', connector.connection_id, 'verify_auth', state,
         retained=f'{connector.display_name} · {connector.connector_type}',
         retryable=state == 'failed', reason=reason)
+    _record_governance_audit(_user, membership, 'desktop.governance.connector_probe', request)
     return JsonResponse({'state': 'read', 'operationSteps': [_step_payload(step)]})
 
 
 @_guarded
 def connector_revoke(request, connection_id):
-    _user, membership = _auth(request)
+    _user, membership = _auth(request, write=True)
     _require_manager(membership)
     body, error = _read_json(request)
     if error is not None:
@@ -441,6 +486,7 @@ def connector_revoke(request, connection_id):
     _, step = _operation(
         membership, 'connector', connector.connection_id, 'save_connection', 'succeeded',
         retained=f'{connector.display_name} · 本机授权已撤销')
+    _record_governance_audit(_user, membership, 'desktop.governance.connector_revoke', request)
     payload = {
         'state': 'saved',
         'connectionId': str(connector.connection_id),
@@ -455,7 +501,7 @@ def connector_revoke(request, connection_id):
 
 @_guarded
 def knowledge_validate_range(request):
-    _user, membership = _auth(request)
+    _user, membership = _auth(request, write=True)
     body, error = _read_json(request)
     if error is not None:
         return error
@@ -468,10 +514,14 @@ def knowledge_validate_range(request):
             return _refused('knowledge-base-not-found', 404)
         if base.scope == 'sage_pack':
             return _refused('knowledge-sage-pack-read-only', 403)
+        if base.scope != 'personal':
+            _require_manager(membership)
         if not _can_access(_actor_grants(_user, membership), base):
             return _refused('knowledge-scope-denied', 403)
         if not _has_tier(base, 'write'):
             return _refused('knowledge-write-not-granted', 403)
+    else:
+        _require_manager(membership)
     connector = _connector(membership, body.get('connectionId'))
     if connector is None:
         return _refused('connector-not-found', 404)
@@ -525,6 +575,7 @@ def knowledge_validate_range(request):
     else:
         # Pre-creation validation has no persisted base to attach a step receipt to.
         operation_steps = []
+    _record_governance_audit(_user, membership, 'desktop.governance.validate_range', request)
     return JsonResponse({
         'state': 'read',
         'baseId': str(base.base_id) if base is not None else None,
@@ -641,7 +692,7 @@ def _contains_cost_cap(value):
 
 @_guarded
 def workflow_ref_save(request):
-    user, membership = _auth(request)
+    user, membership = _auth(request, write=True)
     _require_manager(membership)
     body, error = _read_json(request)
     if error is not None:
@@ -678,13 +729,14 @@ def workflow_ref_save(request):
     record = WorkflowRef.objects.create(
         account=membership.account, owner_user=user, workflow_slug=slug,
         inputs=inputs, threshold=threshold)
+    _record_governance_audit(user, membership, 'desktop.governance.workflow_ref_save', request)
     return JsonResponse({'state': 'saved', 'workflowRefId': str(record.id),
                          'workflowSlug': record.workflow_slug})
 
 
 @_guarded
 def operation_retry(request, operation_id):
-    _user, membership = _auth(request)
+    _user, membership = _auth(request, write=True)
     _require_manager(membership)
     body, error = _read_json(request)
     if error is not None:
@@ -708,12 +760,13 @@ def operation_retry(request, operation_id):
     step.attempts += 1
     step.save(update_fields=['state', 'reason_code', 'retryable_single_step',
                              'attempts', 'updated_at'])
+    _record_governance_audit(_user, membership, 'desktop.governance.operation_retry', request)
     return JsonResponse({'state': 'read', 'operationSteps': [_step_payload(step)]})
 
 
 @_guarded
 def operation_reconcile(request, operation_id):
-    _user, membership = _auth(request)
+    _user, membership = _auth(request, write=True)
     _require_manager(membership)
     body, error = _read_json(request)
     if error is not None:
@@ -737,4 +790,5 @@ def operation_reconcile(request, operation_id):
     step.attempts += 1
     step.save(update_fields=['state', 'reason_code', 'retryable_single_step',
                              'attempts', 'updated_at'])
+    _record_governance_audit(_user, membership, 'desktop.governance.operation_reconcile', request)
     return JsonResponse({'state': 'read', 'operationSteps': [_step_payload(step)]})

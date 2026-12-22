@@ -1,3 +1,6 @@
+> **[SUPERSEDED — 历史 staging 实测快照，非唯一真源]**
+> 本文档已被跨仓唯一契约真源取代：请一律以 **`Sage-Native-soul/docs/contracts/sage-desktop-bearer-v1.schema.json`**（D-68 / D-87.8）与本仓根 `contracts-pin.json` 为准。本文仅作 2026-12-08 staging 历史留档，严禁将其端口、域名或字段当作最新契约实现依据。
+
 # 桌面端资源服务器契约（staging 实测）
 
 本文的每一项都在 2026-12-08 的 staging 上真实跑通过，不是设计稿。

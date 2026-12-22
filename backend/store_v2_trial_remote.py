@@ -450,8 +450,8 @@ def run_stop_view(request: HttpRequest, number: str) -> JsonResponse:
 
 
 @sensitive_variables()
-def run_bind_matter_view(request: HttpRequest, number: str) -> JsonResponse:
-    """POST /api/store/v1/runs/<number>/bind-matter (zero rerun, zero extra charge, independent accept)."""
+def run_bind_matter_view(request: HttpRequest, number: str, *, member: Membership | None = None) -> JsonResponse:
+    """POST /api/store/v1/runs/<number>/bind-matter (also forwarded from desktop bearer)."""
     if request.method != 'POST':
         resp = error(request, 'METHOD_NOT_ALLOWED', 405)
         resp['Allow'] = 'POST'
@@ -464,9 +464,10 @@ def run_bind_matter_view(request: HttpRequest, number: str) -> JsonResponse:
     if parse_err is not None or data is None:
         return parse_err  # type: ignore[return-value]
 
-    member, denied = resolve_tenant_member(request, write=True)
-    if denied is not None or member is None:
-        return denied  # type: ignore[return-value]
+    if member is None:
+        member, denied = resolve_tenant_member(request, write=True)
+        if denied is not None or member is None:
+            return denied  # type: ignore[return-value]
 
     raw_matter = data.get('matter_ref')
     if not isinstance(raw_matter, str):
@@ -549,8 +550,8 @@ def run_bind_matter_view(request: HttpRequest, number: str) -> JsonResponse:
 
 
 @sensitive_variables()
-def run_confirm_matter_receipt_view(request: HttpRequest, number: str) -> JsonResponse:
-    """POST /api/store/v1/runs/<number>/confirm-matter-receipt (creator cannot self-accept)."""
+def run_confirm_matter_receipt_view(request: HttpRequest, number: str, *, member: Membership | None = None) -> JsonResponse:
+    """POST /api/store/v1/runs/<number>/confirm-matter-receipt (also forwarded from desktop bearer)."""
     if request.method != 'POST':
         resp = error(request, 'METHOD_NOT_ALLOWED', 405)
         resp['Allow'] = 'POST'
@@ -567,9 +568,10 @@ def run_confirm_matter_receipt_view(request: HttpRequest, number: str) -> JsonRe
     if decision not in ('accept', 'reject'):
         return _json_err(request, 'INVALID_REQUEST', 422, 'decision 仅支持 accept 或 reject。')
 
-    member, denied = resolve_tenant_member(request, write=True)
-    if denied is not None or member is None:
-        return denied  # type: ignore[return-value]
+    if member is None:
+        member, denied = resolve_tenant_member(request, write=True)
+        if denied is not None or member is None:
+            return denied  # type: ignore[return-value]
 
     run = StoreRun.objects.filter(account=member.account, number=number).first()
     if run is None:

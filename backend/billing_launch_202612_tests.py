@@ -32,22 +32,55 @@ from backend.commerce.tests import fixture_account
 from backend.models import BillingAccount, Membership
 
 ROOT = Path(__file__).resolve().parents[1]
-SALES_TEMPLATE = ROOT / 'drafts' / 'restricted-deploy' / 'prod-20261107' / 'billing_sales.purchase-2026-12.json'
+DEFAULT_SOUL_CONTRACTS_DIR = ROOT.parent / 'Sage-Native-soul' / 'docs' / 'contracts'
+CONTRACTS_DIR = Path(os.environ.get('SAGE_CONTRACTS_DIR', DEFAULT_SOUL_CONTRACTS_DIR))
+SOUL_COMMERCIAL_CATALOG = CONTRACTS_DIR / 'registries' / 'sage-commercial-catalog-purchase-2026-12.v1.json'
 OFFICIAL_PRODUCTS = ROOT / 'backend' / 'commerce' / 'fixtures' / 'billing_products_2026_12.json'
 SMOKE_1C_PRODUCT = ROOT / 'backend' / 'commerce' / 'fixtures' / 'billing_smoke_verify_1c.json'
+REQUIRE_CONTRACTS = (
+    os.environ.get('CI', '').lower() == 'true'
+    or os.environ.get('SAGE_REQUIRE_CONTRACTS') == '1'
+)
 
 
 class BillingLaunch202612Tests(TransactionTestCase):
+    def _load_soul_commercial_catalog(self) -> dict:
+        if not SOUL_COMMERCIAL_CATALOG.is_file():
+            if REQUIRE_CONTRACTS:
+                raise AssertionError(
+                    f'SOUL_CONTRACTS_REQUIRED_IN_CI: missing {SOUL_COMMERCIAL_CATALOG}'
+                )
+            self.skipTest(f'Soul commercial catalog not found at {SOUL_COMMERCIAL_CATALOG}')
+        return json.loads(SOUL_COMMERCIAL_CATALOG.read_text(encoding='utf-8'))
+
     def _load_sales_settings(self) -> dict:
-        with tempfile.NamedTemporaryFile('wb', delete=False) as tmp:
+        catalog = self._load_soul_commercial_catalog()
+        runtime_template = catalog['sales_runtime_template']
+        with tempfile.NamedTemporaryFile('w', encoding='utf-8', delete=False) as tmp:
             tmp_path = Path(tmp.name)
-            tmp.write(SALES_TEMPLATE.read_bytes())
+            json.dump(runtime_template, tmp, ensure_ascii=False)
         try:
             os.chmod(tmp_path, 0o400)
             loaded = load_billing_sales(str(tmp_path))
         finally:
             tmp_path.unlink(missing_ok=True)
         return loaded
+
+    def test_soul_commercial_catalog_invariants_match_purchase_2026_12(self):
+        catalog = self._load_soul_commercial_catalog()
+        self.assertEqual(catalog['contract'], 'sage-commercial-catalog-purchase-2026-12')
+        self.assertEqual(catalog['terms_version'], 'purchase-2026-12')
+        self.assertEqual(catalog['status'], 'FROZEN')
+        self.assertEqual(catalog['unit_economics']['fx_usd_cny'], '7.30')
+        self.assertEqual(catalog['unit_economics']['max_variable_cost_per_credit_cny'], '0.025')
+        self.assertEqual(len(catalog['plans']), 5)
+        self.assertEqual(len(catalog['credit_packs']), 4)
+        switches = catalog['decoupled_switches']
+        self.assertTrue(switches['SAAS_SUBSCRIPTION_BILLING_ENABLED'])
+        self.assertFalse(switches['SELF_SERVICE_REFUND_ENABLED'])
+        self.assertFalse(switches['STORE_SUPPLY_ACTIVATION_ENABLED'])
+        self.assertFalse(switches['STORE_WORKFLOW_LIVE_CHARGE_ENABLED'])
+        self.assertFalse(switches['EXTERNAL_PLATFORM_WRITE_L2_L4_ENABLED'])
 
     def test_default_settings_keep_all_billing_gates_closed(self):
         for flag in (

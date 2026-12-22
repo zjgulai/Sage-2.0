@@ -328,7 +328,7 @@ export const WAVE1_CATALOG_ITEMS: readonly CatalogAssetDto[] = [
     versions: {
       capability_standard_version: '1.3.0',
       solution_release_version: '1.3.0',
-      engine_interface_version: 'mcp-ad-diag-v1',
+      engine_interface_version: 'mcp-ad-diagnosis-v1',
     },
     pricing: {
       billing_mode: 'per_outcome_unit',
@@ -424,7 +424,7 @@ export const WAVE1_CATALOG_ITEMS: readonly CatalogAssetDto[] = [
     versions: {
       capability_standard_version: '1.3.0',
       solution_release_version: '1.3.0',
-      engine_interface_version: 'mcp-collect-v1',
+      engine_interface_version: 'mcp-data-collect-v1',
     },
     pricing: {
       billing_mode: 'per_outcome_unit',
@@ -517,7 +517,7 @@ export const WAVE1_CATALOG_ITEMS: readonly CatalogAssetDto[] = [
     versions: {
       capability_standard_version: '1.3.0',
       solution_release_version: '1.3.0',
-      engine_interface_version: 'mcp-voc-nps-v1',
+      engine_interface_version: 'mcp-v1',
     },
     pricing: {
       billing_mode: 'per_outcome_unit',
@@ -613,7 +613,7 @@ export const WAVE1_CATALOG_ITEMS: readonly CatalogAssetDto[] = [
     versions: {
       capability_standard_version: '1.1.0',
       solution_release_version: '1.1.0',
-      engine_interface_version: 'mcp-storyboard-prep-v1',
+      engine_interface_version: 'mcp-v1',
     },
     pricing: {
       billing_mode: 'per_outcome_unit',
@@ -706,7 +706,7 @@ export const WAVE1_CATALOG_ITEMS: readonly CatalogAssetDto[] = [
     versions: {
       capability_standard_version: '1.0.0',
       solution_release_version: '1.0.0',
-      engine_interface_version: 'mcp-remake-prep-v1',
+      engine_interface_version: 'mcp-v1',
     },
     pricing: {
       billing_mode: 'per_outcome_unit',

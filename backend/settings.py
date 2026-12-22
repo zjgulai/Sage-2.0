@@ -227,6 +227,10 @@ OPERATIONS_SMS_RECIPIENT = os.environ.get('SAGE_OPERATIONS_SMS_RECIPIENT', '')
 SITE_URL = os.environ.get('SAGE_SITE_URL', 'https://sagegogo.com/')
 # What AI tools call (remote MCP, device grant, install guide). Account pages stay on SITE_URL.
 STORE_PUBLIC_URL = os.environ.get('SAGE_STORE_PUBLIC_URL', 'https://store.sagegogo.com')
+# Decoupled Store workflow live RMB charging & supply activation guards (D-87.3 / W4-01):
+# SaaS plan/credits-pack live sales must not deadlock 3-staff 5-gate sandbox supply activation.
+STORE_SUPPLY_ACTIVATION_ENABLED = os.environ.get('SAGE_STORE_SUPPLY_ACTIVATION_ENABLED') == '1'
+STORE_WORKFLOW_LIVE_CHARGE_ENABLED = False
 STORE_LAUNCH_SMS_TEMPLATE_ID = os.environ.get('SAGE_STORE_LAUNCH_SMS_TEMPLATE_ID', '')
 STORE_LAUNCH_SMS_TEMPLATE_APPROVED = os.environ.get('SAGE_STORE_LAUNCH_SMS_TEMPLATE_APPROVED') == '1'
 STORE_LAUNCH_SES_TEMPLATE_ID = os.environ.get('SAGE_STORE_LAUNCH_SES_TEMPLATE_ID', '')
@@ -271,6 +275,10 @@ STORE_V13_DATA_COLLECT_JSONL = (
 STORE_SENTIMENT_ENGINE_TIMEOUT = 30
 STORE_SENTIMENT_LLM_TIMEOUT = 20
 STORE_SENTIMENT_CONCURRENT_JOBS = 3
+DESKTOP_PROVISIONING_IP_HOURLY_LIMIT = int(os.environ.get('SAGE_DESKTOP_PROVISIONING_IP_HOURLY_LIMIT', '3'))
+DESKTOP_PROVISIONING_IP_DAILY_LIMIT = int(os.environ.get('SAGE_DESKTOP_PROVISIONING_IP_DAILY_LIMIT', '10'))
+DESKTOP_PROVISIONING_DEVICE_DAILY_LIMIT = int(os.environ.get('SAGE_DESKTOP_PROVISIONING_DEVICE_DAILY_LIMIT', '2'))
+# Legacy limits may tighten the D-69 windows, but cannot relax their configured ceilings.
 DESKTOP_PROVISIONING_IP_LIMIT = int(os.environ.get('SAGE_DESKTOP_PROVISIONING_IP_LIMIT', '120'))
 DESKTOP_PROVISIONING_DEVICE_LIMIT = int(os.environ.get('SAGE_DESKTOP_PROVISIONING_DEVICE_LIMIT', '60'))
 DESKTOP_SUPPLY_RATE_LIMIT = int(os.environ.get('SAGE_DESKTOP_SUPPLY_RATE_LIMIT', '120'))

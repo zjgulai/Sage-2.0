@@ -224,14 +224,15 @@ def session_data(request):
     return data
 
 
-def throttle(key, limit, cooldown=0):
+def throttle(key, limit, cooldown=0, *, window_seconds=None):
     """Must be called inside atomic: serialize across processes, not local memory."""
     now = timezone.now()
     row, _ = AuthThrottle.objects.get_or_create(key=digest(key), defaults={
         'window_at': now, 'last_at': now-timedelta(days=1), 'count': 0})
     row = AuthThrottle.objects.select_for_update().get(pk=row.pk)
     now = timezone.now()  # Lock waits can outlast another request's timestamp.
-    if (now-row.window_at).total_seconds() >= settings.AUTH_WINDOW_SECONDS:
+    effective_window = settings.AUTH_WINDOW_SECONDS if window_seconds is None else window_seconds
+    if (now-row.window_at).total_seconds() >= effective_window:
         row.window_at, row.count = now, 0
     if row.count >= limit or (now-row.last_at).total_seconds() < cooldown:
         return False

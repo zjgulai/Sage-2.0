@@ -153,7 +153,7 @@ class StoreWorkflowStatusCommandTests(TestCase):
             workflow_id='storyboard',
             capability_standard_version='1.0.0',
             solution_release_version='0.9.0',
-            engine_interface_version='storyboard-spec-v1',
+            engine_interface_version='mcp-v1',
             submitted_by=producer,
             verified_by=verifier,
             decided_by=publisher,

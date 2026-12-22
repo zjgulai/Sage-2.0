@@ -37,7 +37,7 @@ export const WAVE2_CATALOG_ITEMS: readonly CatalogAssetDto[] = [
     versions: {
       capability_standard_version: '2.0.0-draft',
       solution_release_version: '0.9.0-preview',
-      engine_interface_version: 'desktop-workbench-v2-spec',
+      engine_interface_version: 'desktop-wb-v1',
     },
     pricing: {
       billing_mode: 'wave2_reserve',
@@ -128,7 +128,7 @@ export const WAVE2_CATALOG_ITEMS: readonly CatalogAssetDto[] = [
     versions: {
       capability_standard_version: '1.2.0',
       solution_release_version: '1.1.0-preview',
-      engine_interface_version: 'skill-abi-v1',
+      engine_interface_version: 'skill-cv-v1',
     },
     pricing: {
       billing_mode: 'wave2_reserve',
@@ -213,7 +213,7 @@ export const WAVE2_CATALOG_ITEMS: readonly CatalogAssetDto[] = [
     versions: {
       capability_standard_version: '1.2.0',
       solution_release_version: '2026.12-baseline',
-      engine_interface_version: 'sage-pack-readonly-v1',
+      engine_interface_version: 'sage-pack-v1',
     },
     pricing: {
       billing_mode: 'wave2_reserve',
@@ -298,7 +298,7 @@ export const WAVE2_CATALOG_ITEMS: readonly CatalogAssetDto[] = [
     versions: {
       capability_standard_version: '1.1.0',
       solution_release_version: '0.8.0-preview',
-      engine_interface_version: 'ext-rubric-v1-spec',
+      engine_interface_version: 'ext-rubric-v1',
     },
     pricing: {
       billing_mode: 'wave2_reserve',
@@ -390,7 +390,7 @@ export const WAVE2_CATALOG_ITEMS: readonly CatalogAssetDto[] = [
     versions: {
       capability_standard_version: '1.3.0',
       solution_release_version: '1.0.0-spec',
-      engine_interface_version: 'mcp-v1-11tools',
+      engine_interface_version: 'mcp-v1',
     },
     pricing: {
       billing_mode: 'wave2_reserve',

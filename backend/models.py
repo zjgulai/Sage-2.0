@@ -781,9 +781,12 @@ class StoreFile(models.Model):
     """An uploaded input or appeal image; the bytes are deleted at expires_at, the row stays."""
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     account = models.ForeignKey(BillingAccount, on_delete=models.PROTECT, related_name='+')
-    purpose = models.CharField(max_length=8, choices=[('input', 'input'), ('appeal', 'appeal')])
+    purpose = models.CharField(
+        max_length=16,
+        choices=[('input', 'input'), ('appeal', 'appeal'), ('voc_dataset', 'voc_dataset')],
+    )
     filename = models.CharField(max_length=120)
-    content_type = models.CharField(max_length=20)
+    content_type = models.CharField(max_length=40)
     size = models.PositiveIntegerField()
     sha256 = models.CharField(max_length=64)
     storage_name = models.CharField(max_length=80, blank=True)
@@ -1137,4 +1140,25 @@ class StoreOfficialReviewRecord(models.Model):
             models.CheckConstraint(
                 condition=~models.Q(verdict='not_undertaken') | ~models.Q(boundary_reason=''),
                 name='store_official_not_undertaken_reason'),
+        ]
+
+
+class DesktopTokenRevocation(models.Model):
+    """D-72 instant desktop bearer revocation ledger (<=1s enforcement by jti or subject)."""
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    issuer = models.CharField(max_length=512)
+    subject = models.CharField(max_length=255)
+    jti = models.CharField(max_length=128, blank=True, default='')
+    revoked_before = models.DateTimeField()
+    reason = models.CharField(max_length=200, blank=True, default='')
+    revoked_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.PROTECT, related_name='+',
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        indexes = [
+            models.Index(fields=['issuer', 'subject', 'revoked_before'], name='desktop_rev_iss_sub_idx'),
+            models.Index(fields=['jti'], name='desktop_rev_jti_idx'),
         ]

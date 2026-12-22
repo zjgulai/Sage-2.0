@@ -304,6 +304,8 @@ class DesktopGovernanceTests(TestCase):
         self.assertEqual(denied.json()['code'], 'knowledge-sage-pack-read-only')
 
     def test_member_role_cannot_mutate_account_governance(self):
+        from .models import AuditEvent
+
         connector = self.connector()
         revoked = self.post(f'/api/desktop/connectors/{connector.connection_id}/revoke', {},
                             subject='subject-m')
@@ -315,6 +317,39 @@ class DesktopGovernanceTests(TestCase):
         probe = self.post(f'/api/desktop/connectors/{connector.connection_id}/probe', {},
                           subject='subject-m')
         self.assertEqual((probe.status_code, probe.json()['code']), (403, 'ROLE_FORBIDDEN'))
+        # W0-05: non-manager cannot mutate org-level or global (baseId=None) connector range
+        org_base = self.kb(
+            scope='company',
+            owner_ref=str(self.account.pk),
+            tiers=('retrieve', 'write'),
+            connector=connector,
+        )
+        org_denied = self.post('/api/desktop/knowledge/validate-range', {
+            'baseId': str(org_base.base_id),
+            'connectionId': str(connector.connection_id),
+            'rangeMode': 'entire_connection',
+        }, subject='subject-m')
+        self.assertEqual((org_denied.status_code, org_denied.json()['code']), (403, 'ROLE_FORBIDDEN'))
+        global_denied = self.post('/api/desktop/knowledge/validate-range', {
+            'connectionId': str(connector.connection_id),
+            'rangeMode': 'entire_connection',
+        }, subject='subject-m')
+        self.assertEqual((global_denied.status_code, global_denied.json()['code']), (403, 'ROLE_FORBIDDEN'))
+        # Manager write mutations must emit AuditEvent records (W0-05)
+        before_audit = AuditEvent.objects.filter(account=self.account).count()
+        owner_ok = self.post('/api/desktop/knowledge/validate-range', {
+            'baseId': str(org_base.base_id),
+            'connectionId': str(connector.connection_id),
+            'rangeMode': 'entire_connection',
+        })
+        self.assertEqual(owner_ok.status_code, 200)
+        self.assertEqual(
+            AuditEvent.objects.filter(
+                account=self.account, action='desktop.governance.validate_range'
+            ).count(),
+            1,
+        )
+        self.assertGreater(AuditEvent.objects.filter(account=self.account).count(), before_audit)
 
     def test_validate_range_enforces_scope_and_connector_revoke_denies_queries(self):
         connector = self.connector()
@@ -374,3 +409,53 @@ class DesktopGovernanceTests(TestCase):
                              {'token': 'x'}).json()
         self.assertEqual((body['remote'], body['code']), ('unavailable', 'remote-revoke-unavailable'))
         opener.assert_not_called()
+
+    def test_d71_governance_write_scope_deprecation_header_and_strict_enforcement(self):
+        from django.test import override_settings
+
+        now = int(time.time())
+        connector = self.connector(external='shop-d71-scope')
+        write_token = sign(
+            {
+                'iss': ISSUER,
+                'aud': [AUDIENCE],
+                'sub': 'subject-a',
+                'client_id': CLIENT_ID,
+                'scope': f'{SCOPE} desktop.governance.write',
+                'exp': now + 300,
+                'nbf': now - 10,
+            },
+            self.rsa_key,
+            'rsa-1',
+        )
+        # Preferred write scope succeeds with no deprecation header
+        ok_write = self.client.post(
+            f'/api/desktop/connectors/{connector.connection_id}/probe',
+            data=json.dumps({}),
+            content_type='application/json',
+            HTTP_AUTHORIZATION=f'Bearer {write_token}',
+            HTTP_X_BILLING_ACCOUNT=str(self.account.pk),
+        )
+        self.assertEqual(ok_write.status_code, 200, ok_write.content)
+        self.assertNotIn('X-Sage-Deprecation-Warning', ok_write)
+
+        # Transitional read-only scope succeeds with deprecation warning header during 90d window
+        transitional = self.post(f'/api/desktop/connectors/{connector.connection_id}/probe', {})
+        self.assertEqual(transitional.status_code, 200, transitional.content)
+        self.assertIn(
+            'desktop.commerce.read-for-governance-write',
+            transitional.get('X-Sage-Deprecation-Warning', ''),
+        )
+
+        # Strict mode rejects read-only scope while accepting desktop.governance.write
+        with override_settings(DESKTOP_GOVERNANCE_WRITE_SCOPE_STRICT=True):
+            denied = self.post(f'/api/desktop/connectors/{connector.connection_id}/probe', {})
+            self.assertEqual((denied.status_code, denied.json()['code']), (403, 'desktop-token-scope-denied'))
+            allowed = self.client.post(
+                f'/api/desktop/connectors/{connector.connection_id}/probe',
+                data=json.dumps({}),
+                content_type='application/json',
+                HTTP_AUTHORIZATION=f'Bearer {write_token}',
+                HTTP_X_BILLING_ACCOUNT=str(self.account.pk),
+            )
+            self.assertEqual(allowed.status_code, 200, allowed.content)

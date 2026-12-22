@@ -75,7 +75,7 @@ _CANDIDATE_VERSION_DELTAS: dict[tuple[str, str], dict[str, Any]] = {
     },
     ('ad-diagnosis', '1.4.0'): {
         'added_connectors': ['amazon_ads_report_readonly'],
-        'engine_interface_version': 'mcp-ad-diag-v1',
+        'engine_interface_version': 'mcp-ad-diagnosis-v1',
         'permission_tier': 'read_only',
     },
 }

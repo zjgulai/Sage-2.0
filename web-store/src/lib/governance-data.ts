@@ -492,7 +492,7 @@ export const SYNTHETIC_VERSION_RECORDS: readonly VersionGovernanceRecord[] = [
     capabilityStandardVersion: 'std-1.3.0',
     currentReleaseVersion: 'v2.1.0',
     latestReleaseVersion: 'v2.2.0',
-    engineInterfaceVersion: 'mcp-ad-diag-v1',
+    engineInterfaceVersion: 'mcp-ad-diagnosis-v1',
     defaultStrategy: 'INDEPENDENT',
     diff: {
       ioContractZh: '新增礼盒大促跨周归因折算列。',

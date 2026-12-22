@@ -4,6 +4,7 @@ import io
 import json
 import logging
 import os
+import re
 import secrets
 import uuid
 from datetime import datetime, timedelta, timezone as dt_timezone
@@ -132,16 +133,58 @@ def _remove(storage_name):
             pass
 
 
+VOC_DATASET_MAX_BYTES = 10 * 1024 * 1024
+_VOC_REAL_ASIN_RE = re.compile(r'\b' + 'B' + '0' + r'[A-Z0-9]{8}\b')
+
+
+def _sniff_voc_dataset(filename, content):
+    """Validate UTF-8 CSV or JSONL VOC dataset and reject raw binary or real 10-char ASINs (W2-03)."""
+    if b'\x00' in content[:4096]:
+        raise StoreError('INPUT_INVALID', 422, 'voc_dataset 不接受二进制文件，仅支持 UTF-8 CSV 或 JSONL。')
+    try:
+        text = content.decode('utf-8')
+    except UnicodeDecodeError as exc:
+        raise StoreError('INPUT_INVALID', 422, 'voc_dataset 必须为 UTF-8 编码文本。') from exc
+    if _VOC_REAL_ASIN_RE.search(text):
+        raise StoreError('INPUT_INVALID', 422, 'voc_dataset 检出未脱敏真实 ASIN，请先脱敏为合成短码后上传。')
+    lines = [ln.strip() for ln in text.splitlines() if ln.strip()]
+    if not lines:
+        raise StoreError('INPUT_INVALID', 422, 'voc_dataset 文件内容为空。')
+    lower_name = (filename or '').lower()
+    if lower_name.endswith('.jsonl') or lines[0].startswith('{'):
+        for ln in lines[:50]:
+            try:
+                obj = json.loads(ln)
+            except json.JSONDecodeError as exc:
+                raise StoreError('INPUT_INVALID', 422, 'voc_dataset JSONL 格式无效。') from exc
+            if not isinstance(obj, dict):
+                raise StoreError('INPUT_INVALID', 422, 'voc_dataset JSONL 每行必须为 JSON 对象。')
+        return 'application/x-ndjson'
+    if lower_name.endswith('.csv') or ',' in lines[0]:
+        if len(lines) < 2 or ',' not in lines[0]:
+            raise StoreError('INPUT_INVALID', 422, 'voc_dataset CSV 须包含表头与至少 1 条数据行。')
+        return 'text/csv'
+    raise StoreError('INPUT_INVALID', 422, 'voc_dataset 仅支持 UTF-8 CSV 或 JSONL。')
+
+
 def save_file(account, purpose, filename, content, *, user=None, key=None):
     import hashlib
-    limit = INPUT_MAX_BYTES if purpose == 'input' else APPEAL_MAX_BYTES
+    if purpose == 'voc_dataset':
+        limit = VOC_DATASET_MAX_BYTES
+    elif purpose == 'input':
+        limit = INPUT_MAX_BYTES
+    else:
+        limit = APPEAL_MAX_BYTES
     if not isinstance(content, (bytes, bytearray)) or not content:
         raise StoreError('INPUT_INVALID', 422, '文件是空的。')
     if len(content) > limit:
         raise StoreError('INPUT_INVALID', 422, f'单个文件不能超过 {limit // (1024 * 1024)} MB。')
-    content_type = _sniff(bytes(content[:16]))
-    if content_type is None:
-        raise StoreError('INPUT_INVALID', 422, '只支持 png、jpg、webp 图片。')
+    if purpose == 'voc_dataset':
+        content_type = _sniff_voc_dataset(filename, bytes(content))
+    else:
+        content_type = _sniff(bytes(content[:16]))
+        if content_type is None:
+            raise StoreError('INPUT_INVALID', 422, '只支持 png、jpg、webp 图片。')
     filename = clean_filename(filename)
     row_id = uuid.uuid4()
     storage_name = f'{account.pk.hex}/{row_id.hex}'

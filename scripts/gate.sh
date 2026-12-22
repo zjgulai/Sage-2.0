@@ -24,6 +24,12 @@ if [[ -z "${PYTHON_BIN:-}" ]]; then
 fi
 export SAGE_ENV=test
 
+REQUIRE_NO_SKIP=0
+if [[ "${CI:-}" == "true" || "${SAGE_REQUIRE_CONTRACTS:-}" == "1" ]]; then
+  REQUIRE_NO_SKIP=1
+  export SAGE_REQUIRE_CONTRACTS=1
+fi
+
 mkdir -p "$ROOT/tmp" "$(dirname "$RESULT_PATH")"
 
 # 43 top-level backend/*_tests.py + 4 backend/commerce/*_tests.py = 47 as of 2026-12-18.
@@ -59,6 +65,18 @@ run_step() {
   return 0
 }
 
+if [[ "$REQUIRE_NO_SKIP" == "1" ]]; then
+  SOUL_CONTRACTS="${SAGE_CONTRACTS_DIR:-$ROOT/../Sage-Native-soul/docs/contracts}"
+  SOUL_ROOT="$(cd "$(dirname "$SOUL_CONTRACTS")/.." 2>/dev/null && pwd || true)"
+  if [[ -z "$SOUL_ROOT" || ! -f "$SOUL_ROOT/scripts/dev/verify-pin.mjs" ]]; then
+    echo "SOUL_CONTRACTS_REQUIRED_IN_CI: verify-pin.mjs not found for SAGE_CONTRACTS_DIR=$SOUL_CONTRACTS" >&2
+    OVERALL_OK=0
+    printf '%s\t%s\t%s\t%s\n' "verify_soul_contracts_pin" "fail" "1" "0" >> "$TMP_STEPS"
+  else
+    run_step "verify_soul_contracts_pin" node "$SOUL_ROOT/scripts/dev/verify-pin.mjs" "$ROOT/contracts-pin.json" "$SOUL_ROOT"
+  fi
+fi
+
 if [[ "$MODE" == "quick" ]]; then
   QUICK_BACKEND=(
     backend.store_tests
@@ -75,9 +93,12 @@ if [[ "$MODE" == "quick" ]]; then
     backend.desktop_contract_tests
   )
   run_step "backend_tests_quick" "$PYTHON_BIN" manage.py test "${QUICK_BACKEND[@]}"
-  [[ -f tests/store-v2-contract-audit.py ]] && run_step "audit_store_v2_contract" "$PYTHON_BIN" tests/store-v2-contract-audit.py
-  [[ -f tests/store-infra-bridge-audit.py ]] && run_step "audit_store_infra_bridge" "$PYTHON_BIN" tests/store-infra-bridge-audit.py
-  [[ -f tests/deployment-artifact-audit.py ]] && run_step "audit_deployment_artifact" "$PYTHON_BIN" tests/deployment-artifact-audit.py
+  [[ -f tests/store-v2-contract-audit.py ]] && run_step "audit_store_v2_contract" env -u SAGE_DB_NAME "$PYTHON_BIN" tests/store-v2-contract-audit.py
+  [[ -f tests/store-infra-bridge-audit.py ]] && run_step "audit_store_infra_bridge" env -u SAGE_DB_NAME "$PYTHON_BIN" tests/store-infra-bridge-audit.py
+  [[ -f tests/deployment-artifact-audit.py ]] && run_step "audit_deployment_artifact" env -u SAGE_DB_NAME "$PYTHON_BIN" tests/deployment-artifact-audit.py
+  [[ -f tests/clean-room-audit.py ]] && run_step "audit_clean_room" env -u SAGE_DB_NAME "$PYTHON_BIN" tests/clean-room-audit.py
+  [[ -f tests/engine-interface-registry-audit.py ]] && run_step "audit_engine_interface_registry" env -u SAGE_DB_NAME "$PYTHON_BIN" tests/engine-interface-registry-audit.py
+  [[ -f tests/expand_only_migration_check.py ]] && run_step "audit_expand_only_migrations" env -u SAGE_DB_NAME "$PYTHON_BIN" tests/expand_only_migration_check.py --self-test
   run_step "web_store_typecheck" npm --prefix web-store run typecheck
   run_step "web_store_test" npm --prefix web-store test
 else
@@ -87,14 +108,17 @@ else
   # billing/credit/order-review/organization-history, postgres, release) stay outside CI:
   # they need local images, Playwright or a running server and remain manual acceptance.
   for script in \
+    tests/clean-room-audit.py \
     tests/deployment-artifact-audit.py \
     tests/egress-config-audit.py \
     tests/egress-proxy-test.py \
+    tests/engine-interface-registry-audit.py \
+    tests/expand_only_migration_check.py \
     tests/store-infra-bridge-audit.py \
     tests/store-v2-contract-audit.py \
     tests/test_billing.py \
     tests/test_billing_rules.py; do
-    [[ -f "$script" ]] && run_step "audit_$(basename "$script" .py)" "$PYTHON_BIN" "$script"
+    [[ -f "$script" ]] && run_step "audit_$(basename "$script" .py)" env -u SAGE_DB_NAME "$PYTHON_BIN" "$script"
   done
 
   for cjs in \
@@ -113,9 +137,9 @@ else
   run_step "build_release" "$PYTHON_BIN" build.py --release
 fi
 
-"$PYTHON_BIN" - "$RESULT_PATH" "$MODE" "$OVERALL_OK" "$TMP_STEPS" "${#BACKEND_MODULES[@]}" <<'PY'
+"$PYTHON_BIN" - "$RESULT_PATH" "$MODE" "$OVERALL_OK" "$TMP_STEPS" "${#BACKEND_MODULES[@]}" "$REQUIRE_NO_SKIP" <<'PY'
 import datetime, json, sys
-out_path, mode, overall_ok, steps_file, backend_count = sys.argv[1:]
+out_path, mode, overall_ok, steps_file, backend_count, require_no_skip = sys.argv[1:]
 steps = []
 with open(steps_file, encoding="utf-8") as f:
     for line in f:
@@ -127,7 +151,7 @@ payload = {
     "kind": "gate-report",
     "scope": "store",
     "mode": mode,
-    "requireNoSkip": False,
+    "requireNoSkip": require_no_skip == "1",
     "finishedAt": now,
     "backendModuleCount": int(backend_count),
     "summary": {

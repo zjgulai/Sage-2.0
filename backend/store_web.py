@@ -60,14 +60,19 @@ def upload(request, member):
     _query(request, ())
     purpose = request.POST.get('purpose', 'input')
     files = request.FILES.getlist('file')
-    if purpose not in ('input', 'appeal') or len(files) != 1 or set(request.POST) - {'purpose'}:
+    if purpose not in ('input', 'appeal', 'voc_dataset') or len(files) != 1 or set(request.POST) - {'purpose'}:
         raise ValueError('INVALID_REQUEST')
     with transaction.atomic():
         allowed = throttle('store-upload:' + str(member.account_id), UPLOADS_PER_HOUR)
     if not allowed:
         return error(request, 'RATE_LIMITED', 429, '上传太频繁，请稍后再试。')
     upload_file = files[0]
-    limit = store_runs.INPUT_MAX_BYTES if purpose == 'input' else store_runs.APPEAL_MAX_BYTES
+    if purpose == 'voc_dataset':
+        limit = store_runs.VOC_DATASET_MAX_BYTES
+    elif purpose == 'input':
+        limit = store_runs.INPUT_MAX_BYTES
+    else:
+        limit = store_runs.APPEAL_MAX_BYTES
     if upload_file.size > limit:
         raise StoreError('INPUT_INVALID', 422, f'单个文件不能超过 {limit // (1024 * 1024)} MB。')
     row = store_runs.save_file(member.account, purpose, upload_file.name, upload_file.read(), user=request.user)

@@ -34,12 +34,14 @@ from .store_internal_official import _CANONICAL_GATE_KEYS
 from .store_v2_registry import REGISTRY_BY_SLUG, resolve_registry_slug
 from .store_v2_serializers import scan_seller_payload_leaks, strip_internal_fields
 
-COMMERCIAL_LIVE_CHARGE_SWITCHES: tuple[str, ...] = (
-    'BILLING_SALES_ENABLED',
-    'BILLING_CREDITS_PURCHASE_ENABLED',
-    'BILLING_ALIPAY_LIVE_ENABLED',
-    'BILLING_WECHAT_LIVE_ENABLED',
+# Decoupled per D-87.3 (W4-01): SaaS subscriptions/credits-pack live switches
+# (`BILLING_SALES_ENABLED` etc.) are governed by UD-29 purchase-2026-12 and must NOT
+# deadlock 3-staff 5-gate Store supply activation. Only workflow-level live RMB charging
+# remains hard-locked here until Wave 4 financial & write-penetration gates close.
+WORKFLOW_LIVE_CHARGE_SWITCHES: tuple[str, ...] = (
+    'STORE_WORKFLOW_LIVE_CHARGE_ENABLED',
 )
+COMMERCIAL_LIVE_CHARGE_SWITCHES: tuple[str, ...] = WORKFLOW_LIVE_CHARGE_SWITCHES
 
 
 class OfficialReviewPublishRequiredError(ValueError):
@@ -53,13 +55,24 @@ class OfficialReviewPublishRequiredError(ValueError):
         self.detail = detail
 
 
-def assert_commercial_switches_locked() -> None:
-    """Ensure all four live RMB commercial charging switches remain strictly False."""
-    enabled = [name for name in COMMERCIAL_LIVE_CHARGE_SWITCHES if bool(getattr(settings, name, False))]
+def assert_workflow_live_charge_locked() -> None:
+    """Ensure Store workflow metered live-RMB charging remains strictly False until Wave 4."""
+    enabled = [name for name in WORKFLOW_LIVE_CHARGE_SWITCHES if bool(getattr(settings, name, False))]
     if enabled:
         raise OfficialReviewPublishRequiredError(
-            f'commercial live-charge switches must remain False ({", ".join(enabled)})'
+            f'workflow live-charge switches must remain False ({", ".join(enabled)})'
         )
+
+
+def assert_supply_activation_enabled() -> None:
+    """Require explicit operator opt-in (`STORE_SUPPLY_ACTIVATION_ENABLED=True`) for supply activation."""
+    if not bool(getattr(settings, 'STORE_SUPPLY_ACTIVATION_ENABLED', False)):
+        raise OfficialReviewPublishRequiredError('STORE_SUPPLY_ACTIVATION_DISABLED')
+
+
+def assert_commercial_switches_locked() -> None:
+    """Backwards-compatible alias delegating to `assert_workflow_live_charge_locked`."""
+    assert_workflow_live_charge_locked()
 
 
 def latest_candidate_by_slug(slugs: set[str] | None = None) -> dict[str, CapabilityCandidateRecord]:
@@ -104,7 +117,7 @@ def verify_published_review_gate(
     review_number: str | None = None,
 ) -> StoreOfficialReviewRecord:
     """Fail-closed verifier requiring a 3-staff 5-gate `verdict='publish'` official review."""
-    assert_commercial_switches_locked()
+    assert_workflow_live_charge_locked()
 
     canonical = resolve_registry_slug(slug) or canonical_workflow_slug(slug) or slug.strip().lower()
     reg_entry = REGISTRY_BY_SLUG.get(canonical)

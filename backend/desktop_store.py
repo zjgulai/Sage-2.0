@@ -109,6 +109,14 @@ def _route(request, user, path):
         access_result = store_v2_access.desktop_dispatch(request, member, path)
         if access_result is not None:
             return access_result
+    import re
+    matter_match = re.fullmatch(r'runs/(R[0-9A-Z]{9})/(bind-matter|confirm-matter-receipt)', path)
+    if matter_match:
+        from . import store_v2_trial_remote
+        run_num, action = matter_match.groups()
+        if action == 'bind-matter':
+            return store_v2_trial_remote.run_bind_matter_view(request, run_num, member=member)
+        return store_v2_trial_remote.run_confirm_matter_receipt_view(request, run_num, member=member)
     result = store_web.dispatch(request, 'store/' + path, member=member, source=SOURCE)
     return error(request, 'NOT_FOUND', 404) if result is None else result
 
@@ -118,7 +126,10 @@ def store_api(request, path):
     try:
         user = authenticate_desktop_request(request, scope=store_scope())
     except DesktopAuthError as refusal:
-        return JsonResponse({'state': 'refused', 'code': refusal.code}, status=refusal.status)
+        resp = JsonResponse({'state': 'refused', 'code': refusal.code}, status=refusal.status)
+        if refusal.retry_after is not None:
+            resp['Retry-After'] = str(refusal.retry_after)
+        return resp
     # The Store handlers read the actor from request.user; never let a session supply it.
     request.user = user
     from .views import value_error_response

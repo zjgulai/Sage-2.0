@@ -40,6 +40,19 @@ jobs:
           cache: 'npm'
           cache-dependency-path: web-store/package-lock.json
 
+      - name: Checkout and verify pinned Soul contracts (W0-03c)
+        run: |
+          set -euo pipefail
+          SOUL_COMMIT="$(node -e 'const p=JSON.parse(require("node:fs").readFileSync("contracts-pin.json","utf8")); if(!/^[0-9a-f]{40}$/.test(p.soul_commit||"")) process.exit(1); process.stdout.write(p.soul_commit)')"
+          SOUL_DIR="${RUNNER_TEMP}/Sage-Native-soul"
+          rm -rf "${SOUL_DIR}"
+          git init -q "${SOUL_DIR}"
+          git -C "${SOUL_DIR}" remote add origin https://github.com/zjgulai/Sage-Native-soul.git
+          git -C "${SOUL_DIR}" fetch --depth 1 origin "${SOUL_COMMIT}"
+          git -C "${SOUL_DIR}" checkout --detach -q FETCH_HEAD
+          node "${SOUL_DIR}/scripts/dev/verify-pin.mjs" contracts-pin.json "${SOUL_DIR}"
+          printf 'SAGE_CONTRACTS_DIR=%s/docs/contracts\nSAGE_REQUIRE_CONTRACTS=1\n' "${SOUL_DIR}" >> "$GITHUB_ENV"
+
       - name: Install Python dependencies
         run: |
           python -m pip install --upgrade pip
