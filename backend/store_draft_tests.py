@@ -1,6 +1,9 @@
 """T-W4-03: five insight handoffs and the AGT-043 copy/export hard gate (A6)."""
+from django.test import SimpleTestCase
+
 from . import store_drafts, store_runs
-from .models import StoreDraft
+from .models import AuditEvent, StoreDraft
+from .store_draft_precheck import check_draft_compliance
 from .store_sentiment_tests import FakeEngine, SentimentBase
 
 
@@ -157,3 +160,138 @@ class DraftReviewCommandTests(DraftBase):
             self.run_command('00000000-0000-0000-0000-000000000000', '--ready', '--operator', 'x', '--reason', 'y')
         with self.assertRaises(CommandError):
             self.run_command(str(draft.pk), '--ready', '--reject', '--operator', 'x', '--reason', 'y')
+
+    def test_list_pending_returns_precheck_summary(self):
+        run = self.delivered_run()
+        drafts = store_drafts.drafts_for_run(run)
+        listed = self.run_command('--list-pending')
+        self.assertEqual(len(listed['pending']), 4)
+        self.assertEqual(sorted(item['draft_id'] for item in listed['pending']),
+                         sorted(str(d.pk) for d in drafts))
+        self.assertTrue(all(item['precheck'] == {'clean': True, 'risk_flags': []}
+                            for item in listed['pending']))
+        default_listed = self.run_command()
+        self.assertTrue(all('precheck' in item for item in default_listed['pending']))
+        limited = self.run_command('--list-pending', '--run', run.number, '--limit', '2')
+        self.assertEqual(len(limited['pending']), 2)
+        StoreDraft.objects.filter(pk=drafts[0].pk).update(body='全网最低 100% 治愈保证')
+        risky = self.run_command('--list-pending', '--run', run.number)
+        risky_item = next(item for item in risky['pending'] if item['draft_id'] == str(drafts[0].pk))
+        self.assertFalse(risky_item['precheck']['clean'])
+        self.assertIn('forbidden_claim', risky_item['precheck']['risk_flags'])
+
+    def test_auto_verify_clean_validates_arguments(self):
+        from django.core.management.base import CommandError
+        run = self.delivered_run()
+        draft = store_drafts.drafts_for_run(run)[0]
+        with self.assertRaises(CommandError):
+            self.run_command('--auto-verify-clean')
+        with self.assertRaises(CommandError):
+            self.run_command('--auto-verify-clean', '--operator', '   ')
+        with self.assertRaises(CommandError):
+            self.run_command('--auto-verify-clean', '--operator', 'x' * 121)
+        for extra in ((str(draft.pk),), ('--ready',), ('--reject',), ('--list-pending',)):
+            with self.assertRaises(CommandError) as raised:
+                self.run_command('--auto-verify-clean', '--operator', 'ops-auto', *extra)
+            self.assertIn('INVALID_ARGUMENT', str(raised.exception))
+        with self.assertRaises(CommandError) as raised:
+            self.run_command(str(draft.pk), '--list-pending')
+        self.assertIn('INVALID_ARGUMENT', str(raised.exception))
+
+    def test_auto_verify_clean_dry_run_changes_nothing(self):
+        run = self.delivered_run()
+        drafts = store_drafts.drafts_for_run(run)
+        before = AuditEvent.objects.filter(action='store.draft_auto_verified').count()
+        result = self.run_command('--auto-verify-clean', '--operator', 'ops-auto')
+        self.assertEqual(result['mode'], 'auto-verify-clean')
+        self.assertTrue(result['dry_run'])
+        self.assertEqual(result['operator'], 'ops-auto')
+        self.assertEqual(result['counts'], {'auto_verified': 4, 'needs_manual_review': 0})
+        self.assertEqual(len(result['auto_verified']), 4)
+        self.assertTrue(all(item['precheck']['clean'] for item in result['auto_verified']))
+        for draft in drafts:
+            draft.refresh_from_db()
+            self.assertEqual((draft.state, draft.reviewed_by, draft.reviewed_at),
+                             ('lvh_reviewing', '', None))
+        self.assertEqual(AuditEvent.objects.filter(action='store.draft_auto_verified').count(), before)
+        refused = self.post('/api/store/drafts/' + str(drafts[0].pk) + '/copy', {})
+        self.assertEqual((refused.status_code, refused.json()['error']['code']), (403, 'REVIEW_REQUIRED'))
+
+    def test_auto_verify_clean_confirm_verifies_only_clean_and_audits(self):
+        run = self.delivered_run()
+        drafts = store_drafts.drafts_for_run(run)
+        risky_claim, risky_id = drafts[1], drafts[2]
+        StoreDraft.objects.filter(pk=risky_claim.pk).update(body='全网最低 100% 治愈保证')
+        StoreDraft.objects.filter(pk=risky_id.pk).update(body='内部编号 AGT-022 不可对外')
+        before = AuditEvent.objects.filter(action='store.draft_auto_verified').count()
+        result = self.run_command('--auto-verify-clean', '--operator', 'ops-auto', '--confirm')
+        self.assertFalse(result['dry_run'])
+        self.assertEqual(result['counts'], {'auto_verified': 2, 'needs_manual_review': 2})
+        auto_ids = {item['draft_id'] for item in result['auto_verified']}
+        manual_by_id = {item['draft_id']: item for item in result['needs_manual_review']}
+        self.assertEqual(auto_ids, {str(drafts[0].pk), str(drafts[3].pk)})
+        self.assertEqual(set(manual_by_id), {str(risky_claim.pk), str(risky_id.pk)})
+        self.assertIn('forbidden_claim', manual_by_id[str(risky_claim.pk)]['risk_flags'])
+        self.assertIn('internal_identifier', manual_by_id[str(risky_id.pk)]['risk_flags'])
+        for draft in (drafts[0], drafts[3]):
+            draft.refresh_from_db()
+            self.assertEqual(draft.state, 'reviewed_ready')
+            self.assertEqual(draft.reviewed_by, 'ops-auto')
+            self.assertEqual(draft.review_note,
+                             'auto-verify-clean: zero forbidden terms and zero overreach claims')
+            self.assertIsNotNone(draft.reviewed_at)
+        for draft in (risky_claim, risky_id):
+            draft.refresh_from_db()
+            self.assertEqual((draft.state, draft.reviewed_by, draft.reviewed_at),
+                             ('lvh_reviewing', '', None))
+        copied = self.post('/api/store/drafts/' + str(drafts[0].pk) + '/copy', {})
+        self.assertEqual(copied.status_code, 200, copied.content)
+        exported = self.post('/api/store/drafts/' + str(drafts[3].pk) + '/export', {})
+        self.assertEqual(exported.status_code, 200, exported.content)
+        for draft in (risky_claim, risky_id):
+            refused = self.post('/api/store/drafts/' + str(draft.pk) + '/copy', {})
+            self.assertEqual((refused.status_code, refused.json()['error']['code']), (403, 'REVIEW_REQUIRED'))
+        events = list(AuditEvent.objects.filter(action='store.draft_auto_verified').order_by('created_at', 'id'))
+        self.assertEqual(len(events), before + 2)
+        new_events = events[before:]
+        self.assertTrue(all(event.actor_id is None for event in new_events))
+        self.assertTrue(all(event.account_id == run.account_id for event in new_events))
+        self.assertEqual(len({event.request_id for event in new_events}), 2)
+
+    def test_auto_verify_clean_respects_run_limit_and_reason(self):
+        run = self.delivered_run()
+        result = self.run_command('--auto-verify-clean', '--operator', 'ops-auto',
+                                  '--reason', 'batch clean', '--run', run.number, '--limit', '1', '--confirm')
+        self.assertEqual(result['counts'], {'auto_verified': 1, 'needs_manual_review': 0})
+        verified = StoreDraft.objects.get(pk=result['auto_verified'][0]['draft_id'])
+        self.assertEqual((verified.state, verified.reviewed_by, verified.review_note),
+                         ('reviewed_ready', 'ops-auto', 'batch clean'))
+        other = self.run_command('--auto-verify-clean', '--operator', 'ops-auto', '--run', 'RUN-NOT-EXIST')
+        self.assertEqual(other['counts'], {'auto_verified': 0, 'needs_manual_review': 0})
+
+
+class DraftPrecheckTests(SimpleTestCase):
+    def test_precheck_flags_risky_and_keeps_normal_copy_clean(self):
+        from types import SimpleNamespace
+        clean_cases = (
+            'assortment 的对外文案草稿',
+            '第一步：梳理高频差评；最新趋势与最终报告。',
+            '消费者评论痛点与新品机会诊断：识别高频差评根因并生成商品页改版建议。',
+        )
+        for body in clean_cases:
+            self.assertEqual(check_draft_compliance(SimpleNamespace(title='宣称风险提示', body=body)),
+                             {'clean': True, 'risk_flags': []})
+        risky_cases = (
+            (SimpleNamespace(title='宣称风险提示', body='   '), 'empty_body'),
+            (SimpleNamespace(title='', body='正常文案'), 'empty_title'),
+            (SimpleNamespace(title='宣称风险提示', body='x' * 10001), 'body_too_long'),
+            (SimpleNamespace(title='宣称风险提示', body='全网最低 100% 治愈保证'), 'forbidden_claim'),
+            (SimpleNamespace(title='宣称风险提示', body='guaranteed cure, risk-free'), 'forbidden_claim'),
+            (SimpleNamespace(title='宣称风险提示', body='编号AGT-022不可对外'), 'internal_identifier'),
+            (SimpleNamespace(title='宣称风险提示', body='前往 ST-03 页面查看'), 'internal_identifier'),
+            (SimpleNamespace(title='宣称风险提示', body='详见 https://example.com/a'), 'external_url'),
+        )
+        for draft, flag in risky_cases:
+            result = check_draft_compliance(draft)
+            self.assertFalse(result['clean'], (draft, result))
+            self.assertIn(flag, result['risk_flags'])
