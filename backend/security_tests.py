@@ -1,7 +1,7 @@
 """Synthetic keys and identities only; standard WebAuthn verifier, no real delivery."""
 import hashlib
 import json
-from datetime import datetime,timedelta
+from datetime import datetime,timedelta,timezone as dt_timezone
 from io import StringIO
 from unittest.mock import patch
 
@@ -468,6 +468,8 @@ class BusinessPhoneConfirmationTests(TestCase):
     ACCOUNT_DELETION_MARKER_KEY='synthetic-only-'*6,AUTH_EMAIL_ENABLED=False)
 class PhoneDeletionAndCalendarTests(TestCase):
     def setUp(self):
+        now_patch=patch('django.utils.timezone.now',return_value=datetime(2026,6,15,2,0,0,tzinfo=dt_timezone.utc))
+        now_patch.start();self.addCleanup(now_patch.stop)
         self.user=get_user_model().objects.create_user(username='phone-delete',password='Fixture!82A')
         LoginIdentity.objects.create(user=self.user,method='phone',identifier='+8613800000000')
         self.account=BillingAccount.objects.create(kind='personal',personal_owner=self.user,name='Synthetic')

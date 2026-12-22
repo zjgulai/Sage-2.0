@@ -3,7 +3,7 @@ import json
 import re
 from io import StringIO
 import hashlib
-from datetime import timedelta
+from datetime import datetime, timedelta, timezone as dt_timezone
 from unittest.mock import patch
 from unittest import skipUnless
 from concurrent.futures import ThreadPoolExecutor
@@ -25,6 +25,15 @@ from .models import (AccountDeletionChallenge, AccountDeletionRequest, AccountDe
     AccountProfile, AccountSession, BillingAccount, LoginChallenge, LoginIdentity, Membership,
     TrialAttempt, TrialIdentityMarker)
 
+FIXED_DELETION_NOW = datetime(2026, 6, 15, 2, 0, 0, tzinfo=dt_timezone.utc)
+
+
+def _freeze_deletion_clock(case):
+    """Keep deletion fixtures inside the published 2026 workday calendar."""
+    patcher = patch('django.utils.timezone.now', return_value=FIXED_DELETION_NOW)
+    patcher.start()
+    case.addCleanup(patcher.stop)
+
 
 @override_settings(ACCOUNT_DELETION_ENABLED=True, ACCOUNT_DELETION_POLICY_VERSION='fixture-reviewed-v1',
     ACCOUNT_DELETION_POLICY_REVIEWED_AT='2026-01-01', ACCOUNT_DELETION_RETENTION_DAYS=13,
@@ -33,6 +42,7 @@ from .models import (AccountDeletionChallenge, AccountDeletionRequest, AccountDe
     EMAIL_HOST='fixture.invalid', EMAIL_BACKEND='django.core.mail.backends.locmem.EmailBackend')
 class AccountDeletionTests(TestCase):
     def setUp(self):
+        _freeze_deletion_clock(self)
         self.user = get_user_model().objects.create_user(username='deletion-fixture', first_name='Name', email='other@example.invalid')
         self.identity = LoginIdentity.objects.create(user=self.user, method='email', identifier='fixture@example.invalid')
         self.account = BillingAccount.objects.create(kind='personal', personal_owner=self.user, name='Personal')
@@ -267,6 +277,7 @@ class AccountDeletionTests(TestCase):
     EMAIL_HOST='fixture.invalid', EMAIL_BACKEND='django.core.mail.backends.locmem.EmailBackend')
 class AccountDeletionConcurrencyTests(TransactionTestCase):
     def setUp(self):
+        _freeze_deletion_clock(self)
         self.user = get_user_model().objects.create_user(username='deletion-concurrency-fixture')
         LoginIdentity.objects.create(user=self.user, method='email', identifier='fixture@example.invalid')
         self.account = BillingAccount.objects.create(kind='personal', personal_owner=self.user, name='Personal')
