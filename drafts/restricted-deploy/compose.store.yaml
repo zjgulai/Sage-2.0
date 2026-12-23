@@ -1,7 +1,9 @@
-# Sage Store content-review workbench. Append after compose.yaml, compose.offline.yaml and
-# compose.egress.yaml once the workbench address and service key exist; without this overlay
-# web runs fail at submission and their reservations are released (backend/store_review.py).
-# The service key (`key_id.secret`) goes in auth_credentials.json as SAGE_STORE_REVIEW_KEY,
+# Sage Store content-review / user-sentiment-analysis. Append after compose.yaml,
+# compose.offline.yaml and compose.egress.yaml once the workbench address and service key
+# exist; without this overlay submissions return 409 WORKFLOW_NOT_READY (backend/store_review.py)
+# before any run is created or credits are reserved.
+# Service keys (`key_id.secret`, engine key, LLM API key) go in auth_credentials.json as
+# SAGE_STORE_REVIEW_KEY, SAGE_STORE_SENTIMENT_ENGINE_KEY and SAGE_STORE_SENTIMENT_LLM_API_KEY,
 # never here; on the host the file is owner 10001:10001, mode 0400 (see compose.auth.yaml).
 # The workbench host must also be listed in SAGE_STORE_EGRESS_HOSTS for compose.egress.yaml.
 # Appeal and launch notices keep their template approval flags at "0" until each template is
@@ -10,10 +12,14 @@ services:
   app:
     environment:
       SAGE_STORE_REVIEW_MCP_URL: ${SAGE_STORE_REVIEW_MCP_URL:?Set the workbench MCP address}
+      SAGE_STORE_SUPPLY_ACTIVATION_ENABLED: ${SAGE_STORE_SUPPLY_ACTIVATION_ENABLED:-}
+      SAGE_STORE_WORKFLOW_LIVE_CHARGE_ENABLED: ${SAGE_STORE_WORKFLOW_LIVE_CHARGE_ENABLED:-}
       SAGE_STORE_SENTIMENT_ENGINE_URL: ${SAGE_STORE_SENTIMENT_ENGINE_URL:-}
       SAGE_STORE_SENTIMENT_LLM_BASE_URL: ${SAGE_STORE_SENTIMENT_LLM_BASE_URL:-}
       SAGE_STORE_SENTIMENT_LLM_MODEL: ${SAGE_STORE_SENTIMENT_LLM_MODEL:-}
       SAGE_STORE_SENTIMENT_REVIEWS_JSONL: ${SAGE_STORE_SENTIMENT_REVIEWS_JSONL:-}
+      SAGE_STORE_SENTIMENT_ENGINE_KEY: ${SAGE_STORE_SENTIMENT_ENGINE_KEY:-}
+      SAGE_STORE_SENTIMENT_LLM_API_KEY: ${SAGE_STORE_SENTIMENT_LLM_API_KEY:-}
       SAGE_STORE_V13_AD_REPORTS_JSONL: ${SAGE_STORE_V13_AD_REPORTS_JSONL:-}
       SAGE_STORE_V13_DATA_COLLECT_JSONL: ${SAGE_STORE_V13_DATA_COLLECT_JSONL:-}
       SAGE_STORE_APPEAL_SMS_TEMPLATE_ID: ${SAGE_STORE_APPEAL_SMS_TEMPLATE_ID:-}

@@ -81,14 +81,34 @@ SAGE_STORE_EGRESS_HOSTS=<workbench-host>,<sentiment-engine-host>,api.deepseek.co
 - `SAGE_STORE_SENTIMENT_LLM_API_KEY`：strip 后 `len >= 12` 才会令 `_llm_configured()` 为 True。
 - 绝对不要把上述真实密钥写入 `deployment.env` 或 git；`deployment.env.template` 中把 sentiment key 注释在 `.env` 里的写法与“deployment.env 不含密钥”总则冲突，应改为只放 `auth_credentials.json`。
 
-### 4.1 生产启用前必须补齐的部署代码缺口
+### 4.1 部署代码缺口（已于 Wave S2.5 补齐）
 
-当前仓内部署文件存在以下缺口（本次不修改部署脚本，上线前需由发布负责人补齐）：
+以下缺口已在本地分支（Wave S2.5）修复，passthrough 通道现已完整；上线前无需再改部署代码：
 
-1. **`drafts/restricted-deploy/docker-entrypoint.py` 的 `auth_keys` 白名单**目前只含 `SAGE_STORE_REVIEW_KEY`，**不含** `SAGE_STORE_SENTIMENT_ENGINE_KEY` 与 `SAGE_STORE_SENTIMENT_LLM_API_KEY`。若直接把这两键写入 `auth_credentials.json`，入口校验 `set(credentials) - auth_keys` 会失败并退出（`Authentication credential file is invalid, unreadable or incomplete.`）。必须先把这两个键加入 `auth_keys`。
-2. **`drafts/restricted-deploy/compose.store.yaml`** 已将 `SAGE_STORE_REVIEW_MCP_URL`、`SAGE_STORE_SENTIMENT_ENGINE_URL`、`LLM_BASE_URL`、`LLM_MODEL`、`REVIEWS_JSONL` 传入 app，但 `environment` 未列出 `SAGE_STORE_SENTIMENT_ENGINE_KEY` / `SAGE_STORE_SENTIMENT_LLM_API_KEY`。按现有 secret 设计，补齐第 1 项白名单后由 `docker-entrypoint.py` 从 `auth_credentials.json` 注入环境即可，无需写入 compose；若改为从 `deployment.env` 透传（不推荐），则还必须补这两个环境变量。
-3. **`drafts/restricted-deploy/compose.store-standalone.yaml`**（独立 `sage-store` 栈）目前仅透传 `SAGE_STORE_REVIEW_MCP_URL`，未透传任何 `SAGE_STORE_SENTIMENT_*`；若使用独立栈，需补对应变量，并把目标域名加入其复用的 `sage-preview` egress 白名单。
-4. `compose.store.yaml` 顶部注释仍写“未启用 overlay 时运行提交失败并退款”；当前后端已在 `start_run` 提前返回 `409 WORKFLOW_NOT_READY`，不再创建失败运行或预占 credits。
+1. **`drafts/restricted-deploy/docker-entrypoint.py` 的 `auth_keys` 白名单**已含
+   `SAGE_STORE_REVIEW_KEY`、`SAGE_STORE_SENTIMENT_ENGINE_KEY`、`SAGE_STORE_SENTIMENT_LLM_API_KEY`，
+   含这三个键的 `auth_credentials.json` 可通过入口校验并由 entrypoint 注入环境。
+2. **`drafts/restricted-deploy/compose.store.yaml`** app `environment` 已透传（空默认）：
+   `SAGE_STORE_REVIEW_MCP_URL`、`SAGE_STORE_SUPPLY_ACTIVATION_ENABLED`、
+   `SAGE_STORE_WORKFLOW_LIVE_CHARGE_ENABLED`、`SAGE_STORE_SENTIMENT_ENGINE_URL`、
+   `SAGE_STORE_SENTIMENT_LLM_BASE_URL`、`SAGE_STORE_SENTIMENT_LLM_MODEL`、
+   `SAGE_STORE_SENTIMENT_REVIEWS_JSONL`、`SAGE_STORE_SENTIMENT_ENGINE_KEY`、
+   `SAGE_STORE_SENTIMENT_LLM_API_KEY`。密钥推荐路径仍是 `auth_credentials.json`
+   （经 docker-entrypoint.py 注入）；deployment.env 透传仅作备选，空默认下不启用任何功能。
+3. **`drafts/restricted-deploy/compose.store-standalone.yaml`**（独立 `sage-store` 栈）app
+   `environment` 已同样透传上述全部 `SAGE_STORE_*` 变量（含两个 sentiment key，空默认）；
+   若使用独立栈，仍需把目标域名加入其复用的 `sage-preview` egress 白名单。
+4. **`drafts/restricted-deploy/compose.store.yaml` 顶部注释**已更新为当前行为：未启用
+   overlay 时提交返回 `409 WORKFLOW_NOT_READY`，不再创建失败运行或预占 credits。
+5. **`drafts/restricted-deploy/prod-20261107/deployment.env.template`** 已移除
+   `SAGE_STORE_SENTIMENT_ENGINE_KEY` / `SAGE_STORE_SENTIMENT_LLM_API_KEY` 注释占位，
+   改为注明密钥一律放 `auth_credentials.json`，`deployment.env` 只保留非密钥项。
+6. 仓库根目录无 `docker-compose*.yml` 文件，无额外透传缺口。
+
+后续启用 Store 工作流只需：在宿主 `.env`（`deployment.env`）填第 3 节的非密钥项与
+`SAGE_STORE_EGRESS_HOSTS`；在 `auth_credentials.json` 填实际启用路径的密钥；并按第 5 节
+补齐 egress 白名单。所有环境变量默认为空，代码默认开关（`backend/settings.py`）保持
+False，空配置下行为不变（诚实 `WORKFLOW_NOT_READY` + 零扣费）。
 
 ## 5. Egress 白名单与 compose 叠加顺序
 
