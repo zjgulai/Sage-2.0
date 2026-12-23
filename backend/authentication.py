@@ -519,6 +519,8 @@ def change_password(request, user, identifier, password, *, expires_at, method='
     AccountSession.objects.filter(user=user, revoked_at__isnull=True).update(revoked_at=now)
     Session.objects.filter(pk__in=keys).delete()
     AuditEvent.objects.create(actor=user, action='auth.password_reset', request_id=request.request_id)
+    from .desktop_auth import revoke_all_user_desktop_tokens
+    revoke_all_user_desktop_tokens(user, reason='password_changed')
     from .notifications import record_security_notice
     record_security_notice(user, 'password-reset:'+str(request.request_id))
     # Includes every DB write and lock wait, not just the expensive hash.

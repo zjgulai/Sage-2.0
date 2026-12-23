@@ -237,6 +237,26 @@ class StoreWave2AdmissionIronGateTests(TestCase):
         self.assertFalse(settings.BILLING_CREDITS_PURCHASE_ENABLED)
         self.assertFalse(settings.BILLING_ALIPAY_LIVE_ENABLED)
         self.assertFalse(settings.BILLING_WECHAT_LIVE_ENABLED)
+        for name in (
+            'BILLING_SALES_ENABLED', 'BILLING_RENEWAL_CHARGING_ENABLED',
+            'BILLING_ALIPAY_LIVE_ENABLED', 'BILLING_ALIPAY_LIVE_REFUND_ENABLED',
+            'BILLING_WECHAT_LIVE_ENABLED', 'BILLING_WECHAT_LIVE_REFUND_ENABLED',
+            'BILLING_CREDITS_PURCHASE_ENABLED', 'BILLING_SEAT_PURCHASE_ENABLED',
+            'STORE_WORKFLOW_LIVE_CHARGE_ENABLED',
+        ):
+            with self.subTest(setting=name):
+                self.assertIs(getattr(settings, name), False)
+
+    def test_store_v2_access_live_deduction_reads_hard_locked_setting(self):
+        from . import store_v2_access
+        member = Membership.objects.get(account=self.account, user=self.seller)
+        reuse_diff, _ = store_v2_access._compute_reuse_and_sanbao_mapping(self.account, member, [])
+        self.assertFalse(reuse_diff['quota_impact']['live_deduction_enabled'])
+        self.assertFalse(settings.STORE_WORKFLOW_LIVE_CHARGE_ENABLED)
+        with override_settings(STORE_WORKFLOW_LIVE_CHARGE_ENABLED=True):
+            reuse_diff, _ = store_v2_access._compute_reuse_and_sanbao_mapping(self.account, member, [])
+            self.assertTrue(reuse_diff['quota_impact']['live_deduction_enabled'])
+        self.assertFalse(settings.STORE_WORKFLOW_LIVE_CHARGE_ENABLED)
 
     def test_unreviewed_or_incomplete_gate_activation_is_blocked_fail_closed(self):
         with mock.patch.dict(store_catalog.PRICES, {'content-review': (10, False)}):

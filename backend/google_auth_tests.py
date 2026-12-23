@@ -582,9 +582,17 @@ class GoogleAuthenticationTests(GoogleFixture,TestCase):
         self.assertEqual(AuthFlow.objects.get(pk=flow['flow_id']).attempts,5)
         self.assertEqual(self.post('google/resume',{'token':'extra'}).status_code,422)
         self.assertEqual(self.client.post('/api/auth/google/resume','{}',content_type='application/json').status_code,403)
-        for bad in ('https://evil.invalid','//evil.invalid','/pages/profile.html\\x','/not-approved','/pages/profile.html?email=private'):
-            self.assertEqual(safe_return(bad),'/index.html')
+        for bad in ('https://evil.invalid','//evil.invalid','/pages/profile.html\\x','/not-approved','/pages/profile.html?email=private',
+                '/store/../evil','/store/%2e%2e/evil','/store/%252e%252e/evil','/store/%5cevil','/store/unknown.html',
+                '/pages/store-unknown.html','javascript:alert(1)'):
+            self.assertEqual(safe_return(bad),'/index.html', bad)
         self.assertEqual(safe_return('/pages/pricing.html?plan=pro'),'/pages/pricing.html?plan=pro')
+        for good in ('/store/','/store/en/','/store/detail/content-review/','/store/en/detail/content-review/?x=1#top',
+                '/store/console/review/','/store/run/','/store/device/','/store/confirm/',
+                '/pages/store-industrial-content-audit.html','/pages/store-industrial-content-audit-en.html',
+                '/pages/store-product-storyboard.html','/pages/store-external-data-collection.html',
+                '/pages/store-viral-video-replication.html'):
+            self.assertEqual(safe_return(good), good, good)
 
     def test_callback_logs_and_wsgi_environ_redact_queries(self):
         from .http import OAuthQueryFilter
@@ -594,6 +602,24 @@ class GoogleAuthenticationTests(GoogleFixture,TestCase):
         atoms={'r':'GET /api/auth/google/callback?code=secret HTTP/1.1','q':'code=secret'}
         record=logging.LogRecord('gunicorn.access',logging.INFO,'fixture',1,'%(r)s %(q)s',atoms,None)
         OAuthQueryFilter().filter(record);self.assertNotIn('secret',record.getMessage())
+        record=logging.LogRecord('django.server',logging.INFO,'fixture',1,'"%s" %s %s',
+            ('GET /api/auth/oidc/callback?code=secret&state=secret HTTP/1.1','303','0'),None)
+        OAuthQueryFilter().filter(record);self.assertNotIn('secret',record.getMessage())
+        atoms={'r':'GET /api/auth/oidc/callback?code=secret HTTP/1.1','q':'code=secret'}
+        record=logging.LogRecord('gunicorn.access',logging.INFO,'fixture',1,'%(r)s %(q)s',atoms,None)
+        OAuthQueryFilter().filter(record);self.assertNotIn('secret',record.getMessage())
+        from django.http import HttpResponse
+        from django.test import RequestFactory
+        from .http import RequestContextMiddleware
+        req=RequestFactory().get('/api/auth/oidc/callback?code=secret&state=secret')
+        req.META['RAW_URI']='/api/auth/oidc/callback?code=secret&state=secret'
+        req.META['REQUEST_URI']='/api/auth/oidc/callback?code=secret&state=secret'
+        resp=RequestContextMiddleware(lambda r: HttpResponse(status=500))(req)
+        self.assertEqual(resp.status_code,500)
+        self.assertEqual(req.META['QUERY_STRING'],'')
+        self.assertEqual(req.META['RAW_URI'],'/api/auth/oidc/callback')
+        self.assertEqual(req.META['REQUEST_URI'],'/api/auth/oidc/callback')
+        self.assertEqual(resp['Referrer-Policy'],'no-referrer')
         self.begin();response=self.callback()
         self.assertEqual(response.wsgi_request.META['QUERY_STRING'],'')
         self.assertEqual(response.content,b'')

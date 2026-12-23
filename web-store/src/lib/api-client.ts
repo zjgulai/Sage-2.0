@@ -361,6 +361,80 @@ export class IdempotentMutationGuard<TResult = unknown> {
     }
   }
 
+  /**
+   * Replays a previously attempted mutation with the exact same clientRequestId
+   * and payload (e.g. server-side idempotency via client_request_id), without
+   * issuing an unsupported GET probe.
+   */
+  async replayPending(
+    intentKey: string,
+    url: string,
+    options: Omit<StoreRequestOptions, 'method' | 'body' | 'clientRequestId'> = {},
+  ): Promise<IdempotentMutationOutcome<TResult>> {
+    const entry = this.cache.get(intentKey);
+    if (!entry) {
+      throw new Error(`No pending mutation tracked for intent "${intentKey}"`);
+    }
+    if (entry.phase === 'CONFIRMED' && entry.result !== undefined) {
+      return {
+        outcome: 'CONFIRMED',
+        clientRequestId: entry.clientRequestId,
+        data: entry.result,
+      };
+    }
+    if (entry.phase === 'REJECTED' && entry.error) {
+      return {
+        outcome: 'REJECTED',
+        clientRequestId: entry.clientRequestId,
+        error: entry.error,
+      };
+    }
+    const originalPayload = JSON.parse(entry.serializedPayload) as Record<
+      string,
+      unknown
+    >;
+    entry.phase = 'IN_FLIGHT';
+    try {
+      const result = await storeFetchJson<TResult>(url, {
+        ...options,
+        method: 'POST',
+        body: { ...originalPayload, client_request_id: entry.clientRequestId },
+        clientRequestId: entry.clientRequestId,
+      });
+      entry.phase = 'CONFIRMED';
+      entry.result = result;
+      return {
+        outcome: 'CONFIRMED',
+        clientRequestId: entry.clientRequestId,
+        data: result,
+      };
+    } catch (err) {
+      if (isAmbiguousTransportFailure(err)) {
+        entry.phase = 'UNKNOWN_PENDING_VERIFY';
+        return {
+          outcome: 'UNKNOWN_PENDING_VERIFY',
+          clientRequestId: entry.clientRequestId,
+          reason: err instanceof Error ? err.message : 'NETWORK_TIMEOUT_OR_DROP',
+        };
+      }
+      const apiErr =
+        err instanceof StoreApiError
+          ? err
+          : new StoreApiError({
+              status: 400,
+              code: 'CLIENT_REQUEST_REJECTED',
+              message: err instanceof Error ? err.message : 'Request rejected',
+            });
+      entry.phase = 'REJECTED';
+      entry.error = apiErr;
+      return {
+        outcome: 'REJECTED',
+        clientRequestId: entry.clientRequestId,
+        error: apiErr,
+      };
+    }
+  }
+
   async verifyOrReplayAfterNotFound(
     intentKey: string,
     verifyUrlBuilder: (clientRequestId: string) => string,

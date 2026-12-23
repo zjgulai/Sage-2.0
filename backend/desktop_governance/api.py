@@ -60,8 +60,11 @@ COST_CAP_NORMALIZED = {key.replace('_', '') for key in COST_CAP_KEYS}
 WORKFLOW_SLUG = re.compile(r'^[a-z0-9][a-z0-9-]{0,63}$')
 
 
-def _refused(code, status=400):
-    return JsonResponse({'state': 'refused', 'code': code}, status=status)
+def _refused(code, status=400, reason=None):
+    body = {'state': 'refused', 'code': code}
+    if reason:
+        body['reason'] = reason
+    return JsonResponse(body, status=status)
 
 
 def _read_json(request):
@@ -131,7 +134,7 @@ def _guarded(handler):
         try:
             response = handler(request, *args, **kwargs)
         except DesktopAuthError as error:
-            resp = _refused(error.code, error.status)
+            resp = _refused(error.code, error.status, error.reason)
             if error.retry_after is not None:
                 resp['Retry-After'] = str(error.retry_after)
             return resp

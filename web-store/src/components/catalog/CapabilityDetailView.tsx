@@ -13,6 +13,7 @@ import {
 } from '@/lib/catalog-data';
 import { formatCreditsText } from '@/lib/formatters';
 import { localizeHref, pickLocale, type Locale } from '@/lib/i18n';
+import { describeStoreError } from '@/lib/store-http';
 import type { AssetKind } from '@/lib/static-slugs';
 import { SIX_ASSET_CLASSES } from '@/lib/taxonomy-data';
 import { DISCOVER_MESSAGES } from '@/locales/discover.messages';
@@ -145,6 +146,8 @@ function DemandSignupCard({
   const dict = pickLocale(DISCOVER_MESSAGES, locale).detail;
   const authenticated = useSessionAccountStore((s) => s.authenticated);
   const [submitted, setSubmitted] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [errorText, setErrorText] = useState<string | null>(null);
 
   const authReturnPath =
     locale === 'en'
@@ -156,14 +159,19 @@ function DemandSignupCard({
       : '/pages/profile.html#notifications';
 
   const handleSignup = async (): Promise<void> => {
+    setSubmitting(true);
+    setErrorText(null);
     try {
       await storeFetchJson('/api/store/signups', {
         method: 'POST',
         body: { workflow: slug, notify: true },
       });
       setSubmitted(true);
-    } catch {
-      setSubmitted(true);
+    } catch (err) {
+      const info = describeStoreError(err);
+      setErrorText(info.text);
+    } finally {
+      setSubmitting(false);
     }
   };
 
@@ -196,13 +204,23 @@ function DemandSignupCard({
         ) : (
           <button
             type="button"
+            disabled={submitting}
             onClick={() => void handleSignup()}
-            className="inline-flex min-h-[40px] items-center rounded-full bg-primary px-4 text-xs font-medium text-on-primary hover:bg-primary-hover"
+            className="inline-flex min-h-[40px] items-center rounded-full bg-primary px-4 text-xs font-medium text-on-primary hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-50"
           >
-            {dict.signupBtnSubmit}
+            {submitting
+              ? locale === 'en'
+                ? 'Submitting…'
+                : '提交中…'
+              : dict.signupBtnSubmit}
           </button>
         )}
       </div>
+      {errorText && (
+        <p role="alert" className="w-full text-xs font-medium text-error">
+          {errorText}
+        </p>
+      )}
     </HairlineCard>
   );
 }

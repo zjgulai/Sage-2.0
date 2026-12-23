@@ -22,6 +22,7 @@ import secrets
 from typing import Any
 import uuid
 
+from django.conf import settings
 from django.db import IntegrityError, transaction
 from django.http import HttpRequest, JsonResponse
 from django.utils import timezone
@@ -313,7 +314,7 @@ def _compute_reuse_and_sanbao_mapping(
             'billing_mode': 'per_outcome_unit',
             'estimated_unit_credits': est_unit_credits,
             'available_credits': str(fund.get('available', '0')),
-            'live_deduction_enabled': False,
+            'live_deduction_enabled': bool(getattr(settings, 'STORE_WORKFLOW_LIVE_CHARGE_ENABLED', False)),
         },
         'sanbao_resource_mapping': sanbao_buckets,
     }

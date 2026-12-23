@@ -626,3 +626,61 @@ class WechatNativeHTTPTests(TransactionTestCase):
         response = self.notify(self.fields(success_time=paid_at.isoformat(timespec='seconds')))
         self.assertEqual(response.status_code, 400)
         self.assert_empty_money()
+
+    def test_webhook_replay_with_paid_at_microsecond_and_second_drift_is_idempotent(self):
+        attempt, _ = self.native()
+        base = timezone.now().replace(microsecond=0)
+        self.assertEqual(self.notify(self.fields(success_time=base.isoformat())).status_code, 204)
+        original = PaymentFact.objects.get().paid_at
+        self.assertEqual(original, base)
+        for drifted in (base + timedelta(microseconds=250000),
+                        base + timedelta(seconds=1)):
+            with self.subTest(drifted=drifted.isoformat()):
+                response = self.notify(self.fields(success_time=drifted.isoformat()))
+                self.assertEqual(response.status_code, 204)
+        self.assertEqual(PaymentFact.objects.count(), 1)
+        self.assertEqual(PaymentFact.objects.get().paid_at, original)
+        self.assertEqual(CreditBatch.objects.count(), 1)
+        self.assertEqual(Order.objects.get(pk=self.order.pk).status, 'fulfilled')
+
+    def test_query_accepts_bounded_future_clock_skew(self):
+        fixed = timezone.now()
+        with patch('django.utils.timezone.now', return_value=fixed):
+            self.native()
+            self.responses.append((200, self.fields(success_time=(
+                fixed + timedelta(seconds=30)).isoformat())))
+            response = self.post('payment-status')
+            self.assertEqual(response.status_code, 200, response.content)
+            self.assertEqual(response.json()['delivery']['status'], 'completed')
+            self.assertEqual(PaymentFact.objects.get().paid_at, fixed + timedelta(seconds=30))
+            self.assertEqual(CreditBatch.objects.count(), 1)
+
+    def test_query_rejects_future_clock_skew_beyond_tolerance(self):
+        fixed = timezone.now()
+        with patch('django.utils.timezone.now', return_value=fixed):
+            self.native()
+            self.responses.append((200, self.fields(success_time=(
+                fixed + timedelta(seconds=60)).isoformat())))
+            response = self.post('payment-status')
+            self.assertEqual(response.status_code, 200, response.content)
+            self.assertEqual(response.json()['delivery']['status'], 'not_started')
+            self.assert_empty_money()
+
+    def test_notification_accepts_bounded_future_clock_skew_and_rejects_excess(self):
+        fixed = timezone.now()
+        with patch('django.utils.timezone.now', return_value=fixed):
+            self.native()
+            response = self.notify(self.fields(success_time=(
+                fixed + timedelta(seconds=30)).isoformat()))
+            self.assertEqual(response.status_code, 204)
+            self.assertEqual(PaymentFact.objects.count(), 1)
+            self.assertEqual(CreditBatch.objects.count(), 1)
+
+    def test_notification_rejects_future_clock_skew_beyond_tolerance(self):
+        fixed = timezone.now()
+        with patch('django.utils.timezone.now', return_value=fixed):
+            self.native()
+            response = self.notify(self.fields(success_time=(
+                fixed + timedelta(seconds=60)).isoformat()))
+            self.assertEqual(response.status_code, 400)
+            self.assert_empty_money()

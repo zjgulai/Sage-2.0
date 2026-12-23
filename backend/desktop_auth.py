@@ -21,11 +21,13 @@ from cryptography.exceptions import InvalidSignature
 from cryptography.hazmat.primitives import hashes
 from cryptography.hazmat.primitives.asymmetric import ec, padding, rsa
 from cryptography.hazmat.primitives.asymmetric.utils import encode_dss_signature
+from django.conf import settings
 from django.db import transaction
 from django.http import JsonResponse
 from django.utils import timezone
 from django.views.decorators.csrf import csrf_exempt
 
+from .identity_link import IdentityLinkError, resolve_or_link, verified_phone_from_claims
 from .models import AuditEvent, BillingAccount, DesktopTokenRevocation, ExternalIdentity
 
 logger = logging.getLogger('sage')
@@ -55,10 +57,11 @@ _jwks_cache = {}
 class DesktopAuthError(Exception):
     """Named, fail-closed refusal; the code is safe to return and audit."""
 
-    def __init__(self, code, status, *, retry_after=None):
+    def __init__(self, code, status, *, retry_after=None, reason=None):
         self.code = code
         self.status = status
         self.retry_after = retry_after
+        self.reason = reason
         super().__init__(code)
 
 
@@ -114,7 +117,10 @@ def revoke_desktop_token(issuer: str, subject: str, *, jti: str = '', reason: st
             record.save(update_fields=['subject'])
         # Exact jti revocation is permanent; subject cutoffs must never move backwards.
         if not jti and cutoff > record.revoked_before:
-            record.revoked_before, record.reason, record.revoked_by = cutoff, reason, revoked_by
+            record.revoked_before = cutoff
+            if record.reason != 'account_deleted':
+                record.reason = reason
+            record.revoked_by = revoked_by
             record.save(update_fields=['revoked_before', 'reason', 'revoked_by'])
         return record
 
@@ -132,8 +138,16 @@ def revoke_all_user_desktop_tokens(user, *, reason: str = '', now: datetime | No
     return len(identities)
 
 
+def _account_deleted_tombstone(issuer, subject):
+    """Permanent erasure tombstone: blocks every token for this subject forever."""
+    return DesktopTokenRevocation.objects.filter(
+        issuer=issuer, subject=subject, reason='account_deleted').exists()
+
+
 def _check_token_revocation(issuer, subject, payload):
-    """D-72 instant bearer revocation check (<=1s enforcement by jti or subject cutoff)."""
+    """D-72 instant bearer revocation check and permanent account-deletion tombstone."""
+    if _account_deleted_tombstone(issuer, subject):
+        raise DesktopAuthError('desktop-token-revoked', 401, reason='account_deleted')
     raw_jti = payload.get('jti')
     if raw_jti is not None and (not isinstance(raw_jti, str) or len(raw_jti) > 128):
         raise DesktopAuthError('desktop-token-malformed', 401)
@@ -194,7 +208,7 @@ def _json_object(raw):
 
 def _fetch_jwks(uri):
     try:
-        response = requests.get(uri, timeout=JWKS_TIMEOUT_SECONDS)
+        response = requests.get(uri, timeout=JWKS_TIMEOUT_SECONDS, allow_redirects=False)
     except requests.RequestException as error:
         raise DesktopAuthError('desktop-jwks-unavailable', 503) from error
     if response.status_code != 200 or len(response.content) > MAX_JWKS_BYTES:
@@ -311,8 +325,9 @@ def authenticate_desktop_request(request, scope=None):
     Supports:
       - Version negotiation floor (`X-Sage-Desktop-Version` / `X-Sage-Contract-Epoch` -> HTTP 426)
       - D-72 instant revocation via `DesktopTokenRevocation` (`401 desktop-token-revoked`)
-      - D-69 silent provisioning when unlinked token carries `email_verified=True` or
-        `phone_verified=True`, guarded by IP (3/h, 10/d) & device (2/d) sliding windows.
+      - D-69 silent provisioning only when an unlinked token carries a verified email
+        (`email_verified=True`); a verified phone is an auxiliary link key only, guarded
+        by IP (3/h, 10/d) & device (2/d) sliding windows.
     """
     _enforce_version_negotiation(request)
     config = _config()
@@ -355,21 +370,38 @@ def authenticate_desktop_request(request, scope=None):
         mapping = ExternalIdentity.objects.select_related('user').get(
             issuer=config['issuer'], subject=subject)
     except ExternalIdentity.DoesNotExist as error:
+        if _account_deleted_tombstone(config['issuer'], subject):
+            raise DesktopAuthError('desktop-token-revoked', 401, reason='account_deleted') from error
         enforce_desktop_provisioning_rate_limit(request)
-        verified_email = payload.get('email') if payload.get('email_verified') is True else None
-        verified_phone = payload.get('phone_number') if payload.get('phone_verified') is True else None
-        if not verified_email and not verified_phone:
+        raw_email = payload.get('email') if payload.get('email_verified') is True else None
+        verified_email = raw_email if isinstance(raw_email, str) and raw_email else None
+        phone_flag = payload.get('phone_number_verified')
+        if phone_flag is None:
+            phone_flag = payload.get('phone_verified')
+        verified_phone = None
+        if phone_flag is True:
+            if not isinstance(payload.get('phone_number'), str):
+                raise DesktopAuthError('desktop-account-not-linked', 403) from error
+            verified_phone = verified_phone_from_claims(payload)
+            if verified_phone is None:
+                raise DesktopAuthError('desktop-account-not-linked', 403) from error
+        if not verified_email:
             raise DesktopAuthError('desktop-account-not-linked', 403) from error
-        from . import identity_link
+        agreement_version = None
+        if getattr(settings, 'AUTH_REGISTRATION_TERMS_READY', False):
+            version = getattr(settings, 'AUTH_REGISTRATION_TERMS_VERSION', '')
+            if isinstance(version, str) and 1 <= len(version) <= 128:
+                agreement_version = version
         try:
-            linked = identity_link.resolve_or_link(
+            linked = resolve_or_link(
                 issuer=config['issuer'],
                 subject=subject,
                 verified_email=verified_email,
                 verified_phone=verified_phone,
                 display_name=payload.get('name') or payload.get('preferred_username'),
+                agreement_version=agreement_version,
             )
-        except identity_link.IdentityLinkError as link_err:
+        except IdentityLinkError as link_err:
             if link_err.code == 'ambiguous-identity':
                 raise DesktopAuthError('desktop-account-ambiguous', 403) from link_err
             if link_err.code == 'account-disabled':
@@ -424,7 +456,10 @@ def desktop_account(request):
         # `authenticate_desktop_request`, never on normal linked account reads (W0-05 / F5).
         user = authenticate_desktop_request(request)
     except DesktopAuthError as error:
-        resp = JsonResponse({'state': 'refused', 'code': error.code}, status=error.status)
+        body = {'state': 'refused', 'code': error.code}
+        if error.reason:
+            body['reason'] = error.reason
+        resp = JsonResponse(body, status=error.status)
         if error.retry_after is not None:
             resp['Retry-After'] = str(error.retry_after)
         return resp
@@ -473,7 +508,10 @@ def desktop_token_revoke(request):
             AuditEvent.objects.create(actor=user, account=account, action='desktop.token_revoked',
                                       request_id=uuid.uuid4())
     except DesktopAuthError as error:
-        response = JsonResponse({'state': 'refused', 'code': error.code}, status=error.status)
+        body = {'state': 'refused', 'code': error.code}
+        if error.reason:
+            body['reason'] = error.reason
+        response = JsonResponse(body, status=error.status)
         if error.retry_after is not None:
             response['Retry-After'] = str(error.retry_after)
         return response

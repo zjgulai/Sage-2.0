@@ -15,7 +15,7 @@
   button.id = 'auth-oidc';
   button.type = 'button';
   button.className = 'auth-alternative';
-  button.textContent = mode === 'register' ? t('使用 Sage 账号Sign up', 'Register with Sage') : t('使用 Sage 账号Log in', 'Sign in with Sage');
+  button.textContent = mode === 'register' ? t('使用 Sage 账号注册', 'Register with Sage') : t('使用 Sage 账号登录', 'Sign in with Sage');
   const note = document.createElement('p');
   note.id = 'auth-oidc-note';
   note.className = 'auth-intro';
@@ -32,17 +32,17 @@
 
   function errorText(code) {
     return ({
-      invalid_request: t('Log in请求已失效, 请重新开始.', 'The sign-in request expired. Start again.'),
-      provider_error: t('Log in提供方取消了本次Log in.', 'The sign-in provider cancelled this request.'),
-      rejected: t('身份验证未Approve, 请重新开始.', 'Identity verification failed. Start again.'),
-      unavailable: t('统一Log in暂不可用, 请稍后再试.', 'Unified sign-in is unavailable. Try again later.'),
-      identity_ambiguous: t('该身份匹配到多个账号, 已停止自动绑定.', 'This identity matches multiple accounts. Automatic linking stopped.'),
-      account_disabled: t('该账号已停用.', 'This account is disabled.'),
-      account_unavailable: t('账号暂时不可用, 请稍后再试.', 'The account is unavailable. Try again later.'),
-      terms_unavailable: t('Sign up条款Not released, 暂时不能Sign up.', 'Registration terms are not published yet.'),
-      OIDC_UNAVAILABLE: t('统一Log in尚未就绪.', 'Unified sign-in is not ready.'),
-      TERMS_UNAVAILABLE: t('Sign up条款Not released, 暂时不能Sign up.', 'Registration terms are not published yet.'),
-    })[code] || t('Log in未完成, 请重试.', 'Sign-in did not complete. Try again.');
+      invalid_request: t('登录请求已失效，请重新开始。', 'The sign-in request expired. Start again.'),
+      provider_error: t('登录提供方取消了本次登录。', 'The sign-in provider cancelled this request.'),
+      rejected: t('身份验证未通过，请重新开始。', 'Identity verification failed. Start again.'),
+      unavailable: t('统一登录暂不可用，请稍后再试。', 'Unified sign-in is unavailable. Try again later.'),
+      identity_ambiguous: t('该身份匹配到多个账号，已停止自动绑定。', 'This identity matches multiple accounts. Automatic linking stopped.'),
+      account_disabled: t('该账号已停用。', 'This account is disabled.'),
+      account_unavailable: t('账号暂时不可用，请稍后再试。', 'The account is unavailable. Try again later.'),
+      terms_unavailable: t('注册条款尚未发布，暂时不能注册。', 'Registration terms are not published yet.'),
+      OIDC_UNAVAILABLE: t('统一登录尚未就绪。', 'Unified sign-in is not ready.'),
+      TERMS_UNAVAILABLE: t('注册条款尚未发布，暂时不能注册。', 'Registration terms are not published yet.'),
+    })[code] || t('登录未完成，请重试。', 'Sign-in did not complete. Try again.');
   }
 
   async function readSession() {
@@ -59,7 +59,7 @@
     showNote('');
     try {
       const body = {
-        return_to: params.get('return') || '/index-en.html',
+        return_to: params.get('return') || '/index.html',
         language: en ? 'en' : 'zh',
         intent: mode,
       };
@@ -103,16 +103,16 @@
       panel.hidden = false;
       if (value.capabilities?.oidc_login !== true) {
         button.disabled = true;
-        showNote(t('统一Log in尚未就绪, 请稍后再试.', 'Unified sign-in is not ready. Try again later.'), true);
+        showNote(t('统一登录尚未就绪，请稍后再试。', 'Unified sign-in is not ready. Try again later.'), true);
         return;
       }
-      showNote(t('旧Log in入口已Close, 请使用统一Log in.', 'Legacy sign-in is closed. Use unified sign-in.'));
+      showNote(t('旧登录入口已关闭，请使用统一登录。', 'Legacy sign-in is closed. Use unified sign-in.'));
     }
     if (value.capabilities?.oidc_login !== true) return;
     panel.hidden = false;
     if (mode === 'register' && value.capabilities?.oidc_registration !== true) {
       button.disabled = true;
-      showNote(t('Sign up条款Not released, 暂时不能Sign up.', 'Registration terms are not published yet.'), true);
+      showNote(t('注册条款尚未发布，暂时不能注册。', 'Registration terms are not published yet.'), true);
     }
     const code = params.get('oidc');
     if (code) {
@@ -124,6 +124,6 @@
   }).catch(() => {
     panel.hidden = false;
     button.disabled = true;
-    showNote(t('无法连接Account服务, 请稍后再试.', 'Account services could not be reached. Try again later.'), true);
+    showNote(t('无法连接账户服务，请稍后再试。', 'Account services could not be reached. Try again later.'), true);
   });
 })();

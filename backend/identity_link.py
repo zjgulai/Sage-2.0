@@ -78,6 +78,34 @@ def _normalize_phone(value):
     return phone
 
 
+
+def verified_phone_from_claims(payload):
+    """Return a normalized verified E.164 phone from OIDC claims, or None.
+
+    The standard OIDC `phone_number_verified` claim takes precedence. During the
+    locked Epoch 1.3 window the boolean legacy `phone_verified` claim remains
+    accepted only when the standard claim is absent. Non-string or malformed
+    verified phone values fail closed (return None).
+    """
+    if not isinstance(payload, dict):
+        return None
+    verified = payload.get('phone_number_verified')
+    if verified is None:
+        verified = payload.get('phone_verified')
+    if verified is not True:
+        return None
+    raw_phone = payload.get('phone_number')
+    if not isinstance(raw_phone, str) or not raw_phone:
+        return None
+    cleaned = re.sub(r'[\s()\-]', '', raw_phone)
+    if not cleaned:
+        return None
+    phone = cleaned if cleaned.startswith('+') else '+' + cleaned
+    try:
+        return _normalize_phone(phone)
+    except IdentityLinkError:
+        return None
+
 def _matching_user_ids(email, phone):
     user_ids = set()
     if email:

@@ -8,16 +8,18 @@ Guarantees 100% cross-product compatibility with:
   - Soul `sage-access-plan-v1.schema.json` (`PlanItem.artifact_delivery` & `PlanItem.seat_id`)
 
 Security rules:
-  - ZERO hardcoded private keys in repository source or fixtures.
+  - No production private key material in repository source.
   - Production requires operator-injected `SAGE_STORE_SAGEPACK_PRIVATE_KEY_PEM` or
-    `SAGE_STORE_SAGEPACK_PRIVATE_KEY_FILE`; test/development dynamically generates an
-    in-memory ephemeral Ed25519 test keypair.
+    `SAGE_STORE_SAGEPACK_PRIVATE_KEY_FILE`; missing production keys fail closed.
+  - test/development use a fixed deterministic Ed25519 fixture seed so separate
+    workers produce identical signatures, public keys and artifact hashes.
 """
 
 from __future__ import annotations
 
 import base64
 import hashlib
+import hmac
 import json
 import os
 from pathlib import Path
@@ -55,8 +57,13 @@ _API_TOKEN_RE = re.compile(r'\b(?:sk|pk|ghp|gho|ghs|xox[abp])[-_][A-Za-z0-9_-]{1
 _COOKIE_LINE_RE = re.compile(r'(?i)\b(?:cookie|set-cookie)\s*[:=]\s*[^\n;]+')
 _PASSWORD_LINE_RE = re.compile(r'(?i)\b(?:password|passwd|api[_-]?key|secret)\s*[:=]\s*[^\s,;]+')
 
-_ephemeral_key_lock = threading.Lock()
-_ephemeral_test_key: Ed25519PrivateKey | None = None
+# Deterministic non-production Ed25519 fixture seed shared across workers. It is
+# derived from a public label and must never be used as a production signing key.
+_TEST_SAGEPACK_SIGNING_SEED = hashlib.sha256(
+    b'sage-store-wave2-sagepack-ed25519-test-fixture-v1'
+).digest()
+_test_signing_key_lock = threading.Lock()
+_test_signing_key: Ed25519PrivateKey | None = None
 
 # First-chain & Wave-2 authoritative desktop wire SeatId mapping (never exposed on Web seller UI).
 DESKTOP_WIRE_SEAT_BY_SLUG: dict[str, str] = {
@@ -117,15 +124,23 @@ def _safe_relative_path(rel_path: str) -> bool:
     return all(seg not in ('', '.', '..') and len(seg) <= 80 for seg in segments)
 
 
+def _deterministic_test_signing_key() -> Ed25519PrivateKey:
+    global _test_signing_key
+    with _test_signing_key_lock:
+        if _test_signing_key is None:
+            _test_signing_key = Ed25519PrivateKey.from_private_bytes(_TEST_SAGEPACK_SIGNING_SEED)
+        return _test_signing_key
+
+
 def reset_ephemeral_test_signing_key() -> None:
-    global _ephemeral_test_key
-    with _ephemeral_key_lock:
-        _ephemeral_test_key = None
+    """Clear the cached test fixture key; the deterministic seed stays stable across processes."""
+    global _test_signing_key
+    with _test_signing_key_lock:
+        _test_signing_key = None
 
 
 @sensitive_variables('pem_raw', 'loaded', 'key')
 def _resolve_signing_private_key() -> tuple[Ed25519PrivateKey, str]:
-    global _ephemeral_test_key
     pem_raw = os.environ.get('SAGE_STORE_SAGEPACK_PRIVATE_KEY_PEM', '').strip()
     key_file = os.environ.get('SAGE_STORE_SAGEPACK_PRIVATE_KEY_FILE', '').strip()
     if not pem_raw and key_file:
@@ -140,11 +155,7 @@ def _resolve_signing_private_key() -> tuple[Ed25519PrivateKey, str]:
     if getattr(settings, 'ENVIRONMENT', 'production') not in ('test', 'development'):
         raise RuntimeError('SAGEPACK_SIGNING_KEY_UNCONFIGURED')
 
-    with _ephemeral_key_lock:
-        if _ephemeral_test_key is None:
-            _ephemeral_test_key = Ed25519PrivateKey.generate()
-        key = _ephemeral_test_key
-    return key, 'test_ephemeral_ed25519'
+    return _deterministic_test_signing_key(), 'test_ephemeral_ed25519'
 
 
 def get_sagepack_public_key_pem() -> str:
@@ -215,7 +226,10 @@ def verify_sagepack_bundle(
     *,
     pinned_public_key_pem: str | None = None,
 ) -> dict[str, Any]:
-    """Verify Ed25519 signature and per-file SHA-256 integrity identically to Sanbao `importSagepack`."""
+    """Verify Ed25519 signature against an explicit pinned key and per-file SHA-256 integrity.
+
+    A missing or blank pin never falls back to the bundle-supplied publicKeyPem.
+    """
     if not isinstance(bundle, dict):
         return {'ok': False, 'code': 'sagepack-bundle-invalid'}
     pub_pem = bundle.get('publicKeyPem')
@@ -228,18 +242,33 @@ def verify_sagepack_bundle(
     files = manifest.get('files')
     if not isinstance(files, list) or not (1 <= len(files) <= SAGEPACK_MAX_FILES):
         return {'ok': False, 'code': 'sagepack-bundle-invalid'}
-    if pinned_public_key_pem is not None and pinned_public_key_pem != pub_pem:
+    if not isinstance(pinned_public_key_pem, str) or not pinned_public_key_pem.strip():
+        return {'ok': False, 'code': 'sagepack-public-key-pin-required'}
+
+    pinned = pinned_public_key_pem.strip()
+    try:
+        pinned_bytes = pinned.encode('ascii')
+        pinned_key = load_pem_public_key(pinned_bytes)
+    except Exception:  # noqa: BLE001
+        return {'ok': False, 'code': 'sagepack-public-key-pin-invalid'}
+    if not isinstance(pinned_key, Ed25519PublicKey):
+        return {'ok': False, 'code': 'sagepack-public-key-pin-invalid'}
+    try:
+        bundle_bytes = pub_pem.strip().encode('ascii')
+    except UnicodeError:
+        return {'ok': False, 'code': 'sagepack-public-key-invalid'}
+    if not hmac.compare_digest(pinned_bytes, bundle_bytes):
         return {'ok': False, 'code': 'sagepack-public-key-mismatch'}
 
     try:
-        pub_key = load_pem_public_key(pub_pem.encode('ascii'))
+        pub_key = load_pem_public_key(bundle_bytes)
     except Exception:  # noqa: BLE001
         return {'ok': False, 'code': 'sagepack-public-key-invalid'}
     if not isinstance(pub_key, Ed25519PublicKey):
         return {'ok': False, 'code': 'sagepack-public-key-invalid'}
 
     try:
-        pub_key.verify(base64.b64decode(sig_b64, validate=True), canonical_json_bytes(manifest))
+        pinned_key.verify(base64.b64decode(sig_b64, validate=True), canonical_json_bytes(manifest))
     except (ValueError, InvalidSignature):
         return {'ok': False, 'code': 'sagepack-signature-invalid'}
 

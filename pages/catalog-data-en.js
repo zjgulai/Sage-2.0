@@ -2,7 +2,7 @@
 window.SAGE_CATALOG = {
   "version": "0.3",
   "status": "design-scope",
-  "source": "Sage_九Scenarios与全员目录_v0.3_2026-09-24.md",
+  "source": "Sage_nine-scenarios-full-catalog_v0.3_2026-09-24.md",
   "people": [
     {
       "id": "AGT-001",
@@ -459,39 +459,45 @@ window.SAGE_CATALOG = {
     {
       "id": "BVS-01",
       "title": "Grow existing revenue",
-      "product": "存量GMV联营舱",
-      "deliverables": ["经营Opportunities信号", "增长约束诊断", "联合Business action plan", "逐对象Execution receipts", "增量归因记录"],
-      "question": "增长受什么约束, 下一步先改哪里？",
+      "product": "Existing GMV growth workspace",
+      "deliverables": [
+        "Business opportunity signals",
+        "Growth constraint diagnosis",
+        "Joint business action plan",
+        "Execution records by target",
+        "Incrementality attribution record"
+      ],
+      "question": "What is constraining growth, and what should we change first?",
       "output": "Business action plan",
       "owner": "AGT-023",
-      "input": "渠道, 店铺, 商品, 时间窗及可比经营基线；可用的广告, 商品, 库存, 财务Data与质量状态.",
-      "boundary": "无可靠基线只能输出诊断假设；预算或库存不允许则停在Proposal；未知执行效果先查回执, 不重跑整单.",
-      "script": "0–8 选店铺/时间范围；8–20 点开一项有Evidence的经营约束；20–32 切团队视图, 看Zihang交给Zhiliang核查库存；32–44 展开行动包的预算/停止条件；44–55 展示回执与评估结构, 缺实际效果Data留空.",
+      "input": "Channels, stores, products, time window and a comparable business baseline; available advertising, product, inventory and financial data, with quality status.",
+      "boundary": "Without a reliable baseline, output diagnostic hypotheses only; if budget or inventory does not allow it, stop at the plan; if execution results are unknown, check the execution records first instead of rerunning the whole case.",
+      "script": "0–8 Select the store and time range; 8–20 open a business constraint with supporting evidence; 20–32 switch to the team view to see Zihang hand off to Zhiliang for inventory checks; 32–44 expand the action plan's budget and stop conditions; 44–55 show the structure for execution records and evaluation, leaving gaps where actual outcome data is missing.",
       "steps": [
         {
-          "label": "Opportunities雷达",
+          "label": "Opportunity radar",
           "artifact": "Opportunity Signal",
-          "detail": "对象, 时间, 信号来源, 口径与基线"
+          "detail": "Target, time, signal source, definitions and baseline"
         },
         {
-          "label": "联合诊断",
+          "label": "Joint diagnosis",
           "artifact": "Growth Diagnosis",
-          "detail": "可能原因, 反证, Data缺口, 供应约束"
+          "detail": "Possible causes, counterevidence, data gaps and supply constraints"
         },
         {
           "label": "Business action plan",
           "artifact": "Joint Action Package",
-          "detail": "优先动作, 目标对象, 预算, 停止条件"
+          "detail": "Priority actions, target subjects, budget and stop conditions"
         },
         {
-          "label": "受控执行",
+          "label": "Controlled execution",
           "artifact": "Action Receipt Set",
-          "detail": "已Authorization的动作和逐项回执, 不将建议当执行"
+          "detail": "Authorized actions with item-by-item execution records; suggestions are not execution"
         },
         {
-          "label": "增量归因",
+          "label": "Incrementality attribution",
           "artifact": "Incrementality Record",
-          "detail": "实验/比较Method, 影响因素, Continue或停止"
+          "detail": "Experiment or comparison method, influencing factors, continue or stop"
         }
       ],
       "team": [
@@ -560,39 +566,45 @@ window.SAGE_CATALOG = {
     {
       "id": "BVS-02",
       "title": "Validate new products",
-      "product": "新品Evidence工厂",
-      "deliverables": ["Opportunity evidence package", "新品命题", "可行性与准入资料", "最小Launch experiments", "Continue, 转向或停止记录"],
-      "question": "哪个需求值得投入, 怎样验证新品？",
+      "product": "New-product evidence factory",
+      "deliverables": [
+        "Opportunity evidence package",
+        "New-product hypothesis",
+        "Feasibility and market-entry dossier",
+        "Minimum viable launch experiment",
+        "Continue, pivot or stop record"
+      ],
+      "question": "Which customer need is worth investing in, and how do we validate a new product?",
       "output": "Product hypothesis and validation plan",
       "owner": "AGT-008",
-      "input": "类目/Product scope, 消费者与市场Evidence, 来源及样本限制；后续阶段需要可验证的工程, 样品和准入资料.",
-      "boundary": "单人编码, 小样本不能输出市场占比；无样品/安全资料停在Opportunities验证, 不生成“已准入”；法律或产品风险不Approve不得发布.",
-      "script": "0–8 选择经批准脱敏的 VOC 范围；8–20 一条反馈拆成舒适正向与稳定性顾虑；20–30 加入反证并切情境；30–42 生成“待验证Opportunities”卡；42–52 团队视图展示Tinglan交付Evidence, Tuoxin/Dingxing接受并定义验证；52–60 展示未完成的样品/准入门槛.不得用快进暗示Done真实实验.",
+      "input": "Category or product scope, consumer and market evidence, sources and sample limitations; later stages require verifiable engineering, sample and market-entry documentation.",
+      "boundary": "Single-coder or small-sample work cannot produce market share; without samples or safety documentation, stop at opportunity validation and never claim market clearance; do not launch if legal or product risks are not cleared.",
+      "script": "0–8 Select an approved, de-identified voice-of-customer scope; 8–20 break one feedback item into comfort positives and stability concerns; 20–30 add counterevidence and segment by context; 30–42 generate a \"hypothesis to validate\" card; 42–52 the team view shows Tinglan delivering evidence, with Tuoxin and Dingxing accepting it and defining validation; 52–60 show the outstanding sample and market-entry gates. Fast-forwarding must never imply that a real experiment has been completed.",
       "steps": [
         {
-          "label": "Evidence入池",
+          "label": "Evidence intake",
           "artifact": "Opportunity Evidence Pack",
-          "detail": "来源, 去重, 编码, 支持/反证, 范围"
+          "detail": "Sources, deduplication, coding, supporting and opposing evidence, scope"
         },
         {
-          "label": "Opportunities命题",
+          "label": "Opportunity hypothesis",
           "artifact": "Product Thesis",
-          "detail": "谁在什么情境遇到什么问题, 可证伪假设"
+          "detail": "Who encounters which problem in what context; a falsifiable hypothesis"
         },
         {
-          "label": "样品与准入",
+          "label": "Samples and market entry",
           "artifact": "Feasibility & Compliance Dossier",
-          "detail": "实测/制造/合规资料, 缺失项"
+          "detail": "Test, manufacturing and compliance documentation, plus missing items"
         },
         {
-          "label": "最小商业验证",
+          "label": "Minimum commercial validation",
           "artifact": "Launch Experiment",
-          "detail": "试验对象, 渠道, 资源与停止条件"
+          "detail": "Test subjects, channels, resources and stop conditions"
         },
         {
-          "label": "组合决策",
+          "label": "Portfolio decision",
           "artifact": "Portfolio Decision Record",
-          "detail": "Continue/转向/停止及其依据"
+          "detail": "Continue, pivot or stop, with the evidence behind the decision"
         }
       ],
       "team": [
@@ -667,39 +679,45 @@ window.SAGE_CATALOG = {
     {
       "id": "BVS-03",
       "title": "Replenishment and fulfillment",
-      "product": "供需履约控制塔",
-      "deliverables": ["版本化需求快照", "约束供应计划", "供应承诺回执", "履约里程碑账本", "可售库存核对记录"],
-      "question": "怎样平衡缺货, 库存和资金？",
+      "product": "Supply, demand and fulfillment control tower",
+      "deliverables": [
+        "Versioned demand snapshot",
+        "Constraint-based supply plan",
+        "Supplier commitment receipt",
+        "Fulfillment milestone ledger",
+        "Sellable inventory reconciliation record"
+      ],
+      "question": "How do we balance stockouts, inventory and cash?",
       "output": "Constraint-based replenishment and fulfillment plan",
       "owner": "AGT-016",
-      "input": "SKU, 节点, 需求版本, 现货/在途, 交期, 供应能力, 资金约束；未知Data不填零.",
-      "boundary": "关键交期缺失时保留候选而不承诺到货；计划批准不等于采购单已发；物流异常回流对应节点.",
-      "script": "0–10 选SKU/需求版本；10–22 展开库存和现金约束；22–32 比较两个Candidate plans, 展示取舍而非随意最优分数；32–42 切Team handoffZhiliang→Tongtu→Qingzhang；42–50 核对里程碑与可售, 异常保持待核验.",
+      "input": "SKU, node, demand version, on-hand and in-transit stock, lead time, supply capacity and cash constraints; never fill unknown data with zero.",
+      "boundary": "When critical lead times are missing, keep candidates without committing arrival dates; plan approval does not mean a purchase order has been issued; route logistics exceptions back to the corresponding node.",
+      "script": "0–10 Select an SKU and demand version; 10–22 expand inventory and cash constraints; 22–32 compare two candidate plans, showing trade-offs instead of an arbitrary optimal score; 32–42 switch to the team handoff Zhiliang → Tongtu → Qingzhang; 42–50 reconcile milestones and sellable inventory, keeping exceptions pending verification.",
       "steps": [
         {
-          "label": "需求真相",
+          "label": "Demand baseline",
           "artifact": "Demand Snapshot",
-          "detail": "需求版本, 误差与已知缺口"
+          "detail": "Demand version, error range and known gaps"
         },
         {
-          "label": "约束计划",
+          "label": "Constraint-based plan",
           "artifact": "Constrained Supply Plan",
-          "detail": "候选量, 资金/产能/交期限制"
+          "detail": "Candidate quantities, cash, capacity and lead-time limits"
         },
         {
-          "label": "承诺执行",
+          "label": "Commitment execution",
           "artifact": "Supply Commitment Receipts",
-          "detail": "经Authorization的采购/生产/运输承诺"
+          "detail": "Authorized procurement, production and transportation commitments"
         },
         {
-          "label": "履约跟踪",
+          "label": "Fulfillment tracking",
           "artifact": "Milestone Ledger",
-          "detail": "里程碑, 异常与责任方"
+          "detail": "Milestones, exceptions and owners"
         },
         {
-          "label": "可售核对",
+          "label": "Sellable inventory reconciliation",
           "artifact": "Availability Reconciliation",
-          "detail": "到仓, 可售与资金记录的核对"
+          "detail": "Reconcile warehouse arrivals, sellable inventory and cash records"
         }
       ],
       "team": [
@@ -759,39 +777,45 @@ window.SAGE_CATALOG = {
     {
       "id": "BVS-04",
       "title": "Market entry and compliance",
-      "product": "市场准入发布器",
-      "deliverables": ["市场进入论证", "市场准入矩阵", "商品发布包", "平台上线回执", "首周期验证记录"],
-      "question": "进入这个市场, 准备和准入齐了吗？",
+      "product": "Market entry and launch publisher",
+      "deliverables": [
+        "Market entry rationale",
+        "Market entry compliance matrix",
+        "Product launch package",
+        "Platform listing receipt",
+        "First-cycle validation record"
+      ],
+      "question": "Are readiness and market-entry requirements complete for this market?",
       "output": "Market entry and launch package",
       "owner": "AGT-024",
-      "input": "明确市场, 渠道, 账号, 产品；产品主Data, 适用准入要求, 内容与物流/税务资料.",
-      "boundary": "缺法规/产品资料不编造认证；语言翻译不能替代准入；DraftApprove不等于已上线.",
-      "script": "0–8 选目标市场/产品；8–20 看准入矩阵缺口；20–32 Yijing/Xushi形成发布内容包；32–43 Independent controls确认读写与Evidence范围；43–55 展示真实回执应出现的位置, 无回执时保留未上线.",
+      "input": "Identify the market, channel, account and product; product master data, applicable market-entry requirements, content, and logistics and tax documentation.",
+      "boundary": "Do not invent certifications when regulatory or product documentation is missing; translation does not replace market-entry compliance; draft approval does not mean the listing is live.",
+      "script": "0–8 Select the target market and product; 8–20 review gaps in the market-entry matrix; 20–32 Yijing and Xushi assemble the launch content package; 32–43 independent controls confirm read/write and evidence scope; 43–55 show where real execution records should appear, keeping the status not live when no receipt exists.",
       "steps": [
         {
-          "label": "市场可行性",
+          "label": "Market feasibility",
           "artifact": "Market Entry Thesis",
-          "detail": "进入理由, 约束, 反证"
+          "detail": "Entry rationale, constraints and counterevidence"
         },
         {
-          "label": "准入矩阵",
+          "label": "Market-entry matrix",
           "artifact": "Entry Control Matrix",
-          "detail": "要求→资料→缺口→负责岗位"
+          "detail": "Requirements → documentation → gaps → responsible roles"
         },
         {
-          "label": "发布包",
+          "label": "Launch package",
           "artifact": "Market Launch Bundle",
-          "detail": "主Data, 本地化, 素材, 商品信息"
+          "detail": "Master data, localization, creative assets and listing information"
         },
         {
-          "label": "受控上线",
+          "label": "Controlled launch",
           "artifact": "Launch Receipts",
-          "detail": "逐对象发布及平台/库存/结算确认"
+          "detail": "Object-by-object publishing with platform, inventory and settlement confirmation"
         },
         {
-          "label": "首周期验证",
+          "label": "First-cycle validation",
           "artifact": "Market Validation Record",
-          "detail": "扩大, 修复或退出的依据"
+          "detail": "Evidence for expansion, remediation or exit"
         }
       ],
       "team": [
@@ -865,39 +889,45 @@ window.SAGE_CATALOG = {
     {
       "id": "BVS-05",
       "title": "Customer journey and retention",
-      "product": "客户旅程修复台",
-      "deliverables": ["客户旅程事件", "旅程Problem diagnosis", "跨域体验修复包", "客户触达回执", "体验学习记录"],
-      "question": "客户在哪里遇到问题, 如何修复体验？",
+      "product": "Customer journey remediation desk",
+      "deliverables": [
+        "Customer journey events",
+        "Journey issue diagnosis",
+        "Cross-functional experience remediation package",
+        "Customer outreach receipt",
+        "Experience learning record"
+      ],
+      "question": "Where do customers encounter problems, and how do we repair the experience?",
       "output": "Customer recovery and retention plan",
       "owner": "AGT-034",
-      "input": "去重客户事件, Approval scope内的售前/售后/退货/CRM/反馈；Personal details最小化处理.",
-      "boundary": "未同意营销触达不发送；投诉高风险转关联事件；短期回复不能当复购效果.",
-      "script": "0–10 选旅程断点；10–22 展开同类反馈与服务事件；22–32 看Xuyuan/Tinglan/Jieyou形成修复分工；32–42 预览Know the boundaries的触达Draft；42–50 查看回执和后续观察位置, 不伪造复购提升.",
+      "input": "Deduplicated customer events across presales, after-sales, returns, CRM and feedback within the authorized scope; minimize personal information processing.",
+      "boundary": "Do not send marketing outreach without consent; route high-risk complaints to linked incidents; short-term reply rates are not repeat-purchase results.",
+      "script": "0–10 Select a journey breakpoint; 10–22 expand similar feedback and service events; 22–32 see Xuyuan, Tinglan and Jieyou divide remediation work; 32–42 preview bounded outreach drafts; 42–50 review receipts and where later follow-up will appear, without fabricating repeat-purchase lift.",
       "steps": [
         {
-          "label": "旅程信号",
+          "label": "Journey signals",
           "artifact": "Journey Event",
-          "detail": "来源, 去重客群事件, 适用范围"
+          "detail": "Sources, deduplicated customer-segment events and applicable scope"
         },
         {
-          "label": "原因分群",
+          "label": "Cause-based segmentation",
           "artifact": "Journey Diagnosis",
-          "detail": "体验断点, 根因假设, 影响对象"
+          "detail": "Experience breakpoints, root-cause hypotheses and affected subjects"
         },
         {
-          "label": "修复Proposal",
+          "label": "Remediation plan",
           "artifact": "Recovery Package",
-          "detail": "内容/产品/服务修复任务"
+          "detail": "Content, product and service remediation tasks"
         },
         {
-          "label": "受控触达",
+          "label": "Controlled outreach",
           "artifact": "Customer Action Receipts",
-          "detail": "Authorization渠道, 对象, 触达回执"
+          "detail": "Authorized channels, subjects and outreach receipts"
         },
         {
-          "label": "体验学习",
+          "label": "Experience learning",
           "artifact": "Experience Learning Record",
-          "detail": "问题Close, 复购观察, 关联质量任务"
+          "detail": "Issue closure, repeat-purchase observation and linked quality tasks"
         }
       ],
       "team": [
@@ -963,39 +993,45 @@ window.SAGE_CATALOG = {
     {
       "id": "BVS-06",
       "title": "Data products and business tools",
-      "product": "Data产品工作台",
-      "deliverables": ["业务需求Qiyue", "版本化DataQiyue", "Tools与界面候选版本", "独立验收Evidence", "运行与Value review"],
-      "question": "哪些决策卡在Data和Tools上？",
+      "product": "Data product workspace",
+      "deliverables": [
+        "Business requirements contract",
+        "Versioned data contract",
+        "Candidate tool and interface release",
+        "Independent acceptance evidence",
+        "Operations and value review"
+      ],
+      "question": "Which decisions are stuck on data and tools?",
       "output": "Acceptance-ready data products and tools",
       "owner": "AGT-047",
-      "input": "谁要做什么经营决策, 当前Data和Systems, 对象范围, JUDGE THE WORK, NOT THE PERSONA；不是一个“帮我搭平台”的无限需求.",
-      "boundary": "Data质量不够不发布可信结论；接口候选不等于可用Tools；没有验收回执不跳到生产.",
-      "script": "0–10 经营者提出明确决策问题；10–22 Tongchi解释两个口径差异；22–35 Jieqiao/Qingyuan交付最小Tools候选；35–45 Menwei与Anjie检查权限；45–55 展示验收记录与发布状态, 未Approve保留候选.",
+      "input": "Who needs to make which business decision, current data and systems, target scope and acceptance criteria; not an open-ended \"build me a platform\" request.",
+      "boundary": "Do not publish trusted conclusions when data quality is insufficient; a candidate interface is not a usable tool; do not promote to production without an acceptance record.",
+      "script": "0–10 The operator frames a specific decision question; 10–22 Tongchi explains the difference between two definitions; 22–35 Jieqiao and Qingyuan deliver a minimal tool candidate; 35–45 Menwei and Anjie check permissions; 45–55 show acceptance records and release status, keeping unapproved work as a candidate.",
       "steps": [
         {
-          "label": "需求Qiyue",
+          "label": "Requirements contract",
           "artifact": "Data Product Brief",
-          "detail": "使用人, 决策, 对象, 验收"
+          "detail": "Users, decisions, targets and acceptance"
         },
         {
-          "label": "DataQiyue",
+          "label": "Data contract",
           "artifact": "Versioned Data Contract",
-          "detail": "口径, 血缘, 质量, 失败语义"
+          "detail": "Definitions, lineage, quality and failure semantics"
         },
         {
-          "label": "Tools产品",
+          "label": "Tool product",
           "artifact": "Tool & UI Release Candidate",
-          "detail": "最小可用候选, 读写范围"
+          "detail": "Minimal usable candidate and read/write scope"
         },
         {
-          "label": "独立验收",
+          "label": "Independent acceptance",
           "artifact": "Acceptance Evidence",
-          "detail": "验收用例, 权限/版本/回退Evidence"
+          "detail": "Acceptance cases, permission, version and rollback evidence"
         },
         {
-          "label": "运行改进",
+          "label": "Operational improvement",
           "artifact": "Product SLO Review",
-          "detail": "采用情况, 运行质量, 业务价值"
+          "detail": "Adoption, operational quality and business value"
         }
       ],
       "team": [
@@ -1061,39 +1097,45 @@ window.SAGE_CATALOG = {
     {
       "id": "BVS-07",
       "title": "Quality and account incidents",
-      "product": "重大事件控制室",
-      "deliverables": ["事件信号记录", "Immediate safeguardsProposal", "受控处置回执", "根因与整改计划", "恢复Evidence"],
-      "question": "出现严重风险, 如何控制影响并恢复？",
+      "product": "Major incident control room",
+      "deliverables": [
+        "Incident signal record",
+        "Immediate safeguard plan",
+        "Controlled response receipt",
+        "Root-cause and remediation plan",
+        "Recovery evidence"
+      ],
+      "question": "When a serious risk emerges, how do we contain the impact and recover?",
       "output": "Incident response and recovery evidence",
       "owner": "AGT-018",
-      "input": "权威事件信号, 影响对象, 风险等级, 已有Evidence；未证实告警进入待验证, 不直接触发破坏性操作.",
-      "boundary": "不确定状态先冻结相关高风险动作；超时不当失败盲重试；撤回动作本身也需要权限与可行性证明.",
-      "script": "0–10 展开已脱敏的事件信号；10–20 选影响范围和Immediate safeguards；20–32 切Contributor看Zhishou与Independent review；32–42 查看回执/未决项；42–50 对照恢复条件, 未满足时停在冻结而非绿色完成.",
+      "input": "Authoritative incident signals, affected subjects, risk level and existing evidence; unconfirmed alerts go to pending verification and never trigger destructive actions directly.",
+      "boundary": "When state is uncertain, freeze related high-risk actions first; a timeout is not a failure—do not blindly retry; rollback actions themselves require permission and proof of feasibility.",
+      "script": "0–10 Expand de-identified incident signals; 10–20 select the impact scope and minimum safeguards; 20–32 switch to collaboration to see Zhishou and independent review; 32–42 review receipts and open items; 42–50 check recovery conditions, staying frozen when they are unmet rather than showing green completion.",
       "steps": [
         {
-          "label": "权威信号",
+          "label": "Authoritative signals",
           "artifact": "Incident Signal Record",
-          "detail": "来源, 可信程度, 影响对象"
+          "detail": "Sources, credibility and affected subjects"
         },
         {
-          "label": "范围与保护",
+          "label": "Scope and safeguards",
           "artifact": "Containment Plan",
-          "detail": "最小必要保护与Approval scope"
+          "detail": "Minimum necessary safeguards and authorization scope"
         },
         {
-          "label": "受控处置",
+          "label": "Controlled response",
           "artifact": "Containment Receipts",
-          "detail": "实际处置回执与未决风险"
+          "detail": "Actual response receipts and open risks"
         },
         {
-          "label": "根因与整改",
+          "label": "Root cause and remediation",
           "artifact": "Root Cause & CAPA",
-          "detail": "根因Evidence, 纠正预防行动"
+          "detail": "Root-cause evidence, corrective and preventive actions"
         },
         {
-          "label": "恢复与学习",
+          "label": "Recovery and learning",
           "artifact": "Recovery Evidence",
-          "detail": "恢复条件, Review, 正常策略Evidence"
+          "detail": "Recovery conditions, review and evidence that normal policy is restored"
         }
       ],
       "team": [
@@ -1172,39 +1214,45 @@ window.SAGE_CATALOG = {
     {
       "id": "BVS-08",
       "title": "Business review and capability renewal",
-      "product": "经营复盘与能力组合台",
-      "deliverables": ["经营Evidence账本", "能力差距地图", "资源与能力组合决策", "版本化变更包", "周期核对记录"],
-      "question": "哪些投入Continue, 哪些能力需要调整？",
+      "product": "Business review and capability portfolio desk",
+      "deliverables": [
+        "Business evidence ledger",
+        "Capability gap map",
+        "Resource and capability portfolio decision",
+        "Versioned change package",
+        "Cycle reconciliation record"
+      ],
+      "question": "Which investments should continue, and which capabilities need adjustment?",
       "output": "Business and capability portfolio decisions",
       "owner": "AGT-001",
-      "input": "可比Business facts, 异常账, 财务与风险Evidence, 岗位/技能/Tools运行记录.",
-      "boundary": "相关性不是能力缺口因果；缺完整账本不做确定性归因；新能力不能绕过评估直接替换运行版本.",
-      "script": "0–10 选择复盘周期；10–22 展开一个事实与口径；22–32 Mingjing提交差距, ShouhengReview；32–43 Zhiren/Jizhi提出能力调整；43–55 展示版本评估与下一周期验证, 不伪造经营改善数字.",
+      "input": "Comparable business facts, exception ledger, financial and risk evidence, and role, skill and tool operating records.",
+      "boundary": "Correlation is not proof of a capability gap; do not make definitive attributions without a complete ledger; new capabilities cannot bypass evaluation to replace the live version.",
+      "script": "0–10 Select the review cycle; 10–22 expand one fact and its definition; 22–32 Mingjing submits gaps and Shouheng reviews; 32–43 Zhiren and Jizhi propose capability adjustments; 43–55 show version evaluation and next-cycle validation, without fabricating business improvement figures.",
       "steps": [
         {
-          "label": "Evidence账本",
+          "label": "Evidence ledger",
           "artifact": "Operating Evidence Book",
-          "detail": "可比事实, 异常与来源"
+          "detail": "Comparable facts, exceptions and sources"
         },
         {
-          "label": "差距诊断",
+          "label": "Gap diagnosis",
           "artifact": "Capability Gap Map",
-          "detail": "经营差距与能力缺口的Evidence关系"
+          "detail": "Evidence linking business gaps to capability shortfalls"
         },
         {
-          "label": "组合选择",
+          "label": "Portfolio selection",
           "artifact": "Portfolio Decision",
-          "detail": "Continue/停止/纠偏与资源约束"
+          "detail": "Continue, stop or correct course, with resource constraints"
         },
         {
-          "label": "版本化变更",
+          "label": "Versioned change",
           "artifact": "Change Release Set",
-          "detail": "岗位/Knowledge/Tools/运行版本与回退"
+          "detail": "Role, knowledge, tool and runtime versions, with rollback"
         },
         {
-          "label": "周期核对",
+          "label": "Cycle reconciliation",
           "artifact": "Cycle Review",
-          "detail": "变更后的再验证与未决事项"
+          "detail": "Post-change revalidation and open items"
         }
       ],
       "team": [
@@ -1277,39 +1325,45 @@ window.SAGE_CATALOG = {
     {
       "id": "SHOPIFY-OPS",
       "title": "Shopify operations",
-      "product": "已有店铺诊断与持续运营",
-      "deliverables": ["店铺诊断范围", "可追溯Business snapshot", "Multidimensional diagnosis报告", "优先Actions and experimentsProposal", "运营Execution verification and review记录"],
-      "question": "已有店铺先修什么, 如何持续改进？",
+      "product": "Existing store diagnosis and ongoing operations",
+      "deliverables": [
+        "Store diagnosis scope",
+        "Traceable business snapshot",
+        "Multidimensional diagnosis report",
+        "Prioritized action and experiment plan",
+        "Operations receipts and review records"
+      ],
+      "question": "What should an existing store fix first, and how do we keep improving?",
       "output": "Store diagnosis and prioritized actions",
       "owner": "AGT-023",
-      "input": "店铺身份, 目标, Data访问范围和基线成熟度.游客仅公开首页＋一个代表性商品页；深度阶段可接Authorization的经营Data, 不能从公开URL推断后台访问权.",
-      "boundary": "店铺锁定/反爬/无权限时不绕过；商品不匹配需用户确认；缺商品事实的建议稿使用To be confirmed字段.只有Draft不显示发布成功.",
-      "script": "0–8 粘贴已有店链接；8–16 确认公开页面范围/积分上限；16–30 展开一个可定位内容问题；30–42 展示原文与建议；42–52 切团队看Zihang与Xushi交付/Review；52–60 看下一步选择: 保存诊断, 接入AuthorizationData或另行确认行动.演示不实际修改店铺.",
+      "input": "Store identity, goals, data access scope and baseline maturity. Guest mode covers only the public homepage and one representative product page; deeper stages can use authorized business data, and backend access cannot be inferred from a public URL.",
+      "boundary": "Do not bypass store locks, anti-bot protections or missing permissions; confirm mismatched products with the user; suggestion drafts lacking product facts use fields marked for confirmation. Drafts alone never display as successfully published.",
+      "script": "0–8 Paste an existing store link; 8–16 confirm the public page scope and credit limit; 16–30 expand a locatable content issue; 30–42 show the original text and recommendation; 42–52 switch to the team view to see Zihang and Xushi deliver and review; 52–60 review next steps: save the diagnosis, connect authorized data or separately confirm actions. The demo never modifies the store.",
       "steps": [
         {
-          "label": "店铺与Scope confirmation",
-          "artifact": "店铺/页面/访问范围卡",
-          "detail": "ZihangAccountable lead；Menwei核读写边界；用户确认具体对象"
+          "label": "Store and scope confirmation",
+          "artifact": "Store, page and access scope card",
+          "detail": "Zihang owns the work; Menwei checks read/write boundaries; the user confirms specific targets"
         },
         {
           "label": "Business snapshot",
-          "artifact": "公开页面快照或Authorization经营基线",
-          "detail": "Tongchi定义口径, Qingyuan处理质量；未知不填零"
+          "artifact": "Public page snapshot or authorized business baseline",
+          "detail": "Tongchi defines metrics and Qingyuan handles data quality; never fill unknowns with zero"
         },
         {
           "label": "Multidimensional diagnosis",
-          "artifact": "带Evidence的问题清单",
-          "detail": "ZihangAccountable lead；Tinglan/Xushi/Dianhuo/Hengcang等按问题参与, 不全员启动"
+          "artifact": "Evidence-backed issue list",
+          "detail": "Zihang owns the work; Tinglan, Xushi, Dianhuo, Hengcang and others join as the issue requires—not every role is activated"
         },
         {
-          "label": "优先Actions and experiments",
-          "artifact": "优先清单, 内容Draft, 实验Proposal",
-          "detail": "Zihang整合；Shizhen定义验证；Shoujin审资源, Anjie/Menwei按风险Assurance"
+          "label": "Prioritized actions and experiments",
+          "artifact": "Priority list, content drafts and experiment plan",
+          "detail": "Zihang integrates; Shizhen defines validation; Shoujin reviews resources; Anjie and Menwei assure based on risk"
         },
         {
           "label": "Execution verification and review",
-          "artifact": "实施回执与效果Review",
-          "detail": "对应主价值流负责人履责；Shizhen评估, 诊断页汇总状态"
+          "artifact": "Implementation receipts and outcome review",
+          "detail": "The relevant core-workflow owner is accountable; Shizhen evaluates, and the diagnosis page summarizes status"
         }
       ],
       "team": [
@@ -1372,65 +1426,71 @@ window.SAGE_CATALOG = {
     },
     {
       "id": "BRAND-GROWTH",
-      "title": "品牌建设与社媒增长",
-      "product": "品牌资产与社媒增长引擎",
-      "deliverables": ["品牌定位与受众画布", "社媒内容与达人矩阵计划", "合规素材与种草资产包", "多平台投放与分发节奏表", "品牌声量与自然复购复盘"],
-      "question": "如何把社媒内容, 达人合作与广告沉淀为长期品牌资产？",
-      "output": "品牌声量与社媒增长Proposal",
+      "title": "Brand building and social media growth",
+      "product": "Brand equity and social media growth engine",
+      "deliverables": [
+        "Brand positioning and audience canvas",
+        "Social content and creator matrix plan",
+        "Compliant creative and seeding asset pack",
+        "Multi-platform paid and distribution cadence",
+        "Brand awareness and organic repeat-purchase review"
+      ],
+      "question": "How do we turn social content, creator partnerships and advertising into long-term brand equity?",
+      "output": "Brand awareness and social media growth plan",
       "owner": "AGT-029",
-      "input": "品牌阶段, 核心人群, 目标市场, 现有社媒账号及合规禁用宣称清单.公开素材可先诊断, 后台AuthorizationData需单独许可.",
-      "boundary": "禁止未经Authorization搬运原视频或冒用达人肖像；涉及效果与认证宣称必须经过法务与合规Review；未确认发布前只WHAT WE BUILD TOGETHER与投放Draft.",
-      "script": "0–10 明确品牌与受众定位；10–25 梳理内容矩阵与达人选品分工；25–40 展示素材合规与Knowledge产权Review卡；40–52 对齐公域种草与付费放大节奏；52–60 输出可验证的声量, 自然搜索与复购指标.",
+      "input": "Brand stage, core audience, target markets, existing social accounts and a list of prohibited claims. Public assets can be diagnosed first; backend data requires separate authorization.",
+      "boundary": "Do not repost original videos without authorization or misuse creator likeness; performance and certification claims require legal and compliance review; before publishing is confirmed, deliver content and media plan drafts only.",
+      "script": "0–10 Define brand and audience positioning; 10–25 map the content matrix and creator product-selection roles; 25–40 show the creative compliance and intellectual-property review card; 40–52 align organic seeding with paid amplification cadence; 52–60 output verifiable awareness, organic search and repeat-purchase metrics.",
       "steps": [
         {
-          "label": "品牌定位与受众画布",
-          "artifact": "品牌核心Xushi与禁忌词卡",
-          "detail": "LiyanAccountable lead；Tongxing/Huisheng补充真实用户口吻与竞品心智缺口"
+          "label": "Brand positioning and audience canvas",
+          "artifact": "Core brand narrative and prohibited-claims card",
+          "detail": "Liyan owns the work; Tongxing and Huisheng add real customer voice and competitor mindshare gaps"
         },
         {
-          "label": "内容与达人矩阵策划",
-          "artifact": "多平台内容日历与达人分级清单",
-          "detail": "Xushi与Jieban分工策划；按 TikTok, Instagram, YouTube 差异化设计"
+          "label": "Content and creator matrix planning",
+          "artifact": "Multi-platform content calendar and creator tier list",
+          "detail": "Xushi and Jieban plan the work; design differentiated approaches for TikTok, Instagram and YouTube"
         },
         {
-          "label": "素材生产与合规Review",
-          "artifact": "分级分镜脚本与广告宣称审查表",
-          "detail": "Huiying交付视觉分镜；Lvheng/Anjie把关著作权与合规边界"
+          "label": "Creative production and compliance review",
+          "artifact": "Tiered storyboard scripts and advertising-claims review checklist",
+          "detail": "Huiying delivers visual storyboards; Lvheng and Anjie check copyright and compliance boundaries"
         },
         {
-          "label": "种草分发与投放放大",
-          "artifact": "达人联动排期与投放测款包",
-          "detail": "Jieban推进达人建联；Dianhuo做高潜素材付费测试与受众破圈"
+          "label": "Seeding distribution and paid amplification",
+          "artifact": "Creator collaboration schedule and paid creative test pack",
+          "detail": "Jieban leads creator outreach; Dianhuo runs paid tests on high-potential creative and audience expansion"
         },
         {
-          "label": "品牌资产与复购复盘",
-          "artifact": "自然声量与复购增量复盘卡",
-          "detail": "Liyan汇总品牌搜素, 提及口碑与 CRM 沉淀；Shizhen校验真实增量"
+          "label": "Brand equity and repeat-purchase review",
+          "artifact": "Organic awareness and repeat-purchase lift review card",
+          "detail": "Liyan consolidates branded search, mentions and CRM records; Shizhen verifies true incrementality"
         }
       ],
       "team": [
         {
-          "label": "品牌定位",
+          "label": "Brand positioning",
           "lead": "AGT-029",
           "contributors": [
             "AGT-038",
             "AGT-039"
           ],
           "assurance": [],
-          "accept": "目标心智定位, 差异化话术与禁忌边界明确"
+          "accept": "Target mindshare positioning, differentiated messaging and prohibited boundaries are clear"
         },
         {
-          "label": "矩阵策划",
+          "label": "Matrix planning",
           "lead": "AGT-030",
           "contributors": [
             "AGT-029",
             "AGT-033"
           ],
           "assurance": [],
-          "accept": "内容支柱, 平台格式与达人匹配标准可落地"
+          "accept": "Content pillars, platform formats and creator-fit criteria are actionable"
         },
         {
-          "label": "素材与合标",
+          "label": "Creative and compliance",
           "lead": "AGT-031",
           "contributors": [
             "AGT-030",
@@ -1440,10 +1500,10 @@ window.SAGE_CATALOG = {
             "AGT-043",
             "AGT-044"
           ],
-          "accept": "视觉参考与文本宣称经合规/法务Independent review"
+          "accept": "Visual references and text claims undergo independent compliance and legal review"
         },
         {
-          "label": "分发与放大",
+          "label": "Distribution and amplification",
           "lead": "AGT-033",
           "contributors": [
             "AGT-032",
@@ -1452,10 +1512,10 @@ window.SAGE_CATALOG = {
           "assurance": [
             "AGT-043"
           ],
-          "accept": "公域触达, 达人寄样与预算测款节奏受控"
+          "accept": "Organic reach, creator seeding and paid testing budgets are controlled"
         },
         {
-          "label": "声量复盘",
+          "label": "Awareness review",
           "lead": "AGT-029",
           "contributors": [
             "AGT-035",
@@ -1464,7 +1524,7 @@ window.SAGE_CATALOG = {
           "assurance": [
             "AGT-044"
           ],
-          "accept": "自然声量, 品牌词搜索与复购增量有实证依据"
+          "accept": "Organic awareness, branded search and repeat-purchase lift are evidence-based"
         }
       ]
     }

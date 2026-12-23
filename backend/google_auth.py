@@ -54,6 +54,30 @@ def bind_email_ready():
     return email_ready(settings.AUTH_GOOGLE_BIND_SES_TEMPLATE_ID)
 
 
+_SAFE_STORE_HTML = frozenset({'/store/index.html', '/store/en/index.html'})
+
+
+def _safe_store_path(path):
+    if path not in ('/store', '/store/en') and not path.startswith('/store/'):
+        return False
+    decoded = path
+    for _ in range(4):
+        if (any(ord(char) <= 32 or ord(char) == 127 or char == '\\' for char in decoded) or
+                '//' in decoded or any(part in ('.', '..') for part in decoded.split('/'))):
+            return False
+        unquoted = unquote(decoded)
+        if unquoted == decoded:
+            break
+        decoded = unquoted
+    if (any(ord(char) <= 32 or ord(char) == 127 or char == '\\' for char in decoded) or
+            '//' in decoded or '%' in decoded or
+            any(part in ('.', '..') for part in decoded.split('/'))):
+        return False
+    if decoded.lower().endswith(('.html', '.htm')):
+        return decoded in _SAFE_STORE_HTML
+    return True
+
+
 def safe_return(value, language='zh'):
     home = '/index-en.html' if language == 'en' else '/index.html'
     if (not isinstance(value,str) or len(value)>2048 or
@@ -61,15 +85,25 @@ def safe_return(value, language='zh'):
         return home
     try:
         parsed = urlsplit(value)
-        path = unquote(parsed.path)
-        allowed = {'/','/index.html','/index-en.html','/pages/product.html'}
-        for name in ('billing','checkout','pricing','trial','profile','team','enterprise','docs','download'):
-            allowed.update(('/pages/'+name+'.html','/pages/'+name+'-en.html'))
-        if parsed.scheme or parsed.netloc or path not in allowed or value.startswith('//'):
+        if parsed.scheme or parsed.netloc or value.startswith('//'):
             return home
         # Return context cannot transport credentials or contact information.
         if re.search(r'(?:^|&)(?:code|state|password|token|email|identifier|phone)=',
                 unquote(parsed.query),re.I):
+            return home
+        if _safe_store_path(parsed.path):
+            return value
+        path = unquote(parsed.path)
+        allowed = {'/','/index.html','/index-en.html','/pages/product.html'}
+        for name in ('billing','checkout','pricing','trial','profile','notifications','team',
+                'enterprise','docs','download','store','store-content-review','store-storyboard',
+                'store-data-collect','store-ad-diagnosis','store-viral-remake',
+                'store-user-sentiment-analysis','store-voc-opportunity-insight',
+                'store-voc-nps-estimation','store-industrial-content-audit',
+                'store-product-storyboard','store-external-data-collection',
+                'store-viral-video-replication','store-run','store-device','store-confirm'):
+            allowed.update(('/pages/'+name+'.html','/pages/'+name+'-en.html'))
+        if path not in allowed:
             return home
         return home if path=='/' else value
     except ValueError:

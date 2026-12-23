@@ -3,7 +3,6 @@
 import React, { Suspense, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
-import { storeFetchJson } from '@/lib/api-client';
 import {
   SYNTHETIC_ACCESS_PLAN_CANDIDATES,
   type AccessPlanCandidateRecord,
@@ -12,6 +11,11 @@ import {
   aggregateHostAccessReceipt,
   type HostReceiptItemState,
 } from '@/lib/governance-engine';
+import {
+  mapAccessPlanReceiptItems,
+  parseAccessPlanUrlPrefill,
+} from '@/lib/store-governance-mappers';
+import { describeStoreError } from '@/lib/store-http';
 import { localizeHref, pickLocale, type Locale } from '@/lib/i18n';
 import { GOVERNANCE_MESSAGES } from '@/locales/governance.messages';
 import {
@@ -69,6 +73,12 @@ function AccessPlanInner({
   const retainSafeComponents = useGovernanceCenterStore(
     (s) => s.retainSafeComponents,
   );
+  const accessPlanPending = useGovernanceCenterStore(
+    (s) => s.accessPlanPending,
+  );
+  const accessPlanError = useGovernanceCenterStore((s) => s.accessPlanError);
+  const receiptPolling = useGovernanceCenterStore((s) => s.receiptPolling);
+  const receiptError = useGovernanceCenterStore((s) => s.receiptError);
 
   const setCarrierPath = useGovernanceCenterStore((s) => s.setCarrierPath);
   const selectAccessCandidate = useGovernanceCenterStore(
@@ -76,6 +86,9 @@ function AccessPlanInner({
   );
   const issueSignedAccessPlan = useGovernanceCenterStore(
     (s) => s.issueSignedAccessPlan,
+  );
+  const pollAccessPlanReceipt = useGovernanceCenterStore(
+    (s) => s.pollAccessPlanReceipt,
   );
   const setControlledFallbackOpen = useGovernanceCenterStore(
     (s) => s.setControlledFallbackOpen,
@@ -89,18 +102,21 @@ function AccessPlanInner({
   const setMobileBarHeight = useShellUiStore((s) => s.setMobileActionBarHeight);
 
   const [copyFeedback, setCopyFeedback] = useState<'code' | 'json' | null>(null);
+  const [copyError, setCopyError] = useState<string | null>(null);
   const mobileBarRef = useRef<HTMLDivElement | null>(null);
 
-  // Hydrate ?slug= & ?upgrade_to= URL prefill
+  // Hydrate ?slug= & ?upgrade_to= & ?mode=upgrade&from=<plan_code> URL prefill
   useEffect(() => {
-    const rawSlug = searchParams.get('slug');
-    const rawUpgradeTo = searchParams.get('upgrade_to');
-    if (rawSlug) {
+    const prefill = parseAccessPlanUrlPrefill(searchParams);
+    if (prefill.slug) {
       const exists = SYNTHETIC_ACCESS_PLAN_CANDIDATES.some(
-        (c) => c.slug === rawSlug,
+        (c) => c.slug === prefill.slug,
       );
       if (exists) {
-        selectAccessCandidate(rawSlug, rawUpgradeTo);
+        selectAccessCandidate(prefill.slug, prefill.upgradeTo, {
+          planKind: prefill.planKind,
+          supersedesPlanCode: prefill.supersedesPlanCode,
+        });
       }
     }
   }, [searchParams, selectAccessCandidate]);
@@ -130,38 +146,59 @@ function AccessPlanInner({
 
   const targetVersion =
     upgradeTargetVersion ?? activeCandidate.currentVersion;
+  const receiptItems = mapAccessPlanReceiptItems(issuedPlan);
   const aggregatedReceipt = aggregateHostAccessReceipt(
-    activeCandidate.receiptItems,
+    receiptItems,
     retainSafeComponents,
   );
 
+  const activePlanCode = issuedPlan?.planCode ?? null;
+  const receiptFinal =
+    issuedPlan?.latestReceipt != null &&
+    issuedPlan.latestReceipt.overallState !== 'pending';
+
+  useEffect(() => {
+    if (!activePlanCode || receiptFinal) return;
+    let cancelled = false;
+    let attempts = 0;
+    const timer = globalThis.setInterval(() => {
+      if (cancelled) return;
+      attempts += 1;
+      if (attempts > 12) {
+        globalThis.clearInterval(timer);
+        return;
+      }
+      void pollAccessPlanReceipt(activePlanCode).then((snap) => {
+        if (
+          snap?.latestReceipt &&
+          snap.latestReceipt.overallState !== 'pending'
+        ) {
+          globalThis.clearInterval(timer);
+        }
+      });
+    }, 3_000);
+    return () => {
+      cancelled = true;
+      globalThis.clearInterval(timer);
+    };
+  }, [activePlanCode, receiptFinal, pollAccessPlanReceipt]);
+
   const handleIssueAndLaunch = async (): Promise<void> => {
-    const localSnapshot = issueSignedAccessPlan(
+    const snapshot = await issueSignedAccessPlan(
       activeCandidate.slug,
       targetVersion,
     );
-
-    try {
-      await storeFetchJson('/api/store/v1/access-plans', {
-        method: 'POST',
-        body: {
-          plan_kind: upgradeTargetVersion ? 'upgrade' : 'initial',
-          selected_slugs: [activeCandidate.slug],
-          target_version: targetVersion,
-        },
-        timeoutMs: 3_500,
-      });
-    } catch {
-      // Offline / static export mode uses deterministic zero-credential local snapshot.
+    if (!snapshot) {
+      return;
     }
 
-    // Desktop non-mobile attempt to trigger sage:// minimal reference URI; 3.5s auto-open fallback
+    // Trigger zero-credential sage:// URI only after the server returned a real plan.
     const isNarrowMobile =
       typeof window !== 'undefined' && window.innerWidth <= 760;
     if (!isNarrowMobile && typeof window !== 'undefined') {
       try {
         const anchor = document.createElement('a');
-        anchor.href = localSnapshot.launchUri;
+        anchor.href = snapshot.launchUri;
         anchor.style.display = 'none';
         document.body.appendChild(anchor);
         anchor.click();
@@ -181,10 +218,25 @@ function AccessPlanInner({
     kind: 'code' | 'json',
     value: string,
   ): Promise<void> => {
+    setCopyError(null);
+    if (
+      typeof navigator === 'undefined' ||
+      !navigator.clipboard?.writeText
+    ) {
+      setCopyFeedback(null);
+      setCopyError(
+        locale === 'en'
+          ? 'Clipboard API is unavailable in this browser.'
+          : '当前浏览器不支持剪贴板复制，请手动选中文本复制。',
+      );
+      return;
+    }
     try {
       await navigator.clipboard.writeText(value);
-    } catch {
-      // Ignore headless clipboard restriction.
+    } catch (err) {
+      setCopyFeedback(null);
+      setCopyError(describeStoreError(err).text);
+      return;
     }
     setCopyFeedback(kind);
     window.setTimeout(() => {
@@ -388,11 +440,20 @@ function AccessPlanInner({
         </div>
 
         {/* Desktop Launch CTA + [唤起失败？受控导入] Toggle */}
+        {accessPlanError && (
+          <div
+            role="alert"
+            className="rounded-md border border-error/40 bg-error-soft px-4 py-2.5 text-xs font-medium text-error"
+          >
+            {accessPlanError}
+          </div>
+        )}
         <div className="flex flex-wrap items-center gap-3 pt-1">
           <button
             type="button"
+            disabled={accessPlanPending}
             onClick={() => void handleIssueAndLaunch()}
-            className="inline-flex min-h-[44px] items-center rounded-full bg-primary px-5 text-xs font-medium text-on-primary hover:bg-primary-hover sm:text-sm"
+            className="inline-flex min-h-[44px] items-center rounded-full bg-primary px-5 text-xs font-medium text-on-primary hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-45 sm:text-sm"
           >
             {dict.issueAndLaunchBtn}
           </button>
@@ -400,13 +461,23 @@ function AccessPlanInner({
           <button
             type="button"
             aria-expanded={controlledFallbackOpen}
+            disabled={accessPlanPending}
             onClick={() => {
               if (!issuedPlan) {
-                issueSignedAccessPlan(activeCandidate.slug, targetVersion);
+                void (async () => {
+                  const snap = await issueSignedAccessPlan(
+                    activeCandidate.slug,
+                    targetVersion,
+                  );
+                  if (snap) {
+                    setControlledFallbackOpen(true);
+                  }
+                })();
+                return;
               }
               setControlledFallbackOpen(!controlledFallbackOpen);
             }}
-            className="inline-flex min-h-[44px] items-center rounded-full border border-border bg-surface-soft px-4 text-xs font-medium text-on-surface hover:bg-surface-tint"
+            className="inline-flex min-h-[44px] items-center rounded-full border border-border bg-surface-soft px-4 text-xs font-medium text-on-surface hover:bg-surface-tint disabled:opacity-45"
           >
             {dict.fallbackToggleBtn}
           </button>
@@ -457,6 +528,11 @@ function AccessPlanInner({
                   : dict.copyOfflineSummaryBtn}
               </button>
             </div>
+            {copyError && (
+              <p role="alert" className="text-[11px] font-medium text-error">
+                {copyError}
+              </p>
+            )}
           </div>
         )}
       </HairlineCard>
@@ -471,12 +547,35 @@ function AccessPlanInner({
             <p className="mt-0.5 text-xs text-on-surface-muted">
               {dict.neverSelfSignNotice}
             </p>
+            {issuedPlan?.latestReceipt && (
+              <p className="mt-1 font-mono text-[11px] text-on-surface-muted tabular-nums">
+                {issuedPlan.latestReceipt.receiptId} ·{' '}
+                {issuedPlan.latestReceipt.hostVersion || '—'} ·{' '}
+                {issuedPlan.latestReceipt.reportedAt || '—'}
+              </p>
+            )}
+            {receiptPolling && (
+              <p className="mt-1 text-[11px] text-on-surface-muted">
+                {locale === 'en'
+                  ? 'Polling host receipt from GET /api/store/v1/access-plans/<code>…'
+                  : '正在轮询桌面宿主回执（GET /api/store/v1/access-plans/<code>）…'}
+              </p>
+            )}
           </div>
 
           <StatusBadge tone={receiptStateTone(aggregatedReceipt.overallState)}>
             {dict.receiptStates[aggregatedReceipt.overallState]}
           </StatusBadge>
         </div>
+
+        {receiptError && (
+          <div
+            role="alert"
+            className="rounded-md border border-error/40 bg-error-soft px-4 py-2.5 text-xs font-medium text-error"
+          >
+            {receiptError}
+          </div>
+        )}
 
         {/* Partial Retention Warning Callout */}
         {aggregatedReceipt.overallState === 'partial_blocked' && (
@@ -488,27 +587,39 @@ function AccessPlanInner({
           </div>
         )}
 
-        <ul className="divide-y divide-border rounded-md border border-border bg-surface-soft text-xs">
-          {activeCandidate.receiptItems.map((item) => (
-            <li
-              key={item.slug}
-              className="flex flex-wrap items-center justify-between gap-2 px-4 py-3"
-            >
-              <div>
-                <div className="font-semibold text-on-surface">
-                  {locale === 'en' ? item.nameEn : item.nameZh}
+        {receiptItems.length === 0 ? (
+          <div className="rounded-md border border-border bg-surface-soft p-4 text-xs text-on-surface-muted">
+            {issuedPlan
+              ? locale === 'en'
+                ? 'No host receipt reported yet. The Store never self-signs a succeeded receipt; waiting for the desktop host to report.'
+                : '尚未收到桌面宿主回执。商店绝不自行签署成功回执，请等待桌面宿主上报。'
+              : locale === 'en'
+                ? 'No access plan issued yet. Issue a plan via the server first to receive host receipts.'
+                : '尚未签发生效接入计划，请先通过服务端签发后再查看宿主回执。'}
+          </div>
+        ) : (
+          <ul className="divide-y divide-border rounded-md border border-border bg-surface-soft text-xs">
+            {receiptItems.map((item) => (
+              <li
+                key={item.slug}
+                className="flex flex-wrap items-center justify-between gap-2 px-4 py-3"
+              >
+                <div>
+                  <div className="font-semibold text-on-surface">
+                    {locale === 'en' ? item.nameEn : item.nameZh}
+                  </div>
+                  <div className="mt-0.5 text-[11px] text-on-surface-muted">
+                    {locale === 'en' ? item.messageEn : item.messageZh}
+                    {item.reasonCode ? ` (${item.reasonCode})` : ''}
+                  </div>
                 </div>
-                <div className="mt-0.5 text-[11px] text-on-surface-muted">
-                  {locale === 'en' ? item.messageEn : item.messageZh}
-                  {item.reasonCode ? ` (${item.reasonCode})` : ''}
-                </div>
-              </div>
-              <StatusBadge tone={receiptStateTone(item.state)}>
-                {dict.receiptStates[item.state]}
-              </StatusBadge>
-            </li>
-          ))}
-        </ul>
+                <StatusBadge tone={receiptStateTone(item.state)}>
+                  {dict.receiptStates[item.state]}
+                </StatusBadge>
+              </li>
+            ))}
+          </ul>
+        )}
 
         <div className="flex flex-wrap items-center justify-between gap-3 pt-1 text-xs">
           <div className="flex items-center gap-2.5">

@@ -607,6 +607,19 @@ class AlipayCallbackHTTPTests(TransactionTestCase):
             self.assertEqual(PaymentFact.objects.count(), 1)
             self.assertEqual(CreditBatch.objects.count(), 1)
 
+    def test_live_callback_records_live_audit_prefix_in_production(self):
+        live = {**self.context, 'environment': 'LIVE'}
+        PaymentAttempt.objects.filter(pk=self.attempt.pk).update(dispatch_authorization=live)
+        config = {**self.configuration, 'notify_origin': 'https://sage.example'}
+        with override_settings(ENVIRONMENT='production', BILLING_ALIPAY_LIVE=config,
+                BILLING_ALIPAY_LIVE_ENABLED=True, BILLING_SALES_ENABLED=False, BILLING_APPROVED_CHANNELS={}):
+            self.assertEqual(self.post().content, b'success')
+        event = self.attempt.events.get(source='verified_callback')
+        self.assertTrue(event.event_key.startswith('live-callback:'), event.event_key)
+        self.assertFalse(self.attempt.events.filter(event_key__startswith='sandbox-').exists())
+        self.assertEqual(PaymentFact.objects.count(), 1)
+        self.assertEqual(CreditBatch.objects.count(), 1)
+
     def test_duplicate_and_finished_notifications_deliver_one_receipt(self):
         body = self.notification()
         self.assertEqual(self.post(body).content, b'success')

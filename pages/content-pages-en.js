@@ -12,8 +12,8 @@
     if (!response.ok || !response.headers.get('content-type')?.includes('application/json')) throw new Error('ACCOUNT_SERVICE_UNAVAILABLE');
     const session = await response.json();
     if (typeof session.authenticated !== 'boolean' || (session.authenticated && !session.user?.id)) throw new Error('INVALID_SESSION');
-    if (session.authenticated) { account.textContent = session.user.display_name || session.user.masked_identifier || 'My account'; account.title = 'Manage your account and subscription'; account.href = 'profile-en.html'; }
-    else { account.textContent = 'Log in'; account.title = 'Sign in with email or phone verification'; }
+    if (session.authenticated) { account.textContent = session.user.display_name || session.user.masked_identifier || 'My account'; account.title = 'Manage account and billing'; account.href = 'profile-en.html'; }
+    else { account.textContent = 'Sign in'; account.title = 'Sign in with email or phone'; }
     window.sageSession=session;window.dispatchEvent(new CustomEvent('sage:session',{detail:session}));
-  }).catch(() => { account.textContent = 'Log in'; account.title = 'Sign in with email or phone verification'; });
+  }).catch(() => { account.textContent = 'Sign in'; account.title = 'Sign in with email or phone'; });
 })();

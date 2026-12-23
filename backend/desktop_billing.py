@@ -18,8 +18,11 @@ from .models import BillingAccount, InvoiceRequest, Membership
 SOURCE = 'django-commerce'
 
 
-def _refused(code, status):
-    return JsonResponse({'state': 'refused', 'code': code}, status=status)
+def _refused(code, status, reason=None):
+    body = {'state': 'refused', 'code': code}
+    if reason:
+        body['reason'] = reason
+    return JsonResponse(body, status=status)
 
 
 def resolve_account_context(request, user):
@@ -81,12 +84,12 @@ def _read(request, handler):
     try:
         user = authenticate_desktop_request(request)
     except DesktopAuthError as error:
-        return _refused(error.code, error.status)
+        return _refused(error.code, error.status, error.reason)
     try:
         account, account_ctx = resolve_account_context(request, user)
         payload = handler(user, account, account_ctx, request)
     except DesktopAuthError as error:
-        return _refused(error.code, error.status)
+        return _refused(error.code, error.status, error.reason)
     except ValueError as error:
         if str(error) == 'NOT_FOUND':
             return _refused('desktop-order-not-found', 404)

@@ -189,4 +189,28 @@ assert.ok(read('src/visual-draft.css').includes('grid-template-columns:minmax(0,
 // creation is obsolete. Reuse the stricter current API/password/storage audit.
 require('./website-account-contract.cjs');
 assert.ok(!read('src/pages/auth.js').includes('class="back-link auth-back"'));
+// STORE-21: neutral noscript copy on pricing, checkout and trial.
+for(const source of [read('src/pages/pricing.html'),read('src/pages/checkout.html'),read('src/pages/trial.html')])assert.ok(!source.includes('当前未开放收款')&&!source.includes('真实任务尚未开放'),'Stale noscript availability claims must stay removed');
+assert.ok(read('src/pages/pricing.html').includes('请启用 JavaScript 查看方案与当前可用状态。'));
+assert.ok(read('src/pages/checkout.html').includes('请启用 JavaScript 查看方案、价格与当前可用状态。'));
+assert.ok(read('src/pages/trial.html').includes('请启用 JavaScript 查看体验说明与实际开放状态。'));
+assert.ok(read('src/pages/trial.html').includes('Enable JavaScript to view trial details and availability.'));
+// STORE-09: accurate signing description, notarized Gatekeeper guidance and explicit pending checksum/size states.
+const releaseMeta=JSON.parse(read('src/desktop-release.json'));
+assert.ok(releaseMeta.notes.zh.includes('AccessPlan HMAC-SHA256')&&releaseMeta.notes.zh.includes('.sagepack Ed25519'));
+assert.ok(releaseMeta.notes.en.includes('AccessPlan HMAC-SHA256')&&releaseMeta.notes.en.includes('.sagepack Ed25519'));
+assert.ok(!releaseMeta.notes.zh.includes('AccessPlan Ed25519')&&!releaseMeta.notes.en.includes('Ed25519-verified Store AccessPlan'));
+const downloadSource=read('src/pages/download.html');
+assert.ok(downloadSource.includes('校验值待同步')&&downloadSource.includes('Checksum pending sync'));
+assert.ok(downloadSource.includes('大小待同步')&&downloadSource.includes('Size pending sync'));
+assert.ok(downloadSource.includes('Unable to check the latest release. Refresh to retry.'));
+assert.ok(downloadSource.includes('暂时无法检查最新版本，请刷新重试。'));
+assert.ok(!downloadSource.includes('item.hidden = true'),'Missing checksum must not be silently hidden');
+assert.ok(downloadSource.includes('data-desktop-release-status'));
+assert.ok(!downloadSource.includes('选择仍要打开')&&!downloadSource.includes('Open Anyway'),'Notarized guidance must not tell users to blindly choose Open Anyway');
+assert.ok(read('pages/download.html').includes('AccessPlan HMAC-SHA256')&&read('pages/download.html').includes('.sagepack Ed25519'));
+const downloadEn=read('pages/download-en.html');
+assert.ok(downloadEn.includes('AccessPlan HMAC-SHA256')&&downloadEn.includes('.sagepack Ed25519'));
+assert.ok(!downloadEn.includes('Ed25519-verified Store AccessPlan'));
+assert.ok(downloadEn.includes('notarized by Apple and opens normally with a double-click'));
 console.log(JSON.stringify({scope:'static source/build contracts; not browser or production',pages:7,sharedRoutes:sharedRoutes.length,portraits:50,domains:8,scenes:10,stages,articles:slugs.length,result:'passed'},null,2));

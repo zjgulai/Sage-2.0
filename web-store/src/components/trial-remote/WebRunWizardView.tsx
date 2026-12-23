@@ -1,6 +1,6 @@
 'use client';
 
-import React, { Suspense, useEffect, useMemo, useState } from 'react';
+import React, { Suspense, useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { storeFetchJson } from '@/lib/api-client';
@@ -9,26 +9,29 @@ import { localizeHref, pickLocale, type Locale } from '@/lib/i18n';
 import {
   MAX_INPUT_UPLOAD_BYTES,
   validateUploadFileSize,
-  type StopAndReleaseAuditInput,
 } from '@/lib/runtime-console-engine';
+import {
+  CONTENT_REVIEW_CATEGORIES,
+  EMPTY_QUOTE,
+  mapQuoteEnvelope,
+} from '@/lib/store-run-mappers';
+import { describeStoreError } from '@/lib/store-http';
 import { TRIAL_REMOTE_MESSAGES } from '@/locales/trial-remote.messages';
 import {
   useRuntimeConsoleStore,
   type WizardStepNumber,
 } from '@/stores/useRuntimeConsoleStore';
 import { useSessionAccountStore } from '@/stores/useSessionAccountStore';
-import {
-  AppealDrawerModal,
-  OutboundDraftGatePanel,
-  PostDeliveryMatterBindCard,
-  StopReleaseAuditBanner,
-} from '@/components/trial-remote/RunStopAndMatterPanels';
+import { AppealDrawerModal } from '@/components/trial-remote/RunStopAndMatterPanels';
 import {
   MobileWizardStickyBar,
   WebRunQuoteStepCard,
   WebRunUploadStepCard,
 } from '@/components/trial-remote/WebRunUploadAndQuoteSteps';
-import { Numeric } from '@/components/ui/Numeric';
+import {
+  WebRunDeliveryStepCard,
+  WebRunRunningStepCard,
+} from '@/components/trial-remote/WebRunStatusCards';
 import { HairlineCard, StatusBadge } from '@/components/ui/Primitives';
 
 interface WizardUrlParamsPayload {
@@ -74,6 +77,10 @@ export function WebRunWizardView({
   const runs = useRuntimeConsoleStore((s) => s.runs);
   const activeRunNumber = useRuntimeConsoleStore((s) => s.activeRunNumber);
   const quoteConfirmPhase = useRuntimeConsoleStore((s) => s.quoteConfirmPhase);
+  const runStartPhase = useRuntimeConsoleStore((s) => s.runStartPhase);
+  const runActionError = useRuntimeConsoleStore((s) => s.runActionError);
+  const runDetailError = useRuntimeConsoleStore((s) => s.runDetailError);
+  const runsError = useRuntimeConsoleStore((s) => s.runsError);
 
   const setWizardStep = useRuntimeConsoleStore((s) => s.setWizardStep);
   const setSelectedWorkflowSlug = useRuntimeConsoleStore(
@@ -82,33 +89,51 @@ export function WebRunWizardView({
   const setActiveRunNumber = useRuntimeConsoleStore(
     (s) => s.setActiveRunNumber,
   );
-  const setActiveQuote = useRuntimeConsoleStore((s) => s.setActiveQuote);
+  const applyLoadedQuote = useRuntimeConsoleStore((s) => s.applyLoadedQuote);
+  const uploadInputFile = useRuntimeConsoleStore((s) => s.uploadInputFile);
+  const estimateSentiment = useRuntimeConsoleStore(
+    (s) => s.estimateSentiment,
+  );
+  const requestQuote = useRuntimeConsoleStore((s) => s.requestQuote);
   const confirmQuoteIdempotent = useRuntimeConsoleStore(
     (s) => s.confirmQuoteIdempotent,
   );
   const verifyPendingQuoteConfirm = useRuntimeConsoleStore(
     (s) => s.verifyPendingQuoteConfirm,
   );
-  const applyRunStopAudit = useRuntimeConsoleStore((s) => s.applyRunStopAudit);
-  const markRunAcceptedLocal = useRuntimeConsoleStore(
-    (s) => s.markRunAcceptedLocal,
+  const startRemoteRunIdempotent = useRuntimeConsoleStore(
+    (s) => s.startRemoteRunIdempotent,
   );
-  const markRunAppealOpenLocal = useRuntimeConsoleStore(
-    (s) => s.markRunAppealOpenLocal,
-  );
-  const incrementAppealMaterialCountLocal = useRuntimeConsoleStore(
-    (s) => s.incrementAppealMaterialCountLocal,
-  );
+  const rejectQuote = useRuntimeConsoleStore((s) => s.rejectQuote);
+  const loadRunDetail = useRuntimeConsoleStore((s) => s.loadRunDetail);
+  const loadRunDrafts = useRuntimeConsoleStore((s) => s.loadRunDrafts);
+  const runStop = useRuntimeConsoleStore((s) => s.runStop);
+  const acceptRun = useRuntimeConsoleStore((s) => s.acceptRun);
+  const retryRun = useRuntimeConsoleStore((s) => s.retryRun);
 
+  const [uploadedFileId, setUploadedFileId] = useState<string | null>(null);
   const [uploadedFileSummary, setUploadedFileSummary] = useState<string | null>(
-    'SYN0000101-hero-front.png (1.4 MB)',
+    null,
   );
   const [uploadError, setUploadError] = useState<string | null>(null);
-  const [productRef, setProductRef] = useState<string>('SYN0000102');
+  const [contentCategory, setContentCategory] = useState<string>(
+    CONTENT_REVIEW_CATEGORIES[0]?.value ?? '吸奶器',
+  );
+  const [productRef, setProductRef] = useState<string>('');
   const [windowDays, setWindowDays] = useState<number>(90);
   const [estimatedReviews, setEstimatedReviews] = useState<number | null>(null);
+  const [estimateError, setEstimateError] = useState<string | null>(null);
+  const [estimatePending, setEstimatePending] = useState<boolean>(false);
+  const [quoteError, setQuoteError] = useState<string | null>(null);
+  const [quotePending, setQuotePending] = useState<boolean>(false);
+  const [actionPending, setActionPending] = useState<boolean>(false);
   const [quoteVoided, setQuoteVoided] = useState<boolean>(false);
   const [isAppealOpen, setIsAppealOpen] = useState<boolean>(false);
+  const [appealMode, setAppealMode] = useState<'appeal' | 'materials'>(
+    'appeal',
+  );
+  const [detailLoadedFor, setDetailLoadedFor] = useState<string>('');
+  const [draftsLoadedFor, setDraftsLoadedFor] = useState<string>('');
 
   const runnableWorkflows = useMemo(
     () =>
@@ -122,44 +147,51 @@ export function WebRunWizardView({
     }
   }, [initialMode, setWizardStep]);
 
-  const handleUrlSync = React.useCallback(
+  const handleUrlSync = useCallback(
     ({ runNo, quoteCode, workflow, appeal }: WizardUrlParamsPayload) => {
       if (workflow) {
         setSelectedWorkflowSlug(workflow);
       }
       if (initialMode === 'confirm' || quoteCode) {
         if (quoteCode) {
-          setActiveQuote({ ...activeQuote, quoteCode });
-          void storeFetchJson<{
-            readonly quote?: {
-              readonly quote_id?: string;
-              readonly workflow?: string;
-              readonly units?: number;
-              readonly unit_price?: number;
-              readonly trial_units?: number;
-              readonly paid_units?: number;
-              readonly max_credits?: number;
-            };
-          }>(`/api/store/quotes/${encodeURIComponent(quoteCode)}`, {
-            method: 'GET',
-            timeoutMs: 3_500,
-          })
+          applyLoadedQuote({
+            ...EMPTY_QUOTE,
+            quoteCode,
+            workflowSlug: workflow ?? '',
+          });
+          setQuoteError(null);
+          setQuotePending(true);
+          void storeFetchJson<unknown>(
+            `/api/store/quotes/${encodeURIComponent(quoteCode)}`,
+            { method: 'GET', timeoutMs: 5_000 },
+          )
             .then((resp) => {
-              if (resp?.quote) {
-                setActiveQuote({
-                  quoteCode: resp.quote.quote_id ?? quoteCode,
-                  workflowSlug: resp.quote.workflow ?? selectedWorkflowSlug,
-                  units: resp.quote.units ?? 4,
-                  unitPrice: resp.quote.unit_price ?? 15,
-                  trialUnits: resp.quote.trial_units ?? 0,
-                  paidUnits: resp.quote.paid_units ?? 4,
-                  maxCredits: resp.quote.max_credits ?? 60,
-                  expiresInMinutes: 30,
-                  needsOwnerConfirm: true,
+              const mapped = mapQuoteEnvelope(resp, workflow ?? '');
+              if (!mapped) {
+                applyLoadedQuote(EMPTY_QUOTE);
+                setQuoteError('INVALID_QUOTE_RESPONSE');
+                return;
+              }
+              // quote_detail returns run_id/processed/decision inside resp.quote;
+              // treat processed/confirmed quotes as already decided so the UI
+              // never re-offers confirm/reject (backend would 409 QUOTE_PROCESSED).
+              applyLoadedQuote(mapped);
+              if (mapped.runNumber) {
+                setActiveRunNumber(mapped.runNumber);
+                void loadRunDetail(mapped.runNumber).then((run) => {
+                  if (run) {
+                    setWizardStep(run.state === 'delivered' ? 4 : 3);
+                  }
                 });
               }
             })
-            .catch(() => undefined);
+            .catch((err) => {
+              applyLoadedQuote(EMPTY_QUOTE);
+              setQuoteError(describeStoreError(err).text);
+            })
+            .finally(() => {
+              setQuotePending(false);
+            });
         }
         setWizardStep(2);
         return;
@@ -167,21 +199,56 @@ export function WebRunWizardView({
 
       if (runNo) {
         setActiveRunNumber(runNo);
-        const matched = runs.find((r) => r.runNumber === runNo);
-        setWizardStep(matched && matched.state !== 'delivered' ? 3 : 4);
+        void loadRunDetail(runNo).then((run) => {
+          if (run) {
+            setWizardStep(run.state === 'delivered' ? 4 : 3);
+          }
+        });
         if (appeal === '1') {
+          setAppealMode('appeal');
           setIsAppealOpen(true);
         }
       }
     },
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [initialMode],
+    [
+      initialMode,
+      loadRunDetail,
+      applyLoadedQuote,
+      setActiveRunNumber,
+      setSelectedWorkflowSlug,
+      setWizardStep,
+    ],
   );
 
   const currentRun = useMemo(
-    () => runs.find((r) => r.runNumber === activeRunNumber) ?? runs[0]!,
+    () => runs.find((r) => r.runNumber === activeRunNumber) ?? runs[0] ?? null,
     [activeRunNumber, runs],
   );
+
+  useEffect(() => {
+    if (wizardStep !== 3 && wizardStep !== 4) return;
+    if (!currentRun) return;
+    if (detailLoadedFor === currentRun.runNumber) return;
+    setDetailLoadedFor(currentRun.runNumber);
+    void loadRunDetail(currentRun.runNumber).then((fresh) => {
+      if (fresh && fresh.state === 'delivered') {
+        setWizardStep(4);
+      }
+    });
+  }, [
+    currentRun,
+    detailLoadedFor,
+    loadRunDetail,
+    setWizardStep,
+    wizardStep,
+  ]);
+
+  useEffect(() => {
+    if (wizardStep !== 4 || !currentRun) return;
+    if (draftsLoadedFor === currentRun.runNumber) return;
+    setDraftsLoadedFor(currentRun.runNumber);
+    void loadRunDrafts(currentRun.runNumber);
+  }, [currentRun, draftsLoadedFor, loadRunDrafts, wizardStep]);
 
   async function handleFileInput(
     e: React.ChangeEvent<HTMLInputElement>,
@@ -192,24 +259,19 @@ export function WebRunWizardView({
     if (!valid.valid) {
       setUploadError(locale === 'en' ? valid.messageEn : valid.messageZh);
       setUploadedFileSummary(null);
+      setUploadedFileId(null);
       return;
     }
     setUploadError(null);
-    const mb = (file.size / (1024 * 1024)).toFixed(2);
-    setUploadedFileSummary(`${file.name} (${mb} MB)`);
-
-    try {
-      const form = new FormData();
-      form.append('purpose', 'input');
-      form.append('file', file);
-      await fetch('/api/store/files', {
-        method: 'POST',
-        credentials: 'same-origin',
-        body: form,
-      });
-    } catch {
-      // Offline preview staged locally.
+    setUploadedFileSummary(null);
+    setUploadedFileId(null);
+    const res = await uploadInputFile(file, 'input');
+    if (!res.ok || !res.fileId) {
+      setUploadError(res.errorText ?? 'UPLOAD_FAILED');
+      return;
     }
+    setUploadedFileId(res.fileId);
+    setUploadedFileSummary(res.fileSummary ?? file.name);
   }
 
   function handleSimulateOversize(): void {
@@ -223,148 +285,144 @@ export function WebRunWizardView({
   }
 
   async function handleEstimateSentiment(): Promise<void> {
-    try {
-      const resp = await storeFetchJson<{
-        readonly estimate?: { readonly estimated_reviews?: number };
-      }>('/api/store/sentiment/estimate', {
-        method: 'POST',
-        body: { product_ref: productRef, review_window_days: windowDays },
-        timeoutMs: 4_000,
-      });
-      setEstimatedReviews(resp?.estimate?.estimated_reviews ?? 128);
-    } catch {
-      setEstimatedReviews(128);
+    setEstimateError(null);
+    setEstimatePending(true);
+    const res = await estimateSentiment(productRef, windowDays);
+    setEstimatePending(false);
+    if (res.ok && res.estimatedReviews !== null) {
+      setEstimatedReviews(res.estimatedReviews);
+      if (res.suggest90Days && windowDays === 30) {
+        setWindowDays(90);
+      }
+    } else {
+      setEstimatedReviews(null);
+      setEstimateError(res.errorText ?? 'ESTIMATE_UNAVAILABLE');
     }
   }
 
   async function handleCreateQuote(): Promise<void> {
+    setQuoteError(null);
     setQuoteVoided(false);
     const wf =
       runnableWorkflows.find((w) => w.slug === selectedWorkflowSlug) ??
-      runnableWorkflows[0]!;
-    try {
-      const resp = await storeFetchJson<{
-        readonly quote?: {
-          readonly quote_id?: string;
-          readonly units?: number;
-          readonly unit_price?: number;
-          readonly trial_units?: number;
-          readonly paid_units?: number;
-          readonly max_credits?: number;
-          readonly needs_confirm?: boolean;
-        };
-      }>('/api/store/quotes', {
-        method: 'POST',
-        body: { workflow: wf.slug, units: 4 },
-        timeoutMs: 4_500,
-      });
-      if (resp?.quote?.quote_id) {
-        setActiveQuote({
-          quoteCode: resp.quote.quote_id,
-          workflowSlug: wf.slug,
-          units: resp.quote.units ?? 4,
-          unitPrice: resp.quote.unit_price ?? wf.pricing.unit_price_credits,
-          trialUnits: resp.quote.trial_units ?? 2,
-          paidUnits: resp.quote.paid_units ?? 2,
-          maxCredits:
-            resp.quote.max_credits ?? wf.pricing.unit_price_credits * 2,
-          expiresInMinutes: 30,
-          needsOwnerConfirm: Boolean(resp.quote.needs_confirm),
-        });
-        setWizardStep(2);
-        return;
-      }
-    } catch {
-      // Deterministic quote fallback.
+      runnableWorkflows[0];
+    if (!wf) {
+      setQuoteError('NO_RUNNABLE_WORKFLOW');
+      return;
     }
-    setActiveQuote({
-      quoteCode: 'Q20261218A1',
+    const isContentReview = wf.slug === 'content-review';
+    if (isContentReview && !uploadedFileId) {
+      setQuoteError(
+        locale === 'en'
+          ? 'Upload 1 compliance input image before requesting a quote.'
+          : '请先上传 1 张待审核输入图片后再申请报价。',
+      );
+      return;
+    }
+    if (!isContentReview && !productRef.trim()) {
+      setQuoteError(
+        locale === 'en'
+          ? 'Enter a product reference (ASIN or product URL) before requesting a quote.'
+          : '请先填写商品引用（ASIN 或商品链接）后再申请报价。',
+      );
+      return;
+    }
+    setQuotePending(true);
+    const res = await requestQuote({
       workflowSlug: wf.slug,
-      units: 4,
-      unitPrice: wf.pricing.unit_price_credits,
-      trialUnits: 2,
-      paidUnits: 2,
-      maxCredits: wf.pricing.unit_price_credits * 2,
-      expiresInMinutes: 30,
-      needsOwnerConfirm: false,
+      ...(isContentReview
+        ? { category: contentCategory, fileIds: [uploadedFileId!] }
+        : { productRef: productRef.trim(), reviewWindowDays: windowDays }),
     });
-    setWizardStep(2);
+    setQuotePending(false);
+    if (!res.ok) {
+      setQuoteError(res.errorText ?? res.errorCode ?? 'QUOTE_FAILED');
+    }
   }
 
   async function handleConfirmQuote(): Promise<void> {
-    const res = await confirmQuoteIdempotent(activeQuote.quoteCode);
-    if (res.outcome === 'REJECTED' && !authenticated) {
-      setActiveRunNumber('R2026121802');
-      setWizardStep(3);
+    if (!activeQuote.quoteCode) return;
+    setQuoteError(null);
+    setQuotePending(true);
+    if (activeQuote.needsOwnerConfirm) {
+      const res = await confirmQuoteIdempotent(activeQuote.quoteCode);
+      setQuotePending(false);
+      if (res.outcome === 'REJECTED') {
+        setQuoteError(
+          useRuntimeConsoleStore.getState().quoteConfirmError ??
+            'QUOTE_CONFIRM_FAILED',
+        );
+      }
+      return;
+    }
+    const res = await startRemoteRunIdempotent(activeQuote.quoteCode);
+    setQuotePending(false);
+    if (res.outcome === 'REJECTED') {
+      setQuoteError(
+        useRuntimeConsoleStore.getState().runActionError ?? 'RUN_START_FAILED',
+      );
     }
   }
 
   async function handleRejectQuote(): Promise<void> {
+    setQuoteError(null);
+    if (activeQuote.needsOwnerConfirm) {
+      setQuotePending(true);
+      const res = await rejectQuote(activeQuote.quoteCode);
+      setQuotePending(false);
+      if (!res.ok) {
+        setQuoteError(res.errorText ?? res.errorCode ?? 'QUOTE_REJECT_FAILED');
+        return;
+      }
+    }
     setQuoteVoided(true);
-    try {
-      await storeFetchJson(
-        `/api/store/quotes/${encodeURIComponent(activeQuote.quoteCode)}/reject`,
-        { method: 'POST', body: {}, timeoutMs: 4_000 },
-      );
-    } catch {
-      // Marked voided locally.
+  }
+
+  async function handleRefreshRun(): Promise<void> {
+    if (!currentRun) return;
+    setActionPending(true);
+    const fresh = await loadRunDetail(currentRun.runNumber);
+    setActionPending(false);
+    if (fresh && fresh.state === 'delivered') {
+      setWizardStep(4);
     }
   }
 
   async function handleStopRunningJob(): Promise<void> {
-    try {
-      const resp = await storeFetchJson<{
-        readonly stop_and_release_audit?: StopAndReleaseAuditInput;
-      }>(
-        `/api/store/v1/runs/${encodeURIComponent(currentRun.runNumber)}/stop`,
-        { method: 'POST', body: {}, timeoutMs: 4_500 },
-      );
-      if (resp?.stop_and_release_audit) {
-        applyRunStopAudit(currentRun.runNumber, resp.stop_and_release_audit);
-        return;
-      }
-    } catch {
-      // Honest stopped + reconciliation_pending split audit fallback.
-    }
-    applyRunStopAudit(currentRun.runNumber, {
-      execution_stop_state: 'stopped',
-      reservation_release_state: 'reconciliation_pending',
-      reserved_credits: currentRun.reservedCredits,
-      settled_credits: 0,
-      released_credits: 0,
-    });
+    if (!currentRun) return;
+    setActionPending(true);
+    await runStop(currentRun.runNumber);
+    setActionPending(false);
   }
 
   async function handleAcceptDelivery(): Promise<void> {
-    markRunAcceptedLocal(currentRun.runNumber);
-    try {
-      await storeFetchJson(
-        `/api/store/runs/${encodeURIComponent(currentRun.runNumber)}/accept`,
-        { method: 'POST', body: {}, timeoutMs: 4_000 },
-      );
-    } catch {
-      // Local acceptance preview updated.
+    if (!currentRun) return;
+    setActionPending(true);
+    await acceptRun(currentRun.runNumber);
+    setActionPending(false);
+  }
+
+  async function handleRetryRun(): Promise<void> {
+    if (!currentRun) return;
+    setActionPending(true);
+    const res = await retryRun(
+      currentRun.runNumber,
+      locale === 'en' ? 'en' : 'zh',
+    );
+    setActionPending(false);
+    if (res.ok) {
+      setQuoteError(null);
+      setQuoteVoided(false);
     }
   }
 
-  async function handleSupplementMaterials(): Promise<void> {
-    incrementAppealMaterialCountLocal(currentRun.runNumber);
-    try {
-      await storeFetchJson(
-        `/api/store/runs/${encodeURIComponent(currentRun.runNumber)}/materials`,
-        {
-          method: 'POST',
-          body: { note: 'Supplementary compliance certificate reference' },
-          timeoutMs: 4_000,
-        },
-      );
-    } catch {
-      // Local counter updated.
-    }
-  }
-
-  const isQuoteUnknownLocked = quoteConfirmPhase === 'UNKNOWN_PENDING_VERIFY';
-  const authHref = locale === 'en' ? '/pages/auth-en.html' : '/pages/auth.html';
+  const isQuoteUnknownLocked =
+    quoteConfirmPhase === 'UNKNOWN_PENDING_VERIFY' ||
+    runStartPhase === 'UNKNOWN_PENDING_VERIFY';
+  const authHref =
+    locale === 'en'
+      ? `/pages/auth-en.html?return=${encodeURIComponent('/store/en/run/')}`
+      : `/pages/auth.html?return=${encodeURIComponent('/store/run/')}`;
   const stepTabs: readonly {
     readonly step: WizardStepNumber;
     readonly label: string;
@@ -374,6 +432,16 @@ export function WebRunWizardView({
     { step: 3, label: dict.steps.s3 },
     { step: 4, label: dict.steps.s4 },
   ];
+  const activeErrors = [
+    runDetailError,
+    runActionError,
+    runsError,
+    runStartPhase === 'UNKNOWN_PENDING_VERIFY'
+      ? locale === 'en'
+        ? 'Run start result is pending verification. Refresh run history before retrying.'
+        : '启动结果待核验，请先刷新运行记录确认后再操作。'
+      : null,
+  ].filter((msg): msg is string => Boolean(msg));
 
   return (
     <div className="space-y-6 pb-24 md:pb-8">
@@ -424,16 +492,14 @@ export function WebRunWizardView({
       >
         {stepTabs.map((t) => {
           const active = wizardStep === t.step;
+          const disabled = t.step >= 3 && !currentRun;
           return (
             <button
               key={t.step}
               type="button"
-              onClick={() => {
-                if (t.step === 4) setActiveRunNumber('R2026121801');
-                else if (t.step === 3) setActiveRunNumber('R2026121802');
-                setWizardStep(t.step);
-              }}
-              className={`min-h-[40px] rounded-md px-3 py-1.5 text-xs font-medium spring-transition sm:text-sm ${
+              disabled={disabled}
+              onClick={() => setWizardStep(t.step)}
+              className={`min-h-[40px] rounded-md px-3 py-1.5 text-xs font-medium spring-transition disabled:cursor-not-allowed disabled:opacity-40 sm:text-sm ${
                 active
                   ? 'bg-primary text-on-primary shadow-apple-sm'
                   : 'text-on-surface-muted hover:bg-surface hover:text-on-surface'
@@ -445,6 +511,17 @@ export function WebRunWizardView({
         })}
       </nav>
 
+      {activeErrors.length > 0 && (
+        <div
+          role="alert"
+          className="space-y-1 rounded-md border border-error/40 bg-error-soft px-4 py-2.5 text-xs font-medium text-error"
+        >
+          {activeErrors.map((msg) => (
+            <p key={msg}>{msg}</p>
+          ))}
+        </div>
+      )}
+
       {wizardStep === 1 && (
         <WebRunUploadStepCard
           locale={locale}
@@ -455,12 +532,18 @@ export function WebRunWizardView({
           uploadError={uploadError}
           onFileInput={(e) => void handleFileInput(e)}
           onSimulateOversize={handleSimulateOversize}
+          contentCategory={contentCategory}
+          onContentCategoryChange={setContentCategory}
           productRef={productRef}
           onProductRefChange={setProductRef}
           windowDays={windowDays}
           onWindowDaysChange={setWindowDays}
           estimatedReviews={estimatedReviews}
+          estimateError={estimateError}
+          estimatePending={estimatePending}
           onEstimateSentiment={() => void handleEstimateSentiment()}
+          quoteError={quoteError}
+          quotePending={quotePending || estimatePending}
           onCreateQuote={() => void handleCreateQuote()}
         />
       )}
@@ -471,6 +554,9 @@ export function WebRunWizardView({
           activeQuote={activeQuote}
           isQuoteUnknownLocked={isQuoteUnknownLocked}
           quoteVoided={quoteVoided}
+          quoteConfirmed={quoteConfirmPhase === 'CONFIRMED'}
+          quoteError={quoteError}
+          actionPending={quotePending}
           onVerifyPendingQuote={() =>
             void verifyPendingQuoteConfirm(activeQuote.quoteCode)
           }
@@ -479,215 +565,98 @@ export function WebRunWizardView({
         />
       )}
 
-      {wizardStep === 3 && (
-        <HairlineCard elevated className="space-y-5 p-6">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <span className="text-xs text-on-surface-muted">
-                {dict.running.runNoLabel}：
-              </span>
-              <Numeric
-                mono
-                value={currentRun.runNumber}
-                className="text-sm font-semibold text-on-surface"
-              />
-            </div>
-            <StatusBadge tone="primary">{currentRun.state}</StatusBadge>
-          </div>
+      {wizardStep === 3 && currentRun && (
+        <WebRunRunningStepCard
+          locale={locale}
+          run={currentRun}
+          actionPending={actionPending}
+          onRefresh={() => void handleRefreshRun()}
+          onStop={() => void handleStopRunningJob()}
+          onRetry={() => void handleRetryRun()}
+          onViewDeliverables={() => setWizardStep(4)}
+        />
+      )}
 
-          <div>
-            <div className="flex items-center justify-between text-xs text-on-surface-muted">
-              <span>{dict.running.progressLabel}</span>
-              <Numeric value={`${currentRun.progressPercent}%`} />
-            </div>
-            <div className="mt-2 h-2.5 w-full overflow-hidden rounded-full bg-surface-soft">
-              <div
-                style={{ width: `${currentRun.progressPercent}%` }}
-                className="h-full bg-primary spring-transition"
-              />
-            </div>
-          </div>
-
-          {currentRun.stopAudit && (
-            <StopReleaseAuditBanner
-              locale={locale}
-              audit={currentRun.stopAudit}
-            />
-          )}
-
-          <div className="flex flex-wrap items-center gap-2.5">
-            <button
-              type="button"
-              onClick={() =>
-                void storeFetchJson(
-                  `/api/store/runs/${encodeURIComponent(currentRun.runNumber)}`,
-                  { method: 'GET', timeoutMs: 3_500 },
-                ).catch(() => undefined)
-              }
-              className="min-h-[40px] rounded-full border border-border bg-surface px-4 text-xs font-medium text-on-surface hover:bg-surface-soft"
-            >
-              {dict.running.refreshBtn}
-            </button>
-            <button
-              type="button"
-              onClick={() => void handleStopRunningJob()}
-              className="min-h-[40px] rounded-full border border-border bg-warning-soft px-4 text-xs font-medium text-warning"
-            >
-              {dict.running.stopBtn}
-            </button>
-            <button
-              type="button"
-              onClick={() => void handleSupplementMaterials()}
-              className="min-h-[40px] rounded-full border border-border bg-surface px-4 text-xs font-medium text-on-surface-muted hover:text-on-surface"
-            >
-              {dict.running.supplementBtn}
-            </button>
-            <button
-              type="button"
-              onClick={() =>
-                void storeFetchJson(
-                  `/api/store/runs/${encodeURIComponent(currentRun.runNumber)}/retry`,
-                  { method: 'POST', body: {}, timeoutMs: 3_500 },
-                ).catch(() => undefined)
-              }
-              className="min-h-[40px] rounded-full border border-border bg-surface px-4 text-xs font-medium text-on-surface-muted hover:text-on-surface"
-            >
-              {dict.running.retryBtn}
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setActiveRunNumber('R2026121801');
-                setWizardStep(4);
-              }}
-              className="min-h-[40px] rounded-full bg-primary px-4 text-xs font-medium text-on-primary hover:bg-primary-hover"
-            >
-              {dict.running.advanceDemoBtn}
-            </button>
-          </div>
+      {wizardStep === 3 && !currentRun && (
+        <HairlineCard className="space-y-3 p-6 text-xs text-on-surface-muted sm:text-sm">
+          <p>
+            {locale === 'en'
+              ? 'No active run record found. Start a run or open an existing run from Remote Pod.'
+              : '未找到对应的运行记录，请从远程运行舱发起或选择已有运行。'}
+          </p>
+          <Link
+            href={localizeHref('/remote/', locale)}
+            className="inline-flex min-h-[40px] items-center rounded-full bg-primary px-4 text-xs font-medium text-on-primary"
+          >
+            {dict.backToRemote}
+          </Link>
         </HairlineCard>
       )}
 
-      {wizardStep === 4 && (
-        <div className="space-y-5">
-          <HairlineCard elevated className="p-6">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <h2 className="text-lg font-semibold text-on-surface">
-                {dict.delivery.title}
-              </h2>
-              <StatusBadge tone="warning">
-                {dict.delivery.windowCountdownLabel}：
-                <Numeric value={`${currentRun.remainingAppealHours}h`} />
-              </StatusBadge>
-            </div>
-
-            <div className="mt-4 flex flex-wrap items-center gap-3">
-              {currentRun.acceptedAt ? (
-                <StatusBadge tone="success">
-                  {dict.delivery.acceptedBadge}
-                </StatusBadge>
-              ) : currentRun.appealState === 'open' ? (
-                <>
-                  <StatusBadge tone="warning">
-                    {dict.delivery.appealOpenBadge}
-                  </StatusBadge>
-                  <button
-                    type="button"
-                    disabled={currentRun.appealMaterialsSubmitted >= 10}
-                    onClick={() => void handleSupplementMaterials()}
-                    className="min-h-[40px] rounded-full border border-border bg-surface px-4 text-xs font-medium text-on-surface hover:bg-surface-soft disabled:opacity-50"
-                  >
-                    {dict.delivery.appealSupplementBtn} (
-                    <Numeric
-                      value={`${currentRun.appealMaterialsSubmitted}/10`}
-                    />
-                    )
-                  </button>
-                </>
-              ) : (
-                <>
-                  <button
-                    type="button"
-                    onClick={() => void handleAcceptDelivery()}
-                    className="min-h-[44px] rounded-full bg-primary px-5 text-xs font-medium text-on-primary hover:bg-primary-hover sm:text-sm"
-                  >
-                    {dict.delivery.acceptBtn}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setIsAppealOpen(true)}
-                    className="min-h-[44px] rounded-full border border-border bg-surface px-5 text-xs font-medium text-on-surface hover:bg-surface-soft sm:text-sm"
-                  >
-                    {dict.delivery.appealBtn}
-                  </button>
-                </>
-              )}
-            </div>
-
-            {currentRun.deliverables.length > 0 && (
-              <div className="mt-6 border-t border-border pt-4">
-                <h3 className="text-sm font-semibold text-on-surface">
-                  {dict.delivery.deliverablesTitle}
-                </h3>
-                <div className="mt-3 space-y-2.5">
-                  {currentRun.deliverables.map((dlv) => (
-                    <div
-                      key={dlv.id}
-                      className="flex flex-col justify-between gap-2 rounded-md border border-border bg-surface-soft p-3.5 sm:flex-row sm:items-center"
-                    >
-                      <div>
-                        <div className="font-mono text-xs font-semibold text-on-surface">
-                          {dlv.filename}{' '}
-                          <span className="text-on-surface-muted">
-                            ({dlv.sizeLabel})
-                          </span>
-                        </div>
-                        <p className="mt-0.5 text-xs text-on-surface-muted">
-                          {locale === 'en' ? dlv.summaryEn : dlv.summaryZh}
-                        </p>
-                      </div>
-                      <a
-                        href={dlv.downloadHref}
-                        className="inline-flex min-h-[36px] shrink-0 items-center justify-center rounded-full border border-border bg-surface px-3.5 text-xs font-medium text-primary-text hover:bg-surface-tint"
-                      >
-                        {dict.delivery.downloadCta}
-                      </a>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
-          </HairlineCard>
-
-          <OutboundDraftGatePanel locale={locale} drafts={currentRun.drafts} />
-          <PostDeliveryMatterBindCard
-            locale={locale}
-            runNumber={currentRun.runNumber}
-            boundMatterRef={currentRun.boundMatterRef}
-          />
-        </div>
+      {wizardStep === 4 && currentRun && (
+        <WebRunDeliveryStepCard
+          locale={locale}
+          run={currentRun}
+          actionPending={actionPending}
+          onAccept={() => void handleAcceptDelivery()}
+          onOpenAppeal={() => {
+            setAppealMode('appeal');
+            setIsAppealOpen(true);
+          }}
+          onOpenMaterials={() => {
+            setAppealMode('materials');
+            setIsAppealOpen(true);
+          }}
+        />
       )}
 
-      <AppealDrawerModal
-        locale={locale}
-        runNumber={currentRun.runNumber}
-        isOpen={isAppealOpen}
-        onClose={() => setIsAppealOpen(false)}
-        onSubmitted={() => markRunAppealOpenLocal(currentRun.runNumber)}
-      />
+      {wizardStep === 4 && !currentRun && (
+        <HairlineCard className="space-y-3 p-6 text-xs text-on-surface-muted sm:text-sm">
+          <p>
+            {locale === 'en'
+              ? 'No delivered run selected. Open an existing run from Remote Pod.'
+              : '尚未选择已交付运行，请从远程运行舱打开已有运行记录。'}
+          </p>
+          <Link
+            href={localizeHref('/remote/', locale)}
+            className="inline-flex min-h-[40px] items-center rounded-full bg-primary px-4 text-xs font-medium text-on-primary"
+          >
+            {dict.backToRemote}
+          </Link>
+        </HairlineCard>
+      )}
+
+      {isAppealOpen && currentRun && (
+        <AppealDrawerModal
+          locale={locale}
+          runNumber={currentRun.runNumber}
+          isOpen={isAppealOpen}
+          mode={appealMode}
+          unitIds={currentRun.unitIds}
+          onClose={() => setIsAppealOpen(false)}
+          onSubmitted={() => {
+            void loadRunDetail(currentRun.runNumber);
+          }}
+        />
+      )}
 
       {wizardStep === 1 && (
         <MobileWizardStickyBar
-          summaryLabel="≤ 21 MB · 72h · 0 credit quote"
+          summaryLabel={
+            locale === 'en'
+              ? '≤ 21 MB · 72h · server quote'
+              : '≤ 21 MB · 72h · 服务端受控报价'
+          }
           primaryLabel={dict.upload.generateQuoteBtn}
+          disabled={quotePending || estimatePending}
           onPrimaryClick={() => void handleCreateQuote()}
         />
       )}
       {wizardStep === 2 && (
         <MobileWizardStickyBar
-          summaryLabel={`${activeQuote.quoteCode} · ${activeQuote.maxCredits} credits`}
+          summaryLabel={`${activeQuote.quoteCode || '—'} · ${activeQuote.maxCredits} credits`}
           primaryLabel={dict.quote.confirmBtn}
-          disabled={isQuoteUnknownLocked || quoteVoided}
+          disabled={isQuoteUnknownLocked || quoteVoided || quotePending || !activeQuote.quoteCode}
           onPrimaryClick={() => void handleConfirmQuote()}
         />
       )}

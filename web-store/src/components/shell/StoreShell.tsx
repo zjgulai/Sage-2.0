@@ -158,7 +158,14 @@ export function StoreShell({
     queryAndHash.search,
     queryAndHash.hash,
   );
-  const authHref = locale === 'en' ? '/pages/auth-en.html?return=/store/en/' : '/pages/auth.html?return=/store/';
+  const rawPath = pathname || '/';
+  const publicPath = rawPath.startsWith('/store')
+    ? rawPath
+    : `/store${rawPath.startsWith('/') ? rawPath : `/${rawPath}`}`;
+  const authReturn = `${publicPath}${queryAndHash.search}${queryAndHash.hash}`;
+  const authHref = `${
+    locale === 'en' ? '/pages/auth-en.html' : '/pages/auth.html'
+  }?return=${encodeURIComponent(authReturn)}`;
 
   return (
     <div

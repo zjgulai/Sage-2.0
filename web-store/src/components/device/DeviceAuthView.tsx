@@ -3,10 +3,7 @@
 import React, { Suspense, useEffect } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
-import { storeFetchJson } from '@/lib/api-client';
-import { WAVE1_CATALOG_ITEMS } from '@/lib/catalog-data';
 import { localizeHref, pickLocale, type Locale } from '@/lib/i18n';
-import { DEVICE_CANDIDATE_ACCOUNTS } from '@/lib/runtime-console-data';
 import { MANDATORY_DEVICE_SECURITY_GUARDRAIL } from '@/lib/runtime-console-engine';
 import { DEVICE_CONSOLE_MESSAGES } from '@/locales/device-console.messages';
 import { useRuntimeConsoleStore } from '@/stores/useRuntimeConsoleStore';
@@ -33,6 +30,38 @@ function DeviceCodeQuerySync({
   return null;
 }
 
+function keyValidationMessage(code: string | null, locale: Locale): string {
+  const zh = locale !== 'en';
+  switch (code) {
+    case 'KEY_NAME_REQUIRED':
+      return zh ? '请填写 API Key 标识名称。' : 'Please provide an API Key name.';
+    case 'BUDGET_OUT_OF_RANGE':
+      return zh
+        ? '单次上限与月度配额须为 1 至 10,000,000 之间的正整数 credits。'
+        : 'Per-run cap and monthly budget must be integers between 1 and 10,000,000 credits.';
+    case 'PER_RUN_CAP_EXCEEDS_MONTHLY_BUDGET':
+      return zh
+        ? '单次运行上限不得大于月度总预算配额。'
+        : 'Per-run cap cannot exceed monthly budget quota.';
+    case 'INVALID_TTL_DAYS':
+      return zh
+        ? 'Key 有效期仅支持 90 天、180 天或 365 天。'
+        : 'Key validity must be 90, 180, or 365 days.';
+    case 'WORKFLOW_SCOPE_EMPTY':
+      return zh
+        ? '请至少勾选 1 项允许调用的只读能力。'
+        : 'Select at least one allowed read-only workflow.';
+    case 'KEY_LIMIT_REPLACE_REQUIRED':
+      return zh
+        ? '当前账户活跃 Key 已达上限，请选择一把旧 Key 进行轮换替换。'
+        : 'Account reached the active key limit. Select an existing key to rotate.';
+    case 'DEVICE_ACCOUNT_NOT_SELECTED':
+      return zh ? '请先选择计费账户。' : 'Please select a billing account first.';
+    default:
+      return code ?? '';
+  }
+}
+
 export function DeviceAuthView({
   locale,
 }: {
@@ -43,6 +72,18 @@ export function DeviceAuthView({
   const deviceStep = useRuntimeConsoleStore((s) => s.deviceStep);
   const deviceUserCode = useRuntimeConsoleStore((s) => s.deviceUserCode);
   const deviceCodeError = useRuntimeConsoleStore((s) => s.deviceCodeError);
+  const deviceErrorText = useRuntimeConsoleStore((s) => s.deviceErrorText);
+  const deviceErrorStatus = useRuntimeConsoleStore((s) => s.deviceErrorStatus);
+  const deviceLoading = useRuntimeConsoleStore((s) => s.deviceLoading);
+  const deviceClientName = useRuntimeConsoleStore((s) => s.deviceClientName);
+  const deviceExpiresAt = useRuntimeConsoleStore((s) => s.deviceExpiresAt);
+  const deviceAccounts = useRuntimeConsoleStore((s) => s.deviceAccounts);
+  const deviceAccountKeys = useRuntimeConsoleStore((s) => s.deviceAccountKeys);
+  const deviceAccountWorkflows = useRuntimeConsoleStore(
+    (s) => s.deviceAccountWorkflows,
+  );
+  const deviceAccountCount = useRuntimeConsoleStore((s) => s.deviceAccountCount);
+  const deviceAccountLimit = useRuntimeConsoleStore((s) => s.deviceAccountLimit);
   const selectedDeviceAccountId = useRuntimeConsoleStore(
     (s) => s.selectedDeviceAccountId,
   );
@@ -50,7 +91,9 @@ export function DeviceAuthView({
   const deviceKeyValidationError = useRuntimeConsoleStore(
     (s) => s.deviceKeyValidationError,
   );
-  const apiKeys = useRuntimeConsoleStore((s) => s.apiKeys);
+  const deviceConfirmSummary = useRuntimeConsoleStore(
+    (s) => s.deviceConfirmSummary,
+  );
 
   const setDeviceUserCode = useRuntimeConsoleStore((s) => s.setDeviceUserCode);
   const submitVerifyDeviceCode = useRuntimeConsoleStore(
@@ -58,6 +101,9 @@ export function DeviceAuthView({
   );
   const selectDeviceAccount = useRuntimeConsoleStore(
     (s) => s.selectDeviceAccount,
+  );
+  const reopenDeviceAccounts = useRuntimeConsoleStore(
+    (s) => s.reopenDeviceAccounts,
   );
   const updateDeviceKeyDraft = useRuntimeConsoleStore(
     (s) => s.updateDeviceKeyDraft,
@@ -73,73 +119,36 @@ export function DeviceAuthView({
   );
   const resetDeviceFlow = useRuntimeConsoleStore((s) => s.resetDeviceFlow);
 
-  const runnableWorkflows = WAVE1_CATALOG_ITEMS.filter(
-    (w) => w.runtime_gate_state === 'runnable',
+  const selectedAccount =
+    deviceAccounts.find((a) => a.id === selectedDeviceAccountId) ?? null;
+  const personalAccount =
+    deviceAccounts.find((a) => a.kind === 'personal') ?? null;
+  const selectableDeviceWorkflows = deviceAccountWorkflows.filter(
+    (wf) => wf.status === 'listed',
   );
+  const errorLine =
+    deviceErrorText || deviceCodeError
+      ? `${deviceErrorText ?? deviceCodeError}${
+          deviceErrorStatus ? ` (${deviceErrorStatus})` : ''
+        }`
+      : null;
 
   async function handleVerifyCodeSubmit(e: React.FormEvent): Promise<void> {
     e.preventDefault();
-    const ok = submitVerifyDeviceCode();
-    if (!ok) return;
-    try {
-      await storeFetchJson(
-        `/api/store/device?code=${encodeURIComponent(deviceUserCode)}`,
-        { method: 'GET', timeoutMs: 3_500 },
-      );
-    } catch {
-      // Deterministic 4-step flow continues cleanly when backend is offline.
-    }
+    await submitVerifyDeviceCode();
   }
 
   async function handleSelectAccount(accountId: string): Promise<void> {
-    const res = selectDeviceAccount(accountId);
-    if (!res.allowed) return;
-    try {
-      await storeFetchJson('/api/store/device/account', {
-        method: 'POST',
-        body: { code: deviceUserCode, account_id: accountId },
-        timeoutMs: 3_500,
-      });
-    } catch {
-      // Local guardrails remain authoritative in preview mode.
-    }
+    await selectDeviceAccount(accountId);
   }
 
   async function handleConfirmAuthorize(e: React.FormEvent): Promise<void> {
     e.preventDefault();
-    const res = submitConfirmDeviceAuth();
-    if (!res.ok) return;
-    try {
-      await storeFetchJson('/api/store/device/confirm', {
-        method: 'POST',
-        body: {
-          code: deviceUserCode,
-          account_id: selectedDeviceAccountId,
-          name: deviceKeyDraft.keyName,
-          per_run_cap: deviceKeyDraft.perRunCap,
-          monthly_budget: deviceKeyDraft.monthlyBudget,
-          ttl_days: deviceKeyDraft.ttlDays,
-          workflows: deviceKeyDraft.selectedWorkflows,
-          replace_key_id: deviceKeyDraft.replaceKeyId,
-        },
-        timeoutMs: 4_000,
-      });
-    } catch {
-      // Approved summary state active.
-    }
+    await submitConfirmDeviceAuth();
   }
 
   async function handleDenyAuthorize(): Promise<void> {
-    submitDenyDeviceAuth();
-    try {
-      await storeFetchJson('/api/store/device/deny', {
-        method: 'POST',
-        body: { code: deviceUserCode },
-        timeoutMs: 3_500,
-      });
-    } catch {
-      // Denied state active.
-    }
+    await submitDenyDeviceAuth();
   }
 
   function toggleWorkflowSelection(slug: string): void {
@@ -184,7 +193,6 @@ export function DeviceAuthView({
           {dict.subtitle}
         </p>
 
-        {/* 4-Step Indicator */}
         <div className="mt-6 grid grid-cols-2 gap-2 sm:grid-cols-4">
           {[
             { idx: 1, label: dict.steps.s1 },
@@ -226,9 +234,14 @@ export function DeviceAuthView({
               <p className="mt-2 text-xs text-on-surface-muted">
                 {dict.verifyStep.hint}
               </p>
-              {deviceCodeError && (
+              {deviceCodeError === 'INVALID_DEVICE_USER_CODE' && (
                 <p role="alert" className="mt-2 text-xs font-medium text-error">
                   {dict.verifyStep.invalidError}
+                </p>
+              )}
+              {errorLine && deviceCodeError !== 'INVALID_DEVICE_USER_CODE' && (
+                <p role="alert" className="mt-2 text-xs font-medium text-error">
+                  {errorLine}
                 </p>
               )}
             </div>
@@ -236,7 +249,8 @@ export function DeviceAuthView({
             <div className="flex flex-wrap items-center gap-3">
               <button
                 type="submit"
-                className="min-h-[44px] rounded-full bg-primary px-6 text-xs font-medium text-on-primary hover:bg-primary-hover sm:text-sm"
+                disabled={deviceLoading}
+                className="min-h-[44px] rounded-full bg-primary px-6 text-xs font-medium text-on-primary hover:bg-primary-hover disabled:opacity-50 sm:text-sm"
               >
                 {dict.verifyStep.submitBtn}
               </button>
@@ -257,38 +271,63 @@ export function DeviceAuthView({
             <h2 className="text-base font-semibold text-on-surface">
               {dict.accountStep.title}
             </h2>
-            <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
-              {DEVICE_CANDIDATE_ACCOUNTS.map((acct) => {
-                const isNonOwnerBusiness =
-                  acct.kind === 'business' && acct.role !== 'owner';
-                return (
-                  <button
-                    key={acct.id}
-                    type="button"
-                    onClick={() => void handleSelectAccount(acct.id)}
-                    className="flex flex-col justify-between rounded-md border border-border bg-surface-soft p-4 text-left hover:border-primary hover:bg-surface-tint"
-                  >
-                    <div>
-                      <StatusBadge
-                        tone={isNonOwnerBusiness ? 'warning' : 'success'}
-                      >
-                        {isNonOwnerBusiness
-                          ? dict.accountStep.nonOwnerTag
-                          : acct.kind === 'business'
-                            ? dict.accountStep.ownerTag
-                            : dict.accountStep.personalTag}
-                      </StatusBadge>
-                      <div className="mt-2.5 text-sm font-semibold text-on-surface">
-                        {locale === 'en' ? acct.nameEn : acct.nameZh}
+            {(deviceClientName || deviceExpiresAt) && (
+              <p className="text-xs text-on-surface-muted">
+                {deviceClientName}
+                {deviceExpiresAt ? ` · ${deviceExpiresAt}` : ''}
+              </p>
+            )}
+            {errorLine && (
+              <p role="alert" className="text-xs font-medium text-error">
+                {errorLine}
+              </p>
+            )}
+            {deviceAccounts.length === 0 ? (
+              <p className="text-xs text-on-surface-muted sm:text-sm">
+                {locale === 'en'
+                  ? 'No billing accounts returned for this device code.'
+                  : '该设备码未返回可用的计费账户。'}
+              </p>
+            ) : (
+              <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
+                {deviceAccounts.map((acct) => {
+                  const isNonOwnerBusiness =
+                    acct.kind === 'business' && acct.role !== 'owner';
+                  return (
+                    <button
+                      key={acct.id}
+                      type="button"
+                      disabled={deviceLoading}
+                      onClick={() => void handleSelectAccount(acct.id)}
+                      className="flex flex-col justify-between rounded-md border border-border bg-surface-soft p-4 text-left hover:border-primary hover:bg-surface-tint disabled:opacity-50"
+                    >
+                      <div>
+                        <StatusBadge
+                          tone={isNonOwnerBusiness ? 'warning' : 'success'}
+                        >
+                          {isNonOwnerBusiness
+                            ? dict.accountStep.nonOwnerTag
+                            : acct.kind === 'business'
+                              ? dict.accountStep.ownerTag
+                              : dict.accountStep.personalTag}
+                        </StatusBadge>
+                        <div className="mt-2.5 text-sm font-semibold text-on-surface">
+                          {acct.name}
+                        </div>
                       </div>
-                    </div>
-                    <div className="mt-3 text-xs text-on-surface-muted">
-                      Active Keys: <Numeric value={`${acct.activeKeysCount}/20`} />
-                    </div>
-                  </button>
-                );
-              })}
-            </div>
+                      <div className="mt-3 text-xs text-on-surface-muted">
+                        {locale === 'en' ? 'Balance' : '可用余额'}:{' '}
+                        {acct.balance === null ? (
+                          '—'
+                        ) : (
+                          <Numeric value={acct.balance} />
+                        )}
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
             <button
               type="button"
               onClick={resetDeviceFlow}
@@ -309,15 +348,32 @@ export function DeviceAuthView({
               {dict.accountStep.blockedTitle}
             </div>
             <p className="text-xs leading-relaxed text-on-surface sm:text-sm">
-              {dict.accountStep.blockedDesc}
+              {selectedAccount
+                ? locale === 'en'
+                  ? `Your seat in "${selectedAccount.name}" is a regular member role and cannot issue external API keys drawing from shared enterprise quota.`
+                  : `你在「${selectedAccount.name}」中的角色为普通成员，无法代表企业签发外部 API Key。`
+                : dict.accountStep.blockedDesc}
             </p>
+            {errorLine && (
+              <p className="text-xs font-medium text-error">{errorLine}</p>
+            )}
             <div className="flex flex-wrap items-center gap-3">
+              {personalAccount && (
+                <button
+                  type="button"
+                  disabled={deviceLoading}
+                  onClick={() => void handleSelectAccount(personalAccount.id)}
+                  className="min-h-[44px] rounded-full bg-primary px-5 text-xs font-medium text-on-primary hover:bg-primary-hover disabled:opacity-50"
+                >
+                  {dict.accountStep.switchToPersonalBtn}
+                </button>
+              )}
               <button
                 type="button"
-                onClick={() => void handleSelectAccount('acct-personal-01')}
-                className="min-h-[44px] rounded-full bg-primary px-5 text-xs font-medium text-on-primary hover:bg-primary-hover"
+                onClick={reopenDeviceAccounts}
+                className="min-h-[44px] rounded-full border border-border bg-surface px-4 text-xs font-medium text-on-surface"
               >
-                {dict.accountStep.switchToPersonalBtn}
+                {locale === 'en' ? 'Back to account selection' : '返回账户选择'}
               </button>
               <button
                 type="button"
@@ -336,7 +392,6 @@ export function DeviceAuthView({
             onSubmit={(e) => void handleConfirmAuthorize(e)}
             className="mt-6 space-y-5 border-t border-border pt-6"
           >
-            {/* Mandatory L0-L1 Read-Only & Review Ceiling Guardrail Banner */}
             <div className="rounded-md border border-border bg-surface-tint p-4">
               <div className="text-xs font-semibold text-primary-text">
                 {dict.configStep.guardrailTitle}
@@ -346,6 +401,12 @@ export function DeviceAuthView({
                   ? MANDATORY_DEVICE_SECURITY_GUARDRAIL.badgeEn
                   : MANDATORY_DEVICE_SECURITY_GUARDRAIL.badgeZh}
               </div>
+              {selectedAccount && (
+                <div className="mt-1 text-xs text-on-surface-muted">
+                  {selectedAccount.name} ·{' '}
+                  {deviceAccountCount}/{deviceAccountLimit || 20}
+                </div>
+              )}
             </div>
 
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -421,27 +482,35 @@ export function DeviceAuthView({
               <div className="text-xs font-medium text-on-surface">
                 {dict.configStep.workflowScopeLabel}
               </div>
-              <div className="mt-2 flex flex-wrap gap-2">
-                {runnableWorkflows.map((wf) => {
-                  const checked = deviceKeyDraft.selectedWorkflows.includes(
-                    wf.slug,
-                  );
-                  return (
-                    <button
-                      key={wf.slug}
-                      type="button"
-                      onClick={() => toggleWorkflowSelection(wf.slug)}
-                      className={`min-h-[36px] rounded-full border px-3.5 text-xs font-medium ${
-                        checked
-                          ? 'border-primary bg-primary text-on-primary'
-                          : 'border-border bg-surface-soft text-on-surface'
-                      }`}
-                    >
-                      {locale === 'en' ? wf.name_en : wf.name_zh}
-                    </button>
-                  );
-                })}
-              </div>
+              {selectableDeviceWorkflows.length === 0 ? (
+                <p className="mt-2 text-xs text-on-surface-muted">
+                  {locale === 'en'
+                    ? 'No listed read-only workflows available for this account.'
+                    : '当前账户暂无可授权的已上架只读工作流。'}
+                </p>
+              ) : (
+                <div className="mt-2 flex flex-wrap gap-2">
+                  {selectableDeviceWorkflows.map((wf) => {
+                    const checked = deviceKeyDraft.selectedWorkflows.includes(
+                      wf.slug,
+                    );
+                    return (
+                      <button
+                        key={wf.slug}
+                        type="button"
+                        onClick={() => toggleWorkflowSelection(wf.slug)}
+                        className={`min-h-[36px] rounded-full border px-3.5 text-xs font-medium ${
+                          checked
+                            ? 'border-primary bg-primary text-on-primary'
+                            : 'border-border bg-surface-soft text-on-surface'
+                        }`}
+                      >
+                        {locale === 'en' ? wf.nameEn : wf.nameZh}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
             </div>
 
             <div>
@@ -458,9 +527,9 @@ export function DeviceAuthView({
                 className="mt-1.5 min-h-[40px] w-full rounded border border-border bg-surface-soft px-3 text-xs text-on-surface"
               >
                 <option value="">{dict.configStep.noReplaceOption}</option>
-                {apiKeys.map((k) => (
+                {deviceAccountKeys.map((k) => (
                   <option key={k.id} value={k.id}>
-                    {k.name} ({k.maskedPrefix})
+                    {k.name} ({k.display})
                   </option>
                 ))}
               </select>
@@ -468,21 +537,28 @@ export function DeviceAuthView({
 
             {deviceKeyValidationError && (
               <p role="alert" className="text-xs font-semibold text-error">
-                {deviceKeyValidationError}
+                {keyValidationMessage(deviceKeyValidationError, locale)}
+              </p>
+            )}
+            {errorLine && (
+              <p role="alert" className="text-xs font-semibold text-error">
+                {errorLine}
               </p>
             )}
 
             <div className="flex flex-wrap items-center gap-3 pt-2">
               <button
                 type="submit"
-                className="min-h-[44px] rounded-full bg-primary px-6 text-xs font-medium text-on-primary hover:bg-primary-hover sm:text-sm"
+                disabled={deviceLoading}
+                className="min-h-[44px] rounded-full bg-primary px-6 text-xs font-medium text-on-primary hover:bg-primary-hover disabled:opacity-50 sm:text-sm"
               >
                 {dict.configStep.approveBtn}
               </button>
               <button
                 type="button"
+                disabled={deviceLoading}
                 onClick={() => void handleDenyAuthorize()}
-                className="min-h-[44px] rounded-full border border-border bg-surface px-5 text-xs font-medium text-on-surface hover:bg-surface-soft sm:text-sm"
+                className="min-h-[44px] rounded-full border border-border bg-surface px-5 text-xs font-medium text-on-surface hover:bg-surface-soft disabled:opacity-50 sm:text-sm"
               >
                 {dict.configStep.denyBtn}
               </button>
@@ -509,6 +585,20 @@ export function DeviceAuthView({
             <p className="text-xs leading-relaxed text-on-surface sm:text-sm">
               {dict.approvedStep.desc}
             </p>
+            {deviceConfirmSummary?.item && (
+              <p className="text-xs text-on-surface-muted">
+                {deviceConfirmSummary.account?.name ?? selectedAccount?.name} ·{' '}
+                {deviceConfirmSummary.item.name} (
+                {deviceConfirmSummary.item.display})
+              </p>
+            )}
+            {deviceConfirmSummary?.replaced && (
+              <p className="text-xs text-on-surface-muted">
+                {locale === 'en' ? 'Replaced key' : '已替换旧 Key'}：{' '}
+                {deviceConfirmSummary.replaced.name} (
+                {deviceConfirmSummary.replaced.display})
+              </p>
+            )}
             <div className="flex flex-wrap items-center gap-3">
               <Link
                 href={localizeHref('/console/keys/', locale)}
@@ -559,6 +649,9 @@ export function DeviceAuthView({
             <p className="text-xs leading-relaxed text-on-surface-muted sm:text-sm">
               {dict.expiredStep.desc}
             </p>
+            {errorLine && (
+              <p className="text-xs font-medium text-error">{errorLine}</p>
+            )}
             <button
               type="button"
               onClick={resetDeviceFlow}

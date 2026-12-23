@@ -1,6 +1,7 @@
 (() => {
   'use strict';
   const catalog=window.SAGE_CATALOG;
+  const en=document.documentElement.lang==='en';
   const directory=document.querySelector('#at-staff-directory');
   if(catalog?.people?.length&&catalog.domains?.length){
     catalog.domains.forEach((domain,index)=>{
@@ -23,7 +24,7 @@
       group.append(heading,grid);directory.append(group);
     });
   }else{
-    directory.textContent='数字员工目录暂未加载，请刷新重试。';
+    directory.textContent=en?'Digital employee directory failed to load. Refresh to retry.':'数字员工目录暂未加载，请刷新重试。';
     directory.setAttribute('role','status');
   }
   const icons=['person','file-earmark-text','database','diagram-3','people','search','shield-lock','bar-chart'];

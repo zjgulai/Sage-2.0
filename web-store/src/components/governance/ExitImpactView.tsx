@@ -1,10 +1,8 @@
 'use client';
 
 import React, { useEffect } from 'react';
-import { storeFetchJson } from '@/lib/api-client';
 import {
   SYNTHETIC_EXIT_RECORDS,
-  SYNTHETIC_HANDOVER_CANDIDATES,
   type ExitGovernanceRecord,
 } from '@/lib/governance-data';
 import type { ExitStepKey } from '@/lib/governance-engine';
@@ -45,6 +43,16 @@ export function ExitImpactView({
     (s) => s.exitValidationError,
   );
   const issuedExitCode = useGovernanceCenterStore((s) => s.issuedExitCode);
+  const handoverCandidates = useGovernanceCenterStore(
+    (s) => s.handoverCandidates,
+  );
+  const handoverLoading = useGovernanceCenterStore((s) => s.handoverLoading);
+  const handoverError = useGovernanceCenterStore((s) => s.handoverError);
+  const exitPreview = useGovernanceCenterStore((s) => s.exitPreview);
+  const exitPreviewLoading = useGovernanceCenterStore(
+    (s) => s.exitPreviewLoading,
+  );
+  const exitPreviewError = useGovernanceCenterStore((s) => s.exitPreviewError);
 
   const setSelectedExitSlug = useGovernanceCenterStore(
     (s) => s.setSelectedExitSlug,
@@ -53,6 +61,10 @@ export function ExitImpactView({
   const setHandoverAssignee = useGovernanceCenterStore(
     (s) => s.setHandoverAssignee,
   );
+  const loadHandoverCandidates = useGovernanceCenterStore(
+    (s) => s.loadHandoverCandidates,
+  );
+  const loadExitPreview = useGovernanceCenterStore((s) => s.loadExitPreview);
   const submitExitOrder = useGovernanceCenterStore((s) => s.submitExitOrder);
   const verifyPendingExitOrder = useGovernanceCenterStore(
     (s) => s.verifyPendingExitOrder,
@@ -64,16 +76,18 @@ export function ExitImpactView({
     SYNTHETIC_EXIT_RECORDS.find((r) => r.slug === selectedExitSlug) ??
     SYNTHETIC_EXIT_RECORDS[0]!;
 
-  // Best-effort side-effect-free preview call when switching target capability
   useEffect(() => {
-    void storeFetchJson('/api/store/v1/governance/exit/preview', {
-      method: 'POST',
-      body: { slug: activeExitRecord.slug, request_data_purge: false },
-      timeoutMs: 3_500,
-    }).catch(() => {
-      // Offline / static export mode relies on deterministic synthetic preview locks.
-    });
-  }, [activeExitRecord.slug]);
+    void loadHandoverCandidates();
+  }, [loadHandoverCandidates]);
+
+  // Load the server-side zero-side-effect impact preview whenever target changes.
+  useEffect(() => {
+    void loadExitPreview(activeExitRecord.slug);
+  }, [activeExitRecord.slug, loadExitPreview]);
+
+  const allRealLocks = exitPreview
+    ? [...exitPreview.directBlockingLocks, ...exitPreview.sharedDependencyLocks]
+    : [];
 
   const isLockedUnknown = exitPhase === 'UNKNOWN_PENDING_VERIFY';
   const isSubmitting = exitPhase === 'SUBMITTING';
@@ -129,20 +143,9 @@ export function ExitImpactView({
                   <div className="font-semibold text-on-surface">
                     {locale === 'en' ? rec.nameEn : rec.nameZh}
                   </div>
-                  <div className="flex flex-wrap gap-2 text-[11px] text-on-surface-muted tabular-nums">
-                    <span>
-                      {locale === 'en' ? 'In-flight' : '在途'}:{' '}
-                      <Numeric value={rec.inflightRunsCount} />
-                    </span>
-                    <span>
-                      {locale === 'en' ? 'Shared Locks' : '共享锁'}:{' '}
-                      <Numeric value={rec.sharedLocks.length} />
-                    </span>
-                    <span>
-                      {locale === 'en' ? 'Deliverables' : '可导出成果'}:{' '}
-                      <Numeric value={rec.exportableDeliverablesCount} />
-                    </span>
-                  </div>
+                  <code className="block font-mono text-[11px] text-on-surface-muted">
+                    {rec.slug}
+                  </code>
                 </div>
               </button>
             );
@@ -159,7 +162,7 @@ export function ExitImpactView({
         onResetAll={fp.resetAllFilters}
       />
 
-      {/* 6 Indivisible Independent Exit Steps Matrix + #WO-108 Shared Lock + Handover Assignee */}
+      {/* 6 Indivisible Independent Exit Steps Matrix + shared lock + handover */}
       <HairlineCard className="space-y-5 p-5 sm:p-6">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="text-base font-semibold text-on-surface">
@@ -188,7 +191,7 @@ export function ExitImpactView({
               >
                 <input
                   type="checkbox"
-                  disabled={isLockedUnknown}
+                  disabled={isLockedUnknown || isSubmitting}
                   checked={checked}
                   onChange={() => toggleExitStep(stepKey)}
                   className="mt-0.5 h-4 w-4 accent-primary"
@@ -206,18 +209,71 @@ export function ExitImpactView({
           })}
         </div>
 
-        {/* Cross-Work-Order Shared Dependency Protection Lock Panel (e.g. #WO-108) */}
+        {/* Server Side-Effect-Free Impact Preview & Shared Dependency Locks */}
         <div className="space-y-3 rounded-md border border-border bg-surface-soft p-4 text-xs">
-          <h3 className="font-semibold text-on-surface">
-            {dict.sharedLockHeading}
-          </h3>
-          {activeExitRecord.sharedLocks.length === 0 ? (
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h3 className="font-semibold text-on-surface">
+              {dict.sharedLockHeading}
+            </h3>
+            <button
+              type="button"
+              disabled={exitPreviewLoading}
+              onClick={() => void loadExitPreview(activeExitRecord.slug)}
+              className="min-h-[32px] rounded-full border border-border bg-surface px-3 text-[11px] font-medium text-on-surface disabled:opacity-50"
+            >
+              {locale === 'en' ? 'Refresh impact preview' : '刷新影响评估'}
+            </button>
+          </div>
+
+          {exitPreviewError && (
+            <p role="alert" className="font-medium text-error">
+              {exitPreviewError}
+            </p>
+          )}
+          {exitPreviewLoading && !exitPreview && (
+            <p className="text-on-surface-muted">
+              {locale === 'en'
+                ? 'Loading exit impact preview…'
+                : '正在加载退出影响评估…'}
+            </p>
+          )}
+          {exitPreview && (
+            <div className="flex flex-wrap gap-3 text-[11px] text-on-surface-muted tabular-nums">
+              <span>
+                {locale === 'en' ? 'In-flight runs' : '在途运行'}:{' '}
+                <Numeric value={exitPreview.inflightRunsCount} />
+              </span>
+              <span>
+                {locale === 'en' ? 'Open appeals' : '未结申诉'}:{' '}
+                <Numeric value={exitPreview.openAppealsCount} />
+              </span>
+              <span>
+                {locale === 'en' ? 'Unsettled reconciliations' : '未结清对账'}:{' '}
+                <Numeric value={exitPreview.unsettledReconciliationsCount} />
+              </span>
+            </div>
+          )}
+          {exitPreview?.blockedBySharedLock && (
+            <p role="alert" className="font-medium text-warning">
+              {locale === 'en'
+                ? 'Blocked by active shared dependency locks (409 SHARED_DEPENDENCY_LOCKED on unmount).'
+                : '存在活跃共享依赖锁，工作区卸载步骤将被服务端 409 SHARED_DEPENDENCY_LOCKED 阻断。'}
+            </p>
+          )}
+
+          {!exitPreview && !exitPreviewLoading && !exitPreviewError ? (
+            <p className="text-on-surface-muted">
+              {locale === 'en'
+                ? 'No impact preview loaded yet.'
+                : '尚未加载退出影响评估。'}
+            </p>
+          ) : allRealLocks.length === 0 && exitPreview ? (
             <p className="text-on-surface-muted">{dict.sharedLockNone}</p>
           ) : (
             <ul className="space-y-2.5">
-              {activeExitRecord.sharedLocks.map((lock) => (
+              {allRealLocks.map((lock, idx) => (
                 <li
-                  key={lock.componentSlug}
+                  key={`${lock.componentSlug}-${lock.lockedByWorkOrderRef}-${idx}`}
                   data-shared-lock-item={lock.componentSlug}
                   className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-primary/35 bg-surface px-3.5 py-2.5"
                 >
@@ -245,15 +301,16 @@ export function ExitImpactView({
                       </div>
                     </div>
                   </div>
-
-                  <StatusBadge tone="primary">{dict.sharedLockBadge}</StatusBadge>
+                  <StatusBadge tone="primary">
+                    {dict.sharedLockBadge}
+                  </StatusBadge>
                 </li>
               ))}
             </ul>
           )}
         </div>
 
-        {/* Mandatory Handover Assignee Field */}
+        {/* Mandatory Handover Assignee Field (active account members only) */}
         <div className="space-y-2 rounded-md border border-border bg-surface-soft p-4 text-xs">
           <label className="block space-y-1.5">
             <span className="font-semibold text-on-surface">
@@ -261,24 +318,34 @@ export function ExitImpactView({
             </span>
             <input
               type="text"
-              disabled={isLockedUnknown}
+              disabled={isLockedUnknown || isSubmitting}
               value={handoverAssignee}
               onChange={(e) => setHandoverAssignee(e.target.value)}
-              placeholder={dict.handoverPlaceholder}
+              placeholder={
+                locale === 'en'
+                  ? 'Select an active member below (or enter member ID / username)'
+                  : '请选择下方活跃成员（或输入成员 ID / 用户名）'
+              }
               className="min-h-[40px] w-full rounded border border-border bg-surface px-3 text-xs text-on-surface"
             />
           </label>
+          {handoverLoading && (
+            <p className="text-[11px] text-on-surface-muted">
+              {locale === 'en' ? 'Loading active members…' : '正在加载活跃成员…'}
+            </p>
+          )}
+          {handoverError && (
+            <p role="alert" className="text-[11px] font-medium text-error">
+              {handoverError}
+            </p>
+          )}
           <div className="flex flex-wrap gap-1.5 pt-1">
-            {SYNTHETIC_HANDOVER_CANDIDATES.map((cand) => (
+            {handoverCandidates.map((cand) => (
               <button
-                key={cand.memberId}
+                key={cand.token}
                 type="button"
-                disabled={isLockedUnknown}
-                onClick={() =>
-                  setHandoverAssignee(
-                    locale === 'en' ? cand.labelEn : cand.labelZh,
-                  )
-                }
+                disabled={isLockedUnknown || isSubmitting}
+                onClick={() => setHandoverAssignee(cand.token)}
                 className="rounded-full border border-border bg-surface px-3 py-1 text-[11px] text-on-surface-muted hover:bg-surface-tint hover:text-primary-text"
               >
                 + {locale === 'en' ? cand.labelEn : cand.labelZh}
@@ -322,7 +389,7 @@ export function ExitImpactView({
               type="button"
               data-exit-submit-btn="true"
               disabled={!canSubmit}
-              onClick={() => void submitExitOrder(activeExitRecord.sharedLocks)}
+              onClick={() => void submitExitOrder(allRealLocks)}
               className="inline-flex min-h-[44px] items-center rounded-full bg-primary px-6 text-xs font-medium text-on-primary hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-45 sm:text-sm"
             >
               {isSubmitting ? dict.submittingExitBtn : dict.submitExitBtn}

@@ -74,6 +74,25 @@ def main():
     assert 'max-file: "36"' in compose
     assert 'max-file: "36"' in egress
     assert '${SAGE_PUBLIC_HTTPS_PORT:-9444}:8443' in compose
+
+    store_overlay = contents(DEPLOY / 'compose.store.yaml')
+    standalone = contents(DEPLOY / 'compose.store-standalone.yaml')
+    for text, label in ((store_overlay, 'compose.store.yaml'),
+                        (standalone, 'compose.store-standalone.yaml')):
+        for key in ('SAGE_STORE_SENTIMENT_ENGINE_KEY:', 'SAGE_STORE_SENTIMENT_LLM_API_KEY:',
+                    'SAGE_STORE_WORKFLOW_LIVE_CHARGE_ENABLED:'):
+            assert key not in text, f'{label} still passes {key}'
+        assert 'SAGE_STORE_SAGEPACK_PRIVATE_KEY_FILE: /run/secrets/sagepack_private_key.pem' in text
+        assert 'source: sagepack_private_key' in text
+        assert 'target: sagepack_private_key.pem' in text
+        assert 'sagepack_private_key:' in text
+    assert 'SAGE_OIDC_CLIENT_SECRET:' not in standalone
+    assert 'SAGE_STORE_V13_AD_REPORTS_JSONL:' in standalone
+    assert 'SAGE_STORE_V13_DATA_COLLECT_JSONL:' in standalone
+    entrypoint = contents(DEPLOY / 'docker-entrypoint.py')
+    assert 'SAGE_STORE_SAGEPACK_PRIVATE_KEY_FILE' in entrypoint
+    assert '_validate_production_sagepack_key' in entrypoint
+    assert 'Ed25519PrivateKey' in entrypoint
     print('deployment artifact audit passed')
 
 

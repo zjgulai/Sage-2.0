@@ -846,7 +846,7 @@ Shopify 店铺诊断	Shopify store diagnosis
 Sage {{DESKTOP_VERSION}} · macOS 13 及以上 · Apple Silicon（arm64）。安装包已通过 Apple 公证（Developer ID: {{DESKTOP_DEVELOPER_ID}}）。	Sage {{DESKTOP_VERSION}} · macOS 13 or later · Apple Silicon (arm64). The installer is notarized by Apple (Developer ID: {{DESKTOP_DEVELOPER_ID}}).
 macOS 客户端	macOS app
 v{{DESKTOP_VERSION}} · 已公证	v{{DESKTOP_VERSION}} · Notarized
-文件 {{DESKTOP_DMG}} · {{DESKTOP_SIZE_MB}} MB · 下载后可对照 SHA-256 校验值。	{{DESKTOP_DMG}} · {{DESKTOP_SIZE_MB}} MB · Compare against the SHA-256 checksum after download.
+文件 {{DESKTOP_DMG}} · {{DESKTOP_SIZE_LABEL}} · 下载后可对照 SHA-256 校验值。	{{DESKTOP_DMG}} · {{DESKTOP_SIZE_LABEL}} · Compare against the SHA-256 checksum after download.
 下载 {{DESKTOP_DMG}}	Download {{DESKTOP_DMG}}
 尚未发布	Not released
 待确认	To be confirmed
@@ -859,7 +859,7 @@ v{{DESKTOP_VERSION}} · 已公证	v{{DESKTOP_VERSION}} · Notarized
 系统要求	System requirements
 macOS 13 及以上，Apple Silicon（arm64）。Intel 机型暂不支持。	macOS 13 or later, Apple Silicon (arm64). Intel Macs are not supported yet.
 首次打开	First launch
-若系统拦截，请在「系统设置 → 隐私与安全性」中选择仍要打开。	If macOS blocks the app, choose Open Anyway in System Settings → Privacy & Security.
+安装包已通过 Apple 公证，可双击直接打开；仅在异常提示时，请先核对「系统设置 → 隐私与安全性」中的开发者 ID 为 {{DESKTOP_DEVELOPER_ID}} 后再决定是否允许打开，不要绕过来源校验。	The installer is notarized by Apple and opens normally with a double-click; only if macOS shows an unexpected warning, confirm Developer ID {{DESKTOP_DEVELOPER_ID}} in System Settings → Privacy & Security before deciding whether to allow it, and never bypass source verification.
 文件校验	File verification
 SHA-256：{{DESKTOP_SHA256}}	SHA-256 {{DESKTOP_SHA256}}
 版本说明	Release notes
@@ -961,7 +961,7 @@ FDE 实施和持续服务单独界定，不包含在自助订阅承诺中。当�
 个人 / 自助	Individual / Self-service
 企业</button>	Business</button>
 金额占位 · 正式权益待确认	Placeholder prices · Final plan details to be confirmed
-请启用 JavaScript 查看候选套餐。当前没有开放支付，可前往企业服务页了解交付路径。	Enable JavaScript to view proposed plans. Payments are not available. Visit Enterprise to explore deployment paths.
+请启用 JavaScript 查看候选套餐与当前可用状态。	Enable JavaScript to view proposed plans and current availability.
 讨论适合的方案	Discuss the right plan
 关闭方案说明	Close plan details
 收起	Collapse
@@ -1534,35 +1534,96 @@ Amazon 商品链接或 ASIN	An Amazon product link or ASIN
 如未自动跳转，请点击	If you are not redirected automatically, follow
 """
 
-def translate_store(text):
-    """Store pages use their own reviewed pairs so store keys can never alter other pages."""
-    pairs = dict(line.split('\t', 1) for line in STORE_COPY.strip().splitlines())
-    pattern = re.compile('|'.join(re.escape(k) for k in sorted(pairs, key=len, reverse=True)))
-    return pattern.sub(lambda match: pairs[match.group()], text).replace('。', '.').replace('，', ', ').replace('、', ', ').replace('：', ': ')
+_PUNCTUATION = str.maketrans({'。': '.', '，': ', ', '、': ', ', '：': ': '})
+_PROTECTED_MARKUP_RE = re.compile(
+    r'<script\b[^>]*>.*?</script\s*>'
+    r'|<style\b[^>]*>.*?</style\s*>'
+    r'|<!--.*?-->'
+    r'|<(?!(?:html|script|style)\b)([a-z][a-z0-9:-]*)\b[^>]*\b(?:data-fallback-lang\s*=\s*["\']zh["\']|lang\s*=\s*["\']zh-CN["\'])[^>]*>.*?</\1\s*>',
+    re.IGNORECASE | re.DOTALL,
+)
+_PAGE_LINK_NAMES = 'index|team|enterprise|pricing|checkout|billing|docs|download|trial|auth|profile|notifications|privacy|terms'
 
-def write_store_page(destination, name, html):
-    """Store pages carry the shared site header; English is generated and verified here."""
-    (destination / (name + '.html')).write_text(html, encoding='utf-8')
-    en = english_links(translate_store(html)).replace('lang="zh-CN"', 'lang="en"')
-    en = re.sub(r'(?<![\w-])store(?:-[a-z]+)*(?<!-en)\.html', lambda match: match.group()[:-5] + '-en.html', en)
-    en = re.sub(r'href="/store/(?!en(?:/|"))', 'href="/store/en/', en)
-    # Fail closed rather than publish mixed-language content; the language link is swapped after the check.
-    untranslated = re.findall(r'[\u4e00-\u9fff]+', en)
-    if untranslated:
-        raise ValueError(f'{name}: English content remains untranslated: {sorted(set(untranslated))}')
-    en = en.replace(f'href="{name}-en.html" lang="en">English', f'href="{name}.html" lang="zh-CN">中文')
-    (destination / (name + '-en.html')).write_text(en, encoding='utf-8')
-def translate(text):
+def _map_unprotected(text, transform):
+    """Apply copy translation only outside script/style/comments/Chinese fallback elements."""
+    chunks, cursor = [], 0
+    for match in _PROTECTED_MARKUP_RE.finditer(text):
+        if match.start() > cursor:
+            chunks.append(transform(text[cursor:match.start()]))
+        chunks.append(match.group(0))
+        cursor = match.end()
+    if cursor < len(text):
+        chunks.append(transform(text[cursor:]))
+    return ''.join(chunks)
+
+def _set_html_lang(html, lang='en'):
+    return re.sub(r'(<html\b[^>]*\blang=)["\'][^"\']*["\']', rf'\1"{lang}"', html, count=1, flags=re.IGNORECASE)
+
+def _translate_segment(segment, pairs, pattern):
+    return pattern.sub(lambda match: pairs[match.group()], segment).translate(_PUNCTUATION)
+
+def _translation_table():
     pairs = dict(line.split('\t', 1) for line in COPY.strip().splitlines())
     pairs.update(line.split('\t', 1) for line in CONTENT_COPY.strip().splitlines())
     extra = Path(__file__).with_name('english-experience.json')
     if extra.exists():
         pairs.update(json.loads(extra.read_text(encoding='utf-8')))
     pattern = re.compile('|'.join(re.escape(k) for k in sorted(pairs, key=len, reverse=True)))
-    return pattern.sub(lambda match: pairs[match.group()], text).replace('。', '.').replace('，', ', ').replace('、', ', ').replace('：', ': ')
+    return pairs, pattern
+
+def _untranslated_visible(text):
+    """Strip script/style/JSON/Chinese fallback spans before the fail-closed Hanzi check."""
+    stripped = _PROTECTED_MARKUP_RE.sub('', text)
+    return re.findall(r'[\u4e00-\u9fff]+', re.sub(r'<[^>]+>', ' ', stripped))
+
+def _english_links_segment(segment):
+    segment = re.sub(rf'(?<![\w-])({_PAGE_LINK_NAMES})\.html', r'\1-en.html', segment)
+    segment = re.sub(rf'((?:%2[Ff]|/)pages/)({_PAGE_LINK_NAMES})(?!-en)(\.html)', r'\1\2-en\3', segment)
+    segment = re.sub(rf'(%2[Ff])({_PAGE_LINK_NAMES})(?!-en)(\.html)', r'\1\2-en\3', segment)
+    return segment
+
+def _localize_store_segment(segment, name):
+    segment = re.sub(r'(?<![\w-])store(?:-[a-z]+)*(?<!-en)\.html', lambda match: match.group()[:-5] + '-en.html', segment)
+    segment = re.sub(r'(href\s*=\s*["\'])/store/(?!en(?:/|["\']))', r'\1/store/en/', segment, flags=re.IGNORECASE)
+    segment = re.sub(r'(content\s*=\s*["\'][^"\']*\burl\s*=\s*)/store/(?!en(?:/|["\']))', r'\1/store/en/', segment, flags=re.IGNORECASE)
+    return segment
+
+def _swap_language_link(html, name):
+    pattern = re.compile(rf'<a\b[^>]*\bhref="{re.escape(name)}-en\.html"[^>]*>English</a>', re.IGNORECASE)
+    def swap(match):
+        tag = re.sub(r'\bhref="[^"]+"', f'href="{name}.html"', match.group(0), count=1)
+        if re.search(r'\blang="[^"]*"', tag):
+            tag = re.sub(r'\blang="[^"]*"', 'lang="zh-CN"', tag, count=1)
+        else:
+            tag = tag.replace('>', ' lang="zh-CN">', 1)
+        return tag.replace('>English</a>', '>中文</a>')
+    return pattern.sub(swap, html, count=1)
+
+def translate_store(text):
+    """Store pages use their own reviewed pairs so store keys can never alter other pages."""
+    pairs = dict(line.split('\t', 1) for line in STORE_COPY.strip().splitlines())
+    pattern = re.compile('|'.join(re.escape(k) for k in sorted(pairs, key=len, reverse=True)))
+    return _map_unprotected(text, lambda segment: _translate_segment(segment, pairs, pattern))
+
+def write_store_page(destination, name, html):
+    """Store pages carry the shared site header; English is generated and verified here."""
+    (destination / (name + '.html')).write_text(html, encoding='utf-8')
+    en = english_links(translate_store(html))
+    en = _set_html_lang(en)
+    en = _map_unprotected(en, lambda segment: _localize_store_segment(segment, name))
+    # Fail closed rather than publish mixed-language content; the language link is swapped after the check.
+    untranslated = re.findall(r'[\u4e00-\u9fff]+', en)
+    if untranslated:
+        raise ValueError(f'{name}: English content remains untranslated: {sorted(set(untranslated))}')
+    en = _swap_language_link(en, name)
+    (destination / (name + '-en.html')).write_text(en, encoding='utf-8')
+
+def translate(text):
+    pairs, pattern = _translation_table()
+    return _map_unprotected(text, lambda segment: _translate_segment(segment, pairs, pattern))
 
 def english_links(text):
-    return re.sub(r'(?<![\w-])(index|team|enterprise|pricing|checkout|billing|docs|download|trial|auth|profile|notifications|privacy|terms)\.html', r'\1-en.html', text)
+    return _map_unprotected(text, _english_links_segment)
 
 def language_dropdown(html, page, english=False):
     label = 'Select language' if english else '选择语言'
@@ -1575,8 +1636,12 @@ def language_dropdown(html, page, english=False):
 
 def english_homepage(html):
     html = translate(html)
-    html = html.replace('lang="zh-CN"', 'lang="en"')
+    html = _localize_inline_catalogs(html)
+    html = _set_html_lang(html)
     html = english_links(html)
+    untranslated = _untranslated_visible(html)
+    if untranslated:
+        raise ValueError(f'index: English homepage remains untranslated: {sorted(set(untranslated))}')
     # English copy expands naturally; preserve the approved composition without clipping.
     css = '''html[lang="en"] .v1 #hero-title{font-size:clamp(32px,3.1vw,52px);line-height:1.15;white-space:normal;max-width:100%;overflow-wrap:normal}
 html[lang="en"] .v1 #hero-title .hero-team-emphasis{font-size:1.08em;white-space:normal;display:inline}
@@ -1631,7 +1696,7 @@ def write_content_page(source, destination, name, html, titles, english_body=Non
     footer = '<footer class="cp-footer"><a href="../index.html">Sage · 你的出海 AI 团队</a><div><a href="docs.html">产品文档</a><a href="pricing.html">订阅方案</a><a href="enterprise.html#cooperation">企业合作</a></div></footer>'
     document = f'<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{titles[name]} · Sage</title><meta name="description" content="Sage 的{titles[name]}：了解专业岗位、企业实施与产品使用规则。"><link rel="icon" href="../assets/favicon.svg">{styles}{js}</head><body class="content-site content-{name}">{header}{html}{footer}</body></html>'
     (destination / (name + '.html')).write_text(document.replace('{{SAGE_DOCS_STATIC}}', static_documentation(source)) if name == 'docs' else document, encoding='utf-8')
-    localized = english_links(translate(document.replace(html, '{{SAGE_ENGLISH_BODY}}') if english_body else document)).replace('lang="zh-CN"', 'lang="en"')
+    localized = _set_html_lang(english_links(translate(document.replace(html, '{{SAGE_ENGLISH_BODY}}') if english_body else document)))
     if english_body:
         localized = localized.replace('{{SAGE_ENGLISH_BODY}}', english_body)
     localized = re.sub(r'<meta name="description" content="[^"]*">', '<meta name="description" content="Explore Sage specialist roles, enterprise implementation and product usage rules.">', localized)
@@ -1650,16 +1715,316 @@ def write_content_page(source, destination, name, html, titles, english_body=Non
         raise ValueError(f'{name}: English content remains untranslated: {sorted(set(untranslated))}')
     (destination / (name + '-en.html')).write_text(localized, encoding='utf-8')
 
+_CATALOG_EN = {
+    # Catalog source metadata
+    "Sage_九场景与全员目录_v0.3_2026-09-24.md": "Sage_nine-scenarios-full-catalog_v0.3_2026-09-24.md",
+    # Scene 0: BVS-01
+    "存量GMV联营舱": "Existing GMV growth workspace",
+    "经营机会信号": "Business opportunity signals",
+    "增长约束诊断": "Growth constraint diagnosis",
+    "联合经营行动包": "Joint business action plan",
+    "逐对象执行回执": "Execution records by target",
+    "增量归因记录": "Incrementality attribution record",
+    "增长受什么约束，下一步先改哪里？": "What is constraining growth, and what should we change first?",
+    "渠道、店铺、商品、时间窗及可比经营基线；可用的广告、商品、库存、财务数据与质量状态。": "Channels, stores, products, time window and a comparable business baseline; available advertising, product, inventory and financial data, with quality status.",
+    "无可靠基线只能输出诊断假设；预算或库存不允许则停在方案；未知执行效果先查回执，不重跑整单。": "Without a reliable baseline, output diagnostic hypotheses only; if budget or inventory does not allow it, stop at the plan; if execution results are unknown, check the execution records first instead of rerunning the whole case.",
+    "0–8 选店铺/时间范围；8–20 点开一项有证据的经营约束；20–32 切团队视图，看自航交给知量核查库存；32–44 展开行动包的预算/停止条件；44–55 展示回执与评估结构，缺实际效果数据留空。": "0–8 Select the store and time range; 8–20 open a business constraint with supporting evidence; 20–32 switch to the team view to see Zihang hand off to Zhiliang for inventory checks; 32–44 expand the action plan's budget and stop conditions; 44–55 show the structure for execution records and evaluation, leaving gaps where actual outcome data is missing.",
+    "机会雷达": "Opportunity radar",
+    "对象、时间、信号来源、口径与基线": "Target, time, signal source, definitions and baseline",
+    "联合诊断": "Joint diagnosis",
+    "可能原因、反证、数据缺口、供应约束": "Possible causes, counterevidence, data gaps and supply constraints",
+    "优先动作、目标对象、预算、停止条件": "Priority actions, target subjects, budget and stop conditions",
+    "受控执行": "Controlled execution",
+    "已授权的动作和逐项回执，不将建议当执行": "Authorized actions with item-by-item execution records; suggestions are not execution",
+    "增量归因": "Incrementality attribution",
+    "实验/比较方法、影响因素、继续或停止": "Experiment or comparison method, influencing factors, continue or stop",
+    # Scene 1: BVS-02
+    "新品证据工厂": "New-product evidence factory",
+    "新品命题": "New-product hypothesis",
+    "可行性与准入资料": "Feasibility and market-entry dossier",
+    "最小上市实验": "Minimum viable launch experiment",
+    "继续、转向或停止记录": "Continue, pivot or stop record",
+    "哪个需求值得投入，怎样验证新品？": "Which customer need is worth investing in, and how do we validate a new product?",
+    "类目/产品范围、消费者与市场证据、来源及样本限制；后续阶段需要可验证的工程、样品和准入资料。": "Category or product scope, consumer and market evidence, sources and sample limitations; later stages require verifiable engineering, sample and market-entry documentation.",
+    "单人编码、小样本不能输出市场占比；无样品/安全资料停在机会验证，不生成“已准入”；法律或产品风险不通过不得发布。": "Single-coder or small-sample work cannot produce market share; without samples or safety documentation, stop at opportunity validation and never claim market clearance; do not launch if legal or product risks are not cleared.",
+    "0–8 选择经批准脱敏的 VOC 范围；8–20 一条反馈拆成舒适正向与稳定性顾虑；20–30 加入反证并切情境；30–42 生成“待验证机会”卡；42–52 团队视图展示听澜交付证据、拓新/定形接受并定义验证；52–60 展示未完成的样品/准入门槛。不得用快进暗示已完成真实实验。": "0–8 Select an approved, de-identified voice-of-customer scope; 8–20 break one feedback item into comfort positives and stability concerns; 20–30 add counterevidence and segment by context; 30–42 generate a \"hypothesis to validate\" card; 42–52 the team view shows Tinglan delivering evidence, with Tuoxin and Dingxing accepting it and defining validation; 52–60 show the outstanding sample and market-entry gates. Fast-forwarding must never imply that a real experiment has been completed.",
+    "证据入池": "Evidence intake",
+    "来源、去重、编码、支持/反证、范围": "Sources, deduplication, coding, supporting and opposing evidence, scope",
+    "机会命题": "Opportunity hypothesis",
+    "谁在什么情境遇到什么问题，可证伪假设": "Who encounters which problem in what context; a falsifiable hypothesis",
+    "样品与准入": "Samples and market entry",
+    "实测/制造/合规资料，缺失项": "Test, manufacturing and compliance documentation, plus missing items",
+    "最小商业验证": "Minimum commercial validation",
+    "试验对象、渠道、资源与停止条件": "Test subjects, channels, resources and stop conditions",
+    "组合决策": "Portfolio decision",
+    "继续/转向/停止及其依据": "Continue, pivot or stop, with the evidence behind the decision",
+    # Scene 2: BVS-03
+    "供需履约控制塔": "Supply, demand and fulfillment control tower",
+    "版本化需求快照": "Versioned demand snapshot",
+    "约束供应计划": "Constraint-based supply plan",
+    "供应承诺回执": "Supplier commitment receipt",
+    "履约里程碑账本": "Fulfillment milestone ledger",
+    "可售库存核对记录": "Sellable inventory reconciliation record",
+    "怎样平衡缺货、库存和资金？": "How do we balance stockouts, inventory and cash?",
+    "SKU、节点、需求版本、现货/在途、交期、供应能力、资金约束；未知数据不填零。": "SKU, node, demand version, on-hand and in-transit stock, lead time, supply capacity and cash constraints; never fill unknown data with zero.",
+    "关键交期缺失时保留候选而不承诺到货；计划批准不等于采购单已发；物流异常回流对应节点。": "When critical lead times are missing, keep candidates without committing arrival dates; plan approval does not mean a purchase order has been issued; route logistics exceptions back to the corresponding node.",
+    "0–10 选SKU/需求版本；10–22 展开库存和现金约束；22–32 比较两个候选计划，展示取舍而非随意最优分数；32–42 切团队交接知量→通途→清账；42–50 核对里程碑与可售，异常保持待核验。": "0–10 Select an SKU and demand version; 10–22 expand inventory and cash constraints; 22–32 compare two candidate plans, showing trade-offs instead of an arbitrary optimal score; 32–42 switch to the team handoff Zhiliang → Tongtu → Qingzhang; 42–50 reconcile milestones and sellable inventory, keeping exceptions pending verification.",
+    "需求真相": "Demand baseline",
+    "需求版本、误差与已知缺口": "Demand version, error range and known gaps",
+    "约束计划": "Constraint-based plan",
+    "候选量、资金/产能/交期限制": "Candidate quantities, cash, capacity and lead-time limits",
+    "承诺执行": "Commitment execution",
+    "经授权的采购/生产/运输承诺": "Authorized procurement, production and transportation commitments",
+    "履约跟踪": "Fulfillment tracking",
+    "里程碑、异常与责任方": "Milestones, exceptions and owners",
+    "可售核对": "Sellable inventory reconciliation",
+    "到仓、可售与资金记录的核对": "Reconcile warehouse arrivals, sellable inventory and cash records",
+    # Scene 3: BVS-04
+    "市场准入发布器": "Market entry and launch publisher",
+    "市场进入论证": "Market entry rationale",
+    "市场准入矩阵": "Market entry compliance matrix",
+    "商品发布包": "Product launch package",
+    "平台上线回执": "Platform listing receipt",
+    "首周期验证记录": "First-cycle validation record",
+    "进入这个市场，准备和准入齐了吗？": "Are readiness and market-entry requirements complete for this market?",
+    "明确市场、渠道、账号、产品；产品主数据、适用准入要求、内容与物流/税务资料。": "Identify the market, channel, account and product; product master data, applicable market-entry requirements, content, and logistics and tax documentation.",
+    "缺法规/产品资料不编造认证；语言翻译不能替代准入；草稿通过不等于已上线。": "Do not invent certifications when regulatory or product documentation is missing; translation does not replace market-entry compliance; draft approval does not mean the listing is live.",
+    "0–8 选目标市场/产品；8–20 看准入矩阵缺口；20–32 译境/叙事形成发布内容包；32–43 独立控制确认读写与证据范围；43–55 展示真实回执应出现的位置，无回执时保留未上线。": "0–8 Select the target market and product; 8–20 review gaps in the market-entry matrix; 20–32 Yijing and Xushi assemble the launch content package; 32–43 independent controls confirm read/write and evidence scope; 43–55 show where real execution records should appear, keeping the status not live when no receipt exists.",
+    "市场可行性": "Market feasibility",
+    "进入理由、约束、反证": "Entry rationale, constraints and counterevidence",
+    "准入矩阵": "Market-entry matrix",
+    "要求→资料→缺口→负责岗位": "Requirements → documentation → gaps → responsible roles",
+    "发布包": "Launch package",
+    "主数据、本地化、素材、商品信息": "Master data, localization, creative assets and listing information",
+    "受控上线": "Controlled launch",
+    "逐对象发布及平台/库存/结算确认": "Object-by-object publishing with platform, inventory and settlement confirmation",
+    "首周期验证": "First-cycle validation",
+    "扩大、修复或退出的依据": "Evidence for expansion, remediation or exit",
+    # Scene 4: BVS-05
+    "客户旅程修复台": "Customer journey remediation desk",
+    "客户旅程事件": "Customer journey events",
+    "旅程问题诊断": "Journey issue diagnosis",
+    "跨域体验修复包": "Cross-functional experience remediation package",
+    "客户触达回执": "Customer outreach receipt",
+    "体验学习记录": "Experience learning record",
+    "客户在哪里遇到问题，如何修复体验？": "Where do customers encounter problems, and how do we repair the experience?",
+    "去重客户事件、授权范围内的售前/售后/退货/CRM/反馈；个人信息最小化处理。": "Deduplicated customer events across presales, after-sales, returns, CRM and feedback within the authorized scope; minimize personal information processing.",
+    "未同意营销触达不发送；投诉高风险转关联事件；短期回复不能当复购效果。": "Do not send marketing outreach without consent; route high-risk complaints to linked incidents; short-term reply rates are not repeat-purchase results.",
+    "0–10 选旅程断点；10–22 展开同类反馈与服务事件；22–32 看续缘/听澜/解忧形成修复分工；32–42 预览有边界的触达草稿；42–50 查看回执和后续观察位置，不伪造复购提升。": "0–10 Select a journey breakpoint; 10–22 expand similar feedback and service events; 22–32 see Xuyuan, Tinglan and Jieyou divide remediation work; 32–42 preview bounded outreach drafts; 42–50 review receipts and where later follow-up will appear, without fabricating repeat-purchase lift.",
+    "旅程信号": "Journey signals",
+    "来源、去重客群事件、适用范围": "Sources, deduplicated customer-segment events and applicable scope",
+    "原因分群": "Cause-based segmentation",
+    "体验断点、根因假设、影响对象": "Experience breakpoints, root-cause hypotheses and affected subjects",
+    "修复方案": "Remediation plan",
+    "内容/产品/服务修复任务": "Content, product and service remediation tasks",
+    "受控触达": "Controlled outreach",
+    "授权渠道、对象、触达回执": "Authorized channels, subjects and outreach receipts",
+    "体验学习": "Experience learning",
+    "问题关闭、复购观察、关联质量任务": "Issue closure, repeat-purchase observation and linked quality tasks",
+    # Scene 5: BVS-06
+    "数据产品工作台": "Data product workspace",
+    "业务需求契约": "Business requirements contract",
+    "版本化数据契约": "Versioned data contract",
+    "工具与界面候选版本": "Candidate tool and interface release",
+    "独立验收证据": "Independent acceptance evidence",
+    "运行与价值复盘": "Operations and value review",
+    "哪些决策卡在数据和工具上？": "Which decisions are stuck on data and tools?",
+    "谁要做什么经营决策、当前数据和系统、对象范围、验收标准；不是一个“帮我搭平台”的无限需求。": "Who needs to make which business decision, current data and systems, target scope and acceptance criteria; not an open-ended \"build me a platform\" request.",
+    "数据质量不够不发布可信结论；接口候选不等于可用工具；没有验收回执不跳到生产。": "Do not publish trusted conclusions when data quality is insufficient; a candidate interface is not a usable tool; do not promote to production without an acceptance record.",
+    "0–10 经营者提出明确决策问题；10–22 同尺解释两个口径差异；22–35 接桥/清源交付最小工具候选；35–45 门卫与安界检查权限；45–55 展示验收记录与发布状态，未通过保留候选。": "0–10 The operator frames a specific decision question; 10–22 Tongchi explains the difference between two definitions; 22–35 Jieqiao and Qingyuan deliver a minimal tool candidate; 35–45 Menwei and Anjie check permissions; 45–55 show acceptance records and release status, keeping unapproved work as a candidate.",
+    "需求契约": "Requirements contract",
+    "使用人、决策、对象、验收": "Users, decisions, targets and acceptance",
+    "数据契约": "Data contract",
+    "口径、血缘、质量、失败语义": "Definitions, lineage, quality and failure semantics",
+    "工具产品": "Tool product",
+    "最小可用候选、读写范围": "Minimal usable candidate and read/write scope",
+    "独立验收": "Independent acceptance",
+    "验收用例、权限/版本/回退证据": "Acceptance cases, permission, version and rollback evidence",
+    "运行改进": "Operational improvement",
+    "采用情况、运行质量、业务价值": "Adoption, operational quality and business value",
+    # Scene 6: BVS-07
+    "重大事件控制室": "Major incident control room",
+    "事件信号记录": "Incident signal record",
+    "最小保护方案": "Immediate safeguard plan",
+    "受控处置回执": "Controlled response receipt",
+    "根因与整改计划": "Root-cause and remediation plan",
+    "恢复证据": "Recovery evidence",
+    "出现严重风险，如何控制影响并恢复？": "When a serious risk emerges, how do we contain the impact and recover?",
+    "权威事件信号、影响对象、风险等级、已有证据；未证实告警进入待验证，不直接触发破坏性操作。": "Authoritative incident signals, affected subjects, risk level and existing evidence; unconfirmed alerts go to pending verification and never trigger destructive actions directly.",
+    "不确定状态先冻结相关高风险动作；超时不当失败盲重试；撤回动作本身也需要权限与可行性证明。": "When state is uncertain, freeze related high-risk actions first; a timeout is not a failure—do not blindly retry; rollback actions themselves require permission and proof of feasibility.",
+    "0–10 展开已脱敏的事件信号；10–20 选影响范围和最小保护；20–32 切协作看质守与独立复核；32–42 查看回执/未决项；42–50 对照恢复条件，未满足时停在冻结而非绿色完成。": "0–10 Expand de-identified incident signals; 10–20 select the impact scope and minimum safeguards; 20–32 switch to collaboration to see Zhishou and independent review; 32–42 review receipts and open items; 42–50 check recovery conditions, staying frozen when they are unmet rather than showing green completion.",
+    "权威信号": "Authoritative signals",
+    "来源、可信程度、影响对象": "Sources, credibility and affected subjects",
+    "范围与保护": "Scope and safeguards",
+    "最小必要保护与授权范围": "Minimum necessary safeguards and authorization scope",
+    "受控处置": "Controlled response",
+    "实际处置回执与未决风险": "Actual response receipts and open risks",
+    "根因与整改": "Root cause and remediation",
+    "根因证据、纠正预防行动": "Root-cause evidence, corrective and preventive actions",
+    "恢复与学习": "Recovery and learning",
+    "恢复条件、复核、正常策略证据": "Recovery conditions, review and evidence that normal policy is restored",
+    # Scene 7: BVS-08
+    "经营复盘与能力组合台": "Business review and capability portfolio desk",
+    "经营证据账本": "Business evidence ledger",
+    "能力差距地图": "Capability gap map",
+    "资源与能力组合决策": "Resource and capability portfolio decision",
+    "版本化变更包": "Versioned change package",
+    "周期核对记录": "Cycle reconciliation record",
+    "哪些投入继续，哪些能力需要调整？": "Which investments should continue, and which capabilities need adjustment?",
+    "可比经营事实、异常账、财务与风险证据、岗位/技能/工具运行记录。": "Comparable business facts, exception ledger, financial and risk evidence, and role, skill and tool operating records.",
+    "相关性不是能力缺口因果；缺完整账本不做确定性归因；新能力不能绕过评估直接替换运行版本。": "Correlation is not proof of a capability gap; do not make definitive attributions without a complete ledger; new capabilities cannot bypass evaluation to replace the live version.",
+    "0–10 选择复盘周期；10–22 展开一个事实与口径；22–32 明镜提交差距、守衡复核；32–43 知人/积知提出能力调整；43–55 展示版本评估与下一周期验证，不伪造经营改善数字。": "0–10 Select the review cycle; 10–22 expand one fact and its definition; 22–32 Mingjing submits gaps and Shouheng reviews; 32–43 Zhiren and Jizhi propose capability adjustments; 43–55 show version evaluation and next-cycle validation, without fabricating business improvement figures.",
+    "证据账本": "Evidence ledger",
+    "可比事实、异常与来源": "Comparable facts, exceptions and sources",
+    "差距诊断": "Gap diagnosis",
+    "经营差距与能力缺口的证据关系": "Evidence linking business gaps to capability shortfalls",
+    "组合选择": "Portfolio selection",
+    "继续/停止/纠偏与资源约束": "Continue, stop or correct course, with resource constraints",
+    "版本化变更": "Versioned change",
+    "岗位/知识/工具/运行版本与回退": "Role, knowledge, tool and runtime versions, with rollback",
+    "周期核对": "Cycle reconciliation",
+    "变更后的再验证与未决事项": "Post-change revalidation and open items",
+    # Scene 8: SHOPIFY-OPS
+    "已有店铺诊断与持续运营": "Existing store diagnosis and ongoing operations",
+    "店铺诊断范围": "Store diagnosis scope",
+    "可追溯经营快照": "Traceable business snapshot",
+    "多维诊断报告": "Multidimensional diagnosis report",
+    "优先行动与实验方案": "Prioritized action and experiment plan",
+    "运营回执与复核记录": "Operations receipts and review records",
+    "已有店铺先修什么，如何持续改进？": "What should an existing store fix first, and how do we keep improving?",
+    "店铺身份、目标、数据访问范围和基线成熟度。游客仅公开首页＋一个代表性商品页；深度阶段可接授权的经营数据，不能从公开URL推断后台访问权。": "Store identity, goals, data access scope and baseline maturity. Guest mode covers only the public homepage and one representative product page; deeper stages can use authorized business data, and backend access cannot be inferred from a public URL.",
+    "店铺锁定/反爬/无权限时不绕过；商品不匹配需用户确认；缺商品事实的建议稿使用待确认字段。只有草稿不显示发布成功。": "Do not bypass store locks, anti-bot protections or missing permissions; confirm mismatched products with the user; suggestion drafts lacking product facts use fields marked for confirmation. Drafts alone never display as successfully published.",
+    "0–8 粘贴已有店链接；8–16 确认公开页面范围/积分上限；16–30 展开一个可定位内容问题；30–42 展示原文与建议；42–52 切团队看自航与叙事交付/复核；52–60 看下一步选择：保存诊断、接入授权数据或另行确认行动。演示不实际修改店铺。": "0–8 Paste an existing store link; 8–16 confirm the public page scope and credit limit; 16–30 expand a locatable content issue; 30–42 show the original text and recommendation; 42–52 switch to the team view to see Zihang and Xushi deliver and review; 52–60 review next steps: save the diagnosis, connect authorized data or separately confirm actions. The demo never modifies the store.",
+    "店铺与范围确认": "Store and scope confirmation",
+    "自航主责；门卫核读写边界；用户确认具体对象": "Zihang owns the work; Menwei checks read/write boundaries; the user confirms specific targets",
+    "店铺/页面/访问范围卡": "Store, page and access scope card",
+    "同尺定义口径、清源处理质量；未知不填零": "Tongchi defines metrics and Qingyuan handles data quality; never fill unknowns with zero",
+    "公开页面快照或授权经营基线": "Public page snapshot or authorized business baseline",
+    "自航主责；听澜/叙事/点火/衡仓等按问题参与，不全员启动": "Zihang owns the work; Tinglan, Xushi, Dianhuo, Hengcang and others join as the issue requires—not every role is activated",
+    "带证据的问题清单": "Evidence-backed issue list",
+    "优先行动与实验": "Prioritized actions and experiments",
+    "自航整合；试真定义验证；守金审资源，安界/门卫按风险保障": "Zihang integrates; Shizhen defines validation; Shoujin reviews resources; Anjie and Menwei assure based on risk",
+    "优先清单、内容草稿、实验方案": "Priority list, content drafts and experiment plan",
+    "对应主价值流负责人履责；试真评估，诊断页汇总状态": "The relevant core-workflow owner is accountable; Shizhen evaluates, and the diagnosis page summarizes status",
+    "实施回执与效果复核": "Implementation receipts and outcome review",
+    # Scene 9: BRAND-GROWTH
+    "品牌建设与社媒增长": "Brand building and social media growth",
+    "品牌资产与社媒增长引擎": "Brand equity and social media growth engine",
+    "品牌定位与受众画布": "Brand positioning and audience canvas",
+    "社媒内容与达人矩阵计划": "Social content and creator matrix plan",
+    "合规素材与种草资产包": "Compliant creative and seeding asset pack",
+    "多平台投放与分发节奏表": "Multi-platform paid and distribution cadence",
+    "品牌声量与自然复购复盘": "Brand awareness and organic repeat-purchase review",
+    "如何把社媒内容、达人合作与广告沉淀为长期品牌资产？": "How do we turn social content, creator partnerships and advertising into long-term brand equity?",
+    "品牌声量与社媒增长方案": "Brand awareness and social media growth plan",
+    "品牌阶段、核心人群、目标市场、现有社媒账号及合规禁用宣称清单。公开素材可先诊断，后台授权数据需单独许可。": "Brand stage, core audience, target markets, existing social accounts and a list of prohibited claims. Public assets can be diagnosed first; backend data requires separate authorization.",
+    "禁止未经授权搬运原视频或冒用达人肖像；涉及效果与认证宣称必须经过法务与合规复核；未确认发布前只交付内容与投放草稿。": "Do not repost original videos without authorization or misuse creator likeness; performance and certification claims require legal and compliance review; before publishing is confirmed, deliver content and media plan drafts only.",
+    "0–10 明确品牌与受众定位；10–25 梳理内容矩阵与达人选品分工；25–40 展示素材合规与知识产权复核卡；40–52 对齐公域种草与付费放大节奏；52–60 输出可验证的声量、自然搜索与复购指标。": "0–10 Define brand and audience positioning; 10–25 map the content matrix and creator product-selection roles; 25–40 show the creative compliance and intellectual-property review card; 40–52 align organic seeding with paid amplification cadence; 52–60 output verifiable awareness, organic search and repeat-purchase metrics.",
+    "立言主责；同行/回声补充真实用户口吻与竞品心智缺口": "Liyan owns the work; Tongxing and Huisheng add real customer voice and competitor mindshare gaps",
+    "品牌核心叙事与禁忌词卡": "Core brand narrative and prohibited-claims card",
+    "内容与达人矩阵策划": "Content and creator matrix planning",
+    "叙事与结伴分工策划；按 TikTok、Instagram、YouTube 差异化设计": "Xushi and Jieban plan the work; design differentiated approaches for TikTok, Instagram and YouTube",
+    "多平台内容日历与达人分级清单": "Multi-platform content calendar and creator tier list",
+    "素材生产与合规复核": "Creative production and compliance review",
+    "绘影交付视觉分镜；律衡/安界把关著作权与合规边界": "Huiying delivers visual storyboards; Lvheng and Anjie check copyright and compliance boundaries",
+    "分级分镜脚本与广告宣称审查表": "Tiered storyboard scripts and advertising-claims review checklist",
+    "种草分发与投放放大": "Seeding distribution and paid amplification",
+    "结伴推进达人建联；点火做高潜素材付费测试与受众破圈": "Jieban leads creator outreach; Dianhuo runs paid tests on high-potential creative and audience expansion",
+    "达人联动排期与投放测款包": "Creator collaboration schedule and paid creative test pack",
+    "品牌资产与复购复盘": "Brand equity and repeat-purchase review",
+    "立言汇总品牌搜素、提及口碑与 CRM 沉淀；试真校验真实增量": "Liyan consolidates branded search, mentions and CRM records; Shizhen verifies true incrementality",
+    "自然声量与复购增量复盘卡": "Organic awareness and repeat-purchase lift review card",
+    "品牌定位": "Brand positioning",
+    "目标心智定位、差异化话术与禁忌边界明确": "Target mindshare positioning, differentiated messaging and prohibited boundaries are clear",
+    "矩阵策划": "Matrix planning",
+    "内容支柱、平台格式与达人匹配标准可落地": "Content pillars, platform formats and creator-fit criteria are actionable",
+    "素材与合标": "Creative and compliance",
+    "视觉参考与文本宣称经合规/法务独立复核": "Visual references and text claims undergo independent compliance and legal review",
+    "分发与放大": "Distribution and amplification",
+    "公域触达、达人寄样与预算测款节奏受控": "Organic reach, creator seeding and paid testing budgets are controlled",
+    "声量复盘": "Awareness review",
+    "自然声量、品牌词搜索与复购增量有实证依据": "Organic awareness, branded search and repeat-purchase lift are evidence-based",
+}
+
+def _catalog_english_data(value, pairs=None):
+    """Translate catalog JSON values by exact match only; reject partial or mixed output."""
+    if pairs is None:
+        pairs, _ = _translation_table()
+    def walk(item):
+        if isinstance(item, str):
+            if not re.search(r'[\u4e00-\u9fff]', item):
+                return item
+            translated = _CATALOG_EN.get(item) or pairs.get(item)
+            if not translated:
+                raise ValueError(f'Missing English catalog translation: {item}')
+            if re.search(r'[\u4e00-\u9fff]', translated):
+                raise ValueError(f'Catalog translation still contains Chinese: {item}')
+            return translated
+        if isinstance(item, list):
+            return [walk(child) for child in item]
+        if isinstance(item, dict):
+            return {key: walk(child) for key, child in item.items()}
+        return item
+    return walk(value)
+
+def _localize_catalog_script(code):
+    """Translate only JSON string values in catalog-data.js, preserving valid JS/JSON."""
+    match = re.search(r'window\.SAGE_CATALOG\s*=\s*(\{.*\})\s*;', code, re.S)
+    if not match:
+        raise ValueError('Unexpected catalog-data.js layout')
+    data = _catalog_english_data(json.loads(match.group(1)))
+    return code[:match.start()] + 'window.SAGE_CATALOG = ' + json.dumps(data, ensure_ascii=False, indent=2) + ';\n'
+
+def _localize_inline_catalogs(html):
+    """Localize the catalog JSON embedded directly in index-en.html (scripts stay protected elsewhere)."""
+    def replace(match):
+        attrs, body = match.group(1), match.group(2)
+        if not re.search(r'window\.SAGE_CATALOG\s*=\s*\{', body):
+            return match.group(0)
+        return f'<script{attrs}>{_localize_catalog_script(body)}</script>'
+    return re.sub(r'<script\b([^>]*)>([\s\S]*?)</script>', replace, html, flags=re.IGNORECASE)
+
+def _localize_js_string_literals(code):
+    """Translate reviewed Chinese UI string literals without touching code, links or ternaries."""
+    pairs, pattern = _translation_table()
+    def replace(match):
+        literal = match.group(0)
+        quote, content = literal[0], literal[1:-1]
+        if not re.search(r'[\u4e00-\u9fff]', content):
+            return literal
+        translated = _translate_segment(content, pairs, pattern)
+        if quote == "'":
+            translated = translated.replace("'", "\\'")
+        else:
+            translated = translated.replace('"', '\\"')
+        return quote + translated + quote
+    return re.sub(r"'(?:\\.|[^'\\\r\n])*'|\"(?:\\.|[^\"\\\r\n])*\"", replace, code)
+
+def _localize_content_pages_script(code):
+    replacements = (
+        ('我的账户', 'My account'),
+        ('管理账户与订阅', 'Manage account and billing'),
+        ('使用邮箱或手机号验证登录', 'Sign in with email or phone'),
+        ('登录', 'Sign in'),
+        ("'profile.html'", "'profile-en.html'"),
+        ("'auth.html?", "'auth-en.html?"),
+    )
+    for source, target in replacements:
+        code = code.replace(source, target)
+    return code
+
 def desktop_release(root):
     """Single source of truth for the macOS download page and its metadata."""
     data = json.loads((root / 'src' / 'desktop-release.json').read_text(encoding='utf-8'))
     version = data['version']
+    size_mb = data.get('size_mb')
+    sha256 = data.get('sha256')
     return {
         'version': version,
         'dmg': f'Sage-{version}-arm64.dmg',
         'dmg_url': f'/releases/Sage-{version}-arm64.dmg',
-        'size_mb': str(data['size_mb']),
-        'sha256': data['sha256'],
+        'size_mb': '' if size_mb in (None, '') else str(size_mb),
+        'sha256': '' if sha256 in (None, '') else str(sha256),
         'developer_id': data.get('developer_id', 'KUCMBTLGS8'),
         'notes': data['notes'],
     }
@@ -1667,17 +2032,28 @@ def desktop_release(root):
 
 def render_desktop_release(html, release, *, english=False):
     """Fill download page placeholders from the single desktop release config."""
+    size_mb = str(release.get('size_mb') or '').strip()
+    sha256 = str(release.get('sha256') or '').strip()
+    size_label = f'{size_mb} MB' if size_mb else ('Size pending sync' if english else '大小待同步')
+    if sha256:
+        checksum = f'SHA-256: {sha256.lower()}' if english else f'SHA-256：{sha256.lower()}'
+    else:
+        checksum = 'SHA-256: Checksum pending sync' if english else 'SHA-256：校验值待同步'
     values = {
         '{{DESKTOP_VERSION}}': release['version'],
         '{{DESKTOP_DEVELOPER_ID}}': release['developer_id'],
         '{{DESKTOP_DMG}}': release['dmg'],
         '{{DESKTOP_DMG_URL}}': release['dmg_url'],
-        '{{DESKTOP_SIZE_MB}}': release['size_mb'],
-        '{{DESKTOP_SHA256}}': release['sha256'],
+        '{{DESKTOP_SIZE_MB}}': size_mb,
+        '{{DESKTOP_SIZE_LABEL}}': size_label,
+        '{{DESKTOP_SHA256}}': sha256,
+        '{{DESKTOP_CHECKSUM}}': checksum,
         '{{DESKTOP_NOTES}}': release['notes']['en' if english else 'zh'],
     }
     for token, value in values.items():
         html = html.replace(token, value)
+    if '{{DESKTOP_' in html:
+        raise ValueError('Unresolved desktop release placeholder remains')
     return html
 
 
@@ -1686,12 +2062,24 @@ def build_localized_pages(root):
     source, destination = root / 'src/pages', root / 'pages'
     titles = {'team':'AI 团队','enterprise':'企业服务','pricing':'价格','docs':'文档','download':'下载 Sage','product':'产品方案','privacy':'隐私政策','terms':'服务条款'}
     scripts = {'team':['catalog-data','team-page'], 'enterprise':['info-pages'], 'pricing':['info-pages'], 'product':['catalog-data','catalog']}
+    native_bilingual_scripts = {'ai-team', 'auth-oidc', 'experience', 'site-shell'}
+    legacy_verbatim_scripts = {'info-pages', 'team-page'}
     for path in source.glob('*.js'):
         if path.stem in {'billing', 'auth', 'profile', 'notifications', 'docs-page', 'docs-articles-en', 'store', 'store-device', 'store-run', 'store-confirm'}:
             continue  # Account, billing and store use explicit bilingual copy, not substring translation.
         if path.stem == 'catalog':
             continue  # Unreleased product-design route; not linked from English navigation.
-        code = english_links(translate(path.read_text(encoding='utf-8')))
+        raw = path.read_text(encoding='utf-8')
+        if path.stem in native_bilingual_scripts or path.stem in legacy_verbatim_scripts:
+            code = raw  # Native text(zh,en)/en branches stay intact; unreferenced legacy scripts stay valid.
+        elif path.stem == 'catalog-data':
+            code = _localize_catalog_script(raw)
+        elif path.stem == 'content-pages':
+            code = _localize_content_pages_script(raw)
+        elif path.stem == 'enterprise-page':
+            code = _localize_js_string_literals(raw)
+        else:
+            code = raw
         (destination / (path.stem + '-en.js')).write_text(code, encoding='utf-8')
     store_pages = {
         'store', 'store-content-review', 'store-storyboard', 'store-data-collect',
@@ -1711,17 +2099,17 @@ def build_localized_pages(root):
             continue
         if path.stem == 'auth':
             (destination / path.name).write_text(html, encoding='utf-8')
-            en = html.replace('lang="zh-CN"', 'lang="en"').replace('登录 · Sage', 'Sign in · Sage')
+            en = _set_html_lang(html).replace('登录 · Sage', 'Sign in · Sage')
             en = en.replace('正在连接账户服务…', 'Connecting to account services…').replace('请启用 JavaScript。未验证身份前不会开通账户。', 'Enable JavaScript. Identity verification is required to access an account.')
             (destination / 'auth-en.html').write_text(en, encoding='utf-8')
             continue
         if 'data-billing-page=' in html:
             (destination / path.name).write_text(html, encoding='utf-8')
-            en = html.replace('lang="zh-CN"', 'lang="en"')
+            en = _set_html_lang(html)
             title = {'pricing': 'Pricing', 'checkout': 'Review plan', 'billing': 'Billing'}[path.stem]
             en = re.sub(r'<title>.*?</title>', f'<title>{title} · Sage</title>', en)
             en = en.replace('正在加载 Sage 方案…', 'Loading Sage plans…').replace('正在加载方案…', 'Loading plan…').replace('正在加载账单中心…', 'Loading billing…')
-            en = en.replace('请启用 JavaScript 查看方案。当前未开放收款。', 'Enable JavaScript to view plans. Payments are not available.').replace('请启用 JavaScript。当前未开放收款。', 'Enable JavaScript. Payments are not available.').replace('请启用 JavaScript。未登录时不会展示账户数据。', 'Enable JavaScript. Account data requires authentication.')
+            en = en.replace('请启用 JavaScript 查看方案与当前可用状态。', 'Enable JavaScript to view plans and current availability.').replace('请启用 JavaScript 查看方案、价格与当前可用状态。', 'Enable JavaScript to view plans, prices and current availability.').replace('请启用 JavaScript。未登录时不会展示账户数据。', 'Enable JavaScript. Account data requires authentication.')
             (destination / (path.stem + '-en.html')).write_text(en, encoding='utf-8')
             continue
         if '<!doctype' not in html.lower():
@@ -1740,7 +2128,7 @@ def build_localized_pages(root):
             release = desktop_release(root)
             zh = render_desktop_release(language_dropdown(html, path.stem), release, english=False)
             (destination / path.name).write_text(zh, encoding='utf-8')
-            en = english_links(translate(html)).replace('lang="zh-CN"', 'lang="en"')
+            en = _set_html_lang(english_links(translate(html)))
             en = re.sub(r'src="([\w-]+)\.js"', r'src="\1-en.js"', en)
             en = en.replace('href="download-en.html">English', 'href="download.html" lang="zh-CN">中文')
             en = render_desktop_release(language_dropdown(en, path.stem, True), release, english=True)
@@ -1751,7 +2139,7 @@ def build_localized_pages(root):
             (destination / 'product-en.html').unlink(missing_ok=True)
             (destination / 'catalog-en.js').unlink(missing_ok=True)
             continue
-        en = english_links(translate(html)).replace('lang="zh-CN"','lang="en"')
+        en = _set_html_lang(english_links(translate(html)))
         en = re.sub(r'src="([\w-]+)\.js"',r'src="\1-en.js"',en)
         if path.stem in {'profile', 'notifications'}:
             en = en.replace(f'src="{path.stem}-en.js"', f'src="{path.stem}.js"')

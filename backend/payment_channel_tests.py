@@ -665,6 +665,15 @@ class AlipayVerifiedFactTests(TransactionTestCase):
                 with self.assertRaisesRegex(ValueError,'^ALIPAY_PAYMENT_INVALID$'):
                     self.fact(self.notification(gmt_payment=value))
 
+    def test_bounded_clock_skew_accepts_within_30s_and_rejects_60s_future(self):
+        for value, expected in (
+                ('2026-10-16 08:02:30', datetime(2026,10,16,0,2,30,tzinfo=datetime_timezone.utc)),
+                ('2026-10-16 08:01:30', datetime(2026,10,16,0,1,30,tzinfo=datetime_timezone.utc))):
+            with self.subTest(value=value):
+                self.assertEqual(self.fact(self.notification(gmt_payment=value))['paid_at'], expected)
+        with self.assertRaisesRegex(ValueError,'^ALIPAY_PAYMENT_INVALID$'):
+            self.fact(self.notification(gmt_payment='2026-10-16 08:03:00'))
+
     def test_unapproved_identity_or_key_cannot_verify_money(self):
         wrong = rsa.generate_private_key(public_exponent=65537,key_size=2048)
         wrong_key = wrong.public_key().public_bytes(serialization.Encoding.PEM,

@@ -4,7 +4,7 @@
   "sha256": "f00df9298fe3dc03383038cb6356771b53327a5f5a6a5d84f633888a754e9e98",
   "developer_id": "KUCMBTLGS8",
   "notes": {
-    "zh": "0.3.0 升级 V2 桌面工作台，内置 53 位跨境专家与 94 份 SKILL.md、四大定点十进制核算器、多计费主体云端账本、Store AccessPlan Ed25519 验签挂载、六层知识权限真交集与 .xlsx 字节级回滚，并支持 SHA-256 校验自更新。",
-    "en": "0.3.0 upgrades the V2 desktop workspace with 53 trade specialists and 94 built-in SKILL.md files, four fixed-decimal calculators, multi-account cloud ledgers, Ed25519-verified Store AccessPlan mounting, six-layer knowledge access intersection, byte-level .xlsx rollback, and SHA-256 verified auto-updates."
+    "zh": "0.3.0 升级 V2 桌面工作台，内置 53 位跨境专家与 94 份 SKILL.md、四大定点十进制核算器、多计费主体云端账本、Store AccessPlan HMAC-SHA256 计划验签 · .sagepack Ed25519 制品签名、六层知识权限真交集与 .xlsx 字节级回滚，并支持 SHA-256 校验自更新。",
+    "en": "0.3.0 upgrades the V2 desktop workspace with 53 trade specialists and 94 built-in SKILL.md files, four fixed-decimal calculators, multi-account cloud ledgers, Store AccessPlan HMAC-SHA256 plan verification · .sagepack Ed25519 artifact signing, six-layer knowledge access intersection, byte-level .xlsx rollback, and SHA-256 verified auto-updates."
   }
 }

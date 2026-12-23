@@ -57,6 +57,8 @@ class OidcFixture(TestCase):
         return base64.urlsafe_b64encode(raw).rstrip(b'=').decode()
 
     def setUp(self):
+        oidc_rp.reset_caches()
+        self.addCleanup(oidc_rp.reset_caches)
         self.client = Client(enforce_csrf_checks=True)
         self.csrf = self.client.get('/api/auth/session').json()['csrf_token']
         self.discovery = {
@@ -169,6 +171,36 @@ class OidcStartTests(OidcFixture):
         response = self.start()
         self.assertEqual(response.status_code, 409)
 
+    def test_discovery_and_jwks_are_cached_across_requests(self):
+        self.authorization()
+        self.assertEqual(sum('/.well-known/openid-configuration' in url for url in self.get_calls), 1)
+        self.assertEqual(sum(url == ISSUER + '/jwks' for url in self.get_calls), 0)
+        query = self.authorization()
+        self.assertEqual(sum('/.well-known/openid-configuration' in url for url in self.get_calls), 1)
+        self.claims = self.claims_for(query['nonce'])
+        response = self.client.get('/api/auth/oidc/callback?' + urlencode({
+            'state': query['state'], 'code': 'fixture-code'}))
+        self.assertEqual(response.status_code, 303)
+        self.assertEqual(sum('/.well-known/openid-configuration' in url for url in self.get_calls), 1)
+        self.assertEqual(sum(url == ISSUER + '/jwks' for url in self.get_calls), 1)
+        other = Client(enforce_csrf_checks=True)
+        csrf = other.get('/api/auth/session').json()['csrf_token']
+        res = other.post('/api/auth/oidc/start',
+            json.dumps({'return_to': '/pages/pricing.html', 'language': 'zh'}),
+            content_type='application/json', HTTP_X_CSRFTOKEN=csrf)
+        self.assertEqual(res.status_code, 201)
+        self.assertEqual(sum('/.well-known/openid-configuration' in url for url in self.get_calls), 1)
+        base = ISSUER.rstrip('/')
+        ts, doc = oidc_rp._discovery_cache[base]
+        oidc_rp._discovery_cache[base] = (ts - oidc_rp.CACHE_TTL_SECONDS - 1, doc)
+        fresh = Client(enforce_csrf_checks=True)
+        fresh_csrf = fresh.get('/api/auth/session').json()['csrf_token']
+        expired = fresh.post('/api/auth/oidc/start',
+            json.dumps({'return_to': '/pages/pricing.html', 'language': 'zh'}),
+            content_type='application/json', HTTP_X_CSRFTOKEN=fresh_csrf)
+        self.assertEqual(expired.status_code, 201)
+        self.assertEqual(sum('/.well-known/openid-configuration' in url for url in self.get_calls), 2)
+
     def test_ready_rejects_insecure_redirect_and_missing_scope(self):
         with override_settings(OIDC_REDIRECT_URI='http://sage.example.invalid/api/auth/oidc/callback'):
             self.assertFalse(oidc_rp.ready())
@@ -199,6 +231,38 @@ class OidcCallbackTests(OidcFixture):
         self.assertTrue(AuditEvent.objects.filter(actor=user, action='auth.oidc_registered').exists())
         self.assertNotEqual(self.client.session.session_key, old_key)
         self.assertTrue(self.client.get('/api/auth/session').json()['authenticated'])
+
+    def test_malformed_verified_phone_claim_is_rejected_not_500(self):
+        for bad in (12345, None, 'not-a-phone'):
+            with self.subTest(phone_number=bad):
+                self.client = Client(enforce_csrf_checks=True)
+                self.csrf = self.client.get('/api/auth/session').json()['csrf_token']
+                response, _, _ = self.login(phone_number_verified=True, phone_number=bad)
+                self.assertEqual(response.status_code, 303)
+                self.assertIn('oidc=rejected', response['Location'])
+                self.assertFalse(self.client.get('/api/auth/session').json()['authenticated'])
+                self.assertEqual(ExternalIdentity.objects.count(), 0)
+
+    def test_standard_and_legacy_verified_phone_claims_link_existing_phone_account(self):
+        from django.contrib.auth import get_user_model
+        from .models import LoginIdentity
+        standard = get_user_model().objects.create_user(username='oidc-phone-std')
+        LoginIdentity.objects.create(user=standard, method='phone', identifier='+8613800138000')
+        legacy = get_user_model().objects.create_user(username='oidc-phone-legacy')
+        LoginIdentity.objects.create(user=legacy, method='phone', identifier='+8613800138001')
+        for subject, phone, expected, extra in (
+            ('subject-oidc-phone-std', '8613800138000', standard, {'phone_number_verified': True}),
+            ('subject-oidc-phone-legacy', '8613800138001', legacy, {'phone_verified': True}),
+        ):
+            with self.subTest(subject=subject):
+                self.client = Client(enforce_csrf_checks=True)
+                self.csrf = self.client.get('/api/auth/session').json()['csrf_token']
+                response, _, _ = self.login(
+                    sub=subject, email=f'{subject}@example.invalid', email_verified=False,
+                    phone_number=phone, **extra)
+                self.assertEqual(response.status_code, 303)
+                mapping = ExternalIdentity.objects.get(issuer=ISSUER, subject=subject)
+                self.assertEqual(mapping.user_id, expected.pk)
 
     def test_es384_signed_id_token_is_accepted(self):
         key = ec.generate_private_key(ec.SECP384R1())
@@ -321,6 +385,7 @@ class OidcLogoutTests(OidcFixture):
         self.assertEqual(response.status_code, 303)
         self.csrf = self.client.get('/api/auth/session').json()['csrf_token']
         self.discovery['token_endpoint'] = 'http://insecure.invalid/token'
+        oidc_rp.reset_caches()
         response = self.client.post('/api/auth/oidc/logout', json.dumps({}),
             content_type='application/json', HTTP_X_CSRFTOKEN=self.csrf)
         self.assertEqual(response.status_code, 200)

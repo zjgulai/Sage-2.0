@@ -1685,6 +1685,24 @@ class CommerceTests(TransactionTestCase):
         with self.assertRaisesRegex(ValueError, "RECEIPT_CONFLICT"):
             record_confirmed_payment(self.account, order["id"], **kwargs)
 
+    def test_wechat_receipt_replay_with_paid_at_drift_is_idempotent_but_conflicts_raise(self):
+        order = self.order()
+        kwargs = dict(channel="wechat", merchant_reference="fixture-shenzhen",
+            transaction_reference="wechat-drift-receipt", amount_minor=731, currency="CNY",
+            paid_at=self.now, evidence_hash="b" * 64)
+        first = record_confirmed_payment(self.account, order["id"], **kwargs)
+        self.assertEqual(first["disposition"], "identity_mismatch_review")
+        replay = record_confirmed_payment(self.account, order["id"],
+            **{**kwargs, "paid_at": self.now + timedelta(microseconds=500000),
+               "evidence_hash": "c" * 64})
+        self.assertEqual(replay, first)
+        self.assertEqual(PaymentFact.objects.get().paid_at, self.now)
+        self.assertEqual(PaymentFact.objects.count(), 1)
+        with self.assertRaisesRegex(ValueError, "RECEIPT_CONFLICT"):
+            record_confirmed_payment(self.account, order["id"],
+                **{**kwargs, "amount_minor": 730})
+        self.assertEqual(PaymentFact.objects.count(), 1)
+
     def test_receipt_survives_delivery_failure_and_can_be_repaired(self):
         order = self.order()
         with patch("backend.commerce.billing.grant_credits", side_effect=ValueError("LEDGER_INCONSISTENT")):

@@ -1,17 +1,12 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect } from 'react';
 import Link from 'next/link';
-import { storeFetchJson } from '@/lib/api-client';
-import {
-  SYNTHETIC_VERSION_RECORDS,
-  type VersionGovernanceRecord,
-} from '@/lib/governance-data';
 import {
   evaluateVersionUpdateDecision,
   type VersionTrackStrategy,
 } from '@/lib/governance-engine';
-import { pickLocale, type Locale } from '@/lib/i18n';
+import { localizeHref, pickLocale, type Locale } from '@/lib/i18n';
 import { GOVERNANCE_MESSAGES } from '@/locales/governance.messages';
 import {
   GovernanceEmptyOrPaginationFooter,
@@ -33,48 +28,40 @@ export function VersionUpdateView({
 }): React.JSX.Element {
   const dict = pickLocale(GOVERNANCE_MESSAGES, locale).version;
 
+  const records = useGovernanceCenterStore((s) => s.versionRecords);
+  const versionsLoading = useGovernanceCenterStore((s) => s.versionsLoading);
+  const versionsError = useGovernanceCenterStore((s) => s.versionsError);
   const strategiesBySlug = useGovernanceCenterStore((s) => s.strategiesBySlug);
   const pinnedSlugs = useGovernanceCenterStore((s) => s.pinnedSlugs);
   const switchedVersionsBySlug = useGovernanceCenterStore(
     (s) => s.switchedVersionsBySlug,
   );
+  const versionActionPending = useGovernanceCenterStore(
+    (s) => s.versionActionPending,
+  );
+  const versionActionError = useGovernanceCenterStore(
+    (s) => s.versionActionError,
+  );
+  const versionUpgradeRoute = useGovernanceCenterStore(
+    (s) => s.versionUpgradeRoute,
+  );
+  const loadVersions = useGovernanceCenterStore((s) => s.loadVersions);
   const setVersionStrategy = useGovernanceCenterStore(
     (s) => s.setVersionStrategy,
   );
-  const togglePinVersion = useGovernanceCenterStore((s) => s.togglePinVersion);
-  const recordCompatibleSwitch = useGovernanceCenterStore(
-    (s) => s.recordCompatibleSwitch,
-  );
-
-  const [records, setRecords] = useState<readonly VersionGovernanceRecord[]>(
-    SYNTHETIC_VERSION_RECORDS,
+  const switchVersion = useGovernanceCenterStore((s) => s.switchVersion);
+  const togglePinVersion = useGovernanceCenterStore(
+    (s) => s.togglePinVersion,
   );
 
   useEffect(() => {
-    let active = true;
-    void storeFetchJson<{
-      readonly items?: readonly VersionGovernanceRecord[];
-    }>(`/api/store/v1/governance/versions?lang=${locale}`, {
-      method: 'GET',
-      timeoutMs: 4_000,
-    })
-      .then((res) => {
-        if (active && Array.isArray(res?.items) && res.items.length > 0) {
-          setRecords(res.items);
-        }
-      })
-      .catch(() => {
-        // Offline / static export mode retains synthetic baseline records.
-      });
-    return () => {
-      active = false;
-    };
-  }, [locale]);
+    void loadVersions(locale === 'en' ? 'en' : 'zh');
+  }, [locale, loadVersions]);
 
   const fp = useGovernanceFilteredPagination(records);
 
   const handleCompatibleSwitch = async (
-    rec: VersionGovernanceRecord,
+    rec: (typeof records)[number],
     strategy: VersionTrackStrategy,
   ): Promise<void> => {
     const evalRes = evaluateVersionUpdateDecision({
@@ -89,21 +76,7 @@ export function VersionUpdateView({
     if (!evalRes.canDirectSwitch) {
       return;
     }
-
-    try {
-      await storeFetchJson('/api/store/v1/governance/versions/switch', {
-        method: 'POST',
-        body: {
-          slug: rec.slug,
-          strategy,
-          target_version: rec.latestReleaseVersion,
-        },
-        timeoutMs: 3_500,
-      });
-    } catch {
-      // Offline static mode applies deterministic compatible version switch locally.
-    }
-    recordCompatibleSwitch(rec.slug, rec.latestReleaseVersion);
+    await switchVersion(rec.slug, rec.latestReleaseVersion, strategy);
   };
 
   return (
@@ -143,18 +116,53 @@ export function VersionUpdateView({
         onResetAll={fp.resetAllFilters}
       />
 
+      {versionsLoading && records.length === 0 && (
+        <HairlineCard className="p-5 text-center text-xs text-on-surface-muted sm:text-sm">
+          {locale === 'en'
+            ? 'Loading version governance records…'
+            : '正在加载版本治理记录…'}
+        </HairlineCard>
+      )}
+      {versionsError && (
+        <div
+          role="alert"
+          className="rounded-md border border-error/40 bg-error-soft px-4 py-2.5 text-xs font-medium text-error"
+        >
+          {versionsError}
+        </div>
+      )}
+      {versionActionError && (
+        <div
+          role="alert"
+          className="rounded-md border border-error/40 bg-error-soft px-4 py-2.5 text-xs font-medium text-error"
+        >
+          {versionActionError}
+        </div>
+      )}
+      {versionUpgradeRoute && (
+        <div className="rounded-md border border-warning/50 bg-warning-soft px-4 py-2.5 text-xs font-medium text-warning">
+          <Link href={localizeHref(versionUpgradeRoute, locale)} className="underline">
+            {locale === 'en'
+              ? 'Upgrade Access Plan required →'
+              : '前往签发升级接入计划 →'}
+          </Link>
+        </div>
+      )}
+
       {/* Version & 4D Diff Cards */}
       {fp.pagedItems.length > 0 && (
         <div className="space-y-4">
           {fp.pagedItems.map((rec) => {
             const activeStrategy: VersionTrackStrategy =
               strategiesBySlug[rec.slug] ?? rec.defaultStrategy;
-            const isPinned = pinnedSlugs.includes(rec.slug);
+            const isPinned =
+              pinnedSlugs.includes(rec.slug) ||
+              activeStrategy === 'INDEPENDENT';
             const switchedTo = switchedVersionsBySlug[rec.slug];
 
             const evalDecision = evaluateVersionUpdateDecision({
               slug: rec.slug,
-              currentReleaseVersion: rec.currentReleaseVersion,
+              currentReleaseVersion: switchedTo ?? rec.currentReleaseVersion,
               targetReleaseVersion: rec.latestReleaseVersion,
               activePlanCode: rec.activePlanCode,
               strategy: activeStrategy,
@@ -292,7 +300,7 @@ export function VersionUpdateView({
                   </div>
                 )}
 
-                {/* Action Bar: Upgrade AccessPlan CTA vs Direct Compatible Switch + Pin Current Version */}
+                {/* Action Bar */}
                 <div className="space-y-2 border-t border-border pt-3">
                   <div className="flex flex-wrap items-center justify-between gap-3">
                     <div className="flex flex-wrap items-center gap-2.5">
@@ -300,22 +308,23 @@ export function VersionUpdateView({
                         'REQUIRES_UPGRADE_ACCESS_PLAN' &&
                       evalDecision.upgradeAccessHref ? (
                         <Link
-                          href={evalDecision.upgradeAccessHref.replace(
-                            /^\/en\//,
-                            '/en/',
-                          )}
+                          href={evalDecision.upgradeAccessHref}
                           className="inline-flex min-h-[42px] items-center rounded-full bg-primary px-5 text-xs font-medium text-on-primary hover:bg-primary-hover"
                         >
                           {dict.upgradePlanCta}
                         </Link>
-                      ) : switchedTo ? (
+                      ) : switchedTo === rec.latestReleaseVersion ? (
                         <StatusBadge tone="success">
                           {dict.switchedBadge} ({switchedTo})
                         </StatusBadge>
                       ) : (
                         <button
                           type="button"
-                          disabled={!evalDecision.canDirectSwitch || isPinned}
+                          disabled={
+                            !evalDecision.canDirectSwitch ||
+                            isPinned ||
+                            versionActionPending
+                          }
                           onClick={() =>
                             void handleCompatibleSwitch(rec, activeStrategy)
                           }
@@ -328,8 +337,9 @@ export function VersionUpdateView({
                       <button
                         type="button"
                         aria-pressed={isPinned}
-                        onClick={() => togglePinVersion(rec.slug)}
-                        className={`inline-flex min-h-[42px] items-center rounded-full border px-4 text-xs font-medium spring-transition ${
+                        disabled={versionActionPending}
+                        onClick={() => void togglePinVersion(rec.slug)}
+                        className={`inline-flex min-h-[42px] items-center rounded-full border px-4 text-xs font-medium spring-transition disabled:opacity-45 ${
                           isPinned
                             ? 'border-primary bg-surface-tint text-primary-text'
                             : 'border-border bg-surface text-on-surface hover:bg-surface-soft'

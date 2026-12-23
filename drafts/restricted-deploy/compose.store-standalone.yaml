@@ -44,7 +44,6 @@ x-app: &app
     SAGE_AUTH_OIDC_ENABLED: "1"
     SAGE_OIDC_ISSUER: https://auth.sagegogo.com/oidc
     SAGE_OIDC_CLIENT_ID: ${SAGE_OIDC_CLIENT_ID:-e3zwutfqpnh90ywhh1ul1}
-    SAGE_OIDC_CLIENT_SECRET: ${SAGE_OIDC_CLIENT_SECRET:?Set the OIDC client secret}
     SAGE_OIDC_REDIRECT_URI: https://store.sagegogo.com/api/auth/oidc/callback
     SAGE_OIDC_POST_LOGOUT_REDIRECT_URI: https://store.sagegogo.com/
     SAGE_OIDC_SCOPE: openid profile email phone
@@ -54,13 +53,13 @@ x-app: &app
     SAGE_ACCOUNT_DELETION_ENABLED: "0"
     SAGE_STORE_REVIEW_MCP_URL: ${SAGE_STORE_REVIEW_MCP_URL:-}
     SAGE_STORE_SUPPLY_ACTIVATION_ENABLED: ${SAGE_STORE_SUPPLY_ACTIVATION_ENABLED:-}
-    SAGE_STORE_WORKFLOW_LIVE_CHARGE_ENABLED: ${SAGE_STORE_WORKFLOW_LIVE_CHARGE_ENABLED:-}
     SAGE_STORE_SENTIMENT_ENGINE_URL: ${SAGE_STORE_SENTIMENT_ENGINE_URL:-}
     SAGE_STORE_SENTIMENT_LLM_BASE_URL: ${SAGE_STORE_SENTIMENT_LLM_BASE_URL:-}
     SAGE_STORE_SENTIMENT_LLM_MODEL: ${SAGE_STORE_SENTIMENT_LLM_MODEL:-}
     SAGE_STORE_SENTIMENT_REVIEWS_JSONL: ${SAGE_STORE_SENTIMENT_REVIEWS_JSONL:-}
-    SAGE_STORE_SENTIMENT_ENGINE_KEY: ${SAGE_STORE_SENTIMENT_ENGINE_KEY:-}
-    SAGE_STORE_SENTIMENT_LLM_API_KEY: ${SAGE_STORE_SENTIMENT_LLM_API_KEY:-}
+    SAGE_STORE_V13_AD_REPORTS_JSONL: ${SAGE_STORE_V13_AD_REPORTS_JSONL:-}
+    SAGE_STORE_V13_DATA_COLLECT_JSONL: ${SAGE_STORE_V13_DATA_COLLECT_JSONL:-}
+    SAGE_STORE_SAGEPACK_PRIVATE_KEY_FILE: /run/secrets/sagepack_private_key.pem
     HTTPS_PROXY: http://egress:3128
     NO_PROXY: localhost,127.0.0.1,db
   secrets:
@@ -69,6 +68,8 @@ x-app: &app
       target: db_password
     - source: auth_credentials
       target: auth_credentials.json
+    - source: sagepack_private_key
+      target: sagepack_private_key.pem
   volumes:
     - store_files:/app/store-files
     - avatars:/app/media
@@ -158,3 +159,5 @@ secrets:
     file: "${SAGE_DOCKER_SECRETS_DIR:?Set the private secret directory}/db_migrate_password"
   auth_credentials:
     file: "${SAGE_DOCKER_SECRETS_DIR:?Set the private secret directory}/auth_credentials.json"
+  sagepack_private_key:
+    file: "${SAGE_DOCKER_SECRETS_DIR:?Set the private secret directory}/sagepack_private_key.pem"

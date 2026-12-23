@@ -16,6 +16,13 @@ import {
   type SyntheticTrialSampleDto,
   type SyntheticTrialVerdictRow,
 } from '@/lib/runtime-console-data';
+import { asRecord, asString } from '@/lib/store-api-mappers';
+import {
+  mapSyntheticTrialResponse,
+  TRIAL_LOCAL_TO_API_INSTANCE_KEY,
+  type SyntheticTrialApiResponse,
+} from '@/lib/store-governance-mappers';
+import { describeStoreError } from '@/lib/store-http';
 import { TRIAL_REMOTE_MESSAGES } from '@/locales/trial-remote.messages';
 import { TrialRemoteSubNav } from '@/components/shell/SubNavBars';
 import { ThumbZoneActionBar } from '@/components/shell/ThumbZoneActionBar';
@@ -27,6 +34,12 @@ import {
 } from '@/components/ui/Primitives';
 
 type VerdictFilterKey = 'all' | 'non_compliant' | 'compliant' | 'honest_retained';
+
+interface LiveWorkflowInfo {
+  readonly runnable: boolean;
+  readonly status: string;
+  readonly signup: boolean;
+}
 
 function TrialSlugQuerySync({
   onSlug,
@@ -56,11 +69,18 @@ export function TrialSandboxView({
     SyntheticTrialSampleDto['instanceId']
   >(SYNTHETIC_TRIAL_SAMPLES[0]!.instanceId);
   const [verdictFilter, setVerdictFilter] = useState<VerdictFilterKey>('all');
-  const [liveSampleReady, setLiveSampleReady] = useState<boolean>(false);
+  const [trialApi, setTrialApi] = useState<SyntheticTrialApiResponse | null>(
+    null,
+  );
+  const [trialApiLoading, setTrialApiLoading] = useState<boolean>(false);
+  const [trialApiError, setTrialApiError] = useState<string | null>(null);
+  const [workflowMap, setWorkflowMap] = useState<Record<string, LiveWorkflowInfo>>(
+    {},
+  );
+  const [workflowsError, setWorkflowsError] = useState<string | null>(null);
   const [signedUpSlugs, setSignedUpSlugs] = useState<Record<string, boolean>>({});
-  const [liveRunnableSlugs, setLiveRunnableSlugs] = useState<
-    Record<string, boolean>
-  >({});
+  const [signupPendingSlug, setSignupPendingSlug] = useState<string | null>(null);
+  const [signupErrors, setSignupErrors] = useState<Record<string, string>>({});
 
   const handleRequestedSlug = React.useCallback((slug: string) => {
     const matched = SYNTHETIC_TRIAL_SAMPLES.find((s) => s.workflowSlug === slug);
@@ -78,42 +98,65 @@ export function TrialSandboxView({
 
   useEffect(() => {
     let cancelled = false;
-    async function probeSandboxAndWorkflows(): Promise<void> {
+    async function loadSyntheticTrial(): Promise<void> {
+      setTrialApiLoading(true);
+      setTrialApiError(null);
+      const apiInstance =
+        TRIAL_LOCAL_TO_API_INSTANCE_KEY[activeSample.instanceId] ?? 'inst_syn_01';
       try {
-        await storeFetchJson<unknown>(
-          `/api/store/v1/trials/synthetic?slug=${encodeURIComponent(activeSample.workflowSlug)}&instance=${encodeURIComponent(activeSample.instanceId)}&lang=${locale}`,
-          { method: 'GET', timeoutMs: 3_500 },
+        const raw = await storeFetchJson<unknown>(
+          `/api/store/v1/trials/synthetic?slug=${encodeURIComponent(activeSample.workflowSlug)}&instance=${encodeURIComponent(apiInstance)}&lang=${locale}`,
+          { method: 'GET', timeoutMs: 4_000 },
         );
+        const mapped = mapSyntheticTrialResponse(raw);
+        if (cancelled) return;
+        if (!mapped) {
+          setTrialApi(null);
+          setTrialApiError('INVALID_TRIAL_RESPONSE');
+        } else {
+          setTrialApi(mapped);
+        }
+      } catch (err) {
         if (!cancelled) {
-          setLiveSampleReady(true);
+          setTrialApi(null);
+          setTrialApiError(describeStoreError(err).text);
         }
-      } catch {
-        if (!cancelled) {
-          setLiveSampleReady(false);
-        }
-      }
-
-      try {
-        const wfResp = await storeFetchJson<{
-          readonly workflows?: readonly {
-            readonly slug?: string;
-            readonly runnable?: boolean;
-          }[];
-        }>('/api/store/workflows', { method: 'GET', timeoutMs: 3_500 });
-        if (!cancelled && Array.isArray(wfResp?.workflows)) {
-          const map: Record<string, boolean> = {};
-          for (const wf of wfResp.workflows) {
-            if (wf.slug) {
-              map[wf.slug] = Boolean(wf.runnable);
-            }
-          }
-          setLiveRunnableSlugs(map);
-        }
-      } catch {
-        // Keep deterministic Wave 1 baseline gates when offline.
+      } finally {
+        if (!cancelled) setTrialApiLoading(false);
       }
     }
-    void probeSandboxAndWorkflows();
+    async function loadWorkflows(): Promise<void> {
+      try {
+        const raw = await storeFetchJson<unknown>('/api/store/workflows', {
+          method: 'GET',
+          timeoutMs: 4_000,
+        });
+        const body = asRecord(raw) ?? {};
+        const items = Array.isArray(body.items) ? body.items : [];
+        const map: Record<string, LiveWorkflowInfo> = {};
+        for (const entry of items) {
+          const rec = asRecord(entry);
+          const slug = asString(rec?.slug);
+          if (!slug) continue;
+          map[slug] = {
+            runnable: rec?.runnable === true,
+            status: asString(rec?.status) || 'preparing',
+            signup: rec?.signup !== null && rec?.signup !== undefined,
+          };
+        }
+        if (!cancelled) {
+          setWorkflowMap(map);
+          setWorkflowsError(null);
+        }
+      } catch (err) {
+        if (!cancelled) {
+          setWorkflowMap({});
+          setWorkflowsError(describeStoreError(err).text);
+        }
+      }
+    }
+    void loadSyntheticTrial();
+    void loadWorkflows();
     return () => {
       cancelled = true;
     };
@@ -127,15 +170,31 @@ export function TrialSandboxView({
   }, [activeSample.rows, verdictFilter]);
 
   async function handleDemandSignup(workflowSlug: string): Promise<void> {
-    setSignedUpSlugs((prev) => ({ ...prev, [workflowSlug]: true }));
+    setSignupPendingSlug(workflowSlug);
+    setSignupErrors((prev) => {
+      const next = { ...prev };
+      delete next[workflowSlug];
+      return next;
+    });
     try {
       await storeFetchJson('/api/store/signups', {
         method: 'POST',
         body: { workflow: workflowSlug, notify: true },
         timeoutMs: 4_000,
       });
-    } catch {
-      // Optimistic local state retained for offline preview; user guided to notification prefs.
+      setSignedUpSlugs((prev) => ({ ...prev, [workflowSlug]: true }));
+      setWorkflowMap((prev) =>
+        prev[workflowSlug]
+          ? { ...prev, [workflowSlug]: { ...prev[workflowSlug]!, signup: true } }
+          : prev,
+      );
+    } catch (err) {
+      setSignupErrors((prev) => ({
+        ...prev,
+        [workflowSlug]: describeStoreError(err).text,
+      }));
+    } finally {
+      setSignupPendingSlug(null);
     }
   }
 
@@ -143,6 +202,12 @@ export function TrialSandboxView({
     locale === 'en'
       ? '/pages/profile-en.html#notifications'
       : '/pages/profile.html#notifications';
+  const liveSampleReady = Boolean(trialApi?.sandboxEligible);
+  const settlementText = trialApi
+    ? locale === 'en'
+      ? `${trialApi.unitPriceCredits} credits · charged ${trialApi.chargedCredits} · reserved ${trialApi.reservedCredits} · ${trialApi.billingEffect}`
+      : `${trialApi.unitPriceCredits} credits · 实扣 ${trialApi.chargedCredits} · 预留 ${trialApi.reservedCredits} · ${trialApi.billingEffect}`
+    : '—';
 
   return (
     <div className="space-y-8 pb-20 md:pb-8">
@@ -151,7 +216,6 @@ export function TrialSandboxView({
       </Suspense>
       <TrialRemoteSubNav locale={locale} />
 
-      {/* Hero & 3 Sandbox Isolation Principles */}
       <HairlineCard elevated className="p-6 sm:p-8">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <StatusBadge tone="primary">{dict.badge}</StatusBadge>
@@ -165,6 +229,19 @@ export function TrialSandboxView({
         <p className="mt-2 max-w-3xl text-sm leading-relaxed text-on-surface-muted sm:text-base">
           {dict.subtitle}
         </p>
+
+        {trialApiLoading && (
+          <p className="mt-3 text-xs text-on-surface-muted">
+            {locale === 'en'
+              ? 'Loading synthetic sandbox policy…'
+              : '正在加载合成沙箱策略…'}
+          </p>
+        )}
+        {trialApiError && (
+          <p role="alert" className="mt-3 text-xs font-medium text-error">
+            {trialApiError}
+          </p>
+        )}
 
         <div className="mt-6">
           <h2 className="text-xs font-semibold uppercase tracking-wider text-on-surface-muted">
@@ -185,10 +262,15 @@ export function TrialSandboxView({
               </div>
             ))}
           </div>
+          {trialApi && (
+            <p className="mt-3 rounded-md border border-border bg-surface-soft px-3.5 py-2.5 text-xs text-on-surface-muted">
+              {trialApi.isolationNotice} ({trialApi.maxTrialImages}{' '}
+              {locale === 'en' ? 'images' : '张图'} · {trialApi.autoRecycleHours}h)
+            </p>
+          )}
         </div>
       </HairlineCard>
 
-      {/* Provenance-Graded Synthetic Sample Interactive Player */}
       <HairlineCard className="p-6 sm:p-8">
         <div className="flex flex-col justify-between gap-4 border-b border-border pb-5 lg:flex-row lg:items-center">
           <div>
@@ -203,6 +285,11 @@ export function TrialSandboxView({
                 value={activeSample.instanceId}
                 className="text-xs text-on-surface-muted"
               />
+              {trialApi?.instanceKey && (
+                <code className="rounded border border-border bg-surface-soft px-2 py-0.5 font-mono text-[11px] text-on-surface-muted">
+                  {trialApi.instanceKey}
+                </code>
+              )}
             </div>
             <h2 className="mt-2 text-lg font-semibold text-on-surface sm:text-xl">
               {dict.samplePickerTitle}
@@ -241,9 +328,12 @@ export function TrialSandboxView({
               {dict.marketChannelLabel}
             </div>
             <div className="mt-1 text-xs font-medium text-on-surface sm:text-sm">
-              {locale === 'en'
+              {(locale === 'en'
                 ? activeSample.marketChannelEn
-                : activeSample.marketChannelZh}
+                : activeSample.marketChannelZh) +
+                (trialApi?.instanceCategory
+                  ? ` · ${trialApi.instanceCategory}`
+                  : '')}
             </div>
           </div>
           <div className="rounded-md border border-border bg-surface-soft p-3.5">
@@ -251,9 +341,12 @@ export function TrialSandboxView({
               {dict.inputSummaryLabel}
             </div>
             <div className="mt-1 text-xs font-medium text-on-surface sm:text-sm">
-              {locale === 'en'
+              {(locale === 'en'
                 ? activeSample.inputSummaryEn
-                : activeSample.inputSummaryZh}
+                : activeSample.inputSummaryZh) +
+                (trialApi?.instanceProductRef
+                  ? ` · ${trialApi.instanceProductRef}`
+                  : '')}
             </div>
           </div>
           <div className="rounded-md border border-border bg-surface-tint p-3.5">
@@ -261,7 +354,7 @@ export function TrialSandboxView({
               {dict.settlementSimLabel}
             </div>
             <div className="mt-1 text-xs font-semibold text-on-surface sm:text-sm">
-              {dict.settlementSimValue}
+              {settlementText}
             </div>
           </div>
         </div>
@@ -301,7 +394,6 @@ export function TrialSandboxView({
           </div>
         </div>
 
-        {/* Verdict Rows */}
         <div className="mt-5 space-y-3">
           {filteredRows.map((row) => {
             const badgeTone =
@@ -358,7 +450,6 @@ export function TrialSandboxView({
         </div>
       </HairlineCard>
 
-      {/* Wave 1 Workflows Readiness & Preparing Notification Sign-Up */}
       <section className="space-y-4">
         <div>
           <h2 className="text-lg font-semibold text-on-surface sm:text-xl">
@@ -368,18 +459,29 @@ export function TrialSandboxView({
             {dict.wave1Subtitle}
           </p>
         </div>
+        {workflowsError && (
+          <p role="alert" className="text-xs font-medium text-error">
+            {workflowsError}
+          </p>
+        )}
 
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
           {WAVE1_CATALOG_ITEMS.map((item) => {
-            const effectiveRuntimeGate =
-              liveRunnableSlugs[item.slug] === true
+            const live = workflowMap[item.slug];
+            const effectiveRuntimeGate = live
+              ? live.runnable
                 ? 'runnable'
-                : item.runtime_gate_state;
+                : live.status === 'preparing'
+                  ? 'preparing'
+                  : 'not_executable'
+              : 'unknown';
             const gate = evaluateDualGateStatus(
               item.declared_supply_state,
               effectiveRuntimeGate,
+              item.wave,
             );
-            const isSignedUp = Boolean(signedUpSlugs[item.slug]);
+            const isSignedUp = Boolean(signedUpSlugs[item.slug] ?? live?.signup);
+            const signupError = signupErrors[item.slug];
 
             return (
               <HairlineCard
@@ -436,8 +538,10 @@ export function TrialSandboxView({
                         <button
                           type="button"
                           onClick={() => void handleDemandSignup(item.slug)}
-                          disabled={isSignedUp}
-                          className={`inline-flex min-h-[38px] items-center rounded-full border px-4 text-xs font-medium spring-transition ${
+                          disabled={
+                            isSignedUp || signupPendingSlug === item.slug
+                          }
+                          className={`inline-flex min-h-[38px] items-center rounded-full border px-4 text-xs font-medium spring-transition disabled:cursor-not-allowed disabled:opacity-60 ${
                             isSignedUp
                               ? 'border-border bg-surface-soft text-success'
                               : 'border-primary bg-surface-tint text-primary-text hover:bg-primary hover:text-on-primary'
@@ -452,6 +556,11 @@ export function TrialSandboxView({
                           {dict.viewSpecCta}
                         </Link>
                       </div>
+                      {signupError && (
+                        <p role="alert" className="text-xs font-medium text-error">
+                          {signupError}
+                        </p>
+                      )}
                       <p className="text-xs text-on-surface-muted">
                         {dict.notifyGuidePrefix}{' '}
                         <a
@@ -470,7 +579,6 @@ export function TrialSandboxView({
         </div>
       </section>
 
-      {/* Wave 2 Non-Workflow 5 Asset Classes Explicit Supply Gaps */}
       <section className="space-y-4">
         <div>
           <h2 className="text-lg font-semibold text-on-surface sm:text-xl">

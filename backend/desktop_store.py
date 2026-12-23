@@ -126,7 +126,10 @@ def store_api(request, path):
     try:
         user = authenticate_desktop_request(request, scope=store_scope())
     except DesktopAuthError as refusal:
-        resp = JsonResponse({'state': 'refused', 'code': refusal.code}, status=refusal.status)
+        body = {'state': 'refused', 'code': refusal.code}
+        if refusal.reason:
+            body['reason'] = refusal.reason
+        resp = JsonResponse(body, status=refusal.status)
         if refusal.retry_after is not None:
             resp['Retry-After'] = str(refusal.retry_after)
         return resp

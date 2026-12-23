@@ -73,4 +73,17 @@ const redirect=require('node:vm').runInNewContext('(value=>{'+redirectBody+'retu
 for(const value of ['https://outside.invalid','//outside.invalid','javascript:alert(1)','/pages/profile.html\\outside','/pages/profile.html\n','/pages/%5cprofile.html','/pages/unknown.html','/api/auth/session'])assert.equal(redirect(value),'../index.html','Reject unsafe or unapproved return');
 assert.equal(redirect('/pages/profile.html#usage'),'/pages/profile.html#usage');
 assert.equal(redirect('trial'),'/pages/trial.html');
+for(const value of ['/store/','/store/en/','/store/detail/content-review/','/store/en/detail/content-review/?x=1#top','/store/console/review/','/store/run/','/store/device/','/store/confirm/','/pages/store-industrial-content-audit.html','/pages/store-industrial-content-audit-en.html','/pages/store-product-storyboard.html','/pages/store-external-data-collection.html','/pages/store-viral-video-replication.html']){
+ const expected=value.startsWith('/pages/')?value.replace(/(?:-en)?\.html$/,'.html'):value;
+ assert.equal(redirect(value),expected,'Allow safe Store return '+value);
+}
+for(const value of ['//evil.invalid/store/','https://evil.invalid/store/','javascript:alert(1)','/store/../evil','/store/%2e%2e/evil','/store/%252e%252e/evil','/store/%5cevil','/store/evil\\path','/store/unknown.html','/store/a//b/','/pages/store-unknown.html','/pages/store-industrial-content-audit.htm']){
+ assert.equal(redirect(value),'../index.html','Reject unsafe Store return '+value);
+}
+const redirectEn=require('node:vm').runInNewContext('(value=>{'+redirectBody+'return safeReturn(value);})',{
+ location:{href:'http://127.0.0.1/pages/auth-en.html',origin:'http://127.0.0.1'},home:'../index-en.html',en:true,page:name=>name+'-en.html',URL});
+assert.equal(redirectEn('/pages/store-industrial-content-audit.html'),'/pages/store-industrial-content-audit-en.html');
+assert.equal(redirectEn('/pages/store-viral-video-replication.html'),'/pages/store-viral-video-replication-en.html');
+assert.equal(redirectEn('/store/en/detail/content-review/'),'/store/en/detail/content-review/');
+assert.equal(redirectEn('https://evil.invalid/store/'),'../index-en.html');
 console.log('Website account source contracts passed');

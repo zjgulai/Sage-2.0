@@ -1,10 +1,20 @@
 import type { MutationPhase, StoreRequestOptions } from '../lib/api-client.ts';
-import {
-  DEMO_API_KEYS,
-  SYNTHETIC_REMOTE_RUNS,
-  type ConsoleApiKeyItemDto,
-  type RemoteRunRecordDto,
-} from '../lib/runtime-console-data.ts';
+import type {
+  ConsoleApiKeyItemDto,
+  ConsoleKeyCallLogDto,
+  ConsoleMetaDto,
+  ConsoleUsageRowDto,
+  DeviceAccountKeyDto,
+  DeviceAccountOptionDto,
+  DeviceConfirmSummaryDto,
+  BudgetSummaryDto,
+  StoreWorkflowOptionDto,
+} from '../lib/store-api-mappers.ts';
+import type {
+  ActiveQuoteDraftDto,
+  QuoteRequestInput,
+  RemoteRunRecordDto,
+} from '../lib/store-run-mappers.ts';
 import {
   MANDATORY_DEVICE_SECURITY_GUARDRAIL,
   type DeviceAuthFlowStep,
@@ -16,42 +26,52 @@ import {
 
 export type WizardStepNumber = 1 | 2 | 3 | 4;
 export type UsageGroupTabKey = 'source' | 'workflow' | 'key';
+export type ConsoleRequestOptions = Pick<
+  StoreRequestOptions,
+  'fetchImpl' | 'timeoutMs'
+>;
 
-export interface ActiveQuoteDraftDto {
-  readonly quoteCode: string;
-  readonly workflowSlug: string;
-  readonly units: number;
-  readonly unitPrice: number;
-  readonly trialUnits: number;
-  readonly paidUnits: number;
-  readonly maxCredits: number;
-  readonly expiresInMinutes: number;
-  readonly needsOwnerConfirm: boolean;
-}
-
-export const INITIAL_QUOTE: ActiveQuoteDraftDto = {
-  quoteCode: 'Q20261218A1',
-  workflowSlug: 'content-review',
-  units: 4,
-  unitPrice: 15,
-  trialUnits: 2,
-  paidUnits: 2,
-  maxCredits: 30,
-  expiresInMinutes: 30,
+export const EMPTY_ACTIVE_QUOTE: ActiveQuoteDraftDto = {
+  quoteCode: '',
+  workflowSlug: '',
+  units: 0,
+  unitPrice: 0,
+  trialUnits: 0,
+  paidUnits: 0,
+  maxCredits: 0,
+  expiresInMinutes: 0,
   needsOwnerConfirm: false,
+  expiresAt: null,
+  summary: '',
+  runNumber: null,
+  processed: false,
+  decision: null,
 };
 
 export const INITIAL_DEVICE_KEY_DRAFT: Omit<
   DeviceKeyConfigInput,
   'existingActiveKeyCount'
 > = {
-  keyName: 'Mac 终端只读能力密钥',
+  keyName: '',
   perRunCap: 150,
   monthlyBudget: 2000,
   ttlDays: 180,
-  selectedWorkflows: ['content-review', 'user-sentiment-analysis'],
+  selectedWorkflows: [],
   replaceKeyId: null,
 };
+
+export interface ApiActionResult {
+  readonly ok: boolean;
+  readonly errorCode: string | null;
+  readonly errorText: string | null;
+}
+
+export interface QuoteActionResult {
+  readonly ok: boolean;
+  readonly quote: ActiveQuoteDraftDto | null;
+  readonly errorCode: string | null;
+  readonly errorText: string | null;
+}
 
 export interface RuntimeConsoleDataSlices {
   readonly wizardStep: WizardStepNumber;
@@ -59,6 +79,15 @@ export interface RuntimeConsoleDataSlices {
   readonly activeQuote: ActiveQuoteDraftDto;
   readonly runs: readonly RemoteRunRecordDto[];
   readonly activeRunNumber: string;
+  readonly runsLoading: boolean;
+  readonly runsError: string | null;
+  readonly runsScope: string | null;
+  readonly runsCounts: {
+    readonly review: number;
+    readonly appealsOpen: number;
+  } | null;
+  readonly runDetailError: string | null;
+  readonly runActionError: string | null;
 
   readonly quoteConfirmPhase: MutationPhase;
   readonly pendingQuoteRequestId: string | null;
@@ -76,27 +105,65 @@ export interface RuntimeConsoleDataSlices {
   readonly deviceStep: DeviceAuthFlowStep;
   readonly deviceUserCode: string;
   readonly deviceCodeError: string | null;
+  readonly deviceErrorText: string | null;
+  readonly deviceErrorStatus: number | null;
+  readonly deviceLoading: boolean;
+  readonly deviceClientName: string;
+  readonly deviceExpiresAt: string | null;
+  readonly deviceAccounts: readonly DeviceAccountOptionDto[];
+  readonly deviceAccountKeys: readonly DeviceAccountKeyDto[];
+  readonly deviceAccountWorkflows: readonly StoreWorkflowOptionDto[];
+  readonly deviceAccountCount: number;
+  readonly deviceAccountLimit: number;
+  readonly deviceAccountAtLimit: boolean;
+  readonly deviceAccountBudget: BudgetSummaryDto | null;
   readonly selectedDeviceAccountId: string;
   readonly deviceAccountBlockCode: 'OWNER_REQUIRED' | null;
   readonly deviceKeyDraft: Omit<DeviceKeyConfigInput, 'existingActiveKeyCount'>;
   readonly deviceKeyValidationError: string | null;
+  readonly deviceConfirmSummary: DeviceConfirmSummaryDto | null;
   readonly deviceGuardrail: DeviceSecurityGuardrailContract;
 
   readonly usageGroupTab: UsageGroupTabKey;
+  readonly usageRows: readonly ConsoleUsageRowDto[];
+  readonly usageScope: string | null;
+  readonly usageLoading: boolean;
+  readonly usageError: string | null;
+
   readonly apiKeys: readonly ConsoleApiKeyItemDto[];
+  readonly consoleMeta: ConsoleMetaDto | null;
+  readonly keysLoading: boolean;
+  readonly keysError: string | null;
   readonly isCreateKeyDrawerOpen: boolean;
   readonly ephemeralPlaintextKey: string | null;
   readonly createKeyError: string | null;
+  readonly keyActionError: string | null;
+  readonly keyActionPending: boolean;
+
+  readonly budgetSaving: boolean;
+  readonly budgetSavedNotice: boolean;
+  readonly budgetError: string | null;
+
   readonly activeCallLogKeyId: string | null;
+  readonly callLogs: readonly ConsoleKeyCallLogDto[];
+  readonly callLogsNextOffset: number | null;
+  readonly callLogsLoading: boolean;
+  readonly callLogsError: string | null;
 }
 
 export function createInitialRuntimeConsoleData(): RuntimeConsoleDataSlices {
   return {
     wizardStep: 1,
     selectedWorkflowSlug: 'content-review',
-    activeQuote: INITIAL_QUOTE,
-    runs: SYNTHETIC_REMOTE_RUNS,
-    activeRunNumber: 'R2026121801',
+    activeQuote: EMPTY_ACTIVE_QUOTE,
+    runs: [],
+    activeRunNumber: '',
+    runsLoading: false,
+    runsError: null,
+    runsScope: null,
+    runsCounts: null,
+    runDetailError: null,
+    runActionError: null,
     quoteConfirmPhase: 'IDLE',
     pendingQuoteRequestId: null,
     quoteConfirmError: null,
@@ -108,19 +175,48 @@ export function createInitialRuntimeConsoleData(): RuntimeConsoleDataSlices {
     matterBindErrorCode: null,
     latestMatterBinding: null,
     deviceStep: 'verify_code',
-    deviceUserCode: 'HKQT-7342',
+    deviceUserCode: '',
     deviceCodeError: null,
-    selectedDeviceAccountId: 'acct-ent-zhongmiao-owner',
+    deviceErrorText: null,
+    deviceErrorStatus: null,
+    deviceLoading: false,
+    deviceClientName: '',
+    deviceExpiresAt: null,
+    deviceAccounts: [],
+    deviceAccountKeys: [],
+    deviceAccountWorkflows: [],
+    deviceAccountCount: 0,
+    deviceAccountLimit: 0,
+    deviceAccountAtLimit: false,
+    deviceAccountBudget: null,
+    selectedDeviceAccountId: '',
     deviceAccountBlockCode: null,
     deviceKeyDraft: INITIAL_DEVICE_KEY_DRAFT,
     deviceKeyValidationError: null,
+    deviceConfirmSummary: null,
     deviceGuardrail: MANDATORY_DEVICE_SECURITY_GUARDRAIL,
     usageGroupTab: 'source',
-    apiKeys: DEMO_API_KEYS,
+    usageRows: [],
+    usageScope: null,
+    usageLoading: false,
+    usageError: null,
+    apiKeys: [],
+    consoleMeta: null,
+    keysLoading: false,
+    keysError: null,
     isCreateKeyDrawerOpen: false,
     ephemeralPlaintextKey: null,
     createKeyError: null,
+    keyActionError: null,
+    keyActionPending: false,
+    budgetSaving: false,
+    budgetSavedNotice: false,
+    budgetError: null,
     activeCallLogKeyId: null,
+    callLogs: [],
+    callLogsNextOffset: null,
+    callLogsLoading: false,
+    callLogsError: null,
   };
 }
 
@@ -129,39 +225,145 @@ export interface RuntimeConsoleStoreState extends RuntimeConsoleDataSlices {
   setSelectedWorkflowSlug: (slug: string) => void;
   setActiveRunNumber: (runNumber: string) => void;
   setActiveQuote: (quote: ActiveQuoteDraftDto) => void;
+  applyLoadedQuote: (quote: ActiveQuoteDraftDto) => void;
+
+  loadUsage: (
+    group?: UsageGroupTabKey,
+    options?: ConsoleRequestOptions,
+  ) => Promise<void>;
+  loadKeys: (options?: ConsoleRequestOptions) => Promise<void>;
+  saveMonthlyBudget: (
+    monthlyBudget: number,
+    options?: ConsoleRequestOptions,
+  ) => Promise<ApiActionResult>;
+
+  openCreateKeyDrawer: () => void;
+  closeCreateKeyDrawer: () => void;
+  createConsoleApiKey: (
+    input: DeviceKeyConfigInput,
+    options?: ConsoleRequestOptions,
+  ) => Promise<{
+    readonly ok: boolean;
+    readonly errorCode: string | null;
+    readonly oneTimeSecret: string | null;
+  }>;
+  rotateConsoleApiKey: (
+    keyId: string,
+    options?: ConsoleRequestOptions,
+  ) => Promise<ApiActionResult>;
+  revokeConsoleApiKey: (
+    keyId: string,
+    options?: ConsoleRequestOptions,
+  ) => Promise<ApiActionResult>;
+  setActiveCallLogKeyId: (keyId: string | null) => void;
+  loadKeyCallLogs: (
+    keyId: string,
+    offset?: number,
+    options?: ConsoleRequestOptions,
+  ) => Promise<void>;
+
+  loadRuns: (
+    view?: 'all' | 'review' | 'appeals',
+    options?: ConsoleRequestOptions,
+  ) => Promise<void>;
+  loadRunDetail: (
+    runNumber: string,
+    options?: ConsoleRequestOptions,
+  ) => Promise<RemoteRunRecordDto | null>;
+  loadRunDrafts: (
+    runNumber: string,
+    options?: ConsoleRequestOptions,
+  ) => Promise<void>;
+
+  uploadInputFile: (
+    file: File,
+    purpose?: 'input' | 'appeal',
+    options?: ConsoleRequestOptions,
+  ) => Promise<{
+    readonly ok: boolean;
+    readonly fileId: string | null;
+    readonly fileSummary: string | null;
+    readonly errorText: string | null;
+  }>;
+  estimateSentiment: (
+    productRef: string,
+    reviewWindowDays: number,
+    options?: ConsoleRequestOptions,
+  ) => Promise<{
+    readonly ok: boolean;
+    readonly state: string | null;
+    readonly estimatedReviews: number | null;
+    readonly suggest90Days: boolean;
+    readonly errorText: string | null;
+  }>;
+  requestQuote: (
+    input: QuoteRequestInput,
+    options?: ConsoleRequestOptions,
+  ) => Promise<QuoteActionResult>;
 
   confirmQuoteIdempotent: (
     quoteCode: string,
-    options?: Pick<StoreRequestOptions, 'fetchImpl' | 'timeoutMs'>,
+    options?: ConsoleRequestOptions,
   ) => Promise<{
     readonly outcome: 'CONFIRMED' | 'UNKNOWN_PENDING_VERIFY' | 'REJECTED';
     readonly clientRequestId: string;
   }>;
   verifyPendingQuoteConfirm: (
     quoteCode: string,
-    options?: Pick<StoreRequestOptions, 'fetchImpl' | 'timeoutMs'>,
+    options?: ConsoleRequestOptions,
   ) => Promise<{
     readonly outcome: 'CONFIRMED' | 'UNKNOWN_PENDING_VERIFY' | 'REJECTED';
     readonly clientRequestId: string;
   }>;
   startRemoteRunIdempotent: (
     quoteCode: string,
-    options?: Pick<StoreRequestOptions, 'fetchImpl' | 'timeoutMs'>,
+    options?: ConsoleRequestOptions,
   ) => Promise<{
     readonly outcome: 'CONFIRMED' | 'UNKNOWN_PENDING_VERIFY' | 'REJECTED';
     readonly clientRequestId: string;
   }>;
+  rejectQuote: (
+    quoteCode: string,
+    options?: ConsoleRequestOptions,
+  ) => Promise<ApiActionResult>;
 
-  applyRunStopAudit: (runNumber: string, audit: StopAndReleaseAuditInput) => void;
-  markRunAcceptedLocal: (runNumber: string) => void;
-  markRunAppealOpenLocal: (runNumber: string) => void;
-  incrementAppealMaterialCountLocal: (runNumber: string) => void;
+  applyRunStopAudit: (
+    runNumber: string,
+    audit: StopAndReleaseAuditInput,
+  ) => void;
+  runStop: (
+    runNumber: string,
+    options?: ConsoleRequestOptions,
+  ) => Promise<ApiActionResult>;
+  acceptRun: (
+    runNumber: string,
+    options?: ConsoleRequestOptions,
+  ) => Promise<ApiActionResult>;
+  addAppealMaterials: (
+    runNumber: string,
+    input: { readonly note?: string; readonly fileIds?: readonly string[] },
+    options?: ConsoleRequestOptions,
+  ) => Promise<ApiActionResult>;
+  retryRun: (
+    runNumber: string,
+    lang?: 'zh' | 'en',
+    options?: ConsoleRequestOptions,
+  ) => Promise<QuoteActionResult>;
+  submitAppeal: (
+    runNumber: string,
+    input: {
+      readonly unitId?: string;
+      readonly reason: string;
+      readonly fileIds?: readonly string[];
+    },
+    options?: ConsoleRequestOptions,
+  ) => Promise<ApiActionResult>;
 
   setMatterBindInput: (raw: string) => void;
   bindRunToMatterIdempotent: (
     runNumber: string,
     rawMatterRef: string,
-    options?: Pick<StoreRequestOptions, 'fetchImpl' | 'timeoutMs'> & {
+    options?: ConsoleRequestOptions & {
       readonly startedByUserId?: string;
     },
   ) => Promise<{
@@ -174,40 +376,37 @@ export interface RuntimeConsoleStoreState extends RuntimeConsoleDataSlices {
   verifyPendingMatterBind: (
     runNumber: string,
     normalizedMatterRef: string,
-    options?: Pick<StoreRequestOptions, 'fetchImpl' | 'timeoutMs'>,
+    options?: ConsoleRequestOptions,
   ) => Promise<{
     readonly outcome: 'CONFIRMED' | 'UNKNOWN_PENDING_VERIFY' | 'REJECTED';
     readonly clientRequestId: string;
   }>;
 
   setDeviceUserCode: (raw: string) => void;
-  submitVerifyDeviceCode: (rawOverride?: string) => boolean;
-  selectDeviceAccount: (accountId: string) => {
+  submitVerifyDeviceCode: (
+    rawOverride?: string,
+    options?: ConsoleRequestOptions,
+  ) => Promise<ApiActionResult>;
+  selectDeviceAccount: (
+    accountId: string,
+    options?: ConsoleRequestOptions,
+  ) => Promise<{
     readonly allowed: boolean;
     readonly nextStep: DeviceAuthFlowStep;
-    readonly errorCode: 'OWNER_REQUIRED' | null;
-  };
+    readonly errorCode: 'OWNER_REQUIRED' | string | null;
+  }>;
+  reopenDeviceAccounts: () => void;
   updateDeviceKeyDraft: (
     patch: Partial<Omit<DeviceKeyConfigInput, 'existingActiveKeyCount'>>,
   ) => void;
-  submitConfirmDeviceAuth: () => {
-    readonly ok: boolean;
-    readonly errorCode: string | null;
-  };
-  submitDenyDeviceAuth: () => void;
+  submitConfirmDeviceAuth: (
+    options?: ConsoleRequestOptions,
+  ) => Promise<ApiActionResult>;
+  submitDenyDeviceAuth: (
+    options?: ConsoleRequestOptions,
+  ) => Promise<ApiActionResult>;
   markDeviceCodeExpired: () => void;
   resetDeviceFlow: () => void;
 
-  setUsageGroupTab: (tab: UsageGroupTabKey) => void;
-  openCreateKeyDrawer: () => void;
-  closeCreateKeyDrawer: () => void;
-  createConsoleApiKey: (input: DeviceKeyConfigInput) => {
-    readonly ok: boolean;
-    readonly errorCode: string | null;
-    readonly oneTimeSecret: string | null;
-  };
-  rotateConsoleApiKey: (keyId: string) => void;
-  revokeConsoleApiKey: (keyId: string) => void;
-  setActiveCallLogKeyId: (keyId: string | null) => void;
   resetAllRuntimeConsoleState: () => void;
 }

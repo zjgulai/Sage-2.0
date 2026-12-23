@@ -872,7 +872,8 @@ def resolve_credit_refund(account, refund_id, outcome, *, evidence_hash):
     if outcome == 'refunded' and item.review_state != 'approved':
         raise ValueError('REFUND_REVIEW_REQUIRED')
     if outcome == 'released' and PaymentAttemptEvent.objects.filter(attempt__order_id=item.payment.order_id,
-            event_key__in=['sandbox-refund-claim:'+str(item.pk), 'wechat-refund-claim:'+str(item.pk)]).exists():
+            event_key__in=['sandbox-refund-claim:'+str(item.pk), 'live-refund-claim:'+str(item.pk),
+                'wechat-refund-claim:'+str(item.pk)]).exists():
         raise ValueError('REFUND_RECONCILIATION_REQUIRED')
     _resolve_credit_freeze(account,item.freeze_id,outcome,evidence_hash=evidence_hash)
     item.state,item.evidence_hash,item.resolved_at = outcome,evidence_hash,timezone.now()
@@ -1600,10 +1601,12 @@ def _persist_confirmed_payment(account, order_id, *, channel, merchant_reference
     receipt_key = {"channel": channel, "merchant_reference": merchant_reference, "transaction_reference": transaction_reference}
     existing = PaymentFact.objects.filter(**receipt_key).first()
     if existing:
-        # Alipay reports send_pay_date on query and gmt_payment on notification
-        # for the same trade_no; whichever verified fact arrived first stands.
+        # Alipay reports send_pay_date on query and gmt_payment on notification;
+        # WeChat query and callback replays can carry slightly different success_time
+        # precision for the same transaction. Whichever verified fact arrived first
+        # stands when order, amount, currency and channel receipt identity all match.
         if (existing.order_id != order.pk or existing.amount_minor != amount_minor or existing.currency != currency or
-                (existing.paid_at != paid_at and channel != 'alipay')):
+                (existing.paid_at != paid_at and channel not in ('alipay', 'wechat'))):
             raise ValueError("RECEIPT_CONFLICT")
         return {"id": str(existing.pk), "disposition": existing.disposition}
     try:

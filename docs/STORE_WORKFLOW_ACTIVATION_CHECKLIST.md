@@ -18,7 +18,7 @@
   `BILLING_SALES_ENABLED`、`BILLING_RENEWAL_CHARGING_ENABLED`、`BILLING_ALIPAY_LIVE_ENABLED`、
   `BILLING_ALIPAY_LIVE_REFUND_ENABLED`、`BILLING_WECHAT_LIVE_ENABLED`、`BILLING_WECHAT_LIVE_REFUND_ENABLED`、
   `BILLING_CREDITS_PURCHASE_ENABLED`、`BILLING_SEAT_PURCHASE_ENABLED`。
-- `STORE_WORKFLOW_LIVE_CHARGE_ENABLED` 保持 `False`（`backend/settings.py` 硬编码，不得修改）。
+- `STORE_WORKFLOW_LIVE_CHARGE_ENABLED` 保持 `False`，且属于 **Wave-4 实扣代码硬锁**：`backend/settings.py` 中代码默认值恒为 `False`，不消费 `SAGE_STORE_WORKFLOW_LIVE_CHARGE_ENABLED` 环境变量或 compose overlay 开关（`compose.store*.yaml` 已移除该死 env 透传）；`backend/store_v2_access.py` 的 `live_deduction_enabled` 投影动态读取该设置值，但在硬锁下始终为 `False`。任何部署 env 或 overlay 均不得将其翻转为 `True`（仅隔离单测可临时 override 验证投影联动，生产默认配置必须保持 `False`）；Wave 4 正式开闸须另行完成财务与写穿透门禁审批，并同步修改代码硬锁与 `backend/store_v2_supply_admission.py` 的 Wave-4 断言。
 - `SAGE_STORE_SUPPLY_ACTIVATION_ENABLED` 保持不设置或非 `1`；`assert_supply_activation_enabled()` 继续 fail-closed（除非按 Wave-2 三权分离五道硬门准入流程另行审批）。
 - `contracts-pin.json` 不变。
 - 本清单只解除“执行器未配置”；不会把数据库里的 `preparing` 工作流自动改成 `listed`，也不会让目录 `runtime_gate_state` 自动变为 `runnable`。正式供给状态仍需按官方准入流程切换。
@@ -81,22 +81,27 @@ SAGE_STORE_EGRESS_HOSTS=<workbench-host>,<sentiment-engine-host>,api.deepseek.co
 - `SAGE_STORE_SENTIMENT_LLM_API_KEY`：strip 后 `len >= 12` 才会令 `_llm_configured()` 为 True。
 - 绝对不要把上述真实密钥写入 `deployment.env` 或 git；`deployment.env.template` 中把 sentiment key 注释在 `.env` 里的写法与“deployment.env 不含密钥”总则冲突，应改为只放 `auth_credentials.json`。
 
-### 4.1 部署代码缺口（已于 Wave S2.5 补齐）
+### 4.1 部署代码缺口（已于 Wave S2.5 + Stage2 审计补齐）
 
-以下缺口已在本地分支（Wave S2.5）修复，passthrough 通道现已完整；上线前无需再改部署代码：
+以下缺口已在本地分支（Wave S2.5 + Stage2 审计）修复，密钥收敛与 passthrough 通道现已完整；上线前无需再改部署代码：
 
 1. **`drafts/restricted-deploy/docker-entrypoint.py` 的 `auth_keys` 白名单**已含
    `SAGE_STORE_REVIEW_KEY`、`SAGE_STORE_SENTIMENT_ENGINE_KEY`、`SAGE_STORE_SENTIMENT_LLM_API_KEY`，
-   含这三个键的 `auth_credentials.json` 可通过入口校验并由 entrypoint 注入环境。
-2. **`drafts/restricted-deploy/compose.store.yaml`** app `environment` 已透传（空默认）：
+   含这三个键的 `auth_credentials.json` 可通过入口校验并由 entrypoint 注入环境；同时已放行非密路径键
+   `SAGE_STORE_SAGEPACK_PRIVATE_KEY_FILE`（仅路径字符串，PEM 原文不得写入 JSON）。
+2. **`drafts/restricted-deploy/compose.store.yaml`** app `environment` 只透传非密配置（空默认）：
    `SAGE_STORE_REVIEW_MCP_URL`、`SAGE_STORE_SUPPLY_ACTIVATION_ENABLED`、
-   `SAGE_STORE_WORKFLOW_LIVE_CHARGE_ENABLED`、`SAGE_STORE_SENTIMENT_ENGINE_URL`、
-   `SAGE_STORE_SENTIMENT_LLM_BASE_URL`、`SAGE_STORE_SENTIMENT_LLM_MODEL`、
-   `SAGE_STORE_SENTIMENT_REVIEWS_JSONL`、`SAGE_STORE_SENTIMENT_ENGINE_KEY`、
-   `SAGE_STORE_SENTIMENT_LLM_API_KEY`。密钥推荐路径仍是 `auth_credentials.json`
-   （经 docker-entrypoint.py 注入）；deployment.env 透传仅作备选，空默认下不启用任何功能。
+   `SAGE_STORE_SENTIMENT_ENGINE_URL`、`SAGE_STORE_SENTIMENT_LLM_BASE_URL`、
+   `SAGE_STORE_SENTIMENT_LLM_MODEL`、`SAGE_STORE_SENTIMENT_REVIEWS_JSONL`、
+   `SAGE_STORE_V13_AD_REPORTS_JSONL`、`SAGE_STORE_V13_DATA_COLLECT_JSONL`、
+   `SAGE_STORE_SAGEPACK_PRIVATE_KEY_FILE=/run/secrets/sagepack_private_key.pem`；已移除
+   `SAGE_STORE_SENTIMENT_ENGINE_KEY` / `SAGE_STORE_SENTIMENT_LLM_API_KEY` 明文 env 透传与死键
+   `SAGE_STORE_WORKFLOW_LIVE_CHARGE_ENABLED`。所有密钥统一收敛至 0400 secrets 文件。
 3. **`drafts/restricted-deploy/compose.store-standalone.yaml`**（独立 `sage-store` 栈）app
-   `environment` 已同样透传上述全部 `SAGE_STORE_*` 变量（含两个 sentiment key，空默认）；
+   `environment` 同样只透传非密配置，已移除 `SAGE_OIDC_CLIENT_SECRET`、sentiment key 明文 env
+   与死键 `SAGE_STORE_WORKFLOW_LIVE_CHARGE_ENABLED`（`SAGE_OIDC_CLIENT_SECRET` 须像 `auth_keys`
+   白名单其他密钥一样放入 `auth_credentials.json`）；补齐 `SAGE_STORE_V13_AD_REPORTS_JSONL` /
+   `SAGE_STORE_V13_DATA_COLLECT_JSONL` 非密路径透传，并挂载 `sagepack_private_key.pem` secret；
    若使用独立栈，仍需把目标域名加入其复用的 `sage-preview` egress 白名单。
 4. **`drafts/restricted-deploy/compose.store.yaml` 顶部注释**已更新为当前行为：未启用
    overlay 时提交返回 `409 WORKFLOW_NOT_READY`，不再创建失败运行或预占 credits。
@@ -105,10 +110,28 @@ SAGE_STORE_EGRESS_HOSTS=<workbench-host>,<sentiment-engine-host>,api.deepseek.co
    改为注明密钥一律放 `auth_credentials.json`，`deployment.env` 只保留非密钥项。
 6. 仓库根目录无 `docker-compose*.yml` 文件，无额外透传缺口。
 
+### 4.2 `.sagepack` Ed25519 签名私钥（独立 0400 secret 文件）
+
+- 文件路径：`$SAGE_DOCKER_SECRETS_DIR/sagepack_private_key.pem`；属主 `10001:10001`、权限严格 `0400`、
+  大小 ≤ 16384 字节，内容为单把 Ed25519 私钥 PEM。不要把 PEM 多行原文写入 `auth_credentials.json`
+  （entrypoint 的单行/控制字符校验会拒绝）。
+- 挂载与引用：`compose.store.yaml` 与 `compose.store-standalone.yaml` 将该 secret 挂载到容器
+  `/run/secrets/sagepack_private_key.pem`，并通过非密路径变量
+  `SAGE_STORE_SAGEPACK_PRIVATE_KEY_FILE=/run/secrets/sagepack_private_key.pem` 引用；
+  `docker-entrypoint.py` 白名单允许在 `auth_credentials.json` 中放该路径键（不放 PEM 原文）。
+- 生产启动 fail-fast：当 `SAGE_ENV=production`（`python manage.py migrate` 闭环迁移除外）时，
+  `docker-entrypoint.py` 会在 exec 前校验该文件存在、为普通文件、属主为当前进程、权限为 `0400`、
+  且可解析为 `Ed25519PrivateKey`；失败时输出固定脱敏错误并退出，避免运行期请求才抛
+  `SAGEPACK_SIGNING_KEY_UNCONFIGURED`。
+- 本地/test 环境：`backend/store_v2_wave2_bundles.py` 使用固定确定性 Ed25519 测试夹具种子，
+  多 worker 进程生成的签名/公钥/artifact_sha256 保持一致；生产缺失私钥仍保持 fail-closed。
+  `verify_sagepack_bundle` 强制要求显式 `pinned_public_key_pem`，缺失/空值返回
+  `sagepack-public-key-pin-required`，拒绝退化为包内 `publicKeyPem` 自签自证。
+
 后续启用 Store 工作流只需：在宿主 `.env`（`deployment.env`）填第 3 节的非密钥项与
-`SAGE_STORE_EGRESS_HOSTS`；在 `auth_credentials.json` 填实际启用路径的密钥；并按第 5 节
-补齐 egress 白名单。所有环境变量默认为空，代码默认开关（`backend/settings.py`）保持
-False，空配置下行为不变（诚实 `WORKFLOW_NOT_READY` + 零扣费）。
+`SAGE_STORE_EGRESS_HOSTS`；在 `auth_credentials.json` 填实际启用路径的密钥；按第 4.2 节准备
+`sagepack_private_key.pem`；并按第 5 节补齐 egress 白名单。所有环境变量默认为空，代码默认开关
+（`backend/settings.py`）保持 False，空配置下行为不变（诚实 `WORKFLOW_NOT_READY` + 零扣费）。
 
 ## 5. Egress 白名单与 compose 叠加顺序
 
@@ -130,7 +153,9 @@ False，空配置下行为不变（诚实 `WORKFLOW_NOT_READY` + 零扣费）。
 1. 备份 `deployment.env`、`$SAGE_DOCKER_SECRETS_DIR/auth_credentials.json`，记录当前 `docker inspect` 的 `config_files` 标签、`SAGE_EGRESS_ALLOW` 与 `SAGE_COMPOSE_OVERLAYS`。
 2. 合入第 4.1 节的 entrypoint 白名单缺口（独立栈还需补 compose 透传）。
 3. 更新 `deployment.env`：`SAGE_COMPOSE_OVERLAYS` 追加 `store`；填第 3 节非密钥项与 `SAGE_STORE_EGRESS_HOSTS`。
-4. 更新 `auth_credentials.json`（0400、10001:10001），只填实际启用路径密钥。
+4. 更新 `auth_credentials.json`（0400、10001:10001），只填实际启用路径密钥；并创建
+   `$SAGE_DOCKER_SECRETS_DIR/sagepack_private_key.pem`（0400、10001:10001，Ed25519 私钥 PEM，
+   参见第 4.2 节）供 Store overlay / 独立栈挂载。
 5. 经 `sage-compose.sh` 重建 `egress` 与 `app`（如 `sage-compose.sh up -d --no-deps egress app`；不要 `down -v`、不要 prune）。
 6. 容器与配置核验：
    - `sage-compose.sh config` 确认固定叠加顺序与 `SAGE_EGRESS_ALLOW` 含新 host。

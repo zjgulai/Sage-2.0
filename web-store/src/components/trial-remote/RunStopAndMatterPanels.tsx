@@ -1,16 +1,17 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { storeFetchJson } from '@/lib/api-client';
 import { pickLocale, type Locale } from '@/lib/i18n';
 import {
   canExportOrCopyDraft,
   evaluateStopAndReleaseState,
-  guardDraftClipboardAction,
   validateUploadFileSize,
   type OutboundDraftItem,
   type StopAndReleaseAuditInput,
 } from '@/lib/runtime-console-engine';
+import { asRecord, asString } from '@/lib/store-api-mappers';
+import { describeStoreError } from '@/lib/store-http';
 import { TRIAL_REMOTE_MESSAGES } from '@/locales/trial-remote.messages';
 import { useRuntimeConsoleStore } from '@/stores/useRuntimeConsoleStore';
 import { CreditsAmount, Numeric } from '@/components/ui/Numeric';
@@ -96,38 +97,68 @@ export function OutboundDraftGatePanel({
 }): React.JSX.Element {
   const dict = pickLocale(TRIAL_REMOTE_MESSAGES, locale).wizard.delivery;
   const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
+  const [busyId, setBusyId] = useState<string | null>(null);
 
   if (drafts.length === 0) {
     return <></>;
   }
 
   async function handleCopyDraft(draft: OutboundDraftItem): Promise<void> {
-    const res = await guardDraftClipboardAction(draft, locale, async (txt) => {
-      if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
-        await navigator.clipboard.writeText(txt);
-      }
-    });
-    if (!res.copied) {
+    setActionError(null);
+    if (!canExportOrCopyDraft(draft.state)) {
+      setActionError(
+        locale === 'en'
+          ? 'Draft is not reviewed_ready; copy stays locked.'
+          : '草稿尚未通过外发合规复核（reviewed_ready），禁止复制。',
+      );
       return;
     }
-    setCopiedId(draft.id);
+    if (typeof navigator === 'undefined' || !navigator.clipboard?.writeText) {
+      setActionError(
+        locale === 'en'
+          ? 'Clipboard API is unavailable in this browser.'
+          : '当前浏览器不支持剪贴板写入，请手动复制草稿正文。',
+      );
+      return;
+    }
+    setBusyId(draft.id);
     try {
-      await storeFetchJson(`/api/store/drafts/${encodeURIComponent(draft.id)}/copy`, {
-        method: 'POST',
-        body: {},
-        timeoutMs: 3_500,
-      });
-    } catch {
-      // Local copy already completed after reviewed_ready gate check.
+      const raw = await storeFetchJson<unknown>(
+        `/api/store/drafts/${encodeURIComponent(draft.id)}/copy`,
+        {
+          method: 'POST',
+          body: {},
+          timeoutMs: 3_500,
+        },
+      );
+      const draftRec = asRecord(asRecord(raw)?.draft);
+      const text =
+        asString(draftRec?.body) ||
+        (locale === 'en' ? draft.contentEn : draft.contentZh);
+      await navigator.clipboard.writeText(text);
+      setCopiedId(draft.id);
+    } catch (err) {
+      setActionError(describeStoreError(err).text);
+    } finally {
+      setBusyId(null);
     }
   }
 
   async function handleExportDraft(draft: OutboundDraftItem): Promise<void> {
     if (!canExportOrCopyDraft(draft.state)) {
+      setActionError(
+        locale === 'en'
+          ? 'Draft is not reviewed_ready; export stays locked.'
+          : '草稿尚未通过外发合规复核（reviewed_ready），禁止导出。',
+      );
       return;
     }
+    setActionError(null);
+    setBusyId(draft.id);
+    let exportedText = locale === 'en' ? draft.contentEn : draft.contentZh;
     try {
-      await storeFetchJson(
+      const raw = await storeFetchJson<unknown>(
         `/api/store/drafts/${encodeURIComponent(draft.id)}/export`,
         {
           method: 'POST',
@@ -135,12 +166,18 @@ export function OutboundDraftGatePanel({
           timeoutMs: 3_500,
         },
       );
-    } catch {
-      // Fall back to safe client blob download when running offline preview.
+      const draftRec = asRecord(asRecord(raw)?.draft);
+      exportedText = asString(draftRec?.body) || exportedText;
+    } catch (err) {
+      setActionError(describeStoreError(err).text);
+      setBusyId(null);
+      return;
     }
+    setBusyId(null);
     if (typeof document !== 'undefined') {
-      const content = locale === 'en' ? draft.contentEn : draft.contentZh;
-      const blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
+      const blob = new Blob([exportedText], {
+        type: 'text/plain;charset=utf-8',
+      });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
@@ -155,6 +192,11 @@ export function OutboundDraftGatePanel({
       <h3 className="text-sm font-semibold text-on-surface sm:text-base">
         {dict.draftsTitle}
       </h3>
+      {actionError && (
+        <p role="alert" className="mt-2 text-xs font-medium text-error">
+          {actionError}
+        </p>
+      )}
       <div className="mt-3 space-y-3">
         {drafts.map((draft) => {
           const allowed = canExportOrCopyDraft(draft.state);
@@ -177,7 +219,7 @@ export function OutboundDraftGatePanel({
               <div className="mt-3 flex flex-wrap items-center gap-2">
                 <button
                   type="button"
-                  disabled={!allowed}
+                  disabled={!allowed || busyId === draft.id}
                   onClick={() => void handleCopyDraft(draft)}
                   className={`min-h-[38px] rounded-full px-4 text-xs font-medium ${
                     allowed
@@ -189,7 +231,7 @@ export function OutboundDraftGatePanel({
                 </button>
                 <button
                   type="button"
-                  disabled={!allowed}
+                  disabled={!allowed || busyId === draft.id}
                   onClick={() => void handleExportDraft(draft)}
                   className={`min-h-[38px] rounded-full border border-border px-4 text-xs font-medium ${
                     allowed
@@ -223,52 +265,105 @@ export function AppealDrawerModal({
   isOpen,
   onClose,
   onSubmitted,
+  mode = 'appeal',
+  unitIds = [],
 }: {
   readonly locale: Locale;
   readonly runNumber: string;
   readonly isOpen: boolean;
   readonly onClose: () => void;
   readonly onSubmitted: () => void;
+  readonly mode?: 'appeal' | 'materials';
+  readonly unitIds?: readonly string[];
 }): React.JSX.Element {
   const dict = pickLocale(TRIAL_REMOTE_MESSAGES, locale).wizard.appealModal;
-  const [unitId, setUnitId] = useState<string>('UNIT-01');
+  const [unitId, setUnitId] = useState<string>('');
   const [reason, setReason] = useState<string>('');
   const [uploadError, setUploadError] = useState<string | null>(null);
   const [attachmentName, setAttachmentName] = useState<string | null>(null);
+  const [uploadedFileId, setUploadedFileId] = useState<string | null>(null);
+  const [uploading, setUploading] = useState<boolean>(false);
+  const [submitting, setSubmitting] = useState<boolean>(false);
+  const [submitError, setSubmitError] = useState<string | null>(null);
+
+  const uploadInputFile = useRuntimeConsoleStore((s) => s.uploadInputFile);
+  const submitAppeal = useRuntimeConsoleStore((s) => s.submitAppeal);
+  const addAppealMaterials = useRuntimeConsoleStore(
+    (s) => s.addAppealMaterials,
+  );
+
+  useEffect(() => {
+    if (!isOpen) return;
+    setUnitId('');
+    setReason('');
+    setUploadError(null);
+    setAttachmentName(null);
+    setUploadedFileId(null);
+    setUploading(false);
+    setSubmitting(false);
+    setSubmitError(null);
+  }, [isOpen]);
 
   if (!isOpen) {
     return <></>;
   }
 
-  function handleAppealFileChange(
+  async function handleAppealFileChange(
     e: React.ChangeEvent<HTMLInputElement>,
-  ): void {
+  ): Promise<void> {
     const f = e.target.files?.[0];
     if (!f) return;
     const check = validateUploadFileSize(f.size, 'appeal');
     if (!check.valid) {
       setUploadError(locale === 'en' ? check.messageEn : check.messageZh);
       setAttachmentName(null);
+      setUploadedFileId(null);
       return;
     }
     setUploadError(null);
-    setAttachmentName(f.name);
+    setUploading(true);
+    const res = await uploadInputFile(f, 'appeal');
+    setUploading(false);
+    if (!res.ok || !res.fileId) {
+      setUploadError(res.errorText ?? 'UPLOAD_FAILED');
+      setAttachmentName(null);
+      setUploadedFileId(null);
+      return;
+    }
+    setUploadedFileId(res.fileId);
+    setAttachmentName(res.fileSummary ?? f.name);
   }
 
   async function handleSubmit(e: React.FormEvent): Promise<void> {
     e.preventDefault();
-    if (!reason.trim()) return;
-    try {
-      await storeFetchJson(
-        `/api/store/runs/${encodeURIComponent(runNumber)}/appeal`,
-        {
-          method: 'POST',
-          body: { unit_id: unitId, reason: reason.trim() },
-          timeoutMs: 4_500,
-        },
+    const trimmed = reason.trim();
+    if (uploading || submitting) return;
+    if (mode === 'appeal' && !trimmed) return;
+    if (mode === 'materials' && !trimmed && !uploadedFileId) {
+      setSubmitError(
+        locale === 'en'
+          ? 'Write a supplementary note or upload an evidence file.'
+          : '请填写补充说明或上传举证附件。',
       );
-    } catch {
-      // Transition local run record into open appeal state cleanly when offline.
+      return;
+    }
+    setSubmitting(true);
+    setSubmitError(null);
+    const res =
+      mode === 'materials'
+        ? await addAppealMaterials(runNumber, {
+            ...(trimmed ? { note: trimmed } : {}),
+            ...(uploadedFileId ? { fileIds: [uploadedFileId] } : {}),
+          })
+        : await submitAppeal(runNumber, {
+            reason: trimmed,
+            ...(unitId ? { unitId } : {}),
+            ...(uploadedFileId ? { fileIds: [uploadedFileId] } : {}),
+          });
+    setSubmitting(false);
+    if (!res.ok) {
+      setSubmitError(res.errorText ?? res.errorCode ?? 'SUBMIT_FAILED');
+      return;
     }
     onSubmitted();
     onClose();
@@ -284,7 +379,11 @@ export function AppealDrawerModal({
       <div className="w-full max-w-lg rounded-t-xl border border-border bg-surface p-6 shadow-apple-sheet sm:rounded-lg">
         <div className="flex items-center justify-between gap-2">
           <h3 className="text-base font-semibold text-on-surface sm:text-lg">
-            {dict.title}
+            {mode === 'materials'
+              ? locale === 'en'
+                ? 'Add Appeal Evidence'
+                : '补充申诉举证材料'
+              : dict.title}
           </h3>
           <Numeric
             mono
@@ -297,25 +396,32 @@ export function AppealDrawerModal({
         </p>
 
         <form onSubmit={(e) => void handleSubmit(e)} className="mt-4 space-y-4">
-          <div>
-            <label className="block text-xs font-medium text-on-surface">
-              {dict.unitSelectLabel}
-            </label>
-            <select
-              value={unitId}
-              onChange={(e) => setUnitId(e.target.value)}
-              className="mt-1 min-h-[40px] w-full rounded border border-border bg-surface-soft px-3 text-xs text-on-surface sm:text-sm"
-            >
-              <option value="UNIT-01">UNIT-01</option>
-              <option value="UNIT-02">UNIT-02</option>
-              <option value="UNIT-03">UNIT-03</option>
-            </select>
-          </div>
+          {mode === 'appeal' && (
+            <div>
+              <label className="block text-xs font-medium text-on-surface">
+                {dict.unitSelectLabel}
+              </label>
+              <select
+                value={unitId}
+                onChange={(e) => setUnitId(e.target.value)}
+                className="mt-1 min-h-[40px] w-full rounded border border-border bg-surface-soft px-3 text-xs text-on-surface sm:text-sm"
+              >
+                <option value="">
+                  {locale === 'en' ? 'All units in this run' : '全部单元'}
+                </option>
+                {unitIds.map((uid) => (
+                  <option key={uid} value={uid}>
+                    {`UNIT-${String(uid).padStart(2, '0')}`}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
 
           <div>
             <textarea
               rows={3}
-              required
+              required={mode === 'appeal'}
               value={reason}
               onChange={(e) => setReason(e.target.value)}
               placeholder={dict.reasonPlaceholder}
@@ -326,9 +432,16 @@ export function AppealDrawerModal({
           <div>
             <input
               type="file"
-              onChange={handleAppealFileChange}
+              accept="image/*"
+              disabled={uploading || submitting}
+              onChange={(e) => void handleAppealFileChange(e)}
               className="block w-full text-xs text-on-surface-muted"
             />
+            {uploading && (
+              <p className="mt-1 text-xs text-on-surface-muted">
+                {locale === 'en' ? 'Uploading evidence…' : '正在上传举证附件…'}
+              </p>
+            )}
             {attachmentName && (
               <p className="mt-1 text-xs text-success">{attachmentName}</p>
             )}
@@ -338,6 +451,12 @@ export function AppealDrawerModal({
               </p>
             )}
           </div>
+
+          {submitError && (
+            <p role="alert" className="text-xs font-medium text-error">
+              {submitError}
+            </p>
+          )}
 
           <div className="flex flex-wrap items-center justify-end gap-2 pt-2">
             <button
@@ -349,10 +468,24 @@ export function AppealDrawerModal({
             </button>
             <button
               type="submit"
-              disabled={!reason.trim()}
+              disabled={
+                uploading ||
+                submitting ||
+                (mode === 'appeal'
+                  ? !reason.trim()
+                  : !reason.trim() && !uploadedFileId)
+              }
               className="min-h-[44px] rounded-full bg-primary px-5 text-xs font-medium text-on-primary hover:bg-primary-hover disabled:opacity-50"
             >
-              {dict.submitAppealBtn}
+              {submitting
+                ? locale === 'en'
+                  ? 'Submitting…'
+                  : '提交中…'
+                : mode === 'materials'
+                  ? locale === 'en'
+                    ? 'Add Evidence'
+                    : '提交补充材料'
+                  : dict.submitAppealBtn}
             </button>
           </div>
         </form>

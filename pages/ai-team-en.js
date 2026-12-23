@@ -1,6 +1,7 @@
 (() => {
   'use strict';
   const catalog=window.SAGE_CATALOG;
+  const en=document.documentElement.lang==='en';
   const directory=document.querySelector('#at-staff-directory');
   if(catalog?.people?.length&&catalog.domains?.length){
     catalog.domains.forEach((domain,index)=>{
@@ -23,7 +24,7 @@
       group.append(heading,grid);directory.append(group);
     });
   }else{
-    directory.textContent='The digital employee directory could not be loaded. Refresh to retry.';
+    directory.textContent=en?'Digital employee directory failed to load. Refresh to retry.':'数字员工目录暂未加载，请刷新重试。';
     directory.setAttribute('role','status');
   }
   const icons=['person','file-earmark-text','database','diagram-3','people','search','shield-lock','bar-chart'];
@@ -40,7 +41,7 @@
  if(!video||!toggle)return;
  const en=document.documentElement.lang==='en',motion=matchMedia('(prefers-reduced-motion: reduce)'),starts=steps.map(step=>Number(step.dataset.start));
  let userPaused=false,inView=false;
- const label=()=>{const playing=!video.paused;toggle.setAttribute('aria-pressed',String(playing));toggle.classList.toggle('is-playing',playing);toggle.querySelector('.at-demo-label').textContent=playing?(en?'Pause demo':'暂停演示'):(en?'Play demo':'Play demo');};
+ const label=()=>{const playing=!video.paused;toggle.setAttribute('aria-pressed',String(playing));toggle.classList.toggle('is-playing',playing);toggle.querySelector('.at-demo-label').textContent=playing?(en?'Pause demo':'暂停演示'):(en?'Play demo':'播放演示');};
  const play=()=>{video.preload='auto';const attempt=video.play();if(attempt)attempt.catch(()=>{});};
  const chapter=()=>{const t=video.currentTime,end=video.duration||starts[starts.length-1]+8;let index=0;starts.forEach((start,i)=>{if(t>=start)index=i;});steps.forEach((step,i)=>{const from=starts[i],to=starts[i+1]??end;step.classList.toggle('is-active',i===index);step.style.setProperty('--p',i<index?1:i>index?0:Math.min(1,(t-from)/(to-from)).toFixed(3));});if(live)live.textContent=steps[index].querySelector('p').textContent;};
  video.addEventListener('play',label);video.addEventListener('pause',label);video.addEventListener('timeupdate',chapter);

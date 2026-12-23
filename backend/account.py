@@ -440,6 +440,8 @@ def _erase_account(user, row):
     for identity in identities:
         AuthFlow.objects.filter(method=identity.method,identifier=identity.identifier).exclude(purpose='google').delete()
         LoginChallenge.objects.filter(method=identity.method, identifier=identity.identifier).delete()
+    from .desktop_auth import revoke_all_user_desktop_tokens
+    revoke_all_user_desktop_tokens(user, reason='account_deleted', actor=user)
     ExternalIdentity.objects.filter(user=user).delete()
     LoginIdentity.objects.filter(user=user).delete()
     AccountDeletionChallenge.objects.filter(user=user).delete()
@@ -1087,6 +1089,8 @@ def _phone_binding(request,path):
             raise ValueError('INVALID_CHALLENGE')
         if mode=='google':
             user.password=row.password_hash;user.save(update_fields=['password'])
+            from .desktop_auth import revoke_all_user_desktop_tokens
+            revoke_all_user_desktop_tokens(user, reason='password_changed')
             # Keep only this newly verified browser, with Django's new auth hash.
             keys=list(AccountSession.objects.filter(user=user).exclude(session_key=request.session.session_key)
                 .values_list('session_key',flat=True))

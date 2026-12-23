@@ -24,6 +24,7 @@ JWKS_URI = 'https://auth.example.test/oidc/jwks'
 AUDIENCE = 'https://api.sagegogo.com'
 CLIENT_ID = 'sage-desktop'
 SCOPE = 'desktop.commerce.read'
+ORIGINAL_FETCH_JWKS = desktop_auth._fetch_jwks
 
 
 def b64(data):
@@ -489,6 +490,231 @@ class DesktopBearerTests(TestCase):
                 self.revoke(token)
         self.assertFalse(DesktopTokenRevocation.objects.exists())
         self.assertEqual(self.get(f'Bearer {token}').status_code, 200)
+
+    def test_verified_phone_from_claims_standard_legacy_and_type_guards(self):
+        from .identity_link import verified_phone_from_claims
+        self.assertEqual(
+            verified_phone_from_claims({'phone_number_verified': True, 'phone_number': '8613800138000'}),
+            '+8613800138000',
+        )
+        self.assertEqual(
+            verified_phone_from_claims({'phone_number_verified': True, 'phone_number': '+86 138-0013-8000'}),
+            '+8613800138000',
+        )
+        self.assertEqual(
+            verified_phone_from_claims({'phone_verified': True, 'phone_number': '8613800138000'}),
+            '+8613800138000',
+        )
+        self.assertIsNone(verified_phone_from_claims(
+            {'phone_number_verified': False, 'phone_verified': True, 'phone_number': '8613800138000'}))
+        self.assertIsNone(verified_phone_from_claims({'phone_number_verified': True, 'phone_number': 8613800138000}))
+        self.assertIsNone(verified_phone_from_claims({'phone_verified': True, 'phone_number': None}))
+        self.assertIsNone(verified_phone_from_claims({'phone_number_verified': True, 'phone_number': '123'}))
+        self.assertIsNone(verified_phone_from_claims(None))
+
+    def test_d69_pure_phone_without_verified_email_is_refused_without_provisioning(self):
+        from django.contrib.auth import get_user_model
+        users_before = get_user_model().objects.count()
+        identities_before = ExternalIdentity.objects.count()
+        cases = [
+            {'phone_number_verified': True, 'phone_number': '8613800138000'},
+            {'phone_verified': True, 'phone_number': '8613800138000'},
+            {'phone_number_verified': True, 'phone_number': 8613800138000},
+            {'phone_number_verified': True, 'phone_number': 'not-a-phone'},
+            {'email_verified': True, 'email': 'bad-email@example.test',
+             'phone_number_verified': True, 'phone_number': 12345},
+        ]
+        for idx, extra in enumerate(cases):
+            with self.subTest(extra=extra):
+                token = self.token(sub=f'subject-phone-{idx}', **extra)
+                res = self.get(f'Bearer {token}', REMOTE_ADDR=f'10.23.0.{idx + 1}')
+                self.assertEqual(res.status_code, 403, res.content)
+                self.assertEqual(res.json(), {'state': 'refused', 'code': 'desktop-account-not-linked'})
+        self.assertEqual(get_user_model().objects.count(), users_before)
+        self.assertEqual(ExternalIdentity.objects.count(), identities_before)
+
+    def test_d69_verified_email_with_phone_links_existing_phone_account(self):
+        from django.contrib.auth import get_user_model
+        from .models import LoginIdentity
+        standard_user = get_user_model().objects.create_user(username='phone-standard', first_name='Standard')
+        LoginIdentity.objects.create(user=standard_user, method='phone', identifier='+8613800138000')
+        legacy_user = get_user_model().objects.create_user(username='phone-legacy', first_name='Legacy')
+        LoginIdentity.objects.create(user=legacy_user, method='phone', identifier='+8613800138001')
+        cases = [
+            ('subject-email-phone-std', 'std@example.test', standard_user.pk,
+             {'phone_number_verified': True, 'phone_number': '8613800138000'}),
+            ('subject-email-phone-legacy', 'legacy@example.test', legacy_user.pk,
+             {'phone_verified': True, 'phone_number': '8613800138001'}),
+        ]
+        for idx, (subject, email, expected_user_id, extra) in enumerate(cases):
+            with self.subTest(subject=subject):
+                token = self.token(sub=subject, email=email, email_verified=True, name='Linked', **extra)
+                res = self.get(f'Bearer {token}', REMOTE_ADDR=f'10.24.0.{idx + 1}')
+                self.assertEqual(res.status_code, 200, res.content)
+                mapping = ExternalIdentity.objects.get(issuer=ISSUER, subject=subject)
+                self.assertEqual(mapping.user_id, expected_user_id)
+
+    def test_d69_silent_provisioning_persists_agreement_version(self):
+        from django.test import override_settings
+        from .models import AccountProfile
+        with override_settings(
+            AUTH_REGISTRATION_TERMS_READY=True,
+            AUTH_REGISTRATION_TERMS_VERSION='NONPRODUCTION-FIXTURE-ONLY',
+        ):
+            token = self.token(sub='subject-agreement', email='agreement@example.test', email_verified=True)
+            res = self.get(f'Bearer {token}', REMOTE_ADDR='10.25.0.1')
+        self.assertEqual(res.status_code, 200, res.content)
+        mapping = ExternalIdentity.objects.get(issuer=ISSUER, subject='subject-agreement')
+        self.assertEqual(AccountProfile.objects.get(user=mapping.user).agreement_version,
+                         'NONPRODUCTION-FIXTURE-ONLY')
+
+    def test_account_erasure_tombstones_old_and_future_iat_tokens_without_ghost_users(self):
+        from django.contrib.auth import get_user_model
+        from .account import _erase_account
+        from .models import AccountDeletionRequest
+        now_ts = int(time.time())
+        old_token = self.token(jti='erase-old', iat=now_ts)
+        future_token = self.token(jti='erase-future', iat=now_ts + 3600)
+        legacy_token = self.token(sub='subject-1')
+        self.assertEqual(self.get(f'Bearer {old_token}').status_code, 200)
+        users_before = get_user_model().objects.count()
+        accounts_before = BillingAccount.objects.count()
+        row = AccountDeletionRequest.objects.create(
+            user=self.user, policy_version='fixture',
+            first_response_due_at=timezone.now(), completion_due_at=timezone.now(),
+            retain_until=timezone.now(),
+        )
+        _erase_account(self.user, row)
+        self.assertFalse(ExternalIdentity.objects.filter(user=self.user).exists())
+        tombstone = DesktopTokenRevocation.objects.get(
+            issuer=ISSUER, subject='subject-1', jti='', reason='account_deleted')
+        self.assertEqual(tombstone.revoked_by, self.user)
+        for token in (old_token, future_token, legacy_token):
+            res = self.get(f'Bearer {token}')
+            self.assertEqual(res.status_code, 401, res.content)
+            self.assertEqual(res.json(), {
+                'state': 'refused', 'code': 'desktop-token-revoked', 'reason': 'account_deleted'})
+        self.assertEqual(get_user_model().objects.count(), users_before)
+        self.assertEqual(BillingAccount.objects.count(), accounts_before)
+
+    def test_account_deleted_tombstone_blocks_d69_relink_with_future_iat(self):
+        from django.contrib.auth import get_user_model
+        DesktopTokenRevocation.objects.create(
+            issuer=ISSUER, subject='subject-tombstone-d69', jti='',
+            revoked_before=timezone.now() - timedelta(minutes=5),
+            reason='account_deleted', revoked_by=self.user,
+        )
+        before = get_user_model().objects.count()
+        token = self.token(
+            sub='subject-tombstone-d69', email='ghost@example.test', email_verified=True,
+            iat=int(time.time()) + 3600,
+        )
+        res = self.get(f'Bearer {token}', REMOTE_ADDR='10.26.0.1')
+        self.assertEqual(res.status_code, 401, res.content)
+        self.assertEqual(res.json(), {
+            'state': 'refused', 'code': 'desktop-token-revoked', 'reason': 'account_deleted'})
+        self.assertEqual(get_user_model().objects.count(), before)
+        self.assertFalse(ExternalIdentity.objects.filter(subject='subject-tombstone-d69').exists())
+
+    def test_password_change_and_reset_revoke_desktop_tokens(self):
+        import uuid
+        from django.test import RequestFactory
+        from .authentication import change_password
+        token = self.token(jti='pw-change-jti', iat=int(time.time()))
+        self.assertEqual(self.get(f'Bearer {token}').status_code, 200)
+        request = RequestFactory().post('/api/auth/recovery/complete')
+        request.request_id = uuid.uuid4()
+        change_password(request, self.user, 'br19@example.test', 'Aa9!pqrs',
+                        expires_at=timezone.now() + timedelta(minutes=5), method='email')
+        self.assertRefused(self.get(f'Bearer {token}'), 401, 'desktop-token-revoked')
+        record = DesktopTokenRevocation.objects.get(
+            issuer=ISSUER, subject='subject-1', jti='', reason='password_changed')
+        self.assertEqual(record.revoked_by, self.user)
+
+    def test_password_reset_endpoint_revokes_desktop_tokens(self):
+        from django.test import Client
+        from .models import LoginChallenge, LoginIdentity
+        from .views import digest
+        LoginIdentity.objects.create(user=self.user, method='email', identifier='br19@example.test')
+        token = self.token(jti='pw-reset-jti', iat=int(time.time()))
+        self.assertEqual(self.get(f'Bearer {token}').status_code, 200)
+        client = Client()
+        client.force_login(self.user)
+        self.assertEqual(client.get('/api/account/profile').status_code, 200)
+        binding = 'fixture-password-reset-binding'
+        session = client.session
+        session['login_binding'] = binding
+        session.save()
+        challenge = LoginChallenge.objects.create(
+            password_user=self.user, purpose='password_reset', method='email',
+            identifier='br19@example.test', delivered=True,
+            session_digest=digest(binding),
+            expires_at=timezone.now() + timedelta(minutes=5),
+        )
+        code = '123456'
+        challenge.code_digest = digest(str(challenge.pk) + ':' + code)
+        challenge.save(update_fields=['code_digest'])
+        response = client.post('/api/auth/password-reset', json.dumps({
+            'challenge_id': str(challenge.pk), 'code': code, 'password': 'Aa9!pqrs'}),
+            content_type='application/json')
+        self.assertEqual(response.status_code, 200, response.content)
+        self.assertEqual(response.json(), {'status': 'password_reset'})
+        self.assertRefused(self.get(f'Bearer {token}'), 401, 'desktop-token-revoked')
+        self.assertTrue(DesktopTokenRevocation.objects.filter(
+            issuer=ISSUER, subject='subject-1', reason='password_changed').exists())
+
+    def test_phone_binding_first_password_revokes_desktop_tokens(self):
+        from django.contrib.auth import get_user_model
+        from django.test import override_settings
+        from .authentication_tests import PHONE_FIXTURE
+        from .models import AccountSession, LoginIdentity
+        user = get_user_model().objects.create_user(username='google-only-pw', first_name='Google')
+        user.set_unusable_password()
+        user.save(update_fields=['password'])
+        ExternalIdentity.objects.create(issuer=ISSUER, subject='subject-google-bind', user=user)
+        LoginIdentity.objects.create(
+            user=user, method='google', identifier='google-sub-bind', provider_email='g@example.test')
+        token = self.token(sub='subject-google-bind', jti='bind-jti', iat=int(time.time()))
+        self.assertEqual(self.get(f'Bearer {token}').status_code, 200)
+        self.client.force_login(user)
+        self.client.get('/api/account/profile')
+        AccountSession.objects.filter(
+            user=user, session_key=self.client.session.session_key).update(google_verified_at=timezone.now())
+        settings_override = {
+            **PHONE_FIXTURE,
+            'SMS_BINDING_TEMPLATE_ID': '129',
+            'SMS_BINDING_TEMPLATE_APPROVED': True,
+        }
+        with override_settings(**settings_override):
+            with mock.patch('backend.sms.send_code', return_value=1) as send:
+                res = self.client.post(
+                    '/api/account/phone/challenges',
+                    json.dumps({'phone': '+8613800138000', 'new_password': 'Aa9!pqrs'}),
+                    content_type='application/json',
+                )
+            self.assertEqual(res.status_code, 201, res.content)
+            code = send.call_args.args[1]
+            res = self.client.post(
+                '/api/account/phone/verify',
+                json.dumps({'challenge_id': res.json()['challenge_id'], 'code': code}),
+                content_type='application/json',
+            )
+        self.assertEqual(res.status_code, 200, res.content)
+        user.refresh_from_db()
+        self.assertTrue(user.check_password('Aa9!pqrs'))
+        self.assertTrue(DesktopTokenRevocation.objects.filter(
+            issuer=ISSUER, subject='subject-google-bind', reason='password_changed').exists())
+        self.assertRefused(self.get(f'Bearer {token}'), 401, 'desktop-token-revoked')
+
+    def test_fetch_jwks_refuses_http_redirects(self):
+        response = mock.Mock(status_code=302, content=b'{"keys":[]}')
+        with mock.patch('backend.desktop_auth.requests.get', return_value=response) as get:
+            with self.assertRaises(desktop_auth.DesktopAuthError) as caught:
+                ORIGINAL_FETCH_JWKS(JWKS_URI)
+        self.assertEqual(get.call_args.kwargs, {
+            'timeout': desktop_auth.JWKS_TIMEOUT_SECONDS, 'allow_redirects': False})
+        self.assertEqual(caught.exception.code, 'desktop-jwks-unavailable')
+        self.assertEqual(caught.exception.status, 503)
 
     def test_malformed_revocation_claims_fail_closed(self):
         for claims in ({'jti': 'x' * 129}, {'jti': 123}, {'iat': 'yesterday'}, {'iat': 1e100}):

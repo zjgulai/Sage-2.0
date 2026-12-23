@@ -37,6 +37,33 @@ from .http import error
 
 
 ALIPAY_EGRESS_PROXY = 'http://egress:3128'
+# Bounded provider clock tolerance (NTP skew): only future timestamps may exceed
+# host now by this window; the dispatch lower-bound causality check stays strict.
+PAYMENT_CLOCK_SKEW_TOLERANCE_SECONDS = 30
+
+
+def _validate_paid_at(attempt, paid_at, *, channel):
+    now = timezone.now()
+    earliest = attempt.dispatched_at.replace(microsecond=0)
+    if not (earliest <= paid_at <= now + timedelta(seconds=PAYMENT_CLOCK_SKEW_TOLERANCE_SECONDS)):
+        raise ValueError
+    if paid_at > now:
+        logging.getLogger('sage').warning(
+            'payment_paid_at_clock_skew channel=%s skew_seconds=%.3f',
+            channel, (paid_at - now).total_seconds())
+
+
+def _alipay_event_prefix():
+    return 'live-' if settings.ENVIRONMENT == 'production' else 'sandbox-'
+
+
+def _alipay_event_key(suffix):
+    return _alipay_event_prefix() + suffix
+
+
+def _alipay_reconciliation_event_keys(suffix):
+    """Read both historical sandbox-* rows and environment-derived live-* rows."""
+    return ['sandbox-' + suffix, 'live-' + suffix]
 
 _PAYMENT_ERROR_CODES = frozenset('''
     ACCOUNT_CHANGED ALIPAY_NOTIFICATION_INVALID ALIPAY_PAYMENT_INVALID
@@ -271,7 +298,7 @@ def finish_payment(request, prepared):
                     notify_origin=configuration['notify_origin'], order_id=order.pk, **fields)
         except Exception:
             # Do not include SDK exceptions: they may contain key/request material.
-            record_attempt_event(account, attempt_id, 'sandbox-signing-unknown', 'unknown',
+            record_attempt_event(account, attempt_id, _alipay_event_key('signing-unknown'), 'unknown',
                 source='local', evidence_hash='')
             return error(request, 'CHANNEL_UNAVAILABLE', 503)
     return JsonResponse(data)
@@ -576,8 +603,7 @@ def _wechat_query_result(account, attempt, configuration):
             if type(reference) is not str or not re.fullmatch(r'[A-Za-z0-9_-]{1,32}', reference):
                 raise ValueError
             paid_at = _rfc3339(fields['success_time'])
-            if not attempt.dispatched_at.replace(microsecond=0) <= paid_at <= timezone.now():
-                raise ValueError
+            _validate_paid_at(attempt, paid_at, channel='wechat')
             fact = dict(channel='wechat', merchant_reference=configuration['merchant_entity'],
                 transaction_reference=reference, amount_minor=attempt.order.amount_minor,
                 currency='CNY', paid_at=paid_at, evidence_hash=evidence)
@@ -676,8 +702,7 @@ def wechat_native_webhook(request):
         fact = wechat_payment_fact(body, request.headers, **verify, notification=True,
             appid=configuration['app_id'], mchid=configuration['mch_id'], reference=attempt.pk,
             amount_minor=attempt.order.amount_minor, merchant_reference=configuration['merchant_entity'])
-        if not attempt.dispatched_at.replace(microsecond=0) <= fact['paid_at'] <= timezone.now():
-            raise ValueError
+        _validate_paid_at(attempt, fact['paid_at'], channel='wechat')
     except (ValueError, TypeError, KeyError, UnicodeError, ValidationError, PaymentAttempt.DoesNotExist):
         return HttpResponse(status=400)
     except Exception:
@@ -997,8 +1022,7 @@ def alipay_notification_fact(account, attempt_id, body, *, sandbox=False):
         # time is insufficient evidence here; receipt time is not a substitute.
         paid_at = datetime.strptime(payment_time, '%Y-%m-%d %H:%M:%S').replace(
             tzinfo=datetime_timezone(timedelta(hours=8))).astimezone(datetime_timezone.utc)
-        if not attempt.dispatched_at.replace(microsecond=0) <= paid_at <= timezone.now():
-            raise ValueError
+        _validate_paid_at(attempt, paid_at, channel='alipay')
         return {'channel': 'alipay', 'merchant_reference': merchant_reference,
             'transaction_reference': reference, 'amount_minor': order.amount_minor, 'currency': 'CNY',
             'paid_at': paid_at, 'evidence_hash': hashlib.sha256(body).hexdigest()}
@@ -1041,7 +1065,7 @@ def alipay_sandbox_webhook(request):
     from .commerce.billing import record_attempt_event, record_confirmed_payment
     try:
         record_confirmed_payment(account, attempt.order_id, **fact)
-        record_attempt_event(account, attempt.pk, 'sandbox-callback:'+fact['evidence_hash'],
+        record_attempt_event(account, attempt.pk, _alipay_event_key('callback:'+fact['evidence_hash']),
             'succeeded', source='verified_callback', evidence_hash=fact['evidence_hash'])
     except Exception:
         # A fixed HTTP failure requests a retry without exposing key, request,
@@ -1153,7 +1177,7 @@ def _reconcile_alipay_payment(account, attempt, configuration, *, close_evidence
     try:
         fields, evidence = _alipay_sandbox_call(configuration, 'query', attempt.pk)
     except ValueError:
-        return record_attempt_event(account, attempt.pk, 'sandbox-query:'+uuid.uuid4().hex,
+        return record_attempt_event(account, attempt.pk, _alipay_event_key('query:'+uuid.uuid4().hex),
             'unknown', source='local', evidence_hash='')
     outcome, fact = 'unknown', None
     try:
@@ -1187,8 +1211,7 @@ def _reconcile_alipay_payment(account, attempt, configuration, *, close_evidence
                 raise ValueError
             seller_paid_at = datetime.strptime(payment_time, '%Y-%m-%d %H:%M:%S').replace(
                 tzinfo=datetime_timezone(timedelta(hours=8))).astimezone(datetime_timezone.utc)
-            if not attempt.dispatched_at.replace(microsecond=0) <= seller_paid_at <= timezone.now():
-                raise ValueError
+            _validate_paid_at(attempt, seller_paid_at, channel='alipay')
             # The signed query of our own out_trade_no, with matching amount,
             # currency and merchant identity, confirms the payment on its own.
             # An existing receipt keeps its first recorded payment time.
@@ -1217,7 +1240,7 @@ def _reconcile_alipay_payment(account, attempt, configuration, *, close_evidence
     if fact is not None:
         # Delivery exceptions propagate only AFTER the actual receipt commits.
         record_confirmed_payment(account, attempt.order_id, **fact)
-    return record_attempt_event(account, attempt.pk, 'sandbox-query:'+evidence+':'+outcome,
+    return record_attempt_event(account, attempt.pk, _alipay_event_key('query:'+evidence+':'+outcome),
         outcome, source='provider_query', evidence_hash=evidence)
 
 
@@ -1237,7 +1260,7 @@ def query_alipay_payment(account, attempt_id):
 @sensitive_variables()
 @_payment_error_boundary
 def close_alipay_payment(account, attempt_id):
-    """Close the original sandbox transaction, then independently query its state."""
+    """Close the original channel transaction, then independently query its state."""
     from .commerce.billing import _lock_account, record_attempt_event
     attempt, configuration = _alipay_reconciliation_context(account, attempt_id)
     # A crash/timeout after this committed claim may only query, never reclose.
@@ -1245,14 +1268,16 @@ def close_alipay_payment(account, attempt_id):
         account = _lock_account(account)
         current = PaymentAttempt.objects.select_for_update().get(pk=attempt.pk, account=account)
         order = Order.objects.select_for_update().get(pk=current.order_id, account=account)
-        accepted = current.events.filter(event_key='sandbox-close-accepted',
-            source='provider_close', outcome='unknown').first()
+        accepted = current.events.filter(
+            event_key__in=_alipay_reconciliation_event_keys('close-accepted'),
+            source='provider_close', outcome='unknown').order_by('-created_at').first()
         close_evidence = accepted.evidence_hash if accepted else None
         dispatch_close = (not order.paid_at and current.state not in (
             'succeeded', 'cancelled', 'expired', 'review') and
-            not current.events.filter(event_key='sandbox-close-claim').exists())
+            not current.events.filter(
+                event_key__in=_alipay_reconciliation_event_keys('close-claim')).exists())
         if dispatch_close:
-            record_attempt_event(account, attempt.pk, 'sandbox-close-claim',
+            record_attempt_event(account, attempt.pk, _alipay_event_key('close-claim'),
                 'unknown', source='local', evidence_hash='')
     if dispatch_close:
         try:
@@ -1267,11 +1292,11 @@ def close_alipay_payment(account, attempt_id):
         except ValueError:
             evidence = None
         if close_evidence:
-            record_attempt_event(account, attempt.pk, 'sandbox-close-accepted',
+            record_attempt_event(account, attempt.pk, _alipay_event_key('close-accepted'),
                 'unknown', source='provider_close', evidence_hash=close_evidence)
         else:
             # Persist uncertainty before querying; never retry the close here.
-            record_attempt_event(account, attempt.pk, 'sandbox-close:'+uuid.uuid4().hex,
+            record_attempt_event(account, attempt.pk, _alipay_event_key('close:'+uuid.uuid4().hex),
                 'unknown', source='provider_close' if evidence else 'local', evidence_hash=evidence or '')
     return _reconcile_alipay_payment(account, attempt, configuration, close_evidence=close_evidence)
 
@@ -1347,8 +1372,9 @@ def submit_alipay_refund(account, refund_id):
         refund, attempt, configuration = _alipay_refund_context(account, refund_id)
         if refund.state == 'refunded':
             return _credit_refund_dict(refund)
-        claim_key = 'sandbox-refund-claim:'+str(refund.pk)
-        dispatch = not attempt.events.filter(event_key=claim_key).exists()
+        claim_key = _alipay_event_key('refund-claim:'+str(refund.pk))
+        dispatch = not attempt.events.filter(
+            event_key__in=_alipay_reconciliation_event_keys('refund-claim:'+str(refund.pk))).exists()
         if dispatch:
             if (settings.ENVIRONMENT == 'production' and
                     getattr(settings, 'BILLING_ALIPAY_LIVE_REFUND_ENABLED', False) is not True):
@@ -1363,7 +1389,8 @@ def submit_alipay_refund(account, refund_id):
         except ValueError:
             # The durable claim forbids resubmission even if signing failed.
             record_attempt_event(account, attempt.pk,
-                'sandbox-refund-submit-unknown:'+str(refund.pk), 'unknown', source='local', evidence_hash='')
+                _alipay_event_key('refund-submit-unknown:'+str(refund.pk)), 'unknown',
+                source='local', evidence_hash='')
     return query_alipay_refund(account, refund.pk)
 
 

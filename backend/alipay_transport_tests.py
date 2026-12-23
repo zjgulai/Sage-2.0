@@ -518,6 +518,24 @@ class AlipayTransportTests(TransactionTestCase):
         self.assertEqual(PaymentFact.objects.count(), 1)
         self.assertEqual(CreditBatch.objects.count(), 1)
 
+    def test_query_accepts_bounded_future_clock_skew_within_30_seconds(self):
+        self.claim()
+        body = self.signed(trade_status='TRADE_SUCCESS', trade_no='fixture_clock_skew_ok',
+            send_pay_date='2026-10-16 17:00:30')
+        with self.transport(body):
+            self.assertEqual(self.query()['status'], 'succeeded')
+        self.assertEqual(PaymentFact.objects.get().paid_at, self.now+timedelta(seconds=30))
+        self.assertEqual(CreditBatch.objects.count(), 1)
+
+    def test_query_rejects_future_clock_skew_beyond_30_seconds(self):
+        self.claim()
+        body = self.signed(trade_status='TRADE_SUCCESS', trade_no='fixture_clock_skew_bad',
+            send_pay_date='2026-10-16 17:01:00')
+        with self.transport(body):
+            self.assertEqual(self.query()['status'], 'unknown')
+        self.assertFalse(PaymentFact.objects.exists())
+        self.assertFalse(CreditBatch.objects.exists())
+
     def test_notification_delivery_failure_is_repaired_by_query_with_different_seller_payment_time(self):
         self.claim()
         verified = self.notification_fact()
@@ -798,6 +816,94 @@ class AlipayTransportTests(TransactionTestCase):
                     gateway='openapi.alipay.com'):
                 self.assertEqual(self.submit_refund()['state'], 'refunded')
                 self.assertEqual(self.sent, ['alipay.trade.refund', 'alipay.trade.fastpay.refund.query'])
+
+    def test_production_query_writes_live_audit_prefix(self):
+        self.claim()
+        live = {**self.configuration, 'notify_origin':'https://sage.example'}
+        PaymentAttempt.objects.filter(pk=self.attempt.pk).update(
+            dispatch_authorization={**self.context, 'environment':'LIVE'})
+        body = self.signed(trade_status='TRADE_SUCCESS', trade_no='fixture_live_query',
+            send_pay_date='2026-10-16 16:59:00')
+        with override_settings(ENVIRONMENT='production', BILLING_ALIPAY_LIVE=live,
+                BILLING_ALIPAY_LIVE_ENABLED=True):
+            with self.transport(body, gateway='openapi.alipay.com'):
+                self.assertEqual(self.query()['status'], 'succeeded')
+        events = list(self.attempt.events.values_list('event_key', flat=True))
+        self.assertTrue(any(key.startswith('live-query:') for key in events), events)
+        self.assertFalse(any(key.startswith('sandbox-query:') for key in events), events)
+
+    def test_production_close_writes_live_prefix_and_reads_legacy_sandbox_events(self):
+        self.claim()
+        live = {**self.configuration, 'notify_origin':'https://sage.example'}
+        PaymentAttempt.objects.filter(pk=self.attempt.pk).update(
+            dispatch_authorization={**self.context, 'environment':'LIVE'})
+        billing.record_attempt_event(self.account, self.attempt.pk, 'sandbox-close-claim',
+            'unknown', source='local', evidence_hash='')
+        billing.record_attempt_event(self.account, self.attempt.pk, 'sandbox-close-accepted',
+            'unknown', source='provider_close', evidence_hash='a'*64)
+        with override_settings(ENVIRONMENT='production', BILLING_ALIPAY_LIVE=live,
+                BILLING_ALIPAY_LIVE_ENABLED=True):
+            with self.transport(self.signed(trade_status='TRADE_CLOSED'),
+                    gateway='openapi.alipay.com'):
+                result = payments.close_alipay_payment(self.account, self.attempt.pk)
+                self.assertEqual(result['status'], 'cancelled')
+                self.assertEqual(self.sent, ['alipay.trade.query'])
+        events = list(self.attempt.events.values_list('event_key', flat=True))
+        self.assertTrue(any(key.startswith('live-query:') for key in events), events)
+        self.assertFalse(any(key.startswith('live-close-claim') for key in events), events)
+
+    def test_production_close_writes_live_claim_and_accepted_events(self):
+        self.claim()
+        live = {**self.configuration, 'notify_origin':'https://sage.example'}
+        PaymentAttempt.objects.filter(pk=self.attempt.pk).update(
+            dispatch_authorization={**self.context, 'environment':'LIVE'})
+        with override_settings(ENVIRONMENT='production', BILLING_ALIPAY_LIVE=live,
+                BILLING_ALIPAY_LIVE_ENABLED=True):
+            with self.transport(self.signed(operation='close'),
+                    self.signed(trade_status='TRADE_CLOSED'), gateway='openapi.alipay.com'):
+                self.assertEqual(payments.close_alipay_payment(self.account, self.attempt.pk)['status'], 'cancelled')
+        events = list(self.attempt.events.values_list('event_key', flat=True))
+        self.assertIn('live-close-claim', events)
+        self.assertIn('live-close-accepted', events)
+        self.assertTrue(any(key.startswith('live-query:') for key in events), events)
+        self.assertFalse(any(key.startswith('sandbox-') for key in events), events)
+
+    def test_production_refund_uses_live_prefix_and_dual_release_guard(self):
+        self.prepare_refund()
+        live = {**self.configuration, 'notify_origin':'https://sage.example'}
+        PaymentAttempt.objects.filter(pk=self.attempt.pk).update(
+            dispatch_authorization={**self.context, 'environment':'LIVE'})
+        with override_settings(ENVIRONMENT='production', BILLING_ALIPAY_LIVE=live,
+                BILLING_ALIPAY_LIVE_ENABLED=True, BILLING_ALIPAY_LIVE_REFUND_ENABLED=True):
+            with self.transport(requests.Timeout('synthetic'),
+                    self.refund_response(refund_status='PROCESSING'), gateway='openapi.alipay.com'):
+                self.assertEqual(self.submit_refund()['query_status'], 'unknown')
+            self.assertTrue(self.attempt.events.filter(
+                event_key='live-refund-claim:'+str(self.refund.pk)).exists())
+            self.assertTrue(self.attempt.events.filter(
+                event_key='live-refund-submit-unknown:'+str(self.refund.pk)).exists())
+            self.assertFalse(self.attempt.events.filter(
+                event_key__startswith='sandbox-refund-').exists())
+            with self.assertRaisesRegex(ValueError, '^REFUND_RECONCILIATION_REQUIRED$'):
+                billing.resolve_credit_refund(self.account, self.refund.pk, 'released',
+                    evidence_hash='c'*64)
+
+    def test_production_refund_reads_legacy_sandbox_claim_without_resubmitting(self):
+        self.prepare_refund()
+        live = {**self.configuration, 'notify_origin':'https://sage.example'}
+        PaymentAttempt.objects.filter(pk=self.attempt.pk).update(
+            dispatch_authorization={**self.context, 'environment':'LIVE'})
+        billing.record_attempt_event(self.account, self.attempt.pk,
+            'sandbox-refund-claim:'+str(self.refund.pk), 'unknown', source='local', evidence_hash='')
+        with self.assertRaisesRegex(ValueError, '^REFUND_RECONCILIATION_REQUIRED$'):
+            billing.resolve_credit_refund(self.account, self.refund.pk, 'released', evidence_hash='c'*64)
+        with override_settings(ENVIRONMENT='production', BILLING_ALIPAY_LIVE=live,
+                BILLING_ALIPAY_LIVE_ENABLED=True, BILLING_ALIPAY_LIVE_REFUND_ENABLED=True):
+            with self.transport(self.refund_response(), gateway='openapi.alipay.com'):
+                self.assertEqual(self.submit_refund()['state'], 'refunded')
+                self.assertEqual(self.sent, ['alipay.trade.fastpay.refund.query'])
+        self.assertFalse(self.attempt.events.filter(
+            event_key='live-refund-claim:'+str(self.refund.pk)).exists())
 
     def test_bad_refund_proxy_cannot_claim_or_send(self):
         self.prepare_refund()

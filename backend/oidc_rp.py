@@ -10,6 +10,7 @@ import json
 import logging
 import re
 import secrets
+import threading
 import time
 from urllib.parse import urlencode, urlsplit
 
@@ -26,7 +27,7 @@ from django.utils.crypto import constant_time_compare
 
 from .account import register_session, revoke_current_session
 from .http import error
-from .identity_link import IdentityLinkError, resolve_or_link
+from .identity_link import IdentityLinkError, resolve_or_link, verified_phone_from_claims
 from .models import AuditEvent
 from .views import digest, payload
 
@@ -41,6 +42,19 @@ MAX_ID_TOKEN_BYTES = 16384
 MAX_JWKS_KEYS = 20
 SUBJECT_PATTERN = re.compile(r'^[\x21-\x7e]{1,255}$')
 NAME_MAX_LENGTH = 150
+CACHE_TTL_SECONDS = 300
+JWKS_FORCE_REFRESH_SECONDS = 5
+_cache_lock = threading.Lock()
+_discovery_cache = {}
+_jwks_cache = {}
+_jwks_forced_at = {}
+
+
+def reset_caches():
+    with _cache_lock:
+        _discovery_cache.clear()
+        _jwks_cache.clear()
+        _jwks_forced_at.clear()
 
 
 class OidcFailure(Exception):
@@ -171,16 +185,55 @@ def _fetch_json(url, *, max_bytes):
 
 
 def _discovery():
-    base = settings.OIDC_ISSUER.rstrip('/')
+    issuer = settings.OIDC_ISSUER
+    base = issuer.rstrip('/')
+    now = time.monotonic()
+    with _cache_lock:
+        cached = _discovery_cache.get(base)
+        if cached is not None and now - cached[0] < CACHE_TTL_SECONDS:
+            return dict(cached[1])
     document = _fetch_json(base + '/.well-known/openid-configuration', max_bytes=MAX_DOCUMENT_BYTES)
-    if document.get('issuer') != settings.OIDC_ISSUER:
+    if document.get('issuer') != issuer:
         raise OidcFailure('OIDC_UNAVAILABLE')
     for key in ('authorization_endpoint', 'token_endpoint', 'jwks_uri'):
         if not _https_url(document.get(key)):
             raise OidcFailure('OIDC_UNAVAILABLE')
     if 'end_session_endpoint' in document and not _https_url(document.get('end_session_endpoint')):
         raise OidcFailure('OIDC_UNAVAILABLE')
+    with _cache_lock:
+        _discovery_cache[base] = (time.monotonic(), dict(document))
     return document
+
+
+def _jwks_certs(keys):
+    certs = {}
+    for key in keys:
+        parsed = _jwk_pem(key)
+        if parsed is not None:
+            certs[parsed[0]] = parsed[1]
+    return certs
+
+
+def _load_jwks(uri, *, force=False):
+    now = time.monotonic()
+    with _cache_lock:
+        cached = _jwks_cache.get(uri)
+        if cached is not None and now - cached[0] < CACHE_TTL_SECONDS:
+            if not force:
+                return list(cached[1])
+            forced_at = _jwks_forced_at.get(uri)
+            if forced_at is not None and now - forced_at < JWKS_FORCE_REFRESH_SECONDS:
+                return list(cached[1])
+    document = _fetch_json(uri, max_bytes=MAX_DOCUMENT_BYTES)
+    keys = document.get('keys')
+    if not isinstance(keys, list) or not keys or len(keys) > MAX_JWKS_KEYS:
+        raise OidcFailure('OIDC_REJECTED', 'jwks')
+    fetched_at = time.monotonic()
+    with _cache_lock:
+        _jwks_cache[uri] = (fetched_at, list(keys))
+        if force:
+            _jwks_forced_at[uri] = fetched_at
+    return keys
 
 
 def _safe_return_to(value, language):
@@ -317,15 +370,11 @@ def _verify_id_token(raw, flow, discovery):
     header = _jwt_header(raw)
     if header.get('alg') not in ('RS256', 'ES256', 'ES384'):
         raise OidcFailure('OIDC_REJECTED', 'alg')
-    jwks = _fetch_json(discovery['jwks_uri'], max_bytes=MAX_DOCUMENT_BYTES)
-    keys = jwks.get('keys')
-    if not isinstance(keys, list) or not keys or len(keys) > MAX_JWKS_KEYS:
-        raise OidcFailure('OIDC_REJECTED', 'jwks')
-    certs = {}
-    for key in keys:
-        parsed = _jwk_pem(key)
-        if parsed is not None:
-            certs[parsed[0]] = parsed[1]
+    jwks_uri = discovery['jwks_uri']
+    certs = _jwks_certs(_load_jwks(jwks_uri))
+    kid = header.get('kid')
+    if isinstance(kid, str) and kid and kid not in certs:
+        certs = _jwks_certs(_load_jwks(jwks_uri, force=True))
     if not certs:
         raise OidcFailure('OIDC_REJECTED', 'jwks')
     try:
@@ -418,9 +467,18 @@ def callback(request):
         return _flow_error(request, code_name, language)
 
     verified_email = claims.get('email') if claims.get('email_verified') is True else None
-    verified_phone = claims.get('phone_number') if claims.get('phone_number_verified') is True else None
-    if verified_phone is not None and not verified_phone.startswith('+'):
-        verified_phone = '+' + verified_phone
+    if verified_email is not None and not isinstance(verified_email, str):
+        return _flow_error(request, 'rejected', language)
+    phone_flag = claims.get('phone_number_verified')
+    if phone_flag is None:
+        phone_flag = claims.get('phone_verified')
+    verified_phone = None
+    if phone_flag is True:
+        if not isinstance(claims.get('phone_number'), str):
+            return _flow_error(request, 'rejected', language)
+        verified_phone = verified_phone_from_claims(claims)
+        if verified_phone is None:
+            return _flow_error(request, 'rejected', language)
     try:
         with transaction.atomic():
             account = resolve_or_link(

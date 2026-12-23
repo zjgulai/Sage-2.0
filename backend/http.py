@@ -7,17 +7,24 @@ from django.db import DatabaseError, transaction
 from django.http import JsonResponse
 
 
+CALLBACK_PATHS = ('/api/auth/google/callback', '/api/auth/oidc/callback')
+CALLBACK_QUERY_RE = re.compile(r'(/api/auth/(?:google|oidc)/callback)\?[^\s"\']*')
+
+
 class OAuthQueryFilter(logging.Filter):
     """Django runserver request lines include the one-time callback query."""
     def filter(self, record):
         def redact(value):
-            return re.sub(r'/api/auth/google/callback\?[^\s"\']*',
-                '/api/auth/google/callback',value) if isinstance(value,str) else value
+            return CALLBACK_QUERY_RE.sub(r'\1', value) if isinstance(value, str) else value
         record.msg = redact(record.msg)
-        if isinstance(record.args,dict):
-            for key,value in list(record.args.items()):
-                record.args[key] = '' if key=='q' and '/api/auth/google/callback' in str(record.args.get('r','')) else redact(value)
-        elif isinstance(record.args,tuple):
+        if isinstance(record.args, dict):
+            target = str(record.args.get('r', ''))
+            for key, value in list(record.args.items()):
+                if key == 'q' and any(path in target for path in CALLBACK_PATHS):
+                    record.args[key] = ''
+                else:
+                    record.args[key] = redact(value)
+        elif isinstance(record.args, tuple):
             record.args = tuple(redact(value) for value in record.args)
         return True
 
@@ -62,7 +69,8 @@ class RequestContextMiddleware:
                 response = error(request,'DATABASE_UNAVAILABLE',503)
         else:
             response = self.get_response(request)
-        if request.path == '/api/auth/google/callback':
+        is_callback = request.path in ('/api/auth/google/callback', '/api/auth/oidc/callback')
+        if is_callback:
             # META is the WSGI environ used later by Gunicorn's r/q atoms.
             request.META['QUERY_STRING'] = ''
             for key in ('RAW_URI','REQUEST_URI'):
@@ -76,5 +84,7 @@ class RequestContextMiddleware:
                 response = error(request, 'SERVICE_UNAVAILABLE', response.status_code)
                 response['X-Request-ID'] = str(request.request_id)
                 response['X-Frame-Options'] = 'DENY'
+                if is_callback:
+                    response['Referrer-Policy'] = 'no-referrer'
             response['Cache-Control'] = 'no-store'
         return response

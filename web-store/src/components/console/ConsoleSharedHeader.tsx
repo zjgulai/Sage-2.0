@@ -1,7 +1,8 @@
 'use client';
 
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
+import { usePathname } from 'next/navigation';
 import { localizeHref, pickLocale, type Locale } from '@/lib/i18n';
 import {
   CANONICAL_ENTERPRISE_DISPLAY_EN,
@@ -35,7 +36,26 @@ export function ConsoleSharedHeader({
     locale === 'en'
       ? '/pages/billing-en.html#credits'
       : '/pages/billing.html#credits';
-  const authHref = locale === 'en' ? '/pages/auth-en.html' : '/pages/auth.html';
+  const pathname = usePathname();
+  const [queryAndHash, setQueryAndHash] = useState<{ search: string; hash: string }>({
+    search: '',
+    hash: '',
+  });
+
+  useEffect(() => {
+    setQueryAndHash({
+      search: window.location.search,
+      hash: window.location.hash,
+    });
+  }, [pathname]);
+
+  const rawPath = pathname || '/';
+  const publicPath = rawPath.startsWith('/store')
+    ? rawPath
+    : `/store${rawPath.startsWith('/') ? rawPath : `/${rawPath}`}`;
+  const authHref = `${
+    locale === 'en' ? '/pages/auth-en.html' : '/pages/auth.html'
+  }?return=${encodeURIComponent(`${publicPath}${queryAndHash.search}${queryAndHash.hash}`)}`;
 
   const displayedEntityBadge = demoPreviewEnabled
     ? locale === 'en'

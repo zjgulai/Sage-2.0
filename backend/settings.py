@@ -242,6 +242,9 @@ STORE_PUBLIC_URL = os.environ.get('SAGE_STORE_PUBLIC_URL', 'https://store.sagego
 # Decoupled Store workflow live RMB charging & supply activation guards (D-87.3 / W4-01):
 # SaaS plan/credits-pack live sales must not deadlock 3-staff 5-gate sandbox supply activation.
 STORE_SUPPLY_ACTIVATION_ENABLED = os.environ.get('SAGE_STORE_SUPPLY_ACTIVATION_ENABLED') == '1'
+# Wave-4 hard lock: workflow-level live RMB charging stays False in code and is
+# never opened by environment variables or compose overlays until financial and
+# write-penetration gates are separately approved.
 STORE_WORKFLOW_LIVE_CHARGE_ENABLED = False
 STORE_LAUNCH_SMS_TEMPLATE_ID = os.environ.get('SAGE_STORE_LAUNCH_SMS_TEMPLATE_ID', '')
 STORE_LAUNCH_SMS_TEMPLATE_APPROVED = os.environ.get('SAGE_STORE_LAUNCH_SMS_TEMPLATE_APPROVED') == '1'

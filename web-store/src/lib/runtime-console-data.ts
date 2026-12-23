@@ -1,10 +1,20 @@
-import {
-  CANONICAL_ENTERPRISE_DISPLAY_EN,
-  CANONICAL_ENTERPRISE_DISPLAY_ZH,
-  type DeviceCandidateAccount,
-  type OutboundDraftItem,
-  type StopAndReleaseAuditInput,
-} from './runtime-console-engine.ts';
+import type {
+  ConsoleApiKeyItemDto,
+  ConsoleKeyCallLogDto,
+  ConsoleUsageRowDto,
+} from './store-api-mappers.ts';
+import type {
+  RemoteRunRecordDto,
+  StoreDeliverableItemDto,
+} from './store-run-mappers.ts';
+
+export type {
+  ConsoleApiKeyItemDto,
+  ConsoleKeyCallLogDto,
+  ConsoleUsageRowDto,
+  RemoteRunRecordDto,
+  StoreDeliverableItemDto,
+};
 
 export interface SyntheticTrialVerdictRow {
   readonly unitId: string;
@@ -213,46 +223,9 @@ export const SYNTHETIC_TRIAL_SAMPLES: readonly SyntheticTrialSampleDto[] = [
 ] as const;
 
 /* -------------------------------------------------------------------------- */
-/* Remote Run History & Synthetic Walkthrough Run Fixtures                    */
 /* -------------------------------------------------------------------------- */
-
-export interface StoreDeliverableItemDto {
-  readonly id: string;
-  readonly filename: string;
-  readonly format: string;
-  readonly sizeLabel: string;
-  readonly downloadHref: string;
-  readonly summaryZh: string;
-  readonly summaryEn: string;
-}
-
-export interface RemoteRunRecordDto {
-  readonly runNumber: string;
-  readonly quoteCode: string;
-  readonly workflowSlug: string;
-  readonly workflowNameZh: string;
-  readonly workflowNameEn: string;
-  readonly executionContext: 'standalone' | 'matter_linked';
-  readonly state: 'queued' | 'running' | 'delivered' | 'cancelled' | 'failed';
-  readonly progressPercent: number;
-  readonly unitsCount: number;
-  readonly reservedCredits: number;
-  readonly chargedCredits: number;
-  readonly createdAt: string;
-  readonly appealDeadline: string;
-  readonly remainingAppealHours: number;
-  readonly canCancel: boolean;
-  readonly canAccept: boolean;
-  readonly canAppeal: boolean;
-  readonly acceptedAt: string | null;
-  readonly appealState: 'none' | 'open' | 'upheld' | 'rejected';
-  readonly appealMaterialsSubmitted: number;
-  readonly boundMatterRef: string | null;
-  readonly stopAudit: StopAndReleaseAuditInput | null;
-  readonly deliverables: readonly StoreDeliverableItemDto[];
-  readonly drafts: readonly OutboundDraftItem[];
-  readonly isSyntheticPreview: boolean;
-}
+/* Synthetic Walkthrough Run Fixtures (explicit demo-preview snapshot only)   */
+/* -------------------------------------------------------------------------- */
 
 export const SYNTHETIC_REMOTE_RUNS: readonly RemoteRunRecordDto[] = [
   {
@@ -267,6 +240,7 @@ export const SYNTHETIC_REMOTE_RUNS: readonly RemoteRunRecordDto[] = [
     unitsCount: 4,
     reservedCredits: 45,
     chargedCredits: 30,
+    refundedCredits: 0,
     createdAt: '2026-12-18 09:20 UTC',
     appealDeadline: '2026-12-21 09:20 UTC',
     remainingAppealHours: 68,
@@ -279,26 +253,12 @@ export const SYNTHETIC_REMOTE_RUNS: readonly RemoteRunRecordDto[] = [
     boundMatterRef: null,
     stopAudit: null,
     isSyntheticPreview: true,
-    deliverables: [
-      {
-        id: 'dlv-01',
-        filename: 'R2026121801-compliance-verdict-report.json',
-        format: 'JSON',
-        sizeLabel: '48 KB',
-        downloadHref: '/api/store/runs/R2026121801/deliverables/dlv-01',
-        summaryZh: '逐图安全边距与禁用宣称核验结构化清单（1 项缺证书单元已自动免扣 15 credits）',
-        summaryEn: 'Per-image safety margin & claim audit report (1 missing-certificate unit auto-waived 15 credits)',
-      },
-      {
-        id: 'dlv-02',
-        filename: 'R2026121801-annotated-summary.csv',
-        format: 'CSV',
-        sizeLabel: '16 KB',
-        downloadHref: '/api/store/runs/R2026121801/deliverables/dlv-02',
-        summaryZh: '整改动作核对表（可直接导入设计师修图清单）',
-        summaryEn: 'Actionable remediation table ready for creative retouching checklist',
-      },
-    ],
+    failureCode: null,
+    // Demo snapshot never fabricates non-signed download URLs.
+    deliverables: [],
+    summaryCsv: null,
+    unitIds: ['1', '2', '3', '4'],
+    unitLinks: [],
     drafts: [
       {
         id: 'drf-ready-01',
@@ -332,6 +292,7 @@ export const SYNTHETIC_REMOTE_RUNS: readonly RemoteRunRecordDto[] = [
     unitsCount: 2,
     reservedCredits: 160,
     chargedCredits: 0,
+    refundedCredits: 0,
     createdAt: '2026-12-18 10:05 UTC',
     appealDeadline: '—',
     remainingAppealHours: 72,
@@ -344,7 +305,11 @@ export const SYNTHETIC_REMOTE_RUNS: readonly RemoteRunRecordDto[] = [
     boundMatterRef: null,
     stopAudit: null,
     isSyntheticPreview: true,
+    failureCode: null,
     deliverables: [],
+    summaryCsv: null,
+    unitIds: ['1', '2'],
+    unitLinks: [],
     drafts: [],
   },
   {
@@ -359,6 +324,7 @@ export const SYNTHETIC_REMOTE_RUNS: readonly RemoteRunRecordDto[] = [
     unitsCount: 3,
     reservedCredits: 200,
     chargedCredits: 0,
+    refundedCredits: 0,
     createdAt: '2026-12-17 18:40 UTC',
     appealDeadline: '—',
     remainingAppealHours: 0,
@@ -369,51 +335,20 @@ export const SYNTHETIC_REMOTE_RUNS: readonly RemoteRunRecordDto[] = [
     appealState: 'none',
     appealMaterialsSubmitted: 0,
     boundMatterRef: null,
-    stopAudit: {
-      execution_stop_state: 'stopped',
-      reservation_release_state: 'reconciliation_pending',
-      execution_stop_detail: '执行引擎已响应停止指令，已完成 0/3 个结果计费单元。',
-      reservation_id: 'rsv_20261217_9c4a',
-      reserved_credits: 200,
-      settled_credits: 0,
-      released_credits: 0,
-    },
+    stopAudit: null,
     isSyntheticPreview: true,
+    failureCode: null,
     deliverables: [],
+    summaryCsv: null,
+    unitIds: ['1', '2'],
+    unitLinks: [],
     drafts: [],
   },
 ];
 
 /* -------------------------------------------------------------------------- */
-/* Device Auth Candidate Accounts & Developer Docs Paginated Catalogs         */
+/* Developer Docs Paginated Catalogs                                          */
 /* -------------------------------------------------------------------------- */
-
-export const DEVICE_CANDIDATE_ACCOUNTS: readonly DeviceCandidateAccount[] = [
-  {
-    id: 'acct-personal-01',
-    nameZh: '当前登录卖家 · 个人独立计费账户',
-    nameEn: 'Current Seller · Personal Billing Account',
-    kind: 'personal',
-    role: 'owner',
-    activeKeysCount: 2,
-  },
-  {
-    id: 'acct-ent-zhongmiao-owner',
-    nameZh: CANONICAL_ENTERPRISE_DISPLAY_ZH,
-    nameEn: CANONICAL_ENTERPRISE_DISPLAY_EN,
-    kind: 'business',
-    role: 'owner',
-    activeKeysCount: 6,
-  },
-  {
-    id: 'acct-ent-zhongmiao-member',
-    nameZh: `${CANONICAL_ENTERPRISE_DISPLAY_ZH}（普通成员席位视角）`,
-    nameEn: `${CANONICAL_ENTERPRISE_DISPLAY_EN} (Member Seat View)`,
-    kind: 'business',
-    role: 'member',
-    activeKeysCount: 6,
-  },
-];
 
 export const MCP_INTEGRATION_ENDPOINTS = [
   {
@@ -614,50 +549,14 @@ export const MCP_STANDARD_ERROR_CODES: readonly McpErrorCodeRowDto[] = [
 ] as const;
 
 /* -------------------------------------------------------------------------- */
-/* Console Demo Ledger & API Key Preview Records (Only Shown in Explicit      */
-/* Preview or Authenticated Session — NEVER Shown as Fake Guest Balance!)     */
+/* -------------------------------------------------------------------------- */
+/* Console Demo Ledger & API Key Preview Records                              */
+/* Only rendered when demoPreviewEnabled=true and explicitly labeled demo.    */
 /* -------------------------------------------------------------------------- */
 
-export interface ConsoleUsageBreakdownRow {
-  readonly id: string;
-  readonly groupKind: 'source' | 'workflow' | 'key';
-  readonly labelZh: string;
-  readonly labelEn: string;
-  readonly runsCount: number;
-  readonly billableUnits: number;
-  readonly reservedCredits: number;
-  readonly monthChargedCredits: number;
-  readonly refundedCredits: number;
-}
-
-export interface ConsoleApiKeyItemDto {
-  readonly id: string;
-  readonly name: string;
-  readonly maskedPrefix: string;
-  readonly status: 'active' | 'rotating_24h_grace' | 'revoked';
-  readonly perRunCap: number;
-  readonly monthlyBudget: number;
-  readonly monthUsed: number;
-  readonly ttlDays: 90 | 180 | 365;
-  readonly workflows: readonly string[];
-  readonly lastUsedAt: string;
-  readonly createdAt: string;
-}
-
-export interface ConsoleKeyCallLogDto {
-  readonly callId: string;
-  readonly keyId: string;
-  readonly timestamp: string;
-  readonly toolOrEndpoint: string;
-  readonly workflowSlug: string;
-  readonly httpStatus: number;
-  readonly creditsDelta: number;
-  readonly latencyMs: number;
-}
-
-export const DEMO_USAGE_BREAKDOWN: readonly ConsoleUsageBreakdownRow[] = [
+export const DEMO_USAGE_BREAKDOWN: readonly ConsoleUsageRowDto[] = [
   {
-    id: 'src-web-standalone',
+    id: 'web',
     groupKind: 'source',
     labelZh: '网页远程运行舱 (standalone 独立留存)',
     labelEn: 'Web Remote Pod (standalone retention)',
@@ -666,20 +565,24 @@ export const DEMO_USAGE_BREAKDOWN: readonly ConsoleUsageBreakdownRow[] = [
     reservedCredits: 160,
     monthChargedCredits: 285,
     refundedCredits: 30,
+    chargedCredits: 285,
+    listChargeCredits: 315,
   },
   {
-    id: 'src-mcp-cli',
+    id: 'agent',
     groupKind: 'source',
-    labelZh: 'MCP / CLI 设备码只读密钥调用',
-    labelEn: 'MCP / CLI Device-Authorized Read-Only Keys',
+    labelZh: 'AI 工具 / Key 调用',
+    labelEn: 'AI Tool / Key Calls',
     runsCount: 4,
     billableUnits: 11,
     reservedCredits: 0,
     monthChargedCredits: 165,
     refundedCredits: 0,
+    chargedCredits: 165,
+    listChargeCredits: 165,
   },
   {
-    id: 'wf-content-review',
+    id: 'content-review',
     groupKind: 'workflow',
     labelZh: '工业级内容审核 (content-review)',
     labelEn: 'Industrial Content Review (content-review)',
@@ -688,9 +591,11 @@ export const DEMO_USAGE_BREAKDOWN: readonly ConsoleUsageBreakdownRow[] = [
     reservedCredits: 0,
     monthChargedCredits: 210,
     refundedCredits: 30,
+    chargedCredits: 210,
+    listChargeCredits: 240,
   },
   {
-    id: 'wf-user-sentiment',
+    id: 'user-sentiment-analysis',
     groupKind: 'workflow',
     labelZh: '用户情感与差评归因分析 (user-sentiment-analysis)',
     labelEn: 'Customer Sentiment Analysis (user-sentiment-analysis)',
@@ -699,20 +604,11 @@ export const DEMO_USAGE_BREAKDOWN: readonly ConsoleUsageBreakdownRow[] = [
     reservedCredits: 0,
     monthChargedCredits: 240,
     refundedCredits: 0,
+    chargedCredits: 240,
+    listChargeCredits: 240,
   },
   {
-    id: 'wf-ad-diagnosis',
-    groupKind: 'workflow',
-    labelZh: '跨渠道广告花费归因诊断 (ad-diagnosis)',
-    labelEn: 'Cross-Channel Ad Attribution Diagnosis (ad-diagnosis)',
-    runsCount: 2,
-    billableUnits: 3,
-    reservedCredits: 160,
-    monthChargedCredits: 0,
-    refundedCredits: 0,
-  },
-  {
-    id: 'key-mac-claude',
+    id: 'key-01',
     groupKind: 'key',
     labelZh: 'Mac Studio · Claude Code 只读巡检 (sk-sage-••••7f2a)',
     labelEn: 'Mac Studio · Claude Code Read-Only Audit (sk-sage-••••7f2a)',
@@ -721,17 +617,8 @@ export const DEMO_USAGE_BREAKDOWN: readonly ConsoleUsageBreakdownRow[] = [
     reservedCredits: 0,
     monthChargedCredits: 120,
     refundedCredits: 0,
-  },
-  {
-    id: 'key-ci-precheck',
-    groupKind: 'key',
-    labelZh: '素材发版前合规预审脚本 (sk-sage-••••3c9e)',
-    labelEn: 'Pre-Publish Creative Audit Script (sk-sage-••••3c9e)',
-    runsCount: 1,
-    billableUnits: 3,
-    reservedCredits: 0,
-    monthChargedCredits: 45,
-    refundedCredits: 0,
+    chargedCredits: 120,
+    listChargeCredits: 120,
   },
 ];
 
@@ -739,60 +626,62 @@ export const DEMO_API_KEYS: readonly ConsoleApiKeyItemDto[] = [
   {
     id: 'key-01',
     name: 'Mac Studio · Claude Code 只读巡检',
-    maskedPrefix: 'sk-sage-••••7f2a',
+    display: 'sk-sage-••••7f2a',
+    prefix: 'sk-sage-••••',
+    last4: '7f2a',
     status: 'active',
-    perRunCap: 150,
-    monthlyBudget: 2000,
-    monthUsed: 120,
-    ttlDays: 180,
     workflows: ['content-review', 'user-sentiment-analysis', 'voc-opportunity-insight'],
+    monthlyBudget: 2000,
+    perRunCap: 150,
+    monthUsed: 120,
+    reserved: 0,
+    validityDays: 180,
+    expiresAt: '2027-06-17T00:00:00+00:00',
+    rotationEndsAt: null,
     lastUsedAt: '2026-12-18 09:48 UTC',
     createdAt: '2026-11-20',
+    source: 'manual',
+    clientName: '',
   },
   {
     id: 'key-02',
     name: '素材发版前合规预审脚本',
-    maskedPrefix: 'sk-sage-••••3c9e',
-    status: 'rotating_24h_grace',
-    perRunCap: 90,
-    monthlyBudget: 1200,
-    monthUsed: 45,
-    ttlDays: 90,
+    display: 'sk-sage-••••3c9e',
+    prefix: 'sk-sage-••••',
+    last4: '3c9e',
+    status: 'rotating',
     workflows: ['content-review'],
+    monthlyBudget: 1200,
+    perRunCap: 90,
+    monthUsed: 45,
+    reserved: 0,
+    validityDays: 90,
+    expiresAt: '2027-03-18T00:00:00+00:00',
+    rotationEndsAt: '2026-12-19T08:12:00+00:00',
     lastUsedAt: '2026-12-18 08:12 UTC',
     createdAt: '2026-10-15',
+    source: 'device',
+    clientName: 'Claude Code',
   },
 ];
 
 export const DEMO_KEY_CALL_LOGS: readonly ConsoleKeyCallLogDto[] = [
   {
     callId: 'call-901',
-    keyId: 'key-01',
     timestamp: '2026-12-18 09:48:12 UTC',
-    toolOrEndpoint: 'sage_create_fixed_quote',
-    workflowSlug: 'content-review',
-    httpStatus: 201,
-    creditsDelta: 0,
-    latencyMs: 142,
+    tool: 'sage_create_fixed_quote',
+    runId: 'R2026121801',
+    ip: '203.0.113.10',
+    outcome: 'ok',
+    credits: 0,
   },
   {
     callId: 'call-902',
-    keyId: 'key-01',
     timestamp: '2026-12-18 09:48:35 UTC',
-    toolOrEndpoint: 'sage_start_isolated_run',
-    workflowSlug: 'content-review',
-    httpStatus: 201,
-    creditsDelta: -30,
-    latencyMs: 318,
-  },
-  {
-    callId: 'call-903',
-    keyId: 'key-02',
-    timestamp: '2026-12-18 08:12:04 UTC',
-    toolOrEndpoint: 'sage_search_capabilities',
-    workflowSlug: '—',
-    httpStatus: 200,
-    creditsDelta: 0,
-    latencyMs: 64,
+    tool: 'sage_start_isolated_run',
+    runId: 'R2026121801',
+    ip: '203.0.113.10',
+    outcome: 'ok',
+    credits: -30,
   },
 ];
