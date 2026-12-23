@@ -8,6 +8,19 @@ scope: 全官网、账户与 Sage Store V2 的商业上线演进；早期排除�
 
 # 结论与审计边界
 
+## Wave S4-B1 官网下载页 Sage.app 0.3.0 预切版记录（单一版本源 `src/desktop-release.json`） · 2026-12-23
+
+遵循单一版本源与“先二进制、再 `latest-mac.json`、后官网镜像”切版顺序，本条记录官网源码与静态页切换至正式版 `0.3.0` 的预切版验收（0.3.0 安装包先行上传并远端复核后，再原子切换 `/opt/sage-downloads/latest-mac.json` 并构建部署 `sage-web` 镜像）：
+
+- **单一版本源更新（`src/desktop-release.json`）**：`version` 升至 `0.3.0`，`size_mb` 为 `425`（`445,186,776` bytes / 1048576 ≈ `424.56` → `425 MB`），`sha256` 为 `f00df9298fe3dc03383038cb6356771b53327a5f5a6a5d84f633888a754e9e98`，`developer_id` 保持 `KUCMBTLGS8`；`notes.zh` / `notes.en` 按 0.3.0 发布说明更新。`README.md` 当前版本与分发文件名同步至 `0.3.0`；`src/tests/scripts/build.py` 中无残留硬编码 `0.2.11` / `508 MB` / `a930f3b4` / `Sage-0.2.11` 断言。
+- **公证安装包与更新源凭证（`/private/tmp/sage-ga-0.3.0-handoff/ga-handoff-manifest.json`，tag `v0.3.0`，promotion `d634ccfde7cdfa5a132ea54b35274d8a20d7a91a`，日期 `2026-12-23`）**：
+  - `Sage-0.3.0-arm64.dmg`（`445,186,776` bytes，SHA-256 `f00df9298fe3dc03383038cb6356771b53327a5f5a6a5d84f633888a754e9e98`）；
+  - `Sage-0.3.0-mac.zip`（`324,631,914` bytes，SHA-256 `db4a25a011045ccda9ebf254fd150e6b481b96f172968f582f9e8e4683f29a5f`）；
+  - `latest-mac.json`（`642` bytes，SHA-256 `f6ff7d5d13ade875868ef565bffeca018821c8a3b2e1f5cf8400842085d6332d`，`currentRelease=0.3.0`，`pub_date=2026-12-23T11:24:09.744Z`）；
+  - `sanbao-v2-crowdtest-0.3.0.tar.gz`（`3,839,688` bytes，SHA-256 `50f67116773a891c319b213138d06aee09af415a552abce7bd507ee11384a89a`）。
+- **静态页重建与占位校验**：`python3 build.py --release` 生成 `pages/download.html`、`pages/download-en.html` 与 `dist/`；两页均含 `0.3.0` / `425 MB` / `f00df9298fe3dc03383038cb6356771b53327a5f5a6a5d84f633888a754e9e98` / `KUCMBTLGS8` / `Sage-0.3.0-arm64.dmg` 及静态兜底链接 `/releases/Sage-0.3.0-arm64.dmg`，`{{DESKTOP_*}}` 未解析占位为 `0`，无残留 `0.2.11`；保留 `/releases/latest-mac.json` 渐进增强。
+- **预切版验证读数（全部 PASS）**：`npm --prefix web-store run typecheck` 通过、`npm --prefix web-store test` **20/20** 通过；`node ../Sage-Native-soul/scripts/dev/verify-pin.mjs contracts-pin.json ../Sage-Native-soul` **36/36 PASS**（`contracts-pin.json` 保持 `049ea001` 零改动）；`node tests/bilingual-content-audit.cjs`、`node tests/content-pages-audit.cjs`、`node tests/website-account-contract.cjs`、`env -u SAGE_DB_NAME SAGE_ENV=test .venv/bin/python tests/deployment-artifact-audit.py` 全绿；Playwright `backend.website_browser_tests` **2/2 OK**（Playwright 真实浏览器，19.308s）；`SAGE_URL=http://127.0.0.1:8896 node tests/release-audit.cjs`（本地 `dist/` 静态服务，真实浏览器）通过（含 `download.html` / `download-en.html` 320/390/1440 视口与全站链接 200）；`tmp/gate-result.json` 保持 Wave S3-Cloud 全量门禁 `mode=full` / `requireNoSkip=true` / 22/22 passed（未覆写），`backend/settings.py` 8 项 `BILLING_*_ENABLED` 与 `STORE_WORKFLOW_LIVE_CHARGE_ENABLED` 默认值保持 `False` 零改动。
+
 ## Wave S3-Cloud：SQLite 测试根因修复、官网下载页单一版本源与 `36b4644` 生产零停机滚动台账 · 2026-12-23
 
 遵循仓库铁律（**应用镜像源码锚点与后续纯文档/运维台账 HEAD 分离**），本条纯文档台账提交不改变已测运行镜像源码锚点 `36b464465627a76be005f404b3ce990f8448e0ea`（该提交已推送 `mine/main`，`origin` 零触碰）。
