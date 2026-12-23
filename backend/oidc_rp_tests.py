@@ -1,6 +1,8 @@
 """OIDC RP state, token, binding, session and rollback tests."""
 import base64
 import json
+import threading
+import time
 from urllib.parse import parse_qs, urlencode, urlsplit
 from unittest.mock import patch
 
@@ -9,7 +11,7 @@ from cryptography.hazmat.primitives.asymmetric import ec, rsa
 from google.auth import crypt, jwt
 from google.auth.crypt import es
 from django.contrib.auth import get_user_model
-from django.test import Client, TestCase, override_settings
+from django.test import Client, SimpleTestCase, TestCase, override_settings
 from django.utils import timezone
 
 from . import oidc_rp
@@ -130,13 +132,13 @@ class OidcFixture(TestCase):
         return response, query, claims
 
 
-def _new_rsa_provider():
+def _new_rsa_provider(kid='fixture'):
     key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
     signer = crypt.RSASigner.from_string(key.private_bytes(
         serialization.Encoding.PEM, serialization.PrivateFormat.PKCS8,
-        serialization.NoEncryption()), key_id='fixture')
+        serialization.NoEncryption()), key_id=kid)
     numbers = key.public_key().public_numbers()
-    return signer, {'keys': [{'kty': 'RSA', 'kid': 'fixture', 'use': 'sig', 'alg': 'RS256',
+    return signer, {'keys': [{'kty': 'RSA', 'kid': kid, 'use': 'sig', 'alg': 'RS256',
         'n': OidcFixture._b64(numbers.n), 'e': OidcFixture._b64(numbers.e)}]}
 
 
@@ -308,6 +310,339 @@ class OidcCacheRotationTests(OidcFixture):
             self.assertTrue(client.get('/api/auth/session').json()['authenticated'])
             self.assertIn((other.rstrip('/'), ISSUER + '/jwks'), oidc_rp._jwks_cache)
         self.assertEqual(self._jwks_fetches(), 2)
+
+    def test_forced_refresh_limit_is_per_scope_not_attacker_kid(self):
+        client, csrf = self._fresh_client()
+        self.assertEqual(self._login(client, csrf).status_code, 303)
+        self.assertEqual(self._jwks_fetches(), 1)
+        for index, kid in enumerate(('fixture', 'attacker-1', 'attacker-2', 'fixture', 'attacker-3')):
+            signer, _ = _new_rsa_provider(kid)
+            self.signer = signer
+            client, csrf = self._fresh_client()
+            response = self._login(client, csrf, sub=f'subject-bad-{index}')
+            self.assertEqual(response.status_code, 303)
+            self.assertIn('oidc=rejected', response['Location'])
+        self.assertEqual(self._jwks_fetches(), 2)
+
+
+@override_settings(**OIDC_FIXTURE)
+class OidcJwksFetchTests(SimpleTestCase):
+    URI = ISSUER + '/jwks'
+    SCOPE = (ISSUER.rstrip('/'), URI)
+
+    @staticmethod
+    def _keys(tag):
+        return [{'kty': 'RSA', 'kid': 'fixture', 'use': 'sig', 'alg': 'RS256', 'n': tag, 'e': 'AQAB'}]
+
+    def setUp(self):
+        oidc_rp.reset_caches()
+        self.addCleanup(oidc_rp.reset_caches)
+
+    def _seed_expired(self, keys):
+        oidc_rp._jwks_cache[self.SCOPE] = (
+            time.monotonic() - oidc_rp.CACHE_TTL_SECONDS - 1, keys)
+
+    @staticmethod
+    def _join(*threads):
+        for thread in threads:
+            thread.join(5)
+
+    def test_cold_and_expired_concurrent_fetches_single_flight(self):
+        for label in ('cold', 'expired'):
+            with self.subTest(label=label):
+                oidc_rp.reset_caches()
+                if label == 'expired':
+                    self._seed_expired(self._keys('K0'))
+                started = threading.Event()
+                release = threading.Event()
+                fetched = self._keys('K1')
+                calls = []
+                call_lock = threading.Lock()
+                def fetch(uri, **kwargs):
+                    with call_lock:
+                        calls.append(uri)
+                    started.set()
+                    self.assertTrue(release.wait(5), 'fetch was not released')
+                    return {'keys': fetched}
+                results, errors = [], []
+                result_lock = threading.Lock()
+                def worker():
+                    try:
+                        value = oidc_rp._load_jwks(self.URI, issuer=ISSUER)
+                        with result_lock:
+                            results.append(value)
+                    except BaseException as exc:
+                        with result_lock:
+                            errors.append(exc)
+                threads = []
+                try:
+                    with patch.object(oidc_rp, '_fetch_json', side_effect=fetch):
+                        threads = [threading.Thread(target=worker, daemon=True) for _ in range(6)]
+                        for thread in threads:
+                            thread.start()
+                        self.assertTrue(started.wait(5), 'fetch did not start')
+                        time.sleep(0.05)
+                        release.set()
+                        self._join(*threads)
+                finally:
+                    release.set()
+                    for thread in threads:
+                        thread.join(5)
+                self.assertEqual(errors, [])
+                self.assertEqual(len(calls), 1)
+                self.assertEqual(len(results), 6)
+                self.assertTrue(all(keys == fetched for keys, _ in results))
+
+    def test_fetch_failures_are_rate_limited_across_cold_expired_and_force(self):
+        for label in ('cold', 'expired', 'fresh-force'):
+            with self.subTest(label=label):
+                oidc_rp.reset_caches()
+                if label == 'expired':
+                    self._seed_expired(self._keys('K0'))
+                elif label == 'fresh-force':
+                    oidc_rp._jwks_cache[self.SCOPE] = (time.monotonic(), self._keys('K0'))
+                with patch.object(oidc_rp, '_fetch_json',
+                        side_effect=oidc_rp.OidcFailure('OIDC_UNAVAILABLE')) as mocked:
+                    for _ in range(5):
+                        with self.assertRaises(oidc_rp.OidcFailure) as caught:
+                            oidc_rp._load_jwks(self.URI, issuer=ISSUER, force=True)
+                        self.assertEqual(caught.exception.code, 'OIDC_UNAVAILABLE')
+                    self.assertEqual(mocked.call_count, 1)
+                failure = oidc_rp._jwks_failures[self.SCOPE]
+                self.assertEqual((failure[1], failure[2]), ('OIDC_UNAVAILABLE', None))
+                self.assertIn(self.SCOPE, oidc_rp._jwks_forced_at)
+                oidc_rp._jwks_failures[self.SCOPE] = (
+                    failure[0] - oidc_rp.JWKS_FORCE_REFRESH_SECONDS - 1, failure[1], failure[2])
+                oidc_rp._jwks_forced_at[self.SCOPE] -= oidc_rp.JWKS_FORCE_REFRESH_SECONDS + 1
+                fresh_keys = self._keys('K1')
+                with patch.object(oidc_rp, '_fetch_json',
+                        return_value={'keys': fresh_keys}) as mocked:
+                    self.assertEqual(oidc_rp._load_jwks(self.URI, issuer=ISSUER, force=True),
+                                     (fresh_keys, True))
+                    self.assertEqual(mocked.call_count, 1)
+                self.assertNotIn(self.SCOPE, oidc_rp._jwks_failures)
+
+    def test_rejected_jwks_shape_preserves_code_and_stage_during_cooldown(self):
+        self._seed_expired(self._keys('K0'))
+        with patch.object(oidc_rp, '_fetch_json', return_value={'keys': []}) as mocked:
+            for _ in range(3):
+                with self.assertRaises(oidc_rp.OidcFailure) as caught:
+                    oidc_rp._load_jwks(self.URI, issuer=ISSUER, force=True)
+                self.assertEqual((caught.exception.code, caught.exception.stage),
+                                 ('OIDC_REJECTED', 'jwks'))
+            self.assertEqual(mocked.call_count, 1)
+
+    def test_reset_during_inflight_fetch_discards_late_response(self):
+        self._seed_expired(self._keys('K0'))
+        started = threading.Event()
+        release = threading.Event()
+        new_keys = self._keys('K2')
+        calls = []
+        call_lock = threading.Lock()
+        def fetch(uri, **kwargs):
+            with call_lock:
+                calls.append(uri)
+                index = len(calls)
+            if index == 1:
+                started.set()
+                self.assertTrue(release.wait(5), 'old fetch was not released')
+                return {'keys': self._keys('K1')}
+            return {'keys': new_keys}
+        old_results, old_errors, waiter_results, waiter_errors = [], [], [], []
+        def old_request():
+            try:
+                old_results.append(oidc_rp._load_jwks(self.URI, issuer=ISSUER, force=True))
+            except BaseException as exc:
+                old_errors.append(exc)
+        def waiter_request():
+            try:
+                waiter_results.append(oidc_rp._load_jwks(self.URI, issuer=ISSUER, force=True))
+            except BaseException as exc:
+                waiter_errors.append(exc)
+        old = waiter = None
+        try:
+            with patch.object(oidc_rp, '_fetch_json', side_effect=fetch):
+                old = threading.Thread(target=old_request, daemon=True)
+                old.start()
+                self.assertTrue(started.wait(5), 'old fetch did not start')
+                waiter = threading.Thread(target=waiter_request, daemon=True)
+                waiter.start()
+                time.sleep(0.05)
+                oidc_rp.reset_caches()
+                self.assertEqual(oidc_rp._jwks_cache, {})
+                self.assertEqual(oidc_rp._jwks_forced_at, {})
+                self.assertEqual(getattr(oidc_rp, '_jwks_failures', {}), {})
+                self._join(waiter)
+                self.assertFalse(waiter.is_alive())
+                release.set()
+                self._join(old)
+                self.assertFalse(old.is_alive())
+        finally:
+            release.set()
+            for thread in (old, waiter):
+                if thread is not None:
+                    thread.join(5)
+        self.assertEqual(waiter_errors, [])
+        self.assertEqual(waiter_results, [(new_keys, True)])
+        self.assertEqual(len(old_errors), 1)
+        self.assertIsInstance(old_errors[0], oidc_rp.OidcFailure)
+        self.assertEqual(old_errors[0].code, 'OIDC_UNAVAILABLE')
+        self.assertEqual(old_results, [])
+        self.assertEqual(len(calls), 2)
+        self.assertEqual(oidc_rp._jwks_cache[self.SCOPE][1], new_keys)
+
+    def test_reset_during_inflight_fetch_leaves_cache_empty(self):
+        oidc_rp._jwks_cache[self.SCOPE] = (time.monotonic(), self._keys('K0'))
+        started = threading.Event()
+        release = threading.Event()
+        errors = []
+        def fetch(uri, **kwargs):
+            started.set()
+            self.assertTrue(release.wait(5), 'fetch was not released')
+            return {'keys': self._keys('K1')}
+        def request():
+            try:
+                oidc_rp._load_jwks(self.URI, issuer=ISSUER, force=True)
+            except BaseException as exc:
+                errors.append(exc)
+        thread = None
+        try:
+            with patch.object(oidc_rp, '_fetch_json', side_effect=fetch):
+                thread = threading.Thread(target=request, daemon=True)
+                thread.start()
+                self.assertTrue(started.wait(5), 'fetch did not start')
+                oidc_rp.reset_caches()
+                release.set()
+                self._join(thread)
+                self.assertFalse(thread.is_alive())
+        finally:
+            release.set()
+            if thread is not None:
+                thread.join(5)
+        self.assertEqual(oidc_rp._jwks_cache, {})
+        self.assertEqual(oidc_rp._jwks_forced_at, {})
+        self.assertEqual(oidc_rp._jwks_failures, {})
+        self.assertEqual(len(errors), 1)
+        self.assertIsInstance(errors[0], oidc_rp.OidcFailure)
+        self.assertEqual(errors[0].code, 'OIDC_UNAVAILABLE')
+
+    def test_concurrent_waiters_receive_fetch_failure_code_and_stage(self):
+        started = threading.Event()
+        release = threading.Event()
+        calls = []
+        def fetch(uri, **kwargs):
+            calls.append(uri)
+            started.set()
+            self.assertTrue(release.wait(5), 'fetch was not released')
+            raise oidc_rp.OidcFailure('OIDC_REJECTED', 'jwks')
+        errors = []
+        def worker():
+            try:
+                oidc_rp._load_jwks(self.URI, issuer=ISSUER)
+            except BaseException as exc:
+                errors.append(exc)
+        threads = []
+        try:
+            with patch.object(oidc_rp, '_fetch_json', side_effect=fetch):
+                threads = [threading.Thread(target=worker, daemon=True) for _ in range(3)]
+                for thread in threads:
+                    thread.start()
+                self.assertTrue(started.wait(5), 'fetch did not start')
+                time.sleep(0.05)
+                release.set()
+                self._join(*threads)
+                for thread in threads:
+                    self.assertFalse(thread.is_alive())
+        finally:
+            release.set()
+            for thread in threads:
+                thread.join(5)
+        self.assertEqual(len(calls), 1)
+        self.assertEqual(len(errors), 3)
+        self.assertTrue(all((exc.code, exc.stage) == ('OIDC_REJECTED', 'jwks')
+                            for exc in errors))
+
+    def test_late_response_cannot_overwrite_newer_cache_snapshot(self):
+        oidc_rp._jwks_cache[self.SCOPE] = (time.monotonic(), self._keys('K0'))
+        started = threading.Event()
+        release = threading.Event()
+        errors = []
+        def fetch(uri, **kwargs):
+            started.set()
+            self.assertTrue(release.wait(5), 'fetch was not released')
+            return {'keys': self._keys('K1')}
+        def request():
+            try:
+                oidc_rp._load_jwks(self.URI, issuer=ISSUER, force=True)
+            except BaseException as exc:
+                errors.append(exc)
+        thread = None
+        newer = (time.monotonic(), self._keys('K2'))
+        try:
+            with patch.object(oidc_rp, '_fetch_json', side_effect=fetch):
+                thread = threading.Thread(target=request, daemon=True)
+                thread.start()
+                self.assertTrue(started.wait(5), 'fetch did not start')
+                with oidc_rp._cache_lock:
+                    oidc_rp._jwks_cache[self.SCOPE] = newer
+                    oidc_rp._jwks_forced_at[self.SCOPE] = 123.0
+                release.set()
+                self._join(thread)
+                self.assertFalse(thread.is_alive())
+        finally:
+            release.set()
+            if thread is not None:
+                thread.join(5)
+        self.assertEqual(len(errors), 1)
+        self.assertIsInstance(errors[0], oidc_rp.OidcFailure)
+        self.assertEqual(errors[0].code, 'OIDC_UNAVAILABLE')
+        self.assertEqual(oidc_rp._jwks_cache[self.SCOPE], newer)
+        self.assertEqual(oidc_rp._jwks_forced_at[self.SCOPE], 123.0)
+
+    def test_inflight_force_refresh_blocks_second_fetch_after_window(self):
+        oidc_rp._jwks_cache[self.SCOPE] = (time.monotonic(), self._keys('K0'))
+        started = threading.Event()
+        release = threading.Event()
+        calls = []
+        def fetch(uri, **kwargs):
+            calls.append(uri)
+            started.set()
+            self.assertTrue(release.wait(5), 'fetch was not released')
+            return {'keys': self._keys('K1')}
+        first_results, second_results, errors = [], [], []
+        def run(results):
+            try:
+                results.append(oidc_rp._load_jwks(self.URI, issuer=ISSUER, force=True))
+            except BaseException as exc:
+                errors.append(exc)
+        first = second = None
+        try:
+            with patch.object(oidc_rp, '_fetch_json', side_effect=fetch):
+                first = threading.Thread(target=run, args=(first_results,), daemon=True)
+                first.start()
+                self.assertTrue(started.wait(5), 'first fetch did not start')
+                with oidc_rp._cache_lock:
+                    oidc_rp._jwks_forced_at[self.SCOPE] = (
+                        time.monotonic() - oidc_rp.JWKS_FORCE_REFRESH_SECONDS - 1)
+                second = threading.Thread(target=run, args=(second_results,), daemon=True)
+                second.start()
+                deadline = time.monotonic() + 0.2
+                while len(calls) == 1 and time.monotonic() < deadline:
+                    time.sleep(0.005)
+                self.assertEqual(len(calls), 1)
+                release.set()
+                self._join(first, second)
+                self.assertFalse(first.is_alive())
+                self.assertFalse(second.is_alive())
+        finally:
+            release.set()
+            for thread in (first, second):
+                if thread is not None:
+                    thread.join(5)
+        self.assertEqual(errors, [])
+        self.assertEqual(len(calls), 1)
+        self.assertEqual(first_results, [(self._keys('K1'), True)])
+        self.assertEqual(second_results, [(self._keys('K0'), False)])
 
 
 @override_settings(**OIDC_FIXTURE)

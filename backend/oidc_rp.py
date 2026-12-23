@@ -45,17 +45,25 @@ SUBJECT_PATTERN = re.compile(r'^[\x21-\x7e]{1,255}$')
 NAME_MAX_LENGTH = 150
 CACHE_TTL_SECONDS = 300
 JWKS_FORCE_REFRESH_SECONDS = 5
-_cache_lock = threading.Lock()
+_cache_lock = threading.Condition()
+_generation = 0
 _discovery_cache = {}
 _jwks_cache = {}
 _jwks_forced_at = {}
+_jwks_failures = {}
+_jwks_inflight = {}
 
 
 def reset_caches():
+    global _generation
     with _cache_lock:
+        _generation += 1
         _discovery_cache.clear()
         _jwks_cache.clear()
         _jwks_forced_at.clear()
+        _jwks_failures.clear()
+        _jwks_inflight.clear()
+        _cache_lock.notify_all()
 
 
 def _cache_scope_changed(*, setting, **kwargs):
@@ -79,6 +87,19 @@ class OidcFailure(Exception):
         self.code = code
         self.stage = stage
         super().__init__(code)
+
+
+class _JwksFetch:
+    __slots__ = ('generation', 'scope', 'snapshot', 'force', 'keys', 'error', 'done')
+
+    def __init__(self, generation, scope, snapshot, force):
+        self.generation = generation
+        self.scope = scope
+        self.snapshot = snapshot
+        self.force = force
+        self.keys = None
+        self.error = None
+        self.done = False
 
 
 def _host_allowed(host):
@@ -203,6 +224,7 @@ def _discovery():
         cached = _discovery_cache.get(base)
         if cached is not None and now - cached[0] < CACHE_TTL_SECONDS:
             return dict(cached[1])
+        generation = _generation
     document = _fetch_json(base + '/.well-known/openid-configuration', max_bytes=MAX_DOCUMENT_BYTES)
     if document.get('issuer') != issuer:
         raise OidcFailure('OIDC_UNAVAILABLE')
@@ -212,7 +234,8 @@ def _discovery():
     if 'end_session_endpoint' in document and not _https_url(document.get('end_session_endpoint')):
         raise OidcFailure('OIDC_UNAVAILABLE')
     with _cache_lock:
-        _discovery_cache[base] = (time.monotonic(), dict(document))
+        if _generation == generation:
+            _discovery_cache[base] = (time.monotonic(), dict(document))
     return document
 
 
@@ -232,35 +255,101 @@ def _keys_fingerprint(keys):
 def _load_jwks(uri, *, issuer=None, force=False):
     base = (issuer if isinstance(issuer, str) and issuer else settings.OIDC_ISSUER).rstrip('/')
     scope = (base, uri)
-    now = time.monotonic()
-    reserved = False
-    previous = None
-    with _cache_lock:
-        cached = _jwks_cache.get(scope)
-        if cached is not None:
-            previous = list(cached[1])
-            if now - cached[0] < CACHE_TTL_SECONDS:
-                if not force:
+    while True:
+        now = time.monotonic()
+        with _cache_lock:
+            generation = _generation
+            cached = _jwks_cache.get(scope)
+            fresh = cached is not None and now - cached[0] < CACHE_TTL_SECONDS
+            if fresh and not force:
+                return list(cached[1]), False
+            failure = _jwks_failures.get(scope)
+            failure_recent = (
+                failure is not None and now - failure[0] < JWKS_FORCE_REFRESH_SECONDS)
+            inflight = _jwks_inflight.get(scope)
+            if fresh:
+                # Fresh cache: concurrent force callers reuse the snapshot instead
+                # of blocking on or starting another provider fetch.
+                if inflight is not None and inflight.generation == generation:
                     return list(cached[1]), False
+                if failure_recent:
+                    raise OidcFailure(failure[1], failure[2])
                 forced_at = _jwks_forced_at.get(scope)
                 if forced_at is not None and now - forced_at < JWKS_FORCE_REFRESH_SECONDS:
                     return list(cached[1]), False
-                # Reserve before network I/O so concurrent threads and provider
-                # failures cannot turn forced refreshes into a fetch storm.
                 _jwks_forced_at[scope] = now
-                reserved = True
-    document = _fetch_json(uri, max_bytes=MAX_DOCUMENT_BYTES)
-    keys = document.get('keys')
-    if not isinstance(keys, list) or not keys or len(keys) > MAX_JWKS_KEYS:
-        raise OidcFailure('OIDC_REJECTED', 'jwks')
-    fetched_at = time.monotonic()
-    with _cache_lock:
-        _jwks_cache[scope] = (fetched_at, list(keys))
-        if reserved and previous is not None and _keys_fingerprint(keys) != _keys_fingerprint(previous):
-            # A real rotation (even reusing the same kid) was adopted; allow the
-            # next rotation promptly while unchanged refreshes stay rate-limited.
-            _jwks_forced_at.pop(scope, None)
-    return list(keys), True
+                attempt = _JwksFetch(generation, scope, cached, True)
+                _jwks_inflight[scope] = attempt
+            else:
+                # Cold or expired cache: coalesce all concurrent callers onto one
+                # per-scope fetch; waiters are woken on completion or reset.
+                if inflight is not None and inflight.generation == generation:
+                    while (not inflight.done and _generation == generation and
+                            _jwks_inflight.get(scope) is inflight):
+                        _cache_lock.wait()
+                    if _generation != generation:
+                        continue
+                    if inflight.done:
+                        if inflight.error is not None:
+                            raise OidcFailure(inflight.error.code, inflight.error.stage)
+                        if inflight.keys is not None:
+                            return list(inflight.keys), True
+                    continue
+                if failure_recent:
+                    raise OidcFailure(failure[1], failure[2])
+                attempt = _JwksFetch(generation, scope, cached, bool(force))
+                _jwks_inflight[scope] = attempt
+        try:
+            try:
+                document = _fetch_json(uri, max_bytes=MAX_DOCUMENT_BYTES)
+                keys = document.get('keys')
+                if not isinstance(keys, list) or not keys or len(keys) > MAX_JWKS_KEYS:
+                    raise OidcFailure('OIDC_REJECTED', 'jwks')
+                keys_copy = list(keys)
+                fingerprint = _keys_fingerprint(keys_copy)
+                fetched_at = time.monotonic()
+            except BaseException as exc:
+                failure_error = exc if isinstance(exc, OidcFailure) else OidcFailure('OIDC_UNAVAILABLE')
+                with _cache_lock:
+                    attempt.error = failure_error
+                    if _generation == attempt.generation and _jwks_inflight.get(scope) is attempt:
+                        failed_at = time.monotonic()
+                        _jwks_failures[scope] = (failed_at, failure_error.code, failure_error.stage)
+                        if attempt.force:
+                            _jwks_forced_at[scope] = failed_at
+                if isinstance(exc, OidcFailure):
+                    raise
+                if isinstance(exc, Exception):
+                    raise failure_error from exc
+                raise
+            with _cache_lock:
+                committed = (
+                    _generation == attempt.generation and
+                    _jwks_inflight.get(scope) is attempt and
+                    _jwks_cache.get(scope) is attempt.snapshot
+                )
+                if committed:
+                    attempt.keys = keys_copy
+                    _jwks_cache[scope] = (fetched_at, keys_copy)
+                    _jwks_failures.pop(scope, None)
+                    if attempt.force:
+                        if (attempt.snapshot is not None and
+                                fingerprint != _keys_fingerprint(attempt.snapshot[1])):
+                            _jwks_forced_at.pop(scope, None)
+                        else:
+                            _jwks_forced_at[scope] = fetched_at
+            if not committed:
+                raise OidcFailure('OIDC_UNAVAILABLE')
+            return keys_copy, True
+        finally:
+            with _cache_lock:
+                if not attempt.done:
+                    if attempt.error is None and attempt.keys is None:
+                        attempt.error = OidcFailure('OIDC_UNAVAILABLE')
+                    attempt.done = True
+                if _jwks_inflight.get(scope) is attempt:
+                    _jwks_inflight.pop(scope, None)
+                _cache_lock.notify_all()
 
 
 def _safe_return_to(value, language):
@@ -407,10 +496,10 @@ def _verify_id_token(raw, flow, discovery):
     jwks_uri = discovery['jwks_uri']
     issuer = discovery['issuer']
     kid = header.get('kid')
-    keys, _ = _load_jwks(jwks_uri, issuer=issuer)
+    keys, fetched = _load_jwks(jwks_uri, issuer=issuer)
     certs = _jwks_certs(keys)
-    force_attempted = False
-    if isinstance(kid, str) and kid and kid not in certs:
+    force_attempted = fetched
+    if isinstance(kid, str) and kid and kid not in certs and not force_attempted:
         force_attempted = True
         fresh_keys, refreshed = _load_jwks(jwks_uri, issuer=issuer, force=True)
         if refreshed:
