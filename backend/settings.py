@@ -61,8 +61,20 @@ if os.environ.get('SAGE_DB_NAME'):
         'OPTIONS': {'connect_timeout': 5},
     }
 elif LOCAL:
-    DATABASES['default'] = {'ENGINE': 'django.db.backends.sqlite3',
-                            'NAME': BASE_DIR / 'tmp' / 'sage-local.sqlite3'}
+    DATABASES['default'] = {
+        'ENGINE': 'django.db.backends.sqlite3',
+        'NAME': BASE_DIR / 'tmp' / 'sage-local.sqlite3',
+        'OPTIONS': {
+            'timeout': 30,
+            'transaction_mode': 'IMMEDIATE',
+            'init_command': 'PRAGMA journal_mode=WAL; PRAGMA synchronous=NORMAL',
+        },
+        # A file-backed test database keeps LiveServerTestCase request threads
+        # on independent connections. An in-memory shared-cache database makes
+        # Django reuse one connection across threads and races inside sqlite3
+        # (InterfaceError / corrupted result rows on concurrent browser calls).
+        'TEST': {'NAME': BASE_DIR / 'tmp' / 'sage-local-test.sqlite3'},
+    }
 else:
     raise ImproperlyConfigured('Production requires PostgreSQL configuration')
 

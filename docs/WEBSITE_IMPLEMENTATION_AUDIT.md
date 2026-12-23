@@ -8,6 +8,17 @@ scope: 全官网、账户与 Sage Store V2 的商业上线演进；早期排除�
 
 # 结论与审计边界
 
+## Wave S4 官网下载页正式版一键切版步骤（单一桌面版本源 `src/desktop-release.json`） · 2026-12-23
+
+`src/desktop-release.json` 是官网下载页唯一的桌面版本配置源（`version` / `size_mb` / `sha256` / `developer_id` / `notes.zh` / `notes.en`）；`src/pages/download.html` 使用 `{{DESKTOP_*}}` 占位符，`build.py` 与 `src/localize_en.py` 在构建时统一渲染中英文 `pages/download.html`、`pages/download-en.html` 及 SEO/OG 描述，不再散落硬编码版本号、DMG 文件名、体积或 SHA-256。静态 HTML 始终输出当前线上真实存在的 `0.2.11` 兜底链接（`/releases/Sage-0.2.11-arm64.dmg`），JS 未执行或无网络时零 `404`；页面同时以渐进增强方式请求 `/releases/latest-mac.json`，当 `currentRelease/version` 为更高正式版本且 `HEAD /releases/Sage-<新版本>-arm64.dmg` 返回 `200` 时，平滑更新版本展示、文件名与下载按钮指向最新公证安装包（若清单未提供 `dmg_sha256` 则隐藏旧版 SHA-256 行，避免展示错误校验值）。
+
+**切版唯一顺序（严守“① 先二进制 → ② 再 `latest-mac.json` → ③ 最后官网静态页重建与滚动”）：**
+1. 将公证通过的新版 `Sage-<VERSION>-arm64.dmg`（及 `Sage-<VERSION>-mac.zip`）上传宿主机 `/opt/sage-downloads/`，本地与远端复核 `shasum -a 256` 与字节数，公网 `HEAD https://sagegogo.com/releases/Sage-<VERSION>-arm64.dmg` 返回 `200`。
+2. 生成新 `latest-mac.json`（`currentRelease`/`version`/`url`/`sha256` 指向 `Sage-<VERSION>-mac.zip`；可选附带 `dmg_url`/`dmg_sha256`/`dmg_size_mb` 供下载页动态切换 SHA-256 与体积），原子替换 `/opt/sage-downloads/latest-mac.json` 并保留 `.bak-0.2.11` 备回，确认公网 `GET /releases/latest-mac.json` 返 `200` 且 `currentRelease` 正确。
+3. 在本仓编辑唯一配置 `src/desktop-release.json`：更新 `version`、`size_mb`、`sha256`（`.dmg`）、`notes.zh`、`notes.en`（`developer_id` 不变时保持 `KUCMBTLGS8`）。
+4. 执行 `python3 build.py --release`（`scripts/gate.sh full` 内也会执行），生成 `pages/download.html` / `pages/download-en.html` 与 `dist/`，确认 `grep -c '{{DESKTOP' pages/download*.html` 为 `0` 且中英文页面均含新版本、新 DMG 链接、新 SHA-256，无残留旧版本硬编码。
+5. 跑 `scripts/gate.sh full` 双栈门禁（含 `content-pages-audit.cjs` / `website-account-contract.cjs` / `release-audit.cjs`），提交并推送 `mine main`，再从 `<SHA>` 纯净 `git archive` 构建 `sage-web` 滚动替换 `sage-preview-web-1`；上线后公网复核 `/pages/download.html`、`/pages/download-en.html` 展示新版本且 `HEAD /releases/Sage-<VERSION>-arm64.dmg` `200`、`/releases/latest-mac.json` `200/206`。
+
 ## Wave S2-Cloud 首发排雷、`0026` 迁移与四层 `sage-web` 零停机升舱台账 · 2026-12-23
 
 遵循仓库铁律（**应用镜像源码锚点与后续纯文档/运维台账 HEAD 分离**），已在本地隔离 PG16（`SAGE_DB_NAME=sage_cloud_s2`）通过全量门禁后，以纯净 `git archive` 从 `8fc775b437534a444370a4e0ea14717fcb3c514b` 构建 `linux/amd64` 镜像并完成生产主站（`81.68.192.59` · `sage-preview` `9444` 栈）零停机滚动升舱；本条纯文档台账提交不改变已测运行镜像源码锚点 `8fc775b437534a444370a4e0ea14717fcb3c514b`。

@@ -843,11 +843,11 @@ Shopify 店铺诊断	Shopify store diagnosis
 官网中的方案和流程图是产品设计说明，不代表相应能力已接入或上线。	Website plans and diagrams describe the product design. They do not imply that the corresponding capabilities are connected or live.
 返回产品	Back to product
 下载 Sage 桌面客户端	Download Sage for desktop
-Sage 0.2.11 · macOS 13 及以上 · Apple Silicon（arm64）。安装包已通过 Apple 公证（Developer ID: KUCMBTLGS8）。	Sage 0.2.11 · macOS 13 or later · Apple Silicon (arm64). The installer is notarized by Apple (Developer ID: KUCMBTLGS8).
+Sage {{DESKTOP_VERSION}} · macOS 13 及以上 · Apple Silicon（arm64）。安装包已通过 Apple 公证（Developer ID: {{DESKTOP_DEVELOPER_ID}}）。	Sage {{DESKTOP_VERSION}} · macOS 13 or later · Apple Silicon (arm64). The installer is notarized by Apple (Developer ID: {{DESKTOP_DEVELOPER_ID}}).
 macOS 客户端	macOS app
-v0.2.11 · 已公证	v0.2.11 · Notarized
-文件 Sage-0.2.11-arm64.dmg · 508 MB · 下载后可对照 SHA-256 校验值。	Sage-0.2.11-arm64.dmg · 508 MB · Compare against the SHA-256 checksum after download.
-下载 Sage-0.2.11-arm64.dmg	Download Sage-0.2.11-arm64.dmg
+v{{DESKTOP_VERSION}} · 已公证	v{{DESKTOP_VERSION}} · Notarized
+文件 {{DESKTOP_DMG}} · {{DESKTOP_SIZE_MB}} MB · 下载后可对照 SHA-256 校验值。	{{DESKTOP_DMG}} · {{DESKTOP_SIZE_MB}} MB · Compare against the SHA-256 checksum after download.
+下载 {{DESKTOP_DMG}}	Download {{DESKTOP_DMG}}
 尚未发布	Not released
 待确认	To be confirmed
 一个经营问题	One business question
@@ -861,9 +861,8 @@ macOS 13 及以上，Apple Silicon（arm64）。Intel 机型暂不支持。	macO
 首次打开	First launch
 若系统拦截，请在「系统设置 → 隐私与安全性」中选择仍要打开。	If macOS blocks the app, choose Open Anyway in System Settings → Privacy & Security.
 文件校验	File verification
-SHA-256：a930f3b46b5ca535ab53743560ed2a77b5d0012bea2d5e8bbf96f26199578cc0	SHA-256 a930f3b46b5ca535ab53743560ed2a77b5d0012bea2d5e8bbf96f26199578cc0
+SHA-256：{{DESKTOP_SHA256}}	SHA-256 {{DESKTOP_SHA256}}
 版本说明	Release notes
-0.2.11 支持从 Sage Store 一键配对导入能力方案，新增 5 套主题明暗外观与动态字号、内置四大跨境精准核算工具，并支持离线表格差异审查与安全回退。	0.2.11 adds one-click Sage Store capability pairing, 5 light/dark appearance themes with dynamic text scaling, four built-in cross-border precision calculators, and offline spreadsheet diff review with safe rollback.
 把 Sage 带进<br>你的经营流程。	Bring Sage into<br>your business operations.
 启用既有产品，或围绕企业的真实问题，共同定义落地路径。	Start with the existing product, or shape a deployment around your business needs.
 企业服务路径	Enterprise service paths
@@ -1651,6 +1650,37 @@ def write_content_page(source, destination, name, html, titles, english_body=Non
         raise ValueError(f'{name}: English content remains untranslated: {sorted(set(untranslated))}')
     (destination / (name + '-en.html')).write_text(localized, encoding='utf-8')
 
+def desktop_release(root):
+    """Single source of truth for the macOS download page and its metadata."""
+    data = json.loads((root / 'src' / 'desktop-release.json').read_text(encoding='utf-8'))
+    version = data['version']
+    return {
+        'version': version,
+        'dmg': f'Sage-{version}-arm64.dmg',
+        'dmg_url': f'/releases/Sage-{version}-arm64.dmg',
+        'size_mb': str(data['size_mb']),
+        'sha256': data['sha256'],
+        'developer_id': data.get('developer_id', 'KUCMBTLGS8'),
+        'notes': data['notes'],
+    }
+
+
+def render_desktop_release(html, release, *, english=False):
+    """Fill download page placeholders from the single desktop release config."""
+    values = {
+        '{{DESKTOP_VERSION}}': release['version'],
+        '{{DESKTOP_DEVELOPER_ID}}': release['developer_id'],
+        '{{DESKTOP_DMG}}': release['dmg'],
+        '{{DESKTOP_DMG_URL}}': release['dmg_url'],
+        '{{DESKTOP_SIZE_MB}}': release['size_mb'],
+        '{{DESKTOP_SHA256}}': release['sha256'],
+        '{{DESKTOP_NOTES}}': release['notes']['en' if english else 'zh'],
+    }
+    for token, value in values.items():
+        html = html.replace(token, value)
+    return html
+
+
 def build_localized_pages(root):
     """Wrap legacy page fragments and emit reviewed English routes and scripts."""
     source, destination = root / 'src/pages', root / 'pages'
@@ -1706,6 +1736,16 @@ def build_localized_pages(root):
         else:
             # Auth and trial already have their own shell; keep that layout intact.
             html = html.replace('</header>',f'<a class="page-language" href="{path.stem}-en.html">English</a></header>',1)
+        if path.stem == 'download':
+            release = desktop_release(root)
+            zh = render_desktop_release(language_dropdown(html, path.stem), release, english=False)
+            (destination / path.name).write_text(zh, encoding='utf-8')
+            en = english_links(translate(html)).replace('lang="zh-CN"', 'lang="en"')
+            en = re.sub(r'src="([\w-]+)\.js"', r'src="\1-en.js"', en)
+            en = en.replace('href="download-en.html">English', 'href="download.html" lang="zh-CN">中文')
+            en = render_desktop_release(language_dropdown(en, path.stem, True), release, english=True)
+            (destination / (path.stem + '-en.html')).write_text(en, encoding='utf-8')
+            continue
         (destination / path.name).write_text(language_dropdown(html, path.stem) if path.stem != 'product' else html,encoding='utf-8')
         if path.stem == 'product':
             (destination / 'product-en.html').unlink(missing_ok=True)

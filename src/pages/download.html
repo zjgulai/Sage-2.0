@@ -1,5 +1,70 @@
-<main id="main" class="info-page download-page">
-  <header class="info-page-head"><h1>下载 Sage 桌面客户端</h1><p>Sage 0.2.11 · macOS 13 及以上 · Apple Silicon（arm64）。安装包已通过 Apple 公证（Developer ID: KUCMBTLGS8）。</p></header>
-  <div class="info-download-grid"><section class="info-client-download"><svg class="info-device-icon" viewBox="0 0 180 124" fill="none" aria-hidden="true"><rect x="24" y="10" width="132" height="84" rx="7"/><path d="M16 104h148l-9 10H25zM65 104h50"/><path class="info-device-mark" d="M103 36H82a10 10 0 0 0 0 20h15a10 10 0 0 1 0 20H73"/></svg><h2>macOS 客户端</h2><span class="info-release-status">v0.2.11 · 已公证</span><p>文件 Sage-0.2.11-arm64.dmg · 508 MB · 下载后可对照 SHA-256 校验值。</p><a class="r-button" href="/releases/Sage-0.2.11-arm64.dmg" download>下载 Sage-0.2.11-arm64.dmg</a> <a class="r-button secondary" href="../index.html#contact">咨询和演示</a></section><section class="info-web-trial"><div class="info-browser-drawing" aria-hidden="true"><div class="info-browser-bar"><i></i><i></i><i></i></div><div class="info-browser-task"><span>一个经营问题</span><svg viewBox="0 0 24 32"><path d="M12 2v25m-7-8 7 8 7-8"/></svg><strong>一份可检查的成果</strong></div></div><h2>先看 Sage 如何工作。</h2><p>在 AI 团队页观看一个任务的完整过程：计划确认、多专家编排、真人审核、授权与验收。</p><a class="r-button" href="team.html">观看交互演示</a></section></div>
-  <section class="info-release-checklist"><h2>安装前须知</h2><ul><li><strong>系统要求</strong><span>macOS 13 及以上，Apple Silicon（arm64）。Intel 机型暂不支持。</span></li><li><strong>首次打开</strong><span>若系统拦截，请在「系统设置 → 隐私与安全性」中选择仍要打开。</span></li><li><strong>文件校验</strong><span>SHA-256：a930f3b46b5ca535ab53743560ed2a77b5d0012bea2d5e8bbf96f26199578cc0</span></li><li><strong>版本说明</strong><span>0.2.11 支持从 Sage Store 一键配对导入能力方案，新增 5 套主题明暗外观与动态字号、内置四大跨境精准核算工具，并支持离线表格差异审查与安全回退。</span></li></ul></section>
+<main id="main" class="info-page download-page" data-desktop-release data-desktop-version="{{DESKTOP_VERSION}}" data-desktop-dmg="{{DESKTOP_DMG}}" data-desktop-dmg-url="{{DESKTOP_DMG_URL}}" data-desktop-sha256="{{DESKTOP_SHA256}}" data-desktop-size="{{DESKTOP_SIZE_MB}}">
+  <header class="info-page-head"><h1>下载 Sage 桌面客户端</h1><p data-desktop-version-line>Sage {{DESKTOP_VERSION}} · macOS 13 及以上 · Apple Silicon（arm64）。安装包已通过 Apple 公证（Developer ID: {{DESKTOP_DEVELOPER_ID}}）。</p></header>
+  <div class="info-download-grid"><section class="info-client-download"><svg class="info-device-icon" viewBox="0 0 180 124" fill="none" aria-hidden="true"><rect x="24" y="10" width="132" height="84" rx="7"/><path d="M16 104h148l-9 10H25zM65 104h50"/><path class="info-device-mark" d="M103 36H82a10 10 0 0 0 0 20h15a10 10 0 0 1 0 20H73"/></svg><h2>macOS 客户端</h2><span class="info-release-status" data-desktop-status>v{{DESKTOP_VERSION}} · 已公证</span><p data-desktop-file>文件 {{DESKTOP_DMG}} · {{DESKTOP_SIZE_MB}} MB · 下载后可对照 SHA-256 校验值。</p><a class="r-button" href="{{DESKTOP_DMG_URL}}" download data-desktop-download>下载 {{DESKTOP_DMG}}</a> <a class="r-button secondary" href="../index.html#contact">咨询和演示</a></section><section class="info-web-trial"><div class="info-browser-drawing" aria-hidden="true"><div class="info-browser-bar"><i></i><i></i><i></i></div><div class="info-browser-task"><span>一个经营问题</span><svg viewBox="0 0 24 32"><path d="M12 2v25m-7-8 7 8 7-8"/></svg><strong>一份可检查的成果</strong></div></div><h2>先看 Sage 如何工作。</h2><p>在 AI 团队页观看一个任务的完整过程：计划确认、多专家编排、真人审核、授权与验收。</p><a class="r-button" href="team.html">观看交互演示</a></section></div>
+  <section class="info-release-checklist"><h2>安装前须知</h2><ul><li><strong>系统要求</strong><span>macOS 13 及以上，Apple Silicon（arm64）。Intel 机型暂不支持。</span></li><li><strong>首次打开</strong><span>若系统拦截，请在「系统设置 → 隐私与安全性」中选择仍要打开。</span></li><li data-desktop-checksum-item><strong>文件校验</strong><span data-desktop-checksum>SHA-256：{{DESKTOP_SHA256}}</span></li><li><strong>版本说明</strong><span data-desktop-notes>{{DESKTOP_NOTES}}</span></li></ul></section>
+  <script>
+  (() => {
+    const root = document.currentScript && document.currentScript.closest('[data-desktop-release]');
+    if (!root || !window.fetch) return;
+    const staticVersion = root.getAttribute('data-desktop-version') || '';
+    const staticDmg = root.getAttribute('data-desktop-dmg') || '';
+    const staticSha = root.getAttribute('data-desktop-sha256') || '';
+    const staticSize = root.getAttribute('data-desktop-size') || '';
+    const parseVersion = value => {
+      const match = /^v?(\d+(?:\.\d+){1,3})$/.exec(String(value || '').trim());
+      return match ? match[1] : null;
+    };
+    const newer = (candidate, current) => {
+      const a = candidate.split('.').map(Number), b = current.split('.').map(Number);
+      for (let i = 0; i < Math.max(a.length, b.length); i++) {
+        const x = a[i] || 0, y = b[i] || 0;
+        if (x !== y) return x > y;
+      }
+      return false;
+    };
+    const replaceAll = (text, from, to) => from ? text.split(from).join(to) : text;
+    const normalizeDmgUrl = (raw, version) => {
+      const fallback = '/releases/Sage-' + version + '-arm64.dmg';
+      if (!raw) return fallback;
+      try {
+        const url = new URL(raw, location.origin);
+        if (url.origin === location.origin && /^\/releases\/[\w.-]+\.dmg$/.test(url.pathname)) return url.pathname;
+      } catch (_) {}
+      return fallback;
+    };
+    const apply = data => {
+      const latest = parseVersion(data.currentRelease || data.version || (data.releases && data.releases[0] && data.releases[0].updateTo && data.releases[0].updateTo.version));
+      if (!latest || latest === staticVersion || !newer(latest, staticVersion)) return Promise.resolve();
+      const explicitDmg = data.dmg_url || data.dmgUrl || (data.dmg && data.dmg.url);
+      const derivedFromZip = typeof data.url === 'string' && /\/Sage-[\d.]+-mac\.zip$/.test(data.url) ? '/releases/Sage-' + latest + '-arm64.dmg' : null;
+      const dmgUrl = normalizeDmgUrl(explicitDmg || derivedFromZip, latest);
+      const dmgName = dmgUrl.split('/').pop();
+      return fetch(dmgUrl, {method: 'HEAD', cache: 'no-store'}).then(response => {
+        if (!response.ok) return;
+        root.querySelectorAll('[data-desktop-version-line], [data-desktop-status]').forEach(node => { node.textContent = replaceAll(node.textContent, staticVersion, latest); });
+        const fileLine = root.querySelector('[data-desktop-file]');
+        let fileText = null;
+        if (fileLine) {
+          fileText = replaceAll(fileLine.textContent, staticDmg, dmgName);
+          const size = data.dmg_size_mb || data.dmgSizeMb || data.size_mb || (data.dmg && data.dmg.size_mb);
+          fileText = size ? replaceAll(fileText, staticSize + ' MB', size + ' MB') : fileText.replace(' · ' + staticSize + ' MB', '');
+        }
+        const link = root.querySelector('[data-desktop-download]');
+        const linkText = link ? replaceAll(link.textContent, staticDmg, dmgName) : null;
+        if (fileLine) fileLine.textContent = fileText;
+        if (link) { link.setAttribute('href', dmgUrl); link.textContent = linkText; }
+        const checksum = root.querySelector('[data-desktop-checksum]');
+        const candidateSha = String(data.dmg_sha256 || data.dmgSha256 || (data.dmg && data.dmg.sha256) || '');
+        if (checksum) {
+          if (/^[a-f0-9]{64}$/i.test(candidateSha)) checksum.textContent = replaceAll(checksum.textContent, staticSha, candidateSha.toLowerCase());
+          else {
+            const item = root.querySelector('[data-desktop-checksum-item]');
+            if (item) item.hidden = true;
+          }
+        }
+      }).catch(() => {});
+    };
+    fetch('/releases/latest-mac.json', {cache: 'no-store'}).then(response => response.ok ? response.json() : null).then(data => { if (data) return apply(data); }).catch(() => {});
+  })();
+  </script>
 </main>

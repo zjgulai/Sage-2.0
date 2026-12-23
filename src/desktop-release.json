@@ -1,0 +1,10 @@
+{
+  "version": "0.2.11",
+  "size_mb": 508,
+  "sha256": "a930f3b46b5ca535ab53743560ed2a77b5d0012bea2d5e8bbf96f26199578cc0",
+  "developer_id": "KUCMBTLGS8",
+  "notes": {
+    "zh": "0.2.11 支持从 Sage Store 一键配对导入能力方案，新增 5 套主题明暗外观与动态字号、内置四大跨境精准核算工具，并支持离线表格差异审查与安全回退。",
+    "en": "0.2.11 adds one-click Sage Store capability pairing, 5 light/dark appearance themes with dynamic text scaling, four built-in cross-border precision calculators, and offline spreadsheet diff review with safe rollback."
+  }
+}
