@@ -1,12 +1,20 @@
 ---
 title: 官网前后端实现审计与开发计划
 date: 2026-10-06
-updated: 2026-12-23
-status: 生产现网运行 web 镜像锚点已升级并冻结于 39de2319bb806d933b902a6ccdf1f1b3fbb06a42（Wave S4-B1 / v0.3.0 GA：latest-mac.json 0.3.0 642B f6ff7d5d... 已切流，0.3.0 dmg/zip 在线 200/206，叠加 sanbao-v2-crowdtest-0.3.0 众测包），后端 sage-app 源码锚点保持 36b464465627a76be005f404b3ce990f8448e0ea 并重标 sage-app:39de2319...；回滚标签 sage-web:rollback-pre-0.3.0 已固化，db restarts=0，purchase-2026-12 12 档维持 published、credits_verify_1c:1 维持 retired；收费开关代码默认值保持 False；本条为纯文档台账提交
+updated: 2026-12-24
+status: 生产现网运行 web 镜像锚点已升级并冻结于 39de2319bb806d933b902a6ccdf1f1b3fbb06a42（Wave S4-B1 / v0.3.0 GA：latest-mac.json 0.3.0 642B f6ff7d5d... 已切流，0.3.0 dmg/zip 在线 200/206，叠加 sanbao-v2-crowdtest-0.3.0 众测包），后端 sage-app 源码锚点保持 36b464465627a76be005f404b3ce990f8448e0ea 并重标 sage-app:39de2319...；回滚标签 sage-web:rollback-pre-0.3.0 已固化，db restarts=0，purchase-2026-12 12 档维持 published、credits_verify_1c:1 维持 retired；Phase 2-Final Branch A DeepSeek 联调通过（api.deepseek.com /models 200、smoke SMOKE_OK 1661ms、仅重建 app，db/web/egress 零重启），运行时 STORE_WORKFLOW_LIVE_CHARGE_ENABLED=False 仍关闭；本条为纯文档台账提交
 scope: 全官网、账户与 Sage Store V2 的商业上线演进；早期排除支付与录屏的范围仅为历史
 ---
 
 # 结论与审计边界
+
+## Phase 2-Final Branch A DeepSeek 生产联调验证台账 · 2026-12-24
+
+- **验证时间与变更范围**：`2026-12-24T00:19:14+08:00`（UTC `2026-12-23T16:19:14Z`）。仅执行 `up -d --no-deps --force-recreate app` 重建 `sage-preview-app-1`（`be17dd94daf6` → `5a5988390f2d`，running healthy、`restarts=0`）；`db`（`9bbb687ad169`）、`web`（`205af20347e2`）、`egress`（`22fbf3d56842`）容器 ID 不变且 `restarts=0`；`deployment.env` 与 cron 未改动，Branch B 未触发。本条为纯文档台账提交，不改变任何已上线镜像源码锚点。
+- **DeepSeek 出口与连通性**：`app` 经 `egress` 代理隧道访问 DeepSeek API 主机 `api.deepseek.com:443`；`GET https://api.deepseek.com/models` 返回 **HTTP 200**（227ms，`model_count=2`）。
+- **真实调用冒烟（结构化结果）**：`store_sentiment._call_llm_coding` 基于 3 条合成脱敏英文评论试跑返回 **SMOKE_OK**（1661ms），`coded_keys=['insights','summary','topics']`、`summary_present=True`、`summary_len=58`、`topics_count=5`、`insights_count=4`、`cost_micros=922`，不产生数据库/账本写入。
+- **配置布尔值与评审隔离**：运行时 `store_sentiment.configured()=True`、`_llm_configured()=True`、`_reviews_source_configured()=True`；部署环境 `SAGE_STORE_SUPPLY_ACTIVATION_ENABLED=1` 对应运行时 `STORE_SUPPLY_ACTIVATION_ENABLED=True`；运行时 `STORE_WORKFLOW_LIVE_CHARGE_ENABLED=False`（`backend/settings.py:245` 硬编码保持关闭）。外部评审链路保持隔离：`store_review.configured()=False`、`_engine_configured()=False`、`REVIEW_KEY_ISSET=False`（未配置评审 MCP 凭据）。
+- **只读不变量与应急回退**：DB 只读核验 `purchase-2026-12` `published=12`、`credits_verify_1c:1` `retired=1`、`django_migrations=81`，8 条 `StoreWorkflow` 维持 `preparing`；紧急回退命令为将部署环境变量置 `SAGE_STORE_SUPPLY_ACTIVATION_ENABLED=0` 后仅重建 `app`，`db`/`web`/`egress` 不受影响。
 
 ## Wave S4-B1 官网下载页 Sage.app 0.3.0 GA 切版、生产上线与公网实核台账（单一版本源 `src/desktop-release.json`） · 2026-12-23
 
