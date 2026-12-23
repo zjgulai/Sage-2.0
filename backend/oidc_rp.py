@@ -21,6 +21,7 @@ from google.auth import exceptions as google_exceptions
 from google.auth import jwt as google_jwt
 from django.conf import settings
 from django.contrib.auth import login, logout as django_logout
+from django.core.signals import setting_changed
 from django.db import DatabaseError, transaction
 from django.http import HttpResponse, JsonResponse
 from django.utils.crypto import constant_time_compare
@@ -55,6 +56,16 @@ def reset_caches():
         _discovery_cache.clear()
         _jwks_cache.clear()
         _jwks_forced_at.clear()
+
+
+def _cache_scope_changed(*, setting, **kwargs):
+    # Discovery and JWKS are derived from OIDC_* settings; never reuse them
+    # across a configuration change (including override_settings contexts).
+    if setting.startswith('OIDC_'):
+        reset_caches()
+
+
+setting_changed.connect(_cache_scope_changed, dispatch_uid='oidc_rp.cache_scope')
 
 
 class OidcFailure(Exception):
@@ -214,26 +225,42 @@ def _jwks_certs(keys):
     return certs
 
 
-def _load_jwks(uri, *, force=False):
+def _keys_fingerprint(keys):
+    return sorted(json.dumps(key, sort_keys=True, separators=(',', ':')) for key in keys)
+
+
+def _load_jwks(uri, *, issuer=None, force=False):
+    base = (issuer if isinstance(issuer, str) and issuer else settings.OIDC_ISSUER).rstrip('/')
+    scope = (base, uri)
     now = time.monotonic()
+    reserved = False
+    previous = None
     with _cache_lock:
-        cached = _jwks_cache.get(uri)
-        if cached is not None and now - cached[0] < CACHE_TTL_SECONDS:
-            if not force:
-                return list(cached[1])
-            forced_at = _jwks_forced_at.get(uri)
-            if forced_at is not None and now - forced_at < JWKS_FORCE_REFRESH_SECONDS:
-                return list(cached[1])
+        cached = _jwks_cache.get(scope)
+        if cached is not None:
+            previous = list(cached[1])
+            if now - cached[0] < CACHE_TTL_SECONDS:
+                if not force:
+                    return list(cached[1]), False
+                forced_at = _jwks_forced_at.get(scope)
+                if forced_at is not None and now - forced_at < JWKS_FORCE_REFRESH_SECONDS:
+                    return list(cached[1]), False
+                # Reserve before network I/O so concurrent threads and provider
+                # failures cannot turn forced refreshes into a fetch storm.
+                _jwks_forced_at[scope] = now
+                reserved = True
     document = _fetch_json(uri, max_bytes=MAX_DOCUMENT_BYTES)
     keys = document.get('keys')
     if not isinstance(keys, list) or not keys or len(keys) > MAX_JWKS_KEYS:
         raise OidcFailure('OIDC_REJECTED', 'jwks')
     fetched_at = time.monotonic()
     with _cache_lock:
-        _jwks_cache[uri] = (fetched_at, list(keys))
-        if force:
-            _jwks_forced_at[uri] = fetched_at
-    return keys
+        _jwks_cache[scope] = (fetched_at, list(keys))
+        if reserved and previous is not None and _keys_fingerprint(keys) != _keys_fingerprint(previous):
+            # A real rotation (even reusing the same kid) was adopted; allow the
+            # next rotation promptly while unchanged refreshes stay rate-limited.
+            _jwks_forced_at.pop(scope, None)
+    return list(keys), True
 
 
 def _safe_return_to(value, language):
@@ -366,21 +393,43 @@ def _exchange_code(code, verifier, discovery):
     return token
 
 
+def _decode_id_token(raw, certs):
+    try:
+        return google_jwt.decode(raw, certs=certs, audience=None, clock_skew_in_seconds=60)
+    except (google_exceptions.GoogleAuthError, ValueError, TypeError) as exc:
+        raise OidcFailure('OIDC_REJECTED', 'decode') from exc
+
+
 def _verify_id_token(raw, flow, discovery):
     header = _jwt_header(raw)
     if header.get('alg') not in ('RS256', 'ES256', 'ES384'):
         raise OidcFailure('OIDC_REJECTED', 'alg')
     jwks_uri = discovery['jwks_uri']
-    certs = _jwks_certs(_load_jwks(jwks_uri))
+    issuer = discovery['issuer']
     kid = header.get('kid')
+    keys, _ = _load_jwks(jwks_uri, issuer=issuer)
+    certs = _jwks_certs(keys)
+    force_attempted = False
     if isinstance(kid, str) and kid and kid not in certs:
-        certs = _jwks_certs(_load_jwks(jwks_uri, force=True))
+        force_attempted = True
+        fresh_keys, refreshed = _load_jwks(jwks_uri, issuer=issuer, force=True)
+        if refreshed:
+            certs = _jwks_certs(fresh_keys)
     if not certs:
         raise OidcFailure('OIDC_REJECTED', 'jwks')
     try:
-        claims = google_jwt.decode(raw, certs=certs, audience=None, clock_skew_in_seconds=60)
-    except (google_exceptions.GoogleAuthError, ValueError, TypeError) as exc:
-        raise OidcFailure('OIDC_REJECTED', 'decode') from exc
+        claims = _decode_id_token(raw, certs)
+    except OidcFailure:
+        if force_attempted:
+            raise
+        # The cached key may be stale after a same-kid rotation; refresh once.
+        fresh_keys, refreshed = _load_jwks(jwks_uri, issuer=issuer, force=True)
+        if not refreshed:
+            raise
+        certs = _jwks_certs(fresh_keys)
+        if not certs:
+            raise OidcFailure('OIDC_REJECTED', 'jwks')
+        claims = _decode_id_token(raw, certs)
     if not isinstance(claims, dict):
         raise OidcFailure('OIDC_REJECTED', 'claims')
     if not isinstance(claims.get('iss'), str) or not constant_time_compare(claims['iss'], settings.OIDC_ISSUER):

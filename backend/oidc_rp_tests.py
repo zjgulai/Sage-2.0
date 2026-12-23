@@ -130,6 +130,16 @@ class OidcFixture(TestCase):
         return response, query, claims
 
 
+def _new_rsa_provider():
+    key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
+    signer = crypt.RSASigner.from_string(key.private_bytes(
+        serialization.Encoding.PEM, serialization.PrivateFormat.PKCS8,
+        serialization.NoEncryption()), key_id='fixture')
+    numbers = key.public_key().public_numbers()
+    return signer, {'keys': [{'kty': 'RSA', 'kid': 'fixture', 'use': 'sig', 'alg': 'RS256',
+        'n': OidcFixture._b64(numbers.n), 'e': OidcFixture._b64(numbers.e)}]}
+
+
 @override_settings(**OIDC_FIXTURE)
 class OidcStartTests(OidcFixture):
     def test_start_requires_csrf_and_builds_pkce_url(self):
@@ -208,6 +218,96 @@ class OidcStartTests(OidcFixture):
             self.assertFalse(oidc_rp.ready())
         with override_settings(OIDC_SCOPE='openid email offline_access'):
             self.assertFalse(oidc_rp.ready())
+
+
+@override_settings(**OIDC_FIXTURE)
+class OidcCacheRotationTests(OidcFixture):
+    def _fresh_client(self):
+        client = Client(enforce_csrf_checks=True)
+        return client, client.get('/api/auth/session').json()['csrf_token']
+
+    def _login(self, client, csrf, **claim_overrides):
+        response = client.post('/api/auth/oidc/start', json.dumps({
+            'return_to': '/pages/pricing.html', 'language': 'zh'}),
+            content_type='application/json', HTTP_X_CSRFTOKEN=csrf)
+        self.assertEqual(response.status_code, 201)
+        query = {key: values[0] for key, values in parse_qs(
+            urlsplit(response.json()['authorization_url']).query).items()}
+        self.claims = self.claims_for(query['nonce'], **claim_overrides)
+        return client.get('/api/auth/oidc/callback?' + urlencode({
+            'state': query['state'], 'code': 'fixture-code'}))
+
+    def _jwks_fetches(self):
+        return sum(url == ISSUER + '/jwks' for url in self.get_calls)
+
+    def test_same_issuer_same_kid_rotation_refreshes_across_calls(self):
+        client, csrf = self._fresh_client()
+        self.assertEqual(self._login(client, csrf).status_code, 303)
+        self.assertTrue(client.get('/api/auth/session').json()['authenticated'])
+        self.assertEqual(self._jwks_fetches(), 1)
+        self.signer, self.jwks = _new_rsa_provider()
+        client, csrf = self._fresh_client()
+        response = self._login(client, csrf)
+        self.assertEqual(response.status_code, 303)
+        self.assertEqual(response['Location'], '/pages/pricing.html')
+        self.assertTrue(client.get('/api/auth/session').json()['authenticated'])
+        self.assertEqual(self._jwks_fetches(), 2)
+        client, csrf = self._fresh_client()
+        self.assertEqual(self._login(client, csrf).status_code, 303)
+        self.assertEqual(self._jwks_fetches(), 2)
+        self.signer, self.jwks = _new_rsa_provider()
+        client, csrf = self._fresh_client()
+        self.assertEqual(self._login(client, csrf).status_code, 303)
+        self.assertEqual(self._jwks_fetches(), 3)
+
+    def test_forced_refresh_rate_limits_unchanged_key_set(self):
+        client, csrf = self._fresh_client()
+        self.assertEqual(self._login(client, csrf).status_code, 303)
+        self.assertEqual(self._jwks_fetches(), 1)
+        self.signer, _ = _new_rsa_provider()
+        for _ in range(2):
+            client, csrf = self._fresh_client()
+            response = self._login(client, csrf, sub='subject-bad-signature')
+            self.assertEqual(response.status_code, 303)
+            self.assertIn('oidc=rejected', response['Location'])
+        self.assertEqual(self._jwks_fetches(), 2)
+        self.assertTrue(oidc_rp._jwks_forced_at)
+        for scope, stamp in list(oidc_rp._jwks_forced_at.items()):
+            oidc_rp._jwks_forced_at[scope] = stamp - oidc_rp.JWKS_FORCE_REFRESH_SECONDS - 1
+        client, csrf = self._fresh_client()
+        response = self._login(client, csrf, sub='subject-bad-signature')
+        self.assertIn('oidc=rejected', response['Location'])
+        self.assertEqual(self._jwks_fetches(), 3)
+
+    def test_same_value_override_settings_resets_cache_scope(self):
+        client, csrf = self._fresh_client()
+        self.assertEqual(self._login(client, csrf).status_code, 303)
+        self.assertTrue(oidc_rp._discovery_cache)
+        self.assertTrue(oidc_rp._jwks_cache)
+        with override_settings(**OIDC_FIXTURE):
+            self.assertEqual(oidc_rp._discovery_cache, {})
+            self.assertEqual(oidc_rp._jwks_cache, {})
+
+    def test_cross_issuer_kid_rotation_uses_isolated_cache_scope(self):
+        client, csrf = self._fresh_client()
+        self.assertEqual(self._login(client, csrf).status_code, 303)
+        self.assertIn((ISSUER.rstrip('/'), ISSUER + '/jwks'), oidc_rp._jwks_cache)
+        other = 'https://other-idp.example.invalid/oidc'
+        signer, jwks = _new_rsa_provider()
+        self.signer, self.jwks = signer, jwks
+        self.discovery = dict(self.discovery, issuer=other,
+            authorization_endpoint=other + '/auth', token_endpoint=other + '/token',
+            jwks_uri=ISSUER + '/jwks', end_session_endpoint=other + '/session/end')
+        with override_settings(OIDC_ISSUER=other):
+            self.assertEqual(oidc_rp._discovery_cache, {})
+            self.assertEqual(oidc_rp._jwks_cache, {})
+            client, csrf = self._fresh_client()
+            response = self._login(client, csrf, iss=other)
+            self.assertEqual(response.status_code, 303)
+            self.assertEqual(response['Location'], '/pages/pricing.html')
+            self.assertTrue(client.get('/api/auth/session').json()['authenticated'])
+            self.assertIn((other.rstrip('/'), ISSUER + '/jwks'), oidc_rp._jwks_cache)
+        self.assertEqual(self._jwks_fetches(), 2)
 
 
 @override_settings(**OIDC_FIXTURE)
