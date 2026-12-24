@@ -16,6 +16,8 @@ from pathlib import Path
 from unittest import mock, skipUnless
 
 from cryptography.hazmat.primitives.asymmetric import rsa
+from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
+from cryptography.hazmat.primitives.serialization import load_pem_public_key
 from django.test import Client, TestCase
 from django.urls import resolve
 from django.utils import timezone
@@ -941,6 +943,10 @@ class Epoch12RegistriesContractTests(TestCase):
         self.assertTrue(key_id_re.fullmatch(store_v2_wave2_bundles.SAGEPACK_TEST_KID))
         self.assertTrue(key_id_re.fullmatch(store_v2_wave2_bundles.SAGEPACK_OFFICIAL_KID))
         self.assertEqual(store_v2_wave2_bundles.SAGEPACK_TEST_KID, 'sage-trust-test-v1')
+        official_pem = store_v2_wave2_bundles.get_official_sagepack_public_key_pem()
+        self.assertEqual(official_pem, store_v2_wave2_bundles.SAGEPACK_OFFICIAL_PUBLIC_KEYS[store_v2_wave2_bundles.SAGEPACK_OFFICIAL_KID])
+        self.assertIsInstance(load_pem_public_key(official_pem.encode('ascii')), Ed25519PublicKey)
+        self.assertTrue(official_pem.startswith('-----BEGIN PUBLIC KEY-----'))
 
         market_md = (REPO_ROOT / 'install' / 'market.md').read_text(encoding='utf-8')
         for tool_name in backend_public:

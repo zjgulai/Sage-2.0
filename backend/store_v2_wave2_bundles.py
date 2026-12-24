@@ -46,6 +46,17 @@ FIXED_BUNDLE_EXPORTED_AT = '2026-12-19T00:00:00Z'
 SAGEPACK_TEST_KID = 'sage-trust-test-v1'
 SAGEPACK_OFFICIAL_KID = 'sage-official-ed25519-2026-12'
 
+# Host-compiled official verification key ring for production `.sagepack` bundles.
+# Public half of the 0400 Ed25519 key initialized on prod host 81.68.192.59
+# (private key stays host-side and never enters the repository or logs).
+SAGEPACK_OFFICIAL_PUBLIC_KEYS: dict[str, str] = {
+    SAGEPACK_OFFICIAL_KID: (
+        '-----BEGIN PUBLIC KEY-----\n'
+        'MCowBQYDK2VwAyEAXn8R4e6xCo9PFy87I9b7PQcAefTDIDyB92yq7y+eKBw=\n'
+        '-----END PUBLIC KEY-----\n'
+    ),
+}
+
 SEAT_ID_RE = re.compile(r'^(MGT-00[1-3]|AGT-0(0[1-9]|[1-4][0-9]|50))$')
 SAFE_RELATIVE_PATH_RE = re.compile(r'^(?!/)(?!.*\.\.)[A-Za-z0-9._/-]{1,160}$')
 
@@ -165,6 +176,14 @@ def _resolve_signing_private_key() -> tuple[Ed25519PrivateKey, str, str]:
 def get_sagepack_public_key_pem() -> str:
     priv_key, _, _ = _resolve_signing_private_key()
     return priv_key.public_key().public_bytes(Encoding.PEM, PublicFormat.SubjectPublicKeyInfo).decode('ascii')
+
+
+def get_official_sagepack_public_key_pem(kid: str = SAGEPACK_OFFICIAL_KID) -> str:
+    """Return the pinned official verification public key PEM for `kid`."""
+    pem = SAGEPACK_OFFICIAL_PUBLIC_KEYS.get(kid)
+    if not pem:
+        raise KeyError(f'SAGEPACK_OFFICIAL_KID_UNKNOWN:{kid}')
+    return pem
 
 
 @sensitive_variables('priv_key')
