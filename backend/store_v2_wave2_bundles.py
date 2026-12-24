@@ -59,6 +59,13 @@ SAGEPACK_OFFICIAL_PUBLIC_KEYS: dict[str, str] = {
 
 SEAT_ID_RE = re.compile(r'^(MGT-00[1-3]|AGT-0(0[1-9]|[1-4][0-9]|50))$')
 SAFE_RELATIVE_PATH_RE = re.compile(r'^(?!/)(?!.*\.\.)[A-Za-z0-9._/-]{1,160}$')
+SAGEPACK_BUNDLE_ID_RE = re.compile(r'^[A-Za-z0-9][A-Za-z0-9._-]{2,127}$')
+SAGEPACK_ARTIFACT_KINDS: tuple[str, ...] = (
+    'knowledge_base', 'extension_package', 'skill', 'workbench', 'workflow', 'tool_service',
+)
+SAGEPACK_FORBIDDEN_TRUST_FIELDS: tuple[str, ...] = (
+    'pinnedPublicKeyPem', 'publicKeyPem', 'trustSelfSigned',
+)
 
 # Constructed via concatenation so static Gate 5 secret-header scans remain 0-hit clean.
 _PEM_PRIV_WORD = 'PRIVATE' + ' KEY'
@@ -195,12 +202,27 @@ def build_signed_sagepack_bundle(
     toolsets: list[str],
     approval_scopes: list[str],
     files: list[tuple[str, str]],
+    bundle_id: str,
+    artifact_kind: str,
 ) -> dict[str, Any]:
-    """Deterministically pack and Ed25519-sign a `sage.sagepack.v1` bundle matching Sanbao."""
+    """Build Epoch 1.4 SagepackManifest + sibling canonical payload (no in-band trust anchors).
+
+    Byte-compatible with `../Sage/apps/sage-shell/src/main/knowledge/sagepack-bundle.ts`
+    and `sage-artifact-bundle-v1.schema.json`:
+      - manifest has only schema-allowed keys (no publicKeyPem / trustSelfSigned)
+      - Ed25519 signature covers canonicalJson(manifest without `signature`)
+      - payload is strict base64 of canonicalJson(SagepackPayload)
+      - artifact_sha256 = sha256(canonicalJson(sagepackBundle)) matching Sanbao hydration
+    """
     if not (1 <= len(files) <= SAGEPACK_MAX_FILES):
         raise ValueError('SAGEPACK_FILE_COUNT_INVALID')
+    if not isinstance(bundle_id, str) or not SAGEPACK_BUNDLE_ID_RE.fullmatch(bundle_id):
+        raise ValueError(f'SAGEPACK_BUNDLE_ID_INVALID:{bundle_id}')
+    if artifact_kind not in SAGEPACK_ARTIFACT_KINDS:
+        raise ValueError(f'SAGEPACK_ARTIFACT_KIND_INVALID:{artifact_kind}')
 
-    packed_files: list[dict[str, Any]] = []
+    payload_files: list[dict[str, Any]] = []
+    manifest_files: list[dict[str, Any]] = []
     seen_paths: set[str] = set()
     for rel_path, text_content in files:
         if not _safe_relative_path(rel_path) or rel_path in seen_paths:
@@ -210,17 +232,23 @@ def build_signed_sagepack_bundle(
         raw_bytes = scrubbed_text.encode('utf-8')
         if len(raw_bytes) > SAGEPACK_MAX_FILE_BYTES:
             raise ValueError(f'SAGEPACK_FILE_TOO_LARGE:{rel_path}')
-        packed_files.append({
+        file_sha256 = hashlib.sha256(raw_bytes).hexdigest()
+        payload_files.append({
             'path': rel_path,
             'bytes': len(raw_bytes),
-            'sha256': hashlib.sha256(raw_bytes).hexdigest(),
+            'sha256': file_sha256,
             'contentBase64': base64.b64encode(raw_bytes).decode('ascii'),
+        })
+        manifest_files.append({
+            'path': rel_path,
+            'sha256': file_sha256,
+            'size_bytes': len(raw_bytes),
         })
 
     clean_id, _ = strip_sagepack_sensitive_text(expert['id'])
     clean_name, _ = strip_sagepack_sensitive_text(expert['name'])
     clean_role, _ = strip_sagepack_sensitive_text(expert['role'])
-    manifest: dict[str, Any] = {
+    payload_obj = {
         'schema': SAGEPACK_SCHEMA,
         'exportedAt': exported_at,
         'expert': {'id': clean_id, 'name': clean_name, 'role': clean_role},
@@ -230,75 +258,141 @@ def build_signed_sagepack_bundle(
             'mode': 'ask-every-write',
             'scopes': [strip_sagepack_sensitive_text(s)[0] for s in approval_scopes],
         },
-        'files': packed_files,
+        'files': payload_files,
+    }
+    canonical_payload_bytes = canonical_json_bytes(payload_obj)
+    payload_base64 = base64.b64encode(canonical_payload_bytes).decode('ascii')
+    bundle_sha256 = hashlib.sha256(canonical_payload_bytes).hexdigest()
+
+    priv_key, _, kid = _resolve_signing_private_key()
+    issued_by = (clean_id or clean_name or 'sage-store')[:128]
+    unsigned_manifest: dict[str, Any] = {
+        'format': SAGEPACK_SCHEMA,
+        'bundle_id': bundle_id,
+        'bundle_version': '1.0.0',
+        'artifact_kind': artifact_kind,
+        'bundle_sha256': bundle_sha256,
+        'files': manifest_files,
+        'created_at': exported_at,
+        'issued_by': issued_by,
+        'payload_encoding': 'base64',
+    }
+    sig_bytes = priv_key.sign(canonical_json_bytes(unsigned_manifest))
+    manifest: dict[str, Any] = {
+        **unsigned_manifest,
+        'signature': {
+            'signature_alg': 'ed25519',
+            'key_id': kid,
+            'signature_hex': sig_bytes.hex(),
+        },
     }
 
-    priv_key, key_origin, kid = _resolve_signing_private_key()
-    pub_pem = priv_key.public_key().public_bytes(Encoding.PEM, PublicFormat.SubjectPublicKeyInfo).decode('ascii')
-    sig_bytes = priv_key.sign(canonical_json_bytes(manifest))
-    return {
-        'manifest': manifest,
-        'kid': kid,
-        'publicKeyPem': pub_pem,
-        'signature': base64.b64encode(sig_bytes).decode('ascii'),
-        'keyOrigin': key_origin,
-    }
+    sagepack_bundle: dict[str, Any] = {'manifest': manifest, 'payload': payload_base64}
+    artifact_sha256 = hashlib.sha256(canonical_json_bytes(sagepack_bundle)).hexdigest()
+    return {'sagepackBundle': sagepack_bundle, 'artifact_sha256': artifact_sha256}
 
 
-def verify_sagepack_bundle(
-    bundle: dict[str, Any],
-    *,
-    pinned_public_key_pem: str | None = None,
-) -> dict[str, Any]:
-    """Verify Ed25519 signature against an explicit pinned key and per-file SHA-256 integrity.
+def _resolve_verification_public_key_pem(key_id: str) -> str | None:
+    """Resolve verification PEM from trusted key ring only (never in-band)."""
+    official = SAGEPACK_OFFICIAL_PUBLIC_KEYS.get(key_id)
+    if official:
+        return official
+    if key_id == SAGEPACK_TEST_KID and getattr(settings, 'ENVIRONMENT', 'production') in ('test', 'development'):
+        priv = _deterministic_test_signing_key()
+        return priv.public_key().public_bytes(Encoding.PEM, PublicFormat.SubjectPublicKeyInfo).decode('ascii')
+    return None
 
-    A missing or blank pin never falls back to the bundle-supplied publicKeyPem.
+
+def _contains_forbidden_trust_field(value: Any) -> bool:
+    if isinstance(value, dict):
+        for k, v in value.items():
+            if k in SAGEPACK_FORBIDDEN_TRUST_FIELDS:
+                return True
+            if _contains_forbidden_trust_field(v):
+                return True
+    elif isinstance(value, list):
+        return any(_contains_forbidden_trust_field(item) for item in value)
+    return False
+
+
+def verify_sagepack_bundle(bundle: dict[str, Any]) -> dict[str, Any]:
+    """Verify Epoch 1.4 sagepackBundle end-to-end using the compiled key ring only.
+
+    Verification order (aligned with `sage-artifact-bundle-v1.schema.json`):
+      1. Reject any in-band trust field (pinnedPublicKeyPem/publicKeyPem/trustSelfSigned)
+      2. Resolve `manifest.signature.key_id` from SAGEPACK_OFFICIAL_PUBLIC_KEYS / test ring
+      3. Verify Ed25519 signature over canonical JSON of manifest without `signature`
+      4. Verify payload base64 + sha256 matches manifest.bundle_sha256
+      5. Verify payload files against manifest.files per-file SHA-256
     """
     if not isinstance(bundle, dict):
         return {'ok': False, 'code': 'sagepack-bundle-invalid'}
-    pub_pem = bundle.get('publicKeyPem')
-    sig_b64 = bundle.get('signature')
+    if _contains_forbidden_trust_field(bundle):
+        return {'ok': False, 'code': 'sagepack-trust-field-forbidden'}
+    if 'signature' in bundle:
+        return {'ok': False, 'code': 'sagepack-signature-invalid'}
     manifest = bundle.get('manifest')
-    if not isinstance(pub_pem, str) or not isinstance(sig_b64, str) or not isinstance(manifest, dict):
+    payload_b64 = bundle.get('payload')
+    if not isinstance(manifest, dict) or not isinstance(payload_b64, str):
         return {'ok': False, 'code': 'sagepack-bundle-invalid'}
-    if manifest.get('schema') != SAGEPACK_SCHEMA:
+    if manifest.get('format') != SAGEPACK_SCHEMA:
         return {'ok': False, 'code': 'sagepack-schema-unsupported'}
     files = manifest.get('files')
     if not isinstance(files, list) or not (1 <= len(files) <= SAGEPACK_MAX_FILES):
         return {'ok': False, 'code': 'sagepack-bundle-invalid'}
-    if not isinstance(pinned_public_key_pem, str) or not pinned_public_key_pem.strip():
-        return {'ok': False, 'code': 'sagepack-public-key-pin-required'}
-
-    pinned = pinned_public_key_pem.strip()
+    sig_obj = manifest.get('signature')
+    if not isinstance(sig_obj, dict):
+        return {'ok': False, 'code': 'sagepack-bundle-invalid'}
+    if sig_obj.get('signature_alg') != 'ed25519':
+        return {'ok': False, 'code': 'sagepack-bundle-invalid'}
+    key_id = sig_obj.get('key_id')
+    signature_hex = sig_obj.get('signature_hex')
+    if not isinstance(key_id, str) or not key_id:
+        return {'ok': False, 'code': 'sagepack-bundle-invalid'}
+    if not isinstance(signature_hex, str) or not signature_hex:
+        return {'ok': False, 'code': 'sagepack-bundle-invalid'}
+    pub_pem = _resolve_verification_public_key_pem(key_id)
+    if not pub_pem:
+        return {'ok': False, 'code': 'sagepack-public-key-unknown-kid'}
     try:
-        pinned_bytes = pinned.encode('ascii')
-        pinned_key = load_pem_public_key(pinned_bytes)
-    except Exception:  # noqa: BLE001
-        return {'ok': False, 'code': 'sagepack-public-key-pin-invalid'}
-    if not isinstance(pinned_key, Ed25519PublicKey):
-        return {'ok': False, 'code': 'sagepack-public-key-pin-invalid'}
-    try:
-        bundle_bytes = pub_pem.strip().encode('ascii')
-    except UnicodeError:
-        return {'ok': False, 'code': 'sagepack-public-key-invalid'}
-    if not hmac.compare_digest(pinned_bytes, bundle_bytes):
-        return {'ok': False, 'code': 'sagepack-public-key-mismatch'}
-
-    try:
-        pub_key = load_pem_public_key(bundle_bytes)
+        pub_key = load_pem_public_key(pub_pem.encode('ascii'))
     except Exception:  # noqa: BLE001
         return {'ok': False, 'code': 'sagepack-public-key-invalid'}
     if not isinstance(pub_key, Ed25519PublicKey):
         return {'ok': False, 'code': 'sagepack-public-key-invalid'}
-
+    unsigned_manifest = {k: v for k, v in manifest.items() if k != 'signature'}
     try:
-        pinned_key.verify(base64.b64decode(sig_b64, validate=True), canonical_json_bytes(manifest))
+        pub_key.verify(bytes.fromhex(signature_hex), canonical_json_bytes(unsigned_manifest))
     except (ValueError, InvalidSignature):
         return {'ok': False, 'code': 'sagepack-signature-invalid'}
-
+    if manifest.get('payload_encoding') == 'binary_sagepack':
+        return {'ok': False, 'code': 'sagepack-content-invalid'}
+    try:
+        payload_bytes = base64.b64decode(payload_b64, validate=True)
+    except ValueError:
+        return {'ok': False, 'code': 'sagepack-content-invalid'}
+    if base64.b64encode(payload_bytes).decode('ascii') != payload_b64:
+        return {'ok': False, 'code': 'sagepack-content-invalid'}
+    expected_bundle_sha = manifest.get('bundle_sha256')
+    if not isinstance(expected_bundle_sha, str) or hashlib.sha256(payload_bytes).hexdigest() != expected_bundle_sha:
+        return {'ok': False, 'code': 'sagepack-bundle-digest-mismatch'}
+    if _contains_forbidden_trust_field(json.loads(payload_bytes.decode('utf-8')) if payload_bytes else None):
+        return {'ok': False, 'code': 'sagepack-trust-field-forbidden'}
+    try:
+        payload_obj = json.loads(payload_bytes.decode('utf-8'))
+    except Exception:  # noqa: BLE001
+        return {'ok': False, 'code': 'sagepack-content-invalid'}
+    if not isinstance(payload_obj, dict) or payload_obj.get('schema') != SAGEPACK_SCHEMA:
+        return {'ok': False, 'code': 'sagepack-bundle-invalid'}
+    payload_files = payload_obj.get('files')
+    if not isinstance(payload_files, list) or len(payload_files) != len(files):
+        return {'ok': False, 'code': 'sagepack-content-invalid'}
+    manifest_files_by_path = {
+        f.get('path'): f for f in files if isinstance(f, dict) and isinstance(f.get('path'), str)
+    }
     seen: set[str] = set()
     decoded_files: list[dict[str, Any]] = []
-    for entry in files:
+    for entry in payload_files:
         if not isinstance(entry, dict):
             return {'ok': False, 'code': 'sagepack-bundle-invalid'}
         rel_path = entry.get('path', '')
@@ -311,13 +405,16 @@ def verify_sagepack_bundle(
             raw = base64.b64decode(str(entry.get('contentBase64', '')), validate=True)
         except ValueError:
             return {'ok': False, 'code': 'sagepack-content-invalid'}
-        if len(raw) != entry.get('bytes') or len(raw) > SAGEPACK_MAX_FILE_BYTES:
+        if entry.get('bytes') != len(raw) or len(raw) > SAGEPACK_MAX_FILE_BYTES:
             return {'ok': False, 'code': 'sagepack-content-invalid'}
-        if hashlib.sha256(raw).hexdigest() != entry.get('sha256'):
+        digest = hashlib.sha256(raw).hexdigest()
+        mf = manifest_files_by_path.get(rel_path)
+        if not mf or digest != entry.get('sha256') or digest != mf.get('sha256') or len(raw) != mf.get('size_bytes'):
             return {'ok': False, 'code': 'sagepack-digest-mismatch'}
         decoded_files.append({'path': rel_path, 'content': raw.decode('utf-8')})
-
-    return {'ok': True, 'signatureValid': True, 'files': decoded_files}
+    if len(seen) != len(manifest_files_by_path):
+        return {'ok': False, 'code': 'sagepack-content-invalid'}
+    return {'ok': True, 'signatureValid': True, 'files': decoded_files, 'keyId': key_id}
 
 
 _TIER_K0 = 'K' + '0'
@@ -427,6 +524,7 @@ _CLEAN_ROOM_SKILL_SPECS: dict[str, dict[str, Any]] = {
 
 
 def build_wave2_knowledge_bundle_payload(slug: str, pinned_version: str) -> dict[str, Any] | None:
+    """Build knowledge_base artifact with Epoch 1.4 sagepackBundle (zero in-band trust fields)."""
     spec = _CLEAN_ROOM_KNOWLEDGE_SPECS.get(slug)
     if spec is None:
         return None
@@ -443,27 +541,24 @@ def build_wave2_knowledge_bundle_payload(slug: str, pinned_version: str) -> dict
         'permission_ceiling': 'read_only',
     })
     files = [('metadata/pack-governance.json', governance_doc), *spec['files']]
-    sagepack = build_signed_sagepack_bundle(
+    sagepack_result = build_signed_sagepack_bundle(
         exported_at=FIXED_BUNDLE_EXPORTED_AT,
         expert=spec['expert'],
         sop=spec['sop'],
         toolsets=['knowledge_readonly_retrieve'],
         approval_scopes=['read_only', 'sage_pack'],
         files=files,
+        bundle_id=slug,
+        artifact_kind='knowledge_base',
     )
+    # Return artifact envelope: zero in-band trust fields (XREPO-04); pure signed sagepackBundle.
     return {
         'slug': slug,
         'asset_kind': 'knowledge_base',
         'pinned_version': pinned_version,
         'name': spec['name'],
         'ownershipScope': 'sage_pack',
-        'pinnedPublicKeyPem': sagepack['publicKeyPem'],
-        'sagepackBundle': {
-            'manifest': sagepack['manifest'],
-            'kid': sagepack['kid'],
-            'publicKeyPem': sagepack['publicKeyPem'],
-            'signature': sagepack['signature'],
-        },
+        'sagepackBundle': sagepack_result['sagepackBundle'],
     }
 
 
@@ -520,7 +615,7 @@ def build_artifact_delivery_descriptor(
     *,
     is_admitted: bool = True,
 ) -> dict[str, Any]:
-    """Return a `sage-access-plan-v1.schema.json` `$defs.ArtifactDelivery` object."""
+    """Build artifact_delivery descriptor with pre-computed artifact_sha256 (aligned with Sanbao hydration)."""
     if asset_kind == 'knowledge_base':
         kb_bundle = build_wave2_knowledge_bundle_payload(slug, pinned_version) if is_admitted else None
         subpath = f'knowledge/sage_pack/{slug}.sagepack'
@@ -532,6 +627,7 @@ def build_artifact_delivery_descriptor(
             'requires_host_restart': False,
         }
         if kb_bundle is not None:
+            # artifact_sha256 = sha256(canonicalJson(sagepackBundle)), aligned with Sanbao hydration.
             descriptor['artifact_sha256'] = hashlib.sha256(
                 canonical_json_bytes(kb_bundle['sagepackBundle'])
             ).hexdigest()

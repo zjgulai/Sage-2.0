@@ -11,13 +11,17 @@ import importlib.util
 import json
 import os
 import re
+import subprocess
 import time
 from pathlib import Path
 from unittest import mock, skipUnless
 
+from jsonschema import Draft202012Validator
+
 from cryptography.hazmat.primitives.asymmetric import rsa
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
 from cryptography.hazmat.primitives.serialization import load_pem_public_key
+from django.contrib.auth import get_user_model
 from django.test import Client, TestCase
 from django.urls import resolve
 from django.utils import timezone
@@ -33,7 +37,16 @@ from . import (
     store_v2_wave2_bundles,
 )
 from .desktop_auth_tests import AUDIENCE, CLIENT_ID, ISSUER, JWKS_URI, SCOPE, public_jwk, sign
-from .models import DesktopTokenRevocation, StoreAccessPlan, StoreAccessReceipt, StoreRunMatterBinding
+from .models import (
+    BillingAccount,
+    DesktopTokenRevocation,
+    ExternalIdentity,
+    Membership,
+    StoreAccessPlan,
+    StoreAccessReceipt,
+    StoreRunMatterBinding,
+)
+from .store_v2_wave2_bundles import canonical_json_bytes, reset_ephemeral_test_signing_key
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 LOCAL_PIN_PATH = REPO_ROOT / 'contracts-pin.json'
@@ -1106,3 +1119,156 @@ class IdentityProvisioningEpoch14ContractTests(TestCase):
             {'state': 'refused', 'code': 'desktop-token-revoked', 'reason': 'account_deleted'},
         )
         self.assertFalse(desktop_auth.ExternalIdentity.objects.filter(subject='user-erased-001').exists())
+
+
+@skipUnless(AVAILABLE, SKIP_REASON)
+class SagepackArtifactBundleEpoch14ContractTests(TestCase):
+    """Wave H4.5-Cloud (XREPO-04 + Security-001 + Epoch 1.4): C3 /artifacts/<slug> regression."""
+
+    @classmethod
+    def setUpTestData(cls):
+        cls.bundle_schema = json.loads(ARTIFACT_BUNDLE_SCHEMA_PATH.read_text(encoding='utf-8'))
+        cls.schema_validator = Draft202012Validator({
+            '$ref': '#/$defs/SagepackManifest',
+            '$defs': cls.bundle_schema['$defs'],
+        })
+        cls.rsa_key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
+        user_model = get_user_model()
+        cls.owner = user_model.objects.create_user(
+            username='h45-c3-owner', first_name='Owner', email='h45c3@example.test')
+        ExternalIdentity.objects.create(issuer=ISSUER, subject='h45-c3-owner-sub', user=cls.owner)
+        cls.account = BillingAccount.objects.create(kind='business', name='H4.5 C3 验收店')
+        Membership.objects.create(account=cls.account, user=cls.owner, role='owner', is_active=True)
+
+    def setUp(self):
+        desktop_auth.reset_jwks_cache()
+        reset_ephemeral_test_signing_key()
+        self.jwks = [public_jwk(self.rsa_key, 'rsa-h45', 'RS256')]
+        fetch_patch = mock.patch.object(desktop_auth, '_fetch_jwks', side_effect=lambda uri: self.jwks)
+        fetch_patch.start()
+        self.addCleanup(fetch_patch.stop)
+        env_patch = mock.patch.dict(os.environ, {
+            'SAGE_DESKTOP_OIDC_ISSUER': ISSUER,
+            'SAGE_DESKTOP_OIDC_JWKS_URI': JWKS_URI,
+            'SAGE_DESKTOP_OIDC_AUDIENCE': AUDIENCE,
+            'SAGE_DESKTOP_OIDC_CLIENT_ID': CLIENT_ID,
+            'SAGE_DESKTOP_OIDC_SCOPE': SCOPE,
+            'SAGE_DESKTOP_STORE_SCOPE': 'desktop.store',
+        })
+        env_patch.start()
+        self.addCleanup(env_patch.stop)
+
+    def _token(self, scope: str = 'desktop.store') -> str:
+        now = int(timezone.now().timestamp())
+        return sign({
+            'iss': ISSUER,
+            'aud': [AUDIENCE],
+            'sub': 'h45-c3-owner-sub',
+            'client_id': CLIENT_ID,
+            'scope': scope,
+            'exp': now + 300,
+            'nbf': now - 10,
+        }, self.rsa_key, 'rsa-h45')
+
+    def test_c3_artifact_response_is_schema_valid_and_zero_trust_fields(self):
+        web = Client(enforce_csrf_checks=True)
+        web.force_login(self.owner)
+        sess = web.session
+        sess['active_account_id'] = str(self.account.pk)
+        sess.save()
+        csrf = web.get('/api/auth/session').json()['csrf_token']
+        web_headers = {'HTTP_X_CSRFTOKEN': csrf, 'HTTP_X_BILLING_ACCOUNT': str(self.account.pk)}
+
+        plan_resp = web.post(
+            '/api/store/v1/access-plans',
+            data=json.dumps({
+                'operating_scope': {
+                    'schema_version': '1.0',
+                    'brand': ['lute_home_demo'],
+                    'market': ['DE'],
+                    'channel': ['amazon', 'shopify'],
+                    'product': ['SYN0000101'],
+                    'period': {'mode': 'rolling_days', 'days': 30},
+                    'campaign': 'none',
+                },
+                'selected_slugs': ['content-review'],
+            }),
+            content_type='application/json',
+            **web_headers,
+        )
+        self.assertEqual(plan_resp.status_code, 201, plan_resp.content)
+        plan_code = plan_resp.json()['access_plan']['plan_code']
+
+        token = self._token()
+        desk = Client()
+        desk_headers = {
+            'HTTP_AUTHORIZATION': f'Bearer {token}',
+            'HTTP_X_BILLING_ACCOUNT': str(self.account.pk),
+        }
+
+        # Pull plan to activate the claim ticket.
+        pull = desk.get(f'/api/desktop/store/access-plans/{plan_code}', **desk_headers)
+        self.assertEqual(pull.status_code, 200, pull.content)
+        wire_items = {it['slug']: it for it in pull.json()['envelope']['payload']['items']}
+        expected_sha = wire_items['platform-general-compliance-pack']['artifact_delivery']['artifact_sha256']
+
+        # The C3 endpoint under audit.
+        art = desk.get(
+            f'/api/desktop/store/access-plans/{plan_code}/artifacts/platform-general-compliance-pack',
+            **desk_headers,
+        )
+        self.assertEqual(art.status_code, 200, art.content)
+        body = art.json()
+        bundle = body['bundle']
+
+        # 1. Zero in-band trust fields, anywhere in the serialized response.
+        serialized = art.content.decode('utf-8')
+        for forbidden in ('pinnedPublicKeyPem', 'publicKeyPem', 'trustSelfSigned'):
+            self.assertEqual(serialized.count(forbidden), 0,
+                             f'forbidden trust field {forbidden} leaked in {serialized[:200]}')
+
+        # 2. Outer bundle must be a signed-pure container: sagepackBundle only, no unsigned bypass.
+        self.assertIn('sagepackBundle', bundle)
+        self.assertNotIn('files', bundle)
+        self.assertNotIn('contributes', bundle)
+        self.assertNotIn('manifest', bundle)
+        self.assertEqual(bundle.get('ownershipScope'), 'sage_pack')
+
+        # 3. Security-001 triple binding: slug / artifact_kind / artifact_sha256.
+        manifest = bundle['sagepackBundle']['manifest']
+        self.assertEqual(manifest['bundle_id'], 'platform-general-compliance-pack')
+        self.assertEqual(manifest['artifact_kind'], 'knowledge_base')
+        self.assertEqual(
+            hashlib.sha256(canonical_json_bytes(bundle['sagepackBundle'])).hexdigest(),
+            expected_sha,
+        )
+
+        # 4. Draft 2020-12 schema validation of the inner sagepack manifest.
+        errors = sorted(
+            self.schema_validator.iter_errors(manifest),
+            key=lambda e: list(e.absolute_path),
+        )
+        self.assertEqual(errors, [], f'schema violations: {[e.message for e in errors]}')
+
+        # 5. Signature resolves via key ring only (no in-band trust anchor) and verifies.
+        from backend.store_v2_wave2_bundles import verify_sagepack_bundle as vsb
+        verified = vsb(bundle['sagepackBundle'])
+        self.assertTrue(verified['ok'], verified)
+
+        # 6. Cross-language byte parity: Node.js verifies the same canonical unsigned manifest.
+        pem = store_v2_wave2_bundles.get_sagepack_public_key_pem()
+        node = subprocess.run(
+            ['node', '-e',
+             'const crypto=require("node:crypto");'
+             'const b=JSON.parse(process.argv[1]);'
+             'function canonical(v){if(v===null||typeof v!=="object")return JSON.stringify(v);'
+             'if(Array.isArray(v))return "["+v.map(canonical).join(",")+"]";'
+             'return "{"+Object.keys(v).sort().map(k=>JSON.stringify(k)+":"+canonical(v[k])).join(",")+"}";}'
+             'const key=crypto.createPublicKey(process.argv[2]);'
+             'const unsigned={};'
+             'for(const[k,v]of Object.entries(b.manifest))if(k!=="signature")unsigned[k]=v;'
+             'process.exit(crypto.verify(null,Buffer.from(canonical(unsigned),"utf8"),key,'
+             'Buffer.from(b.manifest.signature.signature_hex,"hex"))?0:1);',
+             json.dumps(bundle['sagepackBundle'], ensure_ascii=False), pem],
+            capture_output=True, text=True, check=False)
+        self.assertEqual(node.returncode, 0, node.stderr)

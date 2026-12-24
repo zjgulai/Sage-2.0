@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import copy
 import hashlib
 import importlib.util
 import json
@@ -34,38 +35,47 @@ class StoreWave2SagepackKeyFixtureTests(TestCase):
         second_desc = build_artifact_delivery_descriptor(
             'platform-general-compliance-pack', 'knowledge_base', '1.0.0')
         self.assertEqual(first, second)
-        self.assertEqual(first['pinnedPublicKeyPem'], second['pinnedPublicKeyPem'])
-        self.assertEqual(first['sagepackBundle']['signature'], second['sagepackBundle']['signature'])
+        self.assertEqual(
+            first['sagepackBundle']['manifest']['signature']['signature_hex'],
+            second['sagepackBundle']['manifest']['signature']['signature_hex'])
         self.assertEqual(first_desc['artifact_sha256'], second_desc['artifact_sha256'])
-        verified = verify_sagepack_bundle(
-            first['sagepackBundle'], pinned_public_key_pem=first['pinnedPublicKeyPem'])
+        verified = verify_sagepack_bundle(first['sagepackBundle'])
         self.assertTrue(verified['ok'], verified)
 
-    def test_verify_sagepack_bundle_requires_pin_and_rejects_invalid_or_mismatched_pin(self):
+    def test_verify_sagepack_bundle_resolves_key_from_ring_and_rejects_unknown_kid(self):
         reset_ephemeral_test_signing_key()
         bundle = build_wave2_knowledge_bundle_payload(
             'platform-general-compliance-pack', '1.0.0')['sagepackBundle']
-        for pin in (None, '', '   '):
-            with self.subTest(pin=pin):
+        self.assertTrue(verify_sagepack_bundle(bundle)['ok'])
+        self.assertEqual(
+            verify_sagepack_bundle(bundle)['keyId'],
+            bundle['manifest']['signature']['key_id'])
+        unknown_kid = copy.deepcopy(bundle)
+        unknown_kid['manifest']['signature']['key_id'] = 'unknown-kid-x9'
+        self.assertEqual(
+            verify_sagepack_bundle(unknown_kid)['code'],
+            'sagepack-public-key-unknown-kid',
+        )
+        tampered = copy.deepcopy(bundle)
+        tampered['manifest']['signature']['signature_hex'] = ('a' if not
+            tampered['manifest']['signature']['signature_hex'].startswith('a') else 'b') \
+            + tampered['manifest']['signature']['signature_hex'][1:]
+        self.assertEqual(
+            verify_sagepack_bundle(tampered)['code'],
+            'sagepack-signature-invalid',
+        )
+        for trust_field, value in (
+            ('pinnedPublicKeyPem', '-----BEGIN PUBLIC KEY-----\nabc\n-----END PUBLIC KEY-----\n'),
+            ('publicKeyPem', '-----BEGIN PUBLIC KEY-----\nabc\n-----END PUBLIC KEY-----\n'),
+            ('trustSelfSigned', True),
+        ):
+            with self.subTest(trust_field=trust_field):
+                infected = copy.deepcopy(bundle)
+                infected[trust_field] = value
                 self.assertEqual(
-                    verify_sagepack_bundle(bundle, pinned_public_key_pem=pin),
-                    {'ok': False, 'code': 'sagepack-public-key-pin-required'},
+                    verify_sagepack_bundle(infected)['code'],
+                    'sagepack-trust-field-forbidden',
                 )
-        self.assertEqual(
-            verify_sagepack_bundle(bundle)['code'], 'sagepack-public-key-pin-required')
-        self.assertEqual(
-            verify_sagepack_bundle(bundle, pinned_public_key_pem='not-a-pem')['code'],
-            'sagepack-public-key-pin-invalid',
-        )
-        other = Ed25519PrivateKey.from_private_bytes(hashlib.sha256(b'other-pin').digest())
-        other_pem = other.public_key().public_bytes(
-            serialization.Encoding.PEM, serialization.PublicFormat.SubjectPublicKeyInfo).decode('ascii')
-        self.assertEqual(
-            verify_sagepack_bundle(bundle, pinned_public_key_pem=other_pem)['code'],
-            'sagepack-public-key-mismatch',
-        )
-        self.assertTrue(
-            verify_sagepack_bundle(bundle, pinned_public_key_pem=bundle['publicKeyPem'])['ok'])
 
     def test_production_missing_sagepack_signing_key_fails_closed(self):
         env = {key: value for key, value in os.environ.items()

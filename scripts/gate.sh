@@ -138,7 +138,7 @@ else
 fi
 
 "$PYTHON_BIN" - "$RESULT_PATH" "$MODE" "$OVERALL_OK" "$TMP_STEPS" "${#BACKEND_MODULES[@]}" "$REQUIRE_NO_SKIP" <<'PY'
-import datetime, json, sys
+import datetime, json, subprocess, sys
 out_path, mode, overall_ok, steps_file, backend_count, require_no_skip = sys.argv[1:]
 steps = []
 with open(steps_file, encoding="utf-8") as f:
@@ -146,6 +146,21 @@ with open(steps_file, encoding="utf-8") as f:
         name, status, rc, dur = line.rstrip("\n").split("\t")
         steps.append({"name": name, "status": status, "exit_code": int(rc), "duration_s": int(dur)})
 now = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+# Wave H4.5: provenance binding — the gate report must be traceable to the exact commit
+# it certifies. headCommit is the 40-char HEAD SHA at report time; worktreeClean is
+# `git status --porcelain` emptiness (gitignored tmp/ never appears there).
+def _git(*args: str) -> str:
+    try:
+        return subprocess.run(
+            ["git", *args], capture_output=True, text=True, check=True
+        ).stdout.strip()
+    except (subprocess.CalledProcessError, FileNotFoundError):
+        return ""
+
+head_commit = _git("rev-parse", "HEAD")
+worktree_clean = _git("status", "--porcelain", "-uall") == ""
+
 payload = {
     "schemaVersion": 1,
     "kind": "gate-report",
@@ -153,6 +168,8 @@ payload = {
     "mode": mode,
     "requireNoSkip": require_no_skip == "1",
     "finishedAt": now,
+    "headCommit": head_commit,
+    "worktreeClean": worktree_clean,
     "backendModuleCount": int(backend_count),
     "summary": {
         "total": len(steps),

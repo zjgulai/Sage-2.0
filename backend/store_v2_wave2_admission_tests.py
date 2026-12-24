@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import copy
 import hashlib
 from io import StringIO
 import json
@@ -31,7 +32,10 @@ from .store_v2_supply_admission import (
     assert_supply_activation_enabled,
     verify_published_review_gate,
 )
-from .store_v2_wave2_bundles import canonical_json_bytes, verify_sagepack_bundle
+from .store_v2_wave2_bundles import canonical_json_bytes, reset_ephemeral_test_signing_key
+from .store_v2_wave2_bundles import verify_sagepack_bundle
+from .store_v2_wave2_bundles import Encoding, PublicFormat  # re-exported crypto enums
+from . import store_v2_wave2_bundles
 
 DEFAULT_CONTRACTS_DIR = Path(__file__).resolve().parents[2] / 'Sage-Native-soul' / 'docs' / 'contracts'
 CONTRACTS_DIR = Path(os.environ.get('SAGE_CONTRACTS_DIR', DEFAULT_CONTRACTS_DIR))
@@ -463,6 +467,11 @@ class StoreWave2BundleAndAccessPlanContractTests(TestCase):
 
     def setUp(self):
         desktop_auth.reset_jwks_cache()
+        reset_ephemeral_test_signing_key()
+        self.verify_pem = store_v2_wave2_bundles._deterministic_test_signing_key().public_key().public_bytes(
+            store_v2_wave2_bundles.Encoding.PEM,
+            store_v2_wave2_bundles.PublicFormat.SubjectPublicKeyInfo,
+        ).decode('ascii')
         self.keys = [public_jwk(self.rsa_key, 'rsa-w2', 'RS256')]
         fetch_patch = mock.patch.object(desktop_auth, '_fetch_jwks', side_effect=lambda uri: self.keys)
         fetch_patch.start()
@@ -678,10 +687,10 @@ class StoreWave2BundleAndAccessPlanContractTests(TestCase):
             hashlib.sha256(canonical_json_bytes(kb_bundle['sagepackBundle'])).hexdigest(),
             expected_kb_sha,
         )
-        verified_pack = verify_sagepack_bundle(
-            kb_bundle['sagepackBundle'],
-            pinned_public_key_pem=kb_bundle['pinnedPublicKeyPem'],
-        )
+        # XREPO-04: serialized response must contain zero in-band trust fields.
+        for forbidden_token in ('pinnedPublicKeyPem', 'publicKeyPem', 'trustSelfSigned'):
+            self.assertNotIn(forbidden_token, kb_art_resp.content.decode('utf-8'))
+        verified_pack = verify_sagepack_bundle(kb_bundle['sagepackBundle'])
         self.assertTrue(verified_pack['ok'], verified_pack)
         gov_file = next(f for f in verified_pack['files'] if f['path'] == 'metadata/pack-governance.json')
         gov_meta = json.loads(gov_file['content'])
@@ -689,10 +698,11 @@ class StoreWave2BundleAndAccessPlanContractTests(TestCase):
         self.assertEqual(gov_meta['source_tier'], 'K1')
         self.assertEqual(gov_meta['half_life_days'], 120)
 
-        tampered = dict(kb_bundle['sagepackBundle'])
-        tampered['signature'] = ('A' if not tampered['signature'].startswith('A') else 'B') + tampered['signature'][1:]
+        tampered = copy.deepcopy(kb_bundle['sagepackBundle'])
+        sig_hex = tampered['manifest']['signature']['signature_hex']
+        tampered['manifest']['signature']['signature_hex'] = ('a' if not sig_hex.startswith('a') else 'b') + sig_hex[1:]
         self.assertEqual(
-            verify_sagepack_bundle(tampered, pinned_public_key_pem=kb_bundle['pinnedPublicKeyPem'])['code'],
+            verify_sagepack_bundle(tampered)['code'],
             'sagepack-signature-invalid',
         )
 
@@ -706,10 +716,14 @@ class StoreWave2BundleAndAccessPlanContractTests(TestCase):
                 'function canonical(v){if(v===null||typeof v!=="object")return JSON.stringify(v);'
                 'if(Array.isArray(v))return "["+v.map(canonical).join(",")+"]";'
                 'return "{"+Object.keys(v).sort().map(k=>JSON.stringify(k)+":"+canonical(v[k])).join(",")+"}";}'
-                'const key=crypto.createPublicKey(b.publicKeyPem);'
-                'const ok=crypto.verify(null,Buffer.from(canonical(b.manifest),"utf8"),key,Buffer.from(b.signature,"base64"));'
+                'const key=crypto.createPublicKey(process.argv[2]);'
+                'const unsigned={};'
+                'for(const[k,v]of Object.entries(b.manifest))if(k!=="signature")unsigned[k]=v;'
+                'const ok=crypto.verify(null,Buffer.from(canonical(unsigned),"utf8"),key,'
+                'Buffer.from(b.manifest.signature.signature_hex,"hex"));'
                 'process.exit(ok?0:1);',
                 json.dumps(kb_bundle['sagepackBundle'], ensure_ascii=False),
+                self.verify_pem,
             ],
             capture_output=True,
             text=True,

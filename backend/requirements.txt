@@ -4,6 +4,10 @@ alipay-sdk-python==3.7.1411
     # via -r backend/requirements.in
 asgiref==3.12.1
     # via django
+attrs==26.1.0
+    # via
+    #   jsonschema
+    #   referencing
 cbor2==5.9.0
     # via webauthn
 certifi==2026.7.22
@@ -25,6 +29,10 @@ gunicorn==23.0.0
     # via -r backend/requirements.in
 idna==3.20
     # via requests
+jsonschema==4.26.0
+    # via -r backend/requirements.in
+jsonschema-specifications==2025.9.1
+    # via jsonschema
 packaging==26.3
     # via gunicorn
 pillow==12.3.0
@@ -50,10 +58,18 @@ pyopenssl==26.4.0
     # via webauthn
 qrcode==8.2
     # via -r backend/requirements.in
+referencing==0.37.0
+    # via
+    #   jsonschema
+    #   jsonschema-specifications
 requests==2.34.2
     # via
     #   google-auth
     #   tencentcloud-sdk-python-common
+rpds-py==2026.9.1
+    # via
+    #   jsonschema
+    #   referencing
 rsa==4.9.1
     # via alipay-sdk-python
 sqlparse==0.6.0
@@ -70,6 +86,7 @@ typing-extensions==4.16.0
     # via
     #   psycopg
     #   pyopenssl
+    #   referencing
 urllib3==2.8.0
     # via requests
 webauthn==2.8.0
