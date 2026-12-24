@@ -149,6 +149,33 @@ class StoreV2TrialAndRemoteGovernanceTests(TestCase):
         self.assertEqual(StoreQuote.objects.count(), quotes_before)
         self.assertEqual(StoreRun.objects.count(), runs_before)
 
+    def test_default_account_fallback_only_auto_selects_unique_active_membership(self):
+        from django.contrib.auth import get_user_model
+        from .models import BillingAccount
+
+        solo = get_user_model().objects.create_user(username='solo-trial-user', first_name='Solo')
+        first_account = BillingAccount.objects.create(
+            kind='personal', personal_owner=solo, name='Solo Personal'
+        )
+        Membership.objects.create(account=first_account, user=solo, role='owner', is_active=True)
+        single_client = Client()
+        single_client.force_login(solo)
+        single = single_client.get('/api/store/v1/access-plans')
+        self.assertEqual(single.status_code, 200, single.content)
+
+        second_account = BillingAccount.objects.create(kind='business', name='Solo Second')
+        Membership.objects.create(account=second_account, user=solo, role='owner', is_active=True)
+        multi_client = Client()
+        multi_client.force_login(solo)
+        ambiguous = multi_client.get('/api/store/v1/access-plans')
+        self.assertEqual(ambiguous.status_code, 400, ambiguous.content)
+        self.assertEqual(ambiguous.json()['error']['code'], 'ACCOUNT_REQUIRED')
+        explicit = multi_client.get(
+            '/api/store/v1/access-plans',
+            HTTP_X_BILLING_ACCOUNT=str(first_account.id),
+        )
+        self.assertEqual(explicit.status_code, 200, explicit.content)
+
     def test_d08_08_stop_and_release_separation_never_fabricates_release(self):
         csrf = self._login(self.owner_user)
         headers = {
@@ -444,12 +471,30 @@ class StoreV2AccessPlanAndDesktopReceiptTests(TestCase):
         plan_sha = pulled.json()['envelope']['payload_sha256']
         plan_items = pulled.json()['envelope']['payload']['items']
 
+        # Missing host_version must be rejected instead of fabricated with a default
+        missing_version_rcpt = self.desktop_client.post(
+            f'/api/desktop/store/access-plans/{plan_code}/receipt',
+            json.dumps({
+                'idempotency_key': 'rcpt-no-version',
+                'host_instance_id': 'sanbao-mac-01',
+                'plan_sha256': plan_sha,
+                'retain_safe_components': True,
+                'items': [{'slug': it['slug'], 'state': 'succeeded'} for it in plan_items],
+            }),
+            content_type='application/json',
+            HTTP_AUTHORIZATION=f'Bearer {token_a}',
+            HTTP_X_BILLING_ACCOUNT=str(self.account_a.id),
+        )
+        self.assertEqual(missing_version_rcpt.status_code, 422)
+        self.assertEqual(missing_version_rcpt.json()['error']['code'], 'INVALID_REQUEST')
+
         # Tampered digest rejected 422
         tampered_rcpt = self.desktop_client.post(
             f'/api/desktop/store/access-plans/{plan_code}/receipt',
             json.dumps({
                 'idempotency_key': 'rcpt-tamper',
                 'host_instance_id': 'sanbao-mac-01',
+                'host_version': '0.2.11',
                 'plan_sha256': '0' * 64,
                 'retain_safe_components': True,
                 'items': [{'slug': it['slug'], 'state': 'succeeded'} for it in plan_items],
@@ -476,7 +521,7 @@ class StoreV2AccessPlanAndDesktopReceiptTests(TestCase):
             json.dumps({
                 'idempotency_key': 'rcpt-partial-01',
                 'host_instance_id': 'sanbao-mac-01',
-                'host_version': '0.2.7',
+                'host_version': '0.2.11',
                 'plan_sha256': plan_sha,
                 'retain_safe_components': True,
                 'items': partial_items,
@@ -488,6 +533,7 @@ class StoreV2AccessPlanAndDesktopReceiptTests(TestCase):
         self.assertEqual(partial_res.status_code, 200, partial_res.content)
         self.assertEqual(partial_res.json()['plan_state'], 'partial_blocked')
         self.assertEqual(partial_res.json()['receipt']['overall_state'], 'partial_blocked')
+        self.assertEqual(partial_res.json()['receipt']['host_signature_verification_state'], 'unverified')
 
         web_after = self.web_client.get(
             f'/api/store/v1/access-plans/{plan_code}',
@@ -509,7 +555,7 @@ class StoreV2AccessPlanAndDesktopReceiptTests(TestCase):
             json.dumps({
                 'idempotency_key': 'rcpt-full-02',
                 'host_instance_id': 'sanbao-mac-01',
-                'host_version': '0.2.7',
+                'host_version': '0.2.11',
                 'plan_sha256': plan_sha,
                 'retain_safe_components': True,
                 'items': [{'slug': it['slug'], 'state': 'succeeded'} for it in plan_items],

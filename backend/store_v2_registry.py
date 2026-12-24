@@ -15,6 +15,7 @@ from __future__ import annotations
 
 from functools import lru_cache
 import json
+import re
 from pathlib import Path
 from typing import Any
 
@@ -806,6 +807,13 @@ def load_specialist_composition() -> dict[str, Any]:
         domain_counts[dom_info['zh']] = domain_counts.get(dom_info['zh'], 0) + 1
         persona_name = str(person.get('name') or '业务专家')
         role_title_zh = str(person.get('role') or f"{dom_info['zh']}专家职责")
+        raw_person_id = str(person.get('id') or '')
+        avatar_match = re.search(r'(AGT-\d{3})\.webp$', str(person.get('avatar') or ''))
+        internal_seat_id = (
+            raw_person_id
+            if re.fullmatch(r'AGT-\d{3}', raw_person_id)
+            else (avatar_match.group(1) if avatar_match else f'AGT-{idx:03d}')
+        )
         specialist_templates.append({
             'template_slug': f'{role_title_zh} · {persona_name}',
             'role_kind': 'specialist',
@@ -815,7 +823,7 @@ def load_specialist_composition() -> dict[str, Any]:
             'domain_zh': dom_info['zh'],
             'domain_en': dom_info['en'],
             'recommended_asset_slugs': list(DOMAIN_RECOMMENDED_ASSETS.get(dom_info['zh'], ('content-review',))),
-            '_internal_seat_id': str(person.get('id') or f'AGT-{idx:03d}'),
+            '_internal_seat_id': internal_seat_id,
             '_internal_store_seat_ref': f'specialist-seat-{idx:02d}',
         })
 

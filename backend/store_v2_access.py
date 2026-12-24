@@ -130,14 +130,10 @@ def _expand_plan_items(
         eff_engine_iface = (
             cand.engine_interface_version if cand is not None else entry['versions']['engine_interface_version']
         )
-        if (entry['static_supply_state'] == 'explicit_gap' and cand is None) or _EXPLICIT_GAP_INTERFACE_RE.fullmatch(
-            eff_engine_iface
-        ):
-            return (
-                'EXPLICIT_GAP_NOT_MOUNTABLE',
-                422,
-                f'资产 {canonical} 属于显式供给缺口，暂不支持生成挂载计划，请前往缺口反馈。',
-            )
+        if entry['static_supply_state'] == 'explicit_gap' and cand is None:
+            return ('EXPLICIT_GAP_NOT_MOUNTABLE', 422, f'资产 {canonical} 属于显式供给缺口，暂不支持生成挂载计划，请前往缺口反馈。')
+        if _EXPLICIT_GAP_INTERFACE_RE.fullmatch(eff_engine_iface):
+            return ('OFFICIAL_REVIEW_PUBLISH_REQUIRED', 409, f'资产 {canonical} 属于显式供给缺口或未发布，暂不支持生成挂载计划，请前往缺口反馈。')
         if canonical not in explicit_set:
             explicit_set.add(canonical)
             ordered_slugs.append(canonical)
@@ -156,11 +152,7 @@ def _expand_plan_items(
             return None, ('INVALID_REQUEST', 422, '计划资产项格式无效。')
 
         if req_tier != 'read_only':
-            return None, (
-                'PERMISSION_TIER_EXCEEDS_STORE_BOUNDARY',
-                422,
-                'Sage Store 接入计划权限上限锁定为 read_only，拒绝高危写或执行扩权。',
-            )
+            return None, ('PERMISSION_TIER_EXCEEDS_STORE_BOUNDARY', 422, 'Sage Store 接入计划权限上限锁定为 read_only，拒绝高危写或执行扩权。')
 
         norm_token = raw_slug.strip().lower() if isinstance(raw_slug, str) else ''
         bundle = SOLUTION_BUNDLE_BY_SLUG.get(norm_token)
@@ -195,18 +187,21 @@ def _expand_plan_items(
     expanded: list[dict[str, Any]] = []
     visited: set[str] = set()
 
-    def _visit(slug: str, *, is_direct: bool, is_optional: bool = False) -> None:
+    def _visit(slug: str, *, is_direct: bool, is_optional: bool = False) -> tuple[str, int, str] | None:
         if slug in visited:
-            return
+            return None
         visited.add(slug)
         reg = REGISTRY_BY_SLUG[slug]
         for dep in reg['dependencies']['all']:
             dep_slug = dep['slug']
-            if dep_slug in REGISTRY_BY_SLUG and (
-                REGISTRY_BY_SLUG[dep_slug]['static_supply_state'] != 'explicit_gap'
-                or dep_slug in published_cands
-            ):
-                _visit(dep_slug, is_direct=False, is_optional=is_optional)
+            dep_reg = REGISTRY_BY_SLUG.get(dep_slug)
+            if dep_reg is None:
+                continue
+            if dep_reg['static_supply_state'] == 'explicit_gap' and dep_slug not in published_cands:
+                return ('REQUIRED_DEPENDENCY_UNAVAILABLE', 422, f'必选依赖 {dep_slug} 属于显式供给缺口（兼容码 EXPLICIT_GAP_NOT_MOUNTABLE），暂无法生成接入计划。')
+            dep_err = _visit(dep_slug, is_direct=False, is_optional=is_optional)
+            if dep_err is not None:
+                return dep_err
         cand = published_cands.get(slug)
         pinned_ver = cand.solution_release_version if cand is not None else reg['versions']['solution_release_version']
         cap_std_ver = (
@@ -241,11 +236,14 @@ def _expand_plan_items(
             'artifact_delivery': artifact_delivery,
             '_internal_seat_id': resolve_desktop_wire_seat_id(slug),
         })
+        return None
 
     for s in ordered_slugs:
-        _visit(s, is_direct=True, is_optional=False)
+        if (err := _visit(s, is_direct=True, is_optional=False)) is not None:
+            return None, err
     for opt_s in optional_bundle_slugs:
-        _visit(opt_s, is_direct=False, is_optional=True)
+        if (err := _visit(opt_s, is_direct=False, is_optional=True)) is not None:
+            return None, err
 
     if len(expanded) > MAX_PLAN_ITEMS:
         return None, ('INVALID_REQUEST', 422, f'展开必选依赖后总组件数超过上限 {MAX_PLAN_ITEMS}。')
@@ -324,11 +322,7 @@ def _compute_reuse_and_sanbao_mapping(
 def _effective_receipt_state(plan: StoreAccessPlan, latest_receipt: StoreAccessReceipt | None) -> str:
     if latest_receipt is not None:
         return latest_receipt.overall_state
-    if (
-        plan.plan_state == 'claimed_pending'
-        and plan.claimed_at is not None
-        and (timezone.now() - plan.claimed_at) <= CLAIM_PENDING_TIMEOUT
-    ):
+    if plan.plan_state == 'claimed_pending' and plan.claimed_at is not None and (timezone.now() - plan.claimed_at) <= CLAIM_PENDING_TIMEOUT:
         return 'pending'
     return 'unknown'
 
@@ -344,25 +338,22 @@ def _serialize_receipt(receipt: StoreAccessReceipt) -> dict[str, Any]:
         'items': list(receipt.item_receipts_json or []),
         'reported_at': receipt.reported_at.isoformat(),
         'created_at': receipt.created_at.isoformat(),
+        'host_signature_verification_state': 'unverified',
     }
 
 
 def _seller_safe_offline_envelope(plan: StoreAccessPlan) -> dict[str, Any]:
-    """Strip wire-only `seat_id` (`AGT-*`/`MGT-*`) before seller Web JSON serialization."""
+    """Seller-facing envelope: canonical digest/signature + seat_id-free display_summary."""
     raw_payload = dict(plan.payload_json or {})
-    clean_items = []
-    for item in raw_payload.get('items', ()):
-        if isinstance(item, dict):
-            clean_items.append({k: v for k, v in item.items() if k != 'seat_id'})
-    raw_payload['items'] = clean_items
-    seller_sha, seller_sig = sign_access_plan_payload(raw_payload)
+    display_items = [{k: v for k, v in it.items() if k != 'seat_id'} for it in raw_payload.get('items', ()) if isinstance(it, dict)]
+    summary_keys = ('schema_version', 'plan_id', 'plan_code', 'plan_kind', 'account_id', 'issued_at',
+                    'expires_at', 'max_permission_tier', 'operating_scope', 'operating_scope_sha256', 'sanbao_resource_mapping')
+    display_summary = {**{k: raw_payload.get(k) for k in summary_keys}, 'component_count': len(display_items), 'items': display_items}
     return {
-        'format': 'sage.store.access_plan_envelope.v1',
-        'payload': raw_payload,
-        'payload_sha256': seller_sha,
-        'signing_key_id': plan.signing_key_id,
-        'signature_alg': plan.signature_alg,
-        'signature': seller_sig,
+        'format': 'sage.store.access_plan_envelope.v1', 'payload_sha256': plan.payload_sha256,
+        'wire_payload_sha256': plan.payload_sha256, 'signing_key_id': plan.signing_key_id,
+        'signature_alg': plan.signature_alg, 'signature': plan.signature,
+        'display_summary': display_summary,
     }
 
 
@@ -704,6 +695,7 @@ def _desktop_pull_plan(request: HttpRequest, member: Membership, plan_code: str)
             'format': 'sage.store.access_plan_envelope.v1',
             'payload': locked.payload_json,
             'payload_sha256': locked.payload_sha256,
+            'wire_payload_sha256': locked.payload_sha256,
             'signing_key_id': locked.signing_key_id,
             'signature_alg': locked.signature_alg,
             'signature': locked.signature,
@@ -711,6 +703,7 @@ def _desktop_pull_plan(request: HttpRequest, member: Membership, plan_code: str)
         'verification_hint': {
             'expected_account_id': str(locked.account_id),
             'expected_payload_sha256': locked.payload_sha256,
+            'expected_wire_payload_sha256': locked.payload_sha256,
             'max_permission_tier': 'read_only',
         },
     })
@@ -749,7 +742,7 @@ def _desktop_pull_artifact(request: HttpRequest, member: Membership, plan_code: 
         return _json_err(
             request,
             'OFFICIAL_REVIEW_PUBLISH_REQUIRED',
-            403,
+            409,
             '该波 2 资产尚未通过官方五道硬门签发或已被紧急熔断撤回，禁止下发可挂载包体。',
         )
 
@@ -796,6 +789,7 @@ def _desktop_report_receipt(request: HttpRequest, member: Membership, plan_code:
             'retain_safe_components',
             'reported_at',
             'host_signature',
+            'host_key_id',
             'items',
         }),
     )
@@ -804,9 +798,14 @@ def _desktop_report_receipt(request: HttpRequest, member: Membership, plan_code:
 
     idem_key = data.get('idempotency_key') or request.headers.get('Idempotency-Key', '')
     host_instance_id = data.get('host_instance_id')
-    host_version = data.get('host_version', '0.2.7')
+    host_version = data.get('host_version', '')
     plan_sha256 = data.get('plan_sha256')
     host_signature = data.get('host_signature', '')
+    host_key_id = data.get('host_key_id')
+    if host_key_id is not None and (
+        not isinstance(host_key_id, str) or not (1 <= len(host_key_id.strip()) <= 64)
+    ):
+        return _json_err(request, 'INVALID_REQUEST', 422, 'host_key_id 格式不合法。')
     raw_items = data.get('items')
     retain_flag = (
         data.get('retained_safe_components')

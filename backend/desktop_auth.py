@@ -65,8 +65,14 @@ class DesktopAuthError(Exception):
         super().__init__(code)
 
 
+# STORE-24: version/epoch negotiation compatibility transition window ends 2027-01-31.
+# During the window, legacy hosts that omit the negotiation headers remain accepted,
+# while any supplied header strictly below the floor fails closed with HTTP 426:
+#   - X-Sage-Desktop-Version < 0.2.11 -> HOST_VERSION_UNSUPPORTED
+#   - X-Sage-Contract-Epoch < 1.1     -> UPGRADE_REQUIRED
 MIN_DESKTOP_VERSION = (0, 2, 11)
 MIN_CONTRACT_EPOCH = (1, 1)
+VERSION_NEGOTIATION_COMPAT_UNTIL = '2027-01-31'
 _SEMVER_RE = re.compile(r'^(\d+)\.(\d+)\.(\d+)(?:-[A-Za-z0-9.-]+)?$')
 _EPOCH_RE = re.compile(r'^(\d+)\.(\d+)$')
 
@@ -375,11 +381,8 @@ def authenticate_desktop_request(request, scope=None):
         enforce_desktop_provisioning_rate_limit(request)
         raw_email = payload.get('email') if payload.get('email_verified') is True else None
         verified_email = raw_email if isinstance(raw_email, str) and raw_email else None
-        phone_flag = payload.get('phone_number_verified')
-        if phone_flag is None:
-            phone_flag = payload.get('phone_verified')
         verified_phone = None
-        if phone_flag is True:
+        if payload.get('phone_number_verified') is True:
             if not isinstance(payload.get('phone_number'), str):
                 raise DesktopAuthError('desktop-account-not-linked', 403) from error
             verified_phone = verified_phone_from_claims(payload)

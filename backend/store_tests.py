@@ -1,6 +1,7 @@
 """Sage Store M1 tests: catalog, signup, operator commands; providers are fixtures."""
 import json
 from io import StringIO
+from pathlib import Path
 from unittest.mock import patch
 
 from django.contrib.auth import get_user_model
@@ -368,3 +369,25 @@ class StoreV13AlignmentTests(TestCase):
                            content_type='application/json')
         self.assertEqual(resp.status_code, 201, resp.content)
         self.assertEqual(resp.json()['workflow'], 'storyboard')
+
+    def test_compose_standalone_aligns_v13_jsonl_env_names(self):
+        compose = (
+            Path(__file__).resolve().parents[1]
+            / 'drafts' / 'restricted-deploy' / 'compose.store-standalone.yaml'
+        ).read_text(encoding='utf-8')
+        for env_name in (
+            'SAGE_STORE_SENTIMENT_REVIEWS_JSONL',
+            'SAGE_STORE_V13_AD_REPORTS_JSONL',
+            'SAGE_STORE_V13_DATA_COLLECT_JSONL',
+        ):
+            self.assertIn(f'{env_name}: ${{{env_name}:-}}', compose)
+        settings_text = (Path(__file__).resolve().parents[1] / 'backend' / 'settings.py').read_text(
+            encoding='utf-8'
+        )
+        for env_name, setting_name in (
+            ('SAGE_STORE_SENTIMENT_REVIEWS_JSONL', 'STORE_SENTIMENT_REVIEWS_JSONL'),
+            ('SAGE_STORE_V13_AD_REPORTS_JSONL', 'STORE_V13_AD_REPORTS_JSONL'),
+            ('SAGE_STORE_V13_DATA_COLLECT_JSONL', 'STORE_V13_DATA_COLLECT_JSONL'),
+        ):
+            self.assertIn(env_name, settings_text)
+            self.assertIn(setting_name, settings_text)

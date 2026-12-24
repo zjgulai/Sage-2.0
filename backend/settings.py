@@ -297,6 +297,15 @@ DESKTOP_PROVISIONING_DEVICE_DAILY_LIMIT = int(os.environ.get('SAGE_DESKTOP_PROVI
 DESKTOP_PROVISIONING_IP_LIMIT = int(os.environ.get('SAGE_DESKTOP_PROVISIONING_IP_LIMIT', '120'))
 DESKTOP_PROVISIONING_DEVICE_LIMIT = int(os.environ.get('SAGE_DESKTOP_PROVISIONING_DEVICE_LIMIT', '60'))
 DESKTOP_SUPPLY_RATE_LIMIT = int(os.environ.get('SAGE_DESKTOP_SUPPLY_RATE_LIMIT', '120'))
+# STORE-35 / STORE-36: transitional strictness switch for desktop governance writes.
+# Env var `SAGE_DESKTOP_GOVERNANCE_WRITE_SCOPE_STRICT` defaults to False; the
+# `desktop.commerce.read` write fallback retires at the 2027-03-21 sunset.
+DESKTOP_GOVERNANCE_WRITE_SCOPE_STRICT = (
+    os.environ.get('SAGE_DESKTOP_GOVERNANCE_WRITE_SCOPE_STRICT', '').strip().lower()
+    in ('1', 'true', 'yes', 'on')
+)
+# Alias mirroring the environment variable name for explicit settings introspection.
+SAGE_DESKTOP_GOVERNANCE_WRITE_SCOPE_STRICT = DESKTOP_GOVERNANCE_WRITE_SCOPE_STRICT
 STORE_APPEAL_SMS_TEMPLATE_ID = os.environ.get('SAGE_STORE_APPEAL_SMS_TEMPLATE_ID', '')
 STORE_APPEAL_SMS_TEMPLATE_APPROVED = os.environ.get('SAGE_STORE_APPEAL_SMS_TEMPLATE_APPROVED') == '1'
 STORE_APPEAL_SES_TEMPLATE_ID = os.environ.get('SAGE_STORE_APPEAL_SES_TEMPLATE_ID', '')

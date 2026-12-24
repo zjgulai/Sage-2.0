@@ -23,6 +23,7 @@ from . import desktop_auth, store_catalog
 from .desktop_auth_tests import AUDIENCE, CLIENT_ID, ISSUER, JWKS_URI, SCOPE, public_jwk, sign
 from .desktop_governance.models import CapabilityCandidateRecord, ConnectorConnection
 from .models import BillingAccount, ExternalIdentity, Membership, StoreOfficialReviewRecord, StoreWorkflow
+from .store_v2_access import sign_access_plan_payload, verify_access_plan_signature
 from .store_v2_registry import REGISTRY_BY_SLUG, SOLUTION_BUNDLES
 from .store_v2_serializers import scan_seller_payload_leaks
 from .store_v2_supply_admission import (
@@ -551,7 +552,7 @@ class StoreWave2BundleAndAccessPlanContractTests(TestCase):
         )
         self.assertEqual(
             (blocked_pull.status_code, blocked_pull.json()['error']['code']),
-            (403, 'OFFICIAL_REVIEW_PUBLISH_REQUIRED'),
+            (409, 'OFFICIAL_REVIEW_PUBLISH_REQUIRED'),
         )
 
         # Publish workflow + .sagepack knowledge pack + SKILL.md skill pack via 3-staff 5-gate workflow
@@ -625,6 +626,22 @@ class StoreWave2BundleAndAccessPlanContractTests(TestCase):
         pull_resp = self.client.get(f'/api/desktop/store/access-plans/{plan_code}', **desktop_headers)
         self.assertEqual(pull_resp.status_code, 200, pull_resp.content)
         pull_body = pull_resp.json()
+        # Seller envelope must reuse the single canonical wire digest (never re-sign a stripped payload)
+        seller_env = web_plan_body['access_plan']['offline_bundle']['envelope']
+        self.assertEqual(seller_env['payload_sha256'], pull_body['envelope']['payload_sha256'])
+        self.assertEqual(seller_env['wire_payload_sha256'], pull_body['envelope']['payload_sha256'])
+        self.assertEqual(
+            sign_access_plan_payload(pull_body['envelope']['payload'])[0],
+            seller_env['payload_sha256'],
+        )
+        self.assertTrue(
+            verify_access_plan_signature(pull_body['envelope']['payload'], seller_env['signature'])
+        )
+        self.assertEqual(pull_body['envelope']['wire_payload_sha256'], seller_env['wire_payload_sha256'])
+        self.assertEqual(pull_body['verification_hint']['expected_wire_payload_sha256'], seller_env['payload_sha256'])
+        self.assertNotIn('host_signature_verified', seller_env)
+        self.assertNotIn('seat_id', json.dumps(seller_env['display_summary'], ensure_ascii=False))
+        self.assertNotIn('payload', seller_env)
         defs = self.access_plan_schema['$defs']
         errors = _validate_schema_node(pull_body, defs['DesktopAccessPlanPull'], defs)
         self.assertEqual(errors, [])
@@ -745,7 +762,7 @@ class StoreWave2BundleAndAccessPlanContractTests(TestCase):
         self.assertFalse(bundle_wire['viral-remake']['required'])
         self.assertEqual(bundle_wire['viral-remake']['seat_id'], 'AGT-032')
 
-        # Emergency rollback immediately cuts off artifact download with 403 OFFICIAL_REVIEW_PUBLISH_REQUIRED
+        # Emergency rollback immediately cuts off artifact download with 409 OFFICIAL_REVIEW_PUBLISH_REQUIRED
         call_command(
             'store_supply_activate',
             'eu-packaging-epr-compliance-pack',
@@ -761,8 +778,25 @@ class StoreWave2BundleAndAccessPlanContractTests(TestCase):
         )
         self.assertEqual(
             (revoked_pull.status_code, revoked_pull.json()['error']['code']),
-            (403, 'OFFICIAL_REVIEW_PUBLISH_REQUIRED'),
+            (409, 'OFFICIAL_REVIEW_PUBLISH_REQUIRED'),
         )
+
+    def test_required_dependency_explicit_gap_blocks_access_plan_creation(self):
+        web, web_headers = self._seller_web_client()
+        resp = web.post(
+            '/api/store/v1/access-plans',
+            data=json.dumps({
+                'operating_scope': SAMPLE_SCOPE,
+                'selected_slugs': ['voc-nps-estimation'],
+            }),
+            content_type='application/json',
+            **web_headers,
+        )
+        self.assertEqual(resp.status_code, 422, resp.content)
+        body = resp.json()
+        self.assertEqual(body['error']['code'], 'REQUIRED_DEPENDENCY_UNAVAILABLE')
+        self.assertIn('proxy-nps-confidence', body['error']['message'])
+        self.assertIn('EXPLICIT_GAP_NOT_MOUNTABLE', body['error']['message'])
 
 
 @skipUnless(CONTRACTS_AVAILABLE, SKIP_REASON)

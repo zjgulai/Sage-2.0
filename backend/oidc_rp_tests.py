@@ -685,9 +685,9 @@ class OidcCallbackTests(OidcFixture):
         LoginIdentity.objects.create(user=standard, method='phone', identifier='+8613800138000')
         legacy = get_user_model().objects.create_user(username='oidc-phone-legacy')
         LoginIdentity.objects.create(user=legacy, method='phone', identifier='+8613800138001')
-        for subject, phone, expected, extra in (
-            ('subject-oidc-phone-std', '8613800138000', standard, {'phone_number_verified': True}),
-            ('subject-oidc-phone-legacy', '8613800138001', legacy, {'phone_verified': True}),
+        for subject, phone, expected, extra, should_link in (
+            ('subject-oidc-phone-std', '+86 138-0013-8000', standard, {'phone_number_verified': True}, True),
+            ('subject-oidc-phone-legacy', '8613800138001', legacy, {'phone_verified': True}, False),
         ):
             with self.subTest(subject=subject):
                 self.client = Client(enforce_csrf_checks=True)
@@ -697,7 +697,10 @@ class OidcCallbackTests(OidcFixture):
                     phone_number=phone, **extra)
                 self.assertEqual(response.status_code, 303)
                 mapping = ExternalIdentity.objects.get(issuer=ISSUER, subject=subject)
-                self.assertEqual(mapping.user_id, expected.pk)
+                if should_link:
+                    self.assertEqual(mapping.user_id, expected.pk)
+                else:
+                    self.assertNotEqual(mapping.user_id, expected.pk)
 
     def test_es384_signed_id_token_is_accepted(self):
         key = ec.generate_private_key(ec.SECP384R1())

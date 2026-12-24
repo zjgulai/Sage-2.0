@@ -607,11 +607,8 @@ def callback(request):
     verified_email = claims.get('email') if claims.get('email_verified') is True else None
     if verified_email is not None and not isinstance(verified_email, str):
         return _flow_error(request, 'rejected', language)
-    phone_flag = claims.get('phone_number_verified')
-    if phone_flag is None:
-        phone_flag = claims.get('phone_verified')
     verified_phone = None
-    if phone_flag is True:
+    if claims.get('phone_number_verified') is True:
         if not isinstance(claims.get('phone_number'), str):
             return _flow_error(request, 'rejected', language)
         verified_phone = verified_phone_from_claims(claims)

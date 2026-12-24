@@ -105,6 +105,7 @@ def resolve_tenant_member(
         member = (
             Membership.objects.select_related('account')
             .filter(user=request.user, account_id=header_uuid, is_active=True)
+            .order_by('pk')
             .first()
         )
         if member is None:
@@ -123,20 +124,29 @@ def resolve_tenant_member(
         member = (
             Membership.objects.select_related('account')
             .filter(user=request.user, account_id=session_acct, is_active=True)
+            .order_by('pk')
             .first()
         )
         if member is not None:
             return member, None
 
-    fallback = (
+    # STORE-42: only fall back automatically when the user has exactly one active
+    # billing membership; multi-account users must pass X-Billing-Account explicitly.
+    active_memberships = list(
         Membership.objects.select_related('account')
         .filter(user=request.user, is_active=True)
-        .order_by('id')
-        .first()
+        .order_by('pk')[:2]
     )
-    if fallback is None:
+    if not active_memberships:
         return None, _json_err(request, 'FORBIDDEN', 403, '当前用户未绑定活跃计费账户。')
-    return fallback, None
+    if len(active_memberships) > 1:
+        return None, _json_err(
+            request,
+            'ACCOUNT_REQUIRED',
+            400,
+            '当前用户存在多个活跃计费账户，请显式指定 X-Billing-Account 请求头。',
+        )
+    return active_memberships[0], None
 
 
 def _resolve_optional_member(request: HttpRequest) -> Membership | None:

@@ -147,14 +147,42 @@ def _parse_json_body(
     return parsed, None
 
 
+def _staff_display_name(user: Any) -> str | None:
+    if user is None:
+        return None
+    first_name = (getattr(user, 'first_name', '') or '').strip()
+    if first_name:
+        return first_name
+    username = (getattr(user, 'username', '') or '').strip()
+    if username:
+        return username
+    return str(getattr(user, 'pk', '')) or None
+
+
+def _review_price_placeholder_cleared(record: StoreOfficialReviewRecord) -> bool:
+    if not record.workflow_id:
+        return True
+    _, is_placeholder = store_catalog.PRICES.get(record.workflow_id, (0, True))
+    return not is_placeholder
+
+
 def _serialize_review(record: StoreOfficialReviewRecord) -> dict[str, Any]:
     reg_entry = REGISTRY_BY_SLUG.get(record.candidate_slug)
     trace_meta = dict(reg_entry['_internal_trace_meta']) if reg_entry else None
     effective_reason = record.verdict_reason or record.boundary_reason
+    candidate_name = (
+        str(reg_entry.get('name_zh') or reg_entry.get('name_en') or '')
+        if reg_entry
+        else ''
+    ) or record.candidate_slug
+    submitted_by = record.submitted_by if record.submitted_by_id else None
+    verified_by = record.verified_by if record.verified_by_id else None
+    decided_by = record.decided_by if record.decided_by_id else None
     return {
         'id': str(record.id),
         'review_number': record.review_number,
         'candidate_slug': record.candidate_slug,
+        'candidate_name': candidate_name,
         'asset_kind': record.asset_kind,
         'versions': {
             'capability_standard_version': record.capability_standard_version,
@@ -165,15 +193,19 @@ def _serialize_review(record: StoreOfficialReviewRecord) -> dict[str, Any]:
         'solution_release_version': record.solution_release_version,
         'engine_interface_version': record.engine_interface_version,
         'workflow_slug': record.workflow_id,
+        'price_placeholder_cleared': _review_price_placeholder_cleared(record),
         'submitted_by_id': record.submitted_by_id,
+        'submitted_by_name': _staff_display_name(submitted_by),
         'producer_user_id': record.submitted_by_id,
         'submitted_at': record.submitted_at.isoformat(),
         'submission_notes': record.submission_notes,
         'verified_by_id': record.verified_by_id,
+        'verified_by_name': _staff_display_name(verified_by),
         'verifier_user_id': record.verified_by_id,
         'verified_at': record.verified_at.isoformat() if record.verified_at else None,
         'gates_checklist': record.gates_checklist_json,
         'decided_by_id': record.decided_by_id,
+        'decided_by_name': _staff_display_name(decided_by),
         'publisher_user_id': record.decided_by_id,
         'decided_at': record.decided_at.isoformat() if record.decided_at else None,
         'verdict': record.verdict,
@@ -332,6 +364,8 @@ def reviews_collection(request: HttpRequest) -> JsonResponse:
             'items': [_serialize_review(r) for r in rows[:limit]],
             'offset': offset,
             'next_offset': offset + limit if has_more else None,
+            'current_staff_user_id': str(request.user.pk),
+            'current_staff_display_name': _staff_display_name(request.user),
         })
 
     if request.method != 'POST':

@@ -101,7 +101,10 @@ def _auth(request, *, write=False):
     from django.conf import settings
 
     if write:
-        strict = bool(getattr(settings, 'DESKTOP_GOVERNANCE_WRITE_SCOPE_STRICT', False))
+        strict = bool(
+            getattr(settings, 'DESKTOP_GOVERNANCE_WRITE_SCOPE_STRICT', False)
+            or getattr(settings, 'SAGE_DESKTOP_GOVERNANCE_WRITE_SCOPE_STRICT', False)
+        )
         past_sunset = timezone.now().date() > date.fromisoformat(GOVERNANCE_WRITE_SCOPE_SUNSET)
         accepted = (
             (GOVERNANCE_WRITE_SCOPE,)
@@ -122,7 +125,7 @@ def _auth(request, *, write=False):
     except (ValueError, AttributeError):
         raise DesktopAuthError('ACCOUNT_CONTEXT_REQUIRED', 400)
     membership = Membership.objects.filter(
-        account_id=account_id, user=user, is_active=True).select_related('account').first()
+        account_id=account_id, user=user, is_active=True).select_related('account').order_by('pk').first()
     if membership is None:
         raise DesktopAuthError('ACCOUNT_FORBIDDEN', 403)
     return user, membership
@@ -227,7 +230,7 @@ def _knowledge_base(membership, base_id):
     except (ValueError, AttributeError):
         return None
     return KnowledgeBase.objects.filter(account=membership.account,
-                                        base_id=base_uuid).first()
+                                        base_id=base_uuid).order_by('pk').first()
 
 
 def _connector(membership, connection_id):
@@ -236,7 +239,7 @@ def _connector(membership, connection_id):
     except (ValueError, AttributeError):
         return None
     return ConnectorConnection.objects.filter(
-        account=membership.account, connection_id=conn_uuid).first()
+        account=membership.account, connection_id=conn_uuid).order_by('pk').first()
 
 
 def _step_payload(step):
@@ -296,12 +299,6 @@ def _set_range(base, connection_id, mode, refs, validation):
     base.save(update_fields=['source_range_json', 'updated_at'])
 
 
-def _matching_count(base, query):
-    needle = query.lower()
-    return base.resources.filter(Q(label__icontains=needle) | Q(
-        excerpt__icontains=needle)).count()
-
-
 def _public_address(address):
     try:
         ip = ipaddress.ip_address(str(address))
@@ -334,6 +331,21 @@ def _valid_revocation_endpoint(url):
     return _public_address(ip)
 
 
+# STORE-35 / STORE-36: internal OIDC dynamic-revocation downgrade receipt policy.
+# Revocation endpoints hosted on private / loopback / link-local / reserved addresses
+# (e.g. an internal OIDC provider) stay isolated behind the SSRF boundary and are never
+# dialled from the API process. `connector_revoke` commits the local revoke first and
+# reports this explicit downgrade receipt when the remote leg is unreachable by policy,
+# instead of treating the remote revoke as succeeded or fabricating a failure.
+REMOTE_REVOKE_ISOLATED_POLICY = 'internal-oidc-dynamic-revoke-isolated'
+REMOTE_REVOKE_UNAVAILABLE_RECEIPT = ('unavailable', 'remote-revoke-unavailable')
+
+
+def _remote_revoke_is_isolated_internal(endpoint):
+    """True when the revocation endpoint is intentionally isolated (SSRF boundary)."""
+    return not _valid_revocation_endpoint(endpoint)
+
+
 class _NoRedirectHandler(urllib.request.HTTPRedirectHandler):
     def redirect_request(self, req, fp, code, msg, headers, newurl):
         raise urllib.error.HTTPError(req.full_url, code, 'redirect refused', headers, fp)
@@ -345,8 +357,8 @@ def _open_revoke(request):
 
 
 def _remote_revoke(endpoint, token):
-    if not _valid_revocation_endpoint(endpoint):
-        return 'unavailable', 'remote-revoke-unavailable'
+    if _remote_revoke_is_isolated_internal(endpoint):
+        return REMOTE_REVOKE_UNAVAILABLE_RECEIPT
     if token is None or token == '':
         return 'token-required', 'remote-revoke-token-required'
     data = urllib.parse.urlencode({'token': token, 'token_type_hint': 'access_token'}).encode('utf-8')
@@ -389,7 +401,7 @@ def _evaluate_step(step):
     operation = step.operation
     if step.step_key == 'verify_auth' and operation.object_kind == 'connector':
         connector = ConnectorConnection.objects.filter(
-            account=operation.account, connection_id=operation.object_ref).first()
+            account=operation.account, connection_id=operation.object_ref).order_by('pk').first()
         if connector is None:
             return 'failed', 'connector-not-found'
         if connector.revoked_at is not None:
@@ -401,10 +413,11 @@ def _evaluate_step(step):
         return 'succeeded', ''
     if step.step_key == 'validate_range' and operation.object_kind == 'knowledge':
         base = KnowledgeBase.objects.filter(
-            account=operation.account, base_id=operation.object_ref).first()
+            account=operation.account, base_id=operation.object_ref).order_by('pk').first()
         if base is None:
             return 'failed', 'knowledge-base-not-found'
-        membership = Membership.objects.filter(account=operation.account).first()
+        membership = Membership.objects.filter(
+            account=operation.account, is_active=True).order_by('pk').first()
         if membership is None:
             return 'failed', 'account-membership-missing'
         return _validate_range_state(membership, base)
@@ -499,6 +512,8 @@ def connector_revoke(request, connection_id):
     }
     if code:
         payload['code'] = code
+    if remote == 'unavailable':
+        payload['remoteRevocationPolicy'] = REMOTE_REVOKE_ISOLATED_POLICY
     return JsonResponse(payload)
 
 
@@ -519,10 +534,8 @@ def knowledge_validate_range(request):
             return _refused('knowledge-sage-pack-read-only', 403)
         if base.scope != 'personal':
             _require_manager(membership)
-        if not _can_access(_actor_grants(_user, membership), base):
+        if not _can_access(_actor_grants(_user, membership), base) or not _has_tier(base, 'write'):
             return _refused('knowledge-scope-denied', 403)
-        if not _has_tier(base, 'write'):
-            return _refused('knowledge-write-not-granted', 403)
     else:
         _require_manager(membership)
     connector = _connector(membership, body.get('connectionId'))
@@ -559,8 +572,16 @@ def knowledge_validate_range(request):
     elif mode == 'entire_connection':
         validation, state, reason = 'verified', 'succeeded', ''
     else:
-        resources = base.resources if base is not None else KnowledgeResource.objects.filter(
-            knowledge_base__account=membership.account, knowledge_base__connector=connector)
+        if base is not None:
+            resources = base.resources
+        else:
+            grants = _actor_grants(_user, membership)
+            candidate_bases = [
+                kb for kb in KnowledgeBase.objects.filter(
+                    account=membership.account, connector=connector).order_by('pk')
+                if _can_access(grants, kb)
+            ]
+            resources = KnowledgeResource.objects.filter(knowledge_base__in=candidate_bases)
         wanted = {ref['externalId'] for ref in refs}
         found = set(resources.filter(
             external_id__in=list(wanted)).values_list(
@@ -628,20 +649,22 @@ def knowledge_query_preview(request):
     if not isinstance(query, str) or query.strip() == '' or len(query) > MAX_QUERY_CHARS:
         return _refused('knowledge-query-invalid')
     query = query.strip()
+
+    def _denied():
+        # Symmetric refusal for connector/scope/tier denials: never reveal match counts,
+        # scope labels or tier presence to an unauthorized caller.
+        return JsonResponse({'state': 'denied', 'reason': 'knowledge-access-denied'})
+
     connector = base.connector
     if base.connector_removed_at is not None or (connector is not None and (
             connector.revoked_at is not None or connector.auth_state != 'authorized'
             or connector.runtime_state == 'unavailable')):
-        return JsonResponse({'state': 'denied', 'reason': 'knowledge-connector-removed'})
+        return _denied()
     grants = _actor_grants(_user, membership)
     if not _can_access(grants, base):
-        return JsonResponse({
-            'state': 'denied',
-            'reason': 'knowledge-scope-denied',
-            'deniedCount': _matching_count(base, query),
-        })
+        return _denied()
     if not _has_tier(base, 'retrieve'):
-        return JsonResponse({'state': 'denied', 'reason': 'knowledge-retrieve-not-granted'})
+        return _denied()
     source = base.source_range_json if isinstance(base.source_range_json, dict) else {}
     mode = _range_mode(source)
     resources = KnowledgeResource.objects.filter(knowledge_base=base)
@@ -749,7 +772,7 @@ def operation_retry(request, operation_id):
     step = OperationStep.objects.select_related('operation').filter(
         operation__account=membership.account,
         operation__operation_id=operation_id,
-        step_key=body.get('stepKey')).first()
+        step_key=body.get('stepKey')).order_by('pk').first()
     if step is None:
         return _refused('operation-step-not-found', 404)
     if step.state == 'unknown_timeout':
@@ -779,7 +802,7 @@ def operation_reconcile(request, operation_id):
     steps = OperationStep.objects.select_related('operation').filter(
         operation__account=membership.account,
         operation__operation_id=operation_id)
-    step = steps.filter(state='unknown_timeout').first()
+    step = steps.filter(state='unknown_timeout').order_by('pk').first()
     if step is None:
         if not steps.exists():
             return _refused('operation-step-not-found', 404)

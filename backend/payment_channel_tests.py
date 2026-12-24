@@ -10,6 +10,7 @@ from cryptography.hazmat.primitives import hashes, serialization
 from cryptography.hazmat.primitives.asymmetric import padding, rsa
 from django.apps import apps
 from django.contrib.sessions.backends.db import SessionStore
+from django.core.exceptions import ImproperlyConfigured
 from django.db import DatabaseError
 from django.test import Client, RequestFactory, TestCase, TransactionTestCase, override_settings
 from django.utils import timezone
@@ -781,3 +782,33 @@ class AlipayVerifiedFactTests(TransactionTestCase):
         self.assertEqual(PaymentFact.objects.count(),1)
         self.assertEqual(CreditBatch.objects.count(),1)
         self.assertEqual(CreditEntry.objects.filter(kind='grant').count(),1)
+
+
+class PaymentEgressFailFastTests(TestCase):
+    @override_settings(ENVIRONMENT='test', BILLING_ALIPAY_LIVE_ENABLED=True,
+                       BILLING_ALIPAY_EGRESS_PROXY='')
+    def test_non_production_may_leave_proxy_empty(self):
+        payments.validate_payment_egress_configuration()
+
+    @override_settings(ENVIRONMENT='production', BILLING_ALIPAY_LIVE_ENABLED=True,
+                       BILLING_ALIPAY_EGRESS_PROXY='', BILLING_WECHAT_LIVE_ENABLED=False)
+    def test_production_live_alipay_requires_proxy(self):
+        with self.assertRaisesRegex(ImproperlyConfigured, 'BILLING_ALIPAY_EGRESS_PROXY'):
+            payments.validate_payment_egress_configuration()
+
+    @override_settings(ENVIRONMENT='production', BILLING_ALIPAY_LIVE_ENABLED=True,
+                       BILLING_ALIPAY_EGRESS_PROXY='http://egress:3128',
+                       BILLING_WECHAT_LIVE_ENABLED=True, BILLING_WECHAT_EGRESS_PROXY='')
+    def test_production_live_wechat_requires_proxy(self):
+        from backend import wechat
+        with self.assertRaisesRegex(ImproperlyConfigured, 'BILLING_WECHAT_EGRESS_PROXY'):
+            payments.validate_payment_egress_configuration()
+        with self.assertRaisesRegex(ImproperlyConfigured, 'BILLING_WECHAT_EGRESS_PROXY'):
+            wechat.validate_wechat_egress_configuration()
+
+    @override_settings(ENVIRONMENT='production', BILLING_ALIPAY_LIVE_ENABLED=True,
+                       BILLING_ALIPAY_EGRESS_PROXY='http://egress:3128',
+                       BILLING_WECHAT_LIVE_ENABLED=True,
+                       BILLING_WECHAT_EGRESS_PROXY='http://egress:3128')
+    def test_production_live_with_proxies_passes(self):
+        payments.validate_payment_egress_configuration()

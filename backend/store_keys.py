@@ -1,5 +1,6 @@
 """Sage Store M4: API keys, the account monthly budget and the device-code grant."""
 import csv
+import functools
 import hashlib
 import io
 import json
@@ -58,6 +59,66 @@ def install_url():
 
 def cross_site(origin):
     return bool(origin) and origin not in (site(), store_public())
+
+
+CORS_ALLOW_METHODS = 'GET, POST, OPTIONS'
+CORS_ALLOW_HEADERS = 'Authorization, Content-Type, Accept, MCP-Protocol-Version, Last-Event-ID'
+CORS_MAX_AGE = '86400'
+
+
+def allowed_cors_origin(origin):
+    """Return the exact canonical browser Origin when cross-origin access is allowed."""
+    if not origin:
+        return ''
+    normalized = str(origin).rstrip('/')
+    return normalized if normalized in (site(), store_public()) else ''
+
+
+def cors_headers(request):
+    """Cross-origin response headers for whitelisted canonical origins only (never '*')."""
+    origin = allowed_cors_origin(request.headers.get('Origin'))
+    if not origin:
+        return {}
+    return {
+        'Access-Control-Allow-Origin': origin,
+        'Access-Control-Allow-Methods': CORS_ALLOW_METHODS,
+        'Access-Control-Allow-Headers': CORS_ALLOW_HEADERS,
+        'Access-Control-Max-Age': CORS_MAX_AGE,
+        'Vary': 'Origin',
+    }
+
+
+def apply_cors(request, response):
+    for name, value in cors_headers(request).items():
+        response[name] = value
+    return response
+
+
+def cors_preflight(request, *, methods=CORS_ALLOW_METHODS):
+    """Explicitly answer OPTIONS CORS pre-flight requests without wildcard origins."""
+    if request.method != 'OPTIONS':
+        return None
+    origin = request.headers.get('Origin')
+    if origin and not allowed_cors_origin(origin):
+        response = JsonResponse({'error': 'invalid_request', 'error_description': 'Request rejected.'}, status=403)
+        response['Cache-Control'] = 'no-store'
+        response['Vary'] = 'Origin'
+        return response
+    response = HttpResponse(status=204)
+    response['Allow'] = methods
+    response['Cache-Control'] = 'no-store'
+    apply_cors(request, response)
+    return response
+
+
+def with_cors(view):
+    @functools.wraps(view)
+    def wrapped(request, *args, **kwargs):
+        preflight = cors_preflight(request)
+        if preflight is not None:
+            return preflight
+        return apply_cors(request, view(request, *args, **kwargs))
+    return wrapped
 
 
 def key_hash(full):
@@ -626,6 +687,7 @@ def _cross_site(request):
 
 
 @csrf_exempt
+@with_cors
 def device_start(request):
     from .views import throttle
     if request.method != 'POST':
@@ -671,6 +733,7 @@ def device_start(request):
 
 @csrf_exempt
 @sensitive_variables()
+@with_cors
 def token(request):
     if request.method != 'POST':
         response = _oauth_error('invalid_request', 'Use POST.', 405)

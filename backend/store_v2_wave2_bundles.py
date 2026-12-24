@@ -42,6 +42,9 @@ SAGEPACK_SCHEMA = 'sage.sagepack.v1'
 SAGEPACK_MAX_FILES = 64
 SAGEPACK_MAX_FILE_BYTES = 5 * 1024 * 1024
 FIXED_BUNDLE_EXPORTED_AT = '2026-12-19T00:00:00Z'
+# Key ids aligned with ../Sage sagepack-trust-ring.ts and sage-artifact-bundle-v1.schema.json.
+SAGEPACK_TEST_KID = 'sage-trust-test-v1'
+SAGEPACK_OFFICIAL_KID = 'sage-official-ed25519-2026-12'
 
 SEAT_ID_RE = re.compile(r'^(MGT-00[1-3]|AGT-0(0[1-9]|[1-4][0-9]|50))$')
 SAFE_RELATIVE_PATH_RE = re.compile(r'^(?!/)(?!.*\.\.)[A-Za-z0-9._/-]{1,160}$')
@@ -140,7 +143,7 @@ def reset_ephemeral_test_signing_key() -> None:
 
 
 @sensitive_variables('pem_raw', 'loaded', 'key')
-def _resolve_signing_private_key() -> tuple[Ed25519PrivateKey, str]:
+def _resolve_signing_private_key() -> tuple[Ed25519PrivateKey, str, str]:
     pem_raw = os.environ.get('SAGE_STORE_SAGEPACK_PRIVATE_KEY_PEM', '').strip()
     key_file = os.environ.get('SAGE_STORE_SAGEPACK_PRIVATE_KEY_FILE', '').strip()
     if not pem_raw and key_file:
@@ -150,16 +153,17 @@ def _resolve_signing_private_key() -> tuple[Ed25519PrivateKey, str]:
         loaded = load_pem_private_key(pem_raw.encode('utf-8'), password=None)
         if not isinstance(loaded, Ed25519PrivateKey):
             raise ValueError('SAGEPACK_SIGNING_KEY_INVALID_TYPE')
-        return loaded, 'configured_ed25519'
+        configured_kid = os.environ.get('SAGE_STORE_SAGEPACK_KID', '').strip() or SAGEPACK_OFFICIAL_KID
+        return loaded, 'configured_ed25519', configured_kid
 
     if getattr(settings, 'ENVIRONMENT', 'production') not in ('test', 'development'):
         raise RuntimeError('SAGEPACK_SIGNING_KEY_UNCONFIGURED')
 
-    return _deterministic_test_signing_key(), 'test_ephemeral_ed25519'
+    return _deterministic_test_signing_key(), 'test_ephemeral_ed25519', SAGEPACK_TEST_KID
 
 
 def get_sagepack_public_key_pem() -> str:
-    priv_key, _ = _resolve_signing_private_key()
+    priv_key, _, _ = _resolve_signing_private_key()
     return priv_key.public_key().public_bytes(Encoding.PEM, PublicFormat.SubjectPublicKeyInfo).decode('ascii')
 
 
@@ -210,11 +214,12 @@ def build_signed_sagepack_bundle(
         'files': packed_files,
     }
 
-    priv_key, key_origin = _resolve_signing_private_key()
+    priv_key, key_origin, kid = _resolve_signing_private_key()
     pub_pem = priv_key.public_key().public_bytes(Encoding.PEM, PublicFormat.SubjectPublicKeyInfo).decode('ascii')
     sig_bytes = priv_key.sign(canonical_json_bytes(manifest))
     return {
         'manifest': manifest,
+        'kid': kid,
         'publicKeyPem': pub_pem,
         'signature': base64.b64encode(sig_bytes).decode('ascii'),
         'keyOrigin': key_origin,
@@ -436,6 +441,7 @@ def build_wave2_knowledge_bundle_payload(slug: str, pinned_version: str) -> dict
         'pinnedPublicKeyPem': sagepack['publicKeyPem'],
         'sagepackBundle': {
             'manifest': sagepack['manifest'],
+            'kid': sagepack['kid'],
             'publicKeyPem': sagepack['publicKeyPem'],
             'signature': sagepack['signature'],
         },

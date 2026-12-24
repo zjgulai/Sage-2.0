@@ -287,9 +287,18 @@ class DesktopBearerTests(TestCase):
         self.assertEqual(self.get(f'Bearer {fresh_token}').status_code, 200)
 
     def test_version_negotiation_headers_enforce_http_426_floor(self):
+        # STORE-24: exact floor constants and 2027-01-31 transition window are pinned.
+        self.assertEqual(desktop_auth.MIN_DESKTOP_VERSION, (0, 2, 11))
+        self.assertEqual(desktop_auth.MIN_CONTRACT_EPOCH, (1, 1))
+        self.assertEqual(desktop_auth.VERSION_NEGOTIATION_COMPAT_UNTIL, '2027-01-31')
         tok = self.token()
         self.assertRefused(
             self.get(f'Bearer {tok}', HTTP_X_SAGE_DESKTOP_VERSION='0.2.10'),
+            426,
+            'HOST_VERSION_UNSUPPORTED',
+        )
+        self.assertRefused(
+            self.get(f'Bearer {tok}', HTTP_X_SAGE_DESKTOP_VERSION='0.2.9'),
             426,
             'HOST_VERSION_UNSUPPORTED',
         )
@@ -298,12 +307,32 @@ class DesktopBearerTests(TestCase):
             426,
             'UPGRADE_REQUIRED',
         )
+        self.assertRefused(
+            self.get(f'Bearer {tok}', HTTP_X_SAGE_DESKTOP_VERSION='0.2.11.0'),
+            426,
+            'HOST_VERSION_UNSUPPORTED',
+        )
+        self.assertRefused(
+            self.get(f'Bearer {tok}', HTTP_X_SAGE_CONTRACT_EPOCH='1'),
+            426,
+            'UPGRADE_REQUIRED',
+        )
+        # Exact boundary (0.2.11 / 1.1) passes; missing headers stay accepted in window.
+        self.assertEqual(
+            self.get(
+                f'Bearer {tok}',
+                HTTP_X_SAGE_DESKTOP_VERSION='0.2.11',
+                HTTP_X_SAGE_CONTRACT_EPOCH='1.1',
+            ).status_code,
+            200,
+        )
         ok = self.get(
             f'Bearer {tok}',
             HTTP_X_SAGE_DESKTOP_VERSION='0.2.11',
             HTTP_X_SAGE_CONTRACT_EPOCH='1.3',
         )
         self.assertEqual(ok.status_code, 200)
+        self.assertEqual(self.get(f'Bearer {tok}').status_code, 200)
 
 
     def revoke(self, token=None, data=None, **extra):
@@ -491,19 +520,20 @@ class DesktopBearerTests(TestCase):
         self.assertFalse(DesktopTokenRevocation.objects.exists())
         self.assertEqual(self.get(f'Bearer {token}').status_code, 200)
 
-    def test_verified_phone_from_claims_standard_legacy_and_type_guards(self):
+    def test_verified_phone_from_claims_standard_e164_and_legacy_removed(self):
         from .identity_link import verified_phone_from_claims
-        self.assertEqual(
+        # Epoch 1.4: a phone number without a leading '+' is not valid E.164 and fails closed.
+        self.assertIsNone(
             verified_phone_from_claims({'phone_number_verified': True, 'phone_number': '8613800138000'}),
-            '+8613800138000',
         )
+        # Display separators are normalized when the leading '+' is present.
         self.assertEqual(
             verified_phone_from_claims({'phone_number_verified': True, 'phone_number': '+86 138-0013-8000'}),
             '+8613800138000',
         )
-        self.assertEqual(
-            verified_phone_from_claims({'phone_verified': True, 'phone_number': '8613800138000'}),
-            '+8613800138000',
+        # Epoch 1.4: legacy `phone_verified` fallback is removed; even a '+' number fails closed.
+        self.assertIsNone(
+            verified_phone_from_claims({'phone_verified': True, 'phone_number': '+8613800138000'}),
         )
         self.assertIsNone(verified_phone_from_claims(
             {'phone_number_verified': False, 'phone_verified': True, 'phone_number': '8613800138000'}))
@@ -542,8 +572,8 @@ class DesktopBearerTests(TestCase):
         LoginIdentity.objects.create(user=legacy_user, method='phone', identifier='+8613800138001')
         cases = [
             ('subject-email-phone-std', 'std@example.test', standard_user.pk,
-             {'phone_number_verified': True, 'phone_number': '8613800138000'}),
-            ('subject-email-phone-legacy', 'legacy@example.test', legacy_user.pk,
+             {'phone_number_verified': True, 'phone_number': '+86 138-0013-8000'}),
+            ('subject-email-phone-legacy', 'legacy@example.test', None,
              {'phone_verified': True, 'phone_number': '8613800138001'}),
         ]
         for idx, (subject, email, expected_user_id, extra) in enumerate(cases):
@@ -552,7 +582,11 @@ class DesktopBearerTests(TestCase):
                 res = self.get(f'Bearer {token}', REMOTE_ADDR=f'10.24.0.{idx + 1}')
                 self.assertEqual(res.status_code, 200, res.content)
                 mapping = ExternalIdentity.objects.get(issuer=ISSUER, subject=subject)
-                self.assertEqual(mapping.user_id, expected_user_id)
+                if expected_user_id is None:
+                    # Legacy phone_verified is ignored; verified email provisions a new account.
+                    self.assertNotEqual(mapping.user_id, legacy_user.pk)
+                else:
+                    self.assertEqual(mapping.user_id, expected_user_id)
 
     def test_d69_silent_provisioning_persists_agreement_version(self):
         from django.test import override_settings

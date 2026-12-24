@@ -346,6 +346,44 @@ class DutySlotEvent(ImmutableGovernanceModel):
             name='desktop_duty_slot_seq_unique')]
 
 
+# Wave 2 migration registry: PostgreSQL `BEFORE TRUNCATE` statement triggers for
+# `desktop_governance_dutyslotevent` (plus the other UD-04 ledger tables) are
+# registered for Wave 2 because TRUNCATE bypasses row-level BEFORE UPDATE/DELETE
+# triggers; SQLite has no TRUNCATE statement and relies on its DELETE triggers.
+
+def validate_duty_slot_event_chain(events) -> tuple[bool, str]:
+    """Verify `prev_event_hash` / `sequence_no` continuity for one slot stream.
+
+    Returns `(ok, reason_code)`; `reason_code` is empty when the chain is intact.
+    """
+    ordered = sorted(events, key=lambda event: (event.sequence_no, str(event.id)))
+    previous_hash = ''
+    previous_seq = None
+    for index, event in enumerate(ordered):
+        seq = event.sequence_no
+        if not isinstance(seq, int) or seq <= 0:
+            return False, 'DUTY_SLOT_CHAIN_SEQUENCE_INVALID'
+        if previous_seq is not None and seq != previous_seq + 1:
+            return False, 'DUTY_SLOT_CHAIN_SEQUENCE_GAP'
+        if index == 0:
+            if event.prev_event_hash != '':
+                return False, 'DUTY_SLOT_CHAIN_FIRST_PREV_HASH_NON_EMPTY'
+        elif event.prev_event_hash != previous_hash:
+            return False, 'DUTY_SLOT_CHAIN_PREV_HASH_MISMATCH'
+        if not isinstance(event.event_hash, str) or len(event.event_hash) != 64:
+            return False, 'DUTY_SLOT_CHAIN_EVENT_HASH_INVALID'
+        previous_hash = event.event_hash
+        previous_seq = seq
+    return True, ''
+
+
+def verify_duty_slot_event_chain(account_id, slot_id) -> tuple[bool, str]:
+    """Query one `(account, slot_id)` stream in sequence order and verify its hash chain."""
+    events = DutySlotEvent.objects.filter(
+        account_id=account_id, slot_id=slot_id).order_by('sequence_no', 'id')
+    return validate_duty_slot_event_chain(list(events))
+
+
 class CapabilityCandidateRecord(ImmutableGovernanceModel):
     """Append-only capability candidate admission snapshot projected read-only to Store."""
 

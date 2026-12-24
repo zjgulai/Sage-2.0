@@ -25,7 +25,7 @@ from cryptography.exceptions import InvalidSignature, UnsupportedAlgorithm
 from cryptography.hazmat.primitives import hashes, serialization
 from cryptography.hazmat.primitives.asymmetric import padding, rsa
 from django.conf import settings
-from django.core.exceptions import ValidationError
+from django.core.exceptions import ImproperlyConfigured, ValidationError
 from django.db import DatabaseError, transaction
 from django.http import HttpResponse, JsonResponse
 from django.utils import timezone
@@ -37,6 +37,20 @@ from .http import error
 
 
 ALIPAY_EGRESS_PROXY = 'http://egress:3128'
+
+
+def validate_payment_egress_configuration():
+    """Fail production startup when live billing would bypass the restricted egress."""
+    if getattr(settings, 'ENVIRONMENT', None) != 'production':
+        return
+    alipay_live = (getattr(settings, 'BILLING_ALIPAY_LIVE_ENABLED', False) is True or
+                   getattr(settings, 'BILLING_ALIPAY_LIVE_REFUND_ENABLED', False) is True)
+    if alipay_live and not getattr(settings, 'BILLING_ALIPAY_EGRESS_PROXY', ''):
+        raise ImproperlyConfigured('Production Alipay live requires BILLING_ALIPAY_EGRESS_PROXY')
+    from .wechat import validate_wechat_egress_configuration
+    validate_wechat_egress_configuration()
+
+
 # Bounded provider clock tolerance (NTP skew): only future timestamps may exceed
 # host now by this window; the dispatch lower-bound causality check stays strict.
 PAYMENT_CLOCK_SKEW_TOLERANCE_SECONDS = 30
@@ -1510,3 +1524,6 @@ def query_wechat_refund(account, refund_id):
         if latest.state == 'refunded':
             return _credit_refund_dict(latest)
         return resolve_credit_refund(account, refund.pk, 'refunded', evidence_hash=evidence)
+
+
+validate_payment_egress_configuration()

@@ -1,12 +1,12 @@
 {
   "pin_format": "sage-contracts-pin-v1.1",
-  "contract_epoch": "1.3",
+  "contract_epoch": "1.4",
   "consumer": "Store",
   "soul_repo": "Sage-Native-soul",
-  "soul_commit": "049ea001141b409ede03a11242c32ca57ab09bc6",
-  "soul_pin_sha256": "71f2bad97411e2b581f97076f45f273c3c78aa4d4b71697354975ad5d8a85567",
+  "soul_commit": "c2233e45eb30f9ef6b41bb80fa38682ffac521c7",
+  "soul_pin_sha256": "ea160fd2f01018bff0dd93427e8aecd073d62dc0d8270598b2524e65d5ed9f4c",
   "pin_state": "pinned",
-  "updated_at": "2026-12-22",
+  "updated_at": "2026-12-26",
   "contracts": [
     {
       "file": "docs/contracts/sage-store-registration-access-v1.schema.json",
@@ -30,7 +30,7 @@
       "file": "docs/contracts/sage-desktop-bearer-v1.schema.json",
       "kind": "schema",
       "contract_version": "1.2",
-      "sha256": "af122f49668e8280e72e273e6e38c58326e4e6ab73a94aeca41c37b7e8bdd4b6"
+      "sha256": "9dd0a6cfad9086ed44bb9b555556e9d9516dcc3db0311e65f012d0df8b084167"
     },
     {
       "file": "docs/contracts/fixtures/desktop-bearer/contract.fixtures.json",
@@ -53,26 +53,26 @@
     {
       "file": "docs/contracts/sage-access-plan-v1.schema.json",
       "kind": "schema",
-      "contract_version": "1.0",
-      "sha256": "efe561581ccad13529bb0edc3427820c12451b781cbdd9f462f1add060ca4ba3"
+      "contract_version": "1.4",
+      "sha256": "4d26a07de502ed9cbc6102a496c57df4a134f13a17f6587f0c0793b00a45a602"
     },
     {
       "file": "docs/contracts/fixtures/access-plan/contract.fixtures.json",
       "kind": "fixture",
-      "contract_version": "1.0",
-      "sha256": "f2d545e4bc660400752929a41d5e7580a1479debbde58004b3dcebe967f898d2"
+      "contract_version": "1.4",
+      "sha256": "14a8c571dc65581a607670c91a085c994c71e9d097523808c0cd425e15bfaf0f"
     },
     {
       "file": "docs/contracts/sage-access-receipt-v1.schema.json",
       "kind": "schema",
-      "contract_version": "1.0",
-      "sha256": "a604de10a58bc84f40256abc80f69cb6e9f313efce96eaad67cf05e9fd9a7c63"
+      "contract_version": "1.4",
+      "sha256": "5f31f47a4113e96b8c986a48c692b791b9e6393e3122a3a0ead10a1ac2ac81f7"
     },
     {
       "file": "docs/contracts/fixtures/access-receipt/contract.fixtures.json",
       "kind": "fixture",
-      "contract_version": "1.0",
-      "sha256": "0b57779f4407046fd095da1514a2200cbac71438acc2517fb2f3f1a72466bc4c"
+      "contract_version": "1.4",
+      "sha256": "0fa7f946028a249a152e70bbe173fe7c30c81e3b3e07a64407ce6792e86e3f02"
     },
     {
       "file": "docs/contracts/sage-deterministic-calculators-v1.schema.json",
@@ -89,14 +89,14 @@
     {
       "file": "docs/contracts/sage-d04-05-seller-sanitization-v1.schema.json",
       "kind": "schema",
-      "contract_version": "1.2",
-      "sha256": "45d77cfcdcce3e960d29a0fc2ac41db0cf9422117c8a57465b7b994576bdcef0"
+      "contract_version": "1.4",
+      "sha256": "774997fcbb82e33cb1a72324adc16ea26746ee9ef6b5646104e3cb387d71f702"
     },
     {
       "file": "docs/contracts/sage-d04-05-seller-sanitization-v1.json",
       "kind": "ruleset",
-      "contract_version": "1.2",
-      "sha256": "13e3b19404a258b462e115efe42773eb7547f0343baeee2b8ebb27b9c01b4f67"
+      "contract_version": "1.4",
+      "sha256": "3e8ffebc11000b37b17e6e2ec5f18ac0b09c38e38eb8b2b3d425fa6aa8b759a7"
     },
     {
       "file": "docs/contracts/bindings/capability-binding.v1.json",
@@ -113,80 +113,80 @@
     {
       "file": "docs/contracts/bindings/capability-trace-manifest.v1.json",
       "kind": "binding",
-      "contract_version": "1.3",
-      "sha256": "af92d0f3042031fa9e2f74db46d5be0e7c8afbe364b964567bc064d29487ba29"
+      "contract_version": "1.4",
+      "sha256": "3f1ae61adf930879ce4252f9aa16ee9eda8dc0725f33a0b444360cee711ceaa0"
     },
     {
       "file": "docs/contracts/bindings/seat-bindings.v1.json",
       "kind": "binding",
       "contract_version": "1.0",
-      "sha256": "3d2a2df00966598deb801514c8af1fb7b403db7399408e09efe2dbac2d2f0cdf"
+      "sha256": "4fd62d3661c822c6a86502b0ff8c5a2e20a2bde830a0a6618905c1e5ddbe8da1"
     },
     {
       "file": "docs/contracts/desktop-identity-provisioning-v1.md",
       "kind": "prose",
-      "contract_version": "1.0",
-      "sha256": "1b31668c64ed3bec98e0ad50296171ab64429c011599953f9a37eb86c7e09d68"
+      "contract_version": "1.4",
+      "sha256": "e06d59c7f3d25e2c7219e76814c403fa7d1d4d31f2eeafc0427e757babe19f8b"
     },
     {
       "file": "docs/contracts/registries/sage-commercial-catalog-purchase-2026-12.v1.schema.json",
       "kind": "schema",
-      "contract_version": "1.2",
-      "sha256": "79ce9a549db00fbd875d8a7476c0b7662db18b711fd2b49b0faa0e683448d53a"
+      "contract_version": "1.4",
+      "sha256": "9814a437c1d836be0aad327f00db77984059c95c17459bbbacff6fe0b8d2528f"
     },
     {
       "file": "docs/contracts/registries/sage-commercial-catalog-purchase-2026-12.v1.json",
       "kind": "registry",
-      "contract_version": "1.2",
-      "sha256": "61b0a10b92411e81bec6e6508209861bcad5d1fd9bd61dfd6619f965854c4cfe"
+      "contract_version": "1.4",
+      "sha256": "a9fdd09d4520d408fa3a7ed0f910740b95f6afe048d1ed1d6f01e546d02089bc"
     },
     {
       "file": "docs/contracts/registries/sage-compatibility-matrix-v1.schema.json",
       "kind": "schema",
-      "contract_version": "1.3",
-      "sha256": "edf0a789ec46cdb6d575deebec84b80adbc66a04c8882cba2228121e23046275"
+      "contract_version": "1.4",
+      "sha256": "4723dfd7222469a772a16bef6e742ce8627f7703b99adada484860a25d684a7c"
     },
     {
       "file": "docs/contracts/registries/sage-compatibility-matrix-v1.json",
       "kind": "registry",
-      "contract_version": "1.3",
-      "sha256": "1f00f86ff44ed92fc27d9a8235c2b41f55da614b1a2dc7353fca5f5ee3ee3885"
+      "contract_version": "1.4",
+      "sha256": "216e32c27583c8bf1715d49a5ed5387a07298f15cf207d02aa6768fc08a4253d"
     },
     {
       "file": "docs/contracts/registries/sage-error-codes-v1.json",
       "kind": "registry",
-      "contract_version": "1.3",
-      "sha256": "e23631bceee798d6c56c2a478f8fad2cd308721296c45a679846d89dbbe96dea"
+      "contract_version": "1.4",
+      "sha256": "5144fc1aeab43a88327f44ef179caee41c5bc0675e2734560e1c7019c114cdba"
     },
     {
       "file": "docs/contracts/schemas/sage-identity-provisioning-v1.schema.json",
       "kind": "schema",
-      "contract_version": "1.2",
-      "sha256": "64ce9fc5cf867f87eb017351e682816ab065e240d2ebf3932043a2b11db50be8"
+      "contract_version": "1.4",
+      "sha256": "4f7078b3e01a9165a5e1f222b9ba6f0a503ac2ee2b6a3e37cf8a127b80954d7b"
     },
     {
       "file": "docs/contracts/fixtures/identity-provisioning/contract.fixtures.json",
       "kind": "fixture",
-      "contract_version": "1.2",
-      "sha256": "a210c3e8528fe198ea3a3913a4a197521a1d2a9cbee4bac92112db184fc81aed"
+      "contract_version": "1.4",
+      "sha256": "dded665c91231dd9b0581b2930b3081c30330cfcb22a731d3c1ab99c55708550"
     },
     {
       "file": "docs/contracts/schemas/sage-bindings-v1.schema.json",
       "kind": "schema",
-      "contract_version": "1.2",
-      "sha256": "3a5d35dadc659ff11455c80c504c1eb168db372e95d37a324d401b8b43b84744"
+      "contract_version": "1.4",
+      "sha256": "66390c1dbda9476758651bac16aafab0ba8765caa01ddce9d02f13a108eda7e3"
     },
     {
       "file": "docs/contracts/schemas/capability-trace-manifest-v1.schema.json",
       "kind": "schema",
-      "contract_version": "1.3",
-      "sha256": "65db252311cb8df52b3432f83b0e03aeb85ea23925f916a558a3e2799cbd456e"
+      "contract_version": "1.4",
+      "sha256": "14ea9af45e75f839bae8223d59c419bb2e0ae836584d68961197e8b10e4015d3"
     },
     {
       "file": "docs/contracts/schemas/sage-operating-scope-v1.schema.json",
       "kind": "schema",
-      "contract_version": "1.3",
-      "sha256": "9679657a11367a6856ec4d504e644eb52ce69011a9d69af21e3e93124600ba4b"
+      "contract_version": "1.4",
+      "sha256": "175b480c3f573321d6ced0a587387a8f8c39448910469a0090556d8b7dd25ecf"
     },
     {
       "file": "docs/contracts/schemas/sage-acceptance-ledger-v1.schema.json",
@@ -209,20 +209,68 @@
     {
       "file": "docs/contracts/catalogs/duty-slots.v1.json",
       "kind": "catalog",
-      "contract_version": "1.3",
-      "sha256": "aa2c7ae8c7b13570f667a6f9334e5be34f1ab6aa2ab4f2877c04c14489c40fb1"
+      "contract_version": "1.4",
+      "sha256": "a0b1244238e257ec99eb28cb7cf9587d0c6e2dfc17f8594f27a0a881e06d021e"
     },
     {
       "file": "docs/contracts/catalogs/seller-taxonomy-117.v1.json",
       "kind": "catalog",
-      "contract_version": "1.3",
-      "sha256": "54464d2a3875cc3cc816db1d76ac13088b0f92a0a26c3d1ebb8fabd6b37050cc"
+      "contract_version": "1.4",
+      "sha256": "2f599697bb031859ec85745a2dcb2b9d89f45d633d2cc90713957ab66c99bae1"
     },
     {
       "file": "docs/contracts/catalogs/work-packages-138.v1.json",
       "kind": "catalog",
-      "contract_version": "1.3",
-      "sha256": "bc932c010c2236f3cbcd35dcbc5b48e1a7e2df1ae8c5999d34f0dd211c8e178e"
+      "contract_version": "1.4",
+      "sha256": "ed621f9dc1f2ca56b39c55675226678a96ccb0259e81097d1b11390f7a7f9dc8"
+    },
+    {
+      "file": "docs/contracts/registries/sage-error-codes-v1.schema.json",
+      "kind": "schema",
+      "contract_version": "1.4",
+      "sha256": "ac95a3fd829e76e205b131945c56257395ed636facf3da1ec27f788882f8df6b"
+    },
+    {
+      "file": "docs/contracts/registries/sage-mcp-tools-v1.json",
+      "kind": "registry",
+      "contract_version": "1.4",
+      "sha256": "dc37381ffc3f00da175172c88d79032d23bc7997603396d27190e0dbfa348cc4"
+    },
+    {
+      "file": "docs/contracts/schemas/sage-artifact-bundle-v1.schema.json",
+      "kind": "schema",
+      "contract_version": "1.4",
+      "sha256": "ac4d49189d47528cbe232b3facae35560dafc2ee13ad8959665d200b38b1a53c"
+    },
+    {
+      "file": "docs/contracts/schemas/sage-capability-binding-v2.schema.json",
+      "kind": "schema",
+      "contract_version": "2.0",
+      "sha256": "b9c0750eac2fa4fea77df221893f02768de541fec229491fe7e06ac690196e21"
+    },
+    {
+      "file": "docs/contracts/schemas/sage-deeplink-uri-v1.schema.json",
+      "kind": "schema",
+      "contract_version": "1.4",
+      "sha256": "fdc7dc6ab32d36f39d1c18bbb7525313d5a64f532399bf32352b7ccc67424b23"
+    },
+    {
+      "file": "docs/contracts/schemas/sage-desktop-update-feed-v1.schema.json",
+      "kind": "schema",
+      "contract_version": "1.4",
+      "sha256": "45d44d93bdc50250ba6c28d2fd2f8a181c51b85e83424c07b58c0149221cb97c"
+    },
+    {
+      "file": "docs/contracts/schemas/sage-ingress-routing-contract-v1.schema.json",
+      "kind": "schema",
+      "contract_version": "1.4",
+      "sha256": "b114ec68380f07670047247816ec7c43b69071aecc17145301776beb83209cd2"
+    },
+    {
+      "file": "docs/contracts/schemas/sage-mcp-tools-v1.schema.json",
+      "kind": "schema",
+      "contract_version": "1.4",
+      "sha256": "452ea68835c6f73c1d47133e7a6d787f7f85e17f38972fb5a80aa804e3025506"
     }
   ]
 }

@@ -16,7 +16,7 @@ from .models import (AuditEvent, BillingAccount, Membership, StoreApiKey, StoreD
 from .store_keys import DEVICE_GRANT, KEY_LIMIT, install_url, mcp_url, site
 
 FULL_KEY = re.compile(r'sk-sage-[0-9a-f]{4}-[a-z2-7]{32}')
-TOOLS = ['sage_search', 'sage_describe', 'sage_upload', 'sage_quote', 'sage_run', 'sage_provide_input',
+TOOLS = ['sage_search', 'sage_describe', 'sage_upload', 'sage_quote', 'sage_run',
          'sage_get_run', 'sage_accept', 'sage_appeal', 'sage_balance', 'sage_ad_diagnosis']
 SETTINGS = {'name': 'Codex', 'workflows': [], 'monthly_budget': 500, 'per_run_cap': 100, 'validity_days': 90}
 
@@ -394,6 +394,8 @@ class RemoteMcpTests(StoreKeyBase):
         self.assertEqual(self.mcp(self.key, 'notifications/initialized', id_=None).status_code, 202)
         tools = self.mcp(self.key, 'tools/list').json()['result']['tools']
         self.assertEqual([tool['name'] for tool in tools], TOOLS)
+        self.assertEqual(len(tools), 10)
+        self.assertNotIn('sage_provide_input', [tool['name'] for tool in tools])
         self.assertTrue(all(tool['inputSchema']['type'] == 'object' for tool in tools))
         self.assertEqual(self.mcp(self.key, 'resources/list').json()['error']['code'], -32601)
         self.assertEqual(Client().get('/mcp/v1').status_code, 405)
@@ -405,6 +407,38 @@ class RemoteMcpTests(StoreKeyBase):
         self.assertEqual(self.mcp(self.key, 'ping', HTTP_ORIGIN='https://store.sagegogo.com').status_code, 200)
         self.assertEqual(self.mcp(self.key, 'tools/call', {'name': 'sage.search'}).json()['error']['code'], -32602)
         self.assertEqual(self.mcp('sk-sage-0000-' + 'a' * 32, 'ping').status_code, 401)
+
+    def test_mcp_cors_preflight_and_origin_response_headers(self):
+        for origin in ('https://sagegogo.com', 'https://store.sagegogo.com'):
+            preflight = Client().options(
+                '/mcp/v1',
+                HTTP_ORIGIN=origin,
+                HTTP_ACCESS_CONTROL_REQUEST_METHOD='POST',
+            )
+            self.assertEqual(preflight.status_code, 204)
+            self.assertEqual(preflight['Access-Control-Allow-Origin'], origin)
+            self.assertIn('POST', preflight['Access-Control-Allow-Methods'])
+            self.assertIn('Authorization', preflight['Access-Control-Allow-Headers'])
+            self.assertEqual(preflight['Vary'], 'Origin')
+            self.assertEqual(preflight['Cache-Control'], 'no-store')
+        evil_preflight = Client().options(
+            '/mcp/v1',
+            HTTP_ORIGIN='https://evil.example',
+            HTTP_ACCESS_CONTROL_REQUEST_METHOD='POST',
+        )
+        self.assertEqual(evil_preflight.status_code, 403)
+        self.assertNotIn('Access-Control-Allow-Origin', evil_preflight)
+        no_origin = Client().options('/mcp/v1')
+        self.assertEqual(no_origin.status_code, 204)
+        self.assertIn('POST', no_origin['Allow'])
+
+        allowed = self.mcp(self.key, 'ping', HTTP_ORIGIN='https://store.sagegogo.com')
+        self.assertEqual(allowed.status_code, 200)
+        self.assertEqual(allowed['Access-Control-Allow-Origin'], 'https://store.sagegogo.com')
+        self.assertEqual(allowed['Vary'], 'Origin')
+        evil = self.mcp(self.key, 'ping', HTTP_ORIGIN='https://evil.example')
+        self.assertEqual(evil.status_code, 403)
+        self.assertNotIn('Access-Control-Allow-Origin', evil)
 
     def test_search_describe_and_balance(self):
         result = self.call(self.key, 'sage_search')

@@ -3,6 +3,7 @@
 Runs when the soul-repo contract home is present (sibling checkout or SAGE_CONTRACTS_DIR).
 A single-repo CI checkout skips visibly with the skip reason; it does not silently pass.
 """
+from datetime import timedelta
 from decimal import Decimal
 from functools import lru_cache
 import hashlib
@@ -10,31 +11,40 @@ import importlib.util
 import json
 import os
 import re
+import time
 from pathlib import Path
 from unittest import mock, skipUnless
 
+from cryptography.hazmat.primitives.asymmetric import rsa
 from django.test import Client, TestCase
 from django.urls import resolve
+from django.utils import timezone
 
 from . import (
     desktop_auth,
+    store_mcp,
     store_runs,
     store_v2_access,
     store_v2_registry,
     store_v2_serializers,
     store_v2_trial_remote,
+    store_v2_wave2_bundles,
 )
-from .desktop_auth_tests import AUDIENCE, CLIENT_ID, ISSUER, JWKS_URI, SCOPE
-from .models import StoreAccessPlan, StoreAccessReceipt, StoreRunMatterBinding
+from .desktop_auth_tests import AUDIENCE, CLIENT_ID, ISSUER, JWKS_URI, SCOPE, public_jwk, sign
+from .models import DesktopTokenRevocation, StoreAccessPlan, StoreAccessReceipt, StoreRunMatterBinding
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 LOCAL_PIN_PATH = REPO_ROOT / 'contracts-pin.json'
-EXPECTED_SOUL_COMMIT = '049ea001141b409ede03a11242c32ca57ab09bc6'
-EXPECTED_SOUL_PIN_SHA256 = '71f2bad97411e2b581f97076f45f273c3c78aa4d4b71697354975ad5d8a85567'
-EXPECTED_PINNED_CONTRACT_COUNT = 36
+EXPECTED_SOUL_COMMIT = 'c2233e45eb30f9ef6b41bb80fa38682ffac521c7'
+EXPECTED_SOUL_PIN_SHA256 = 'ea160fd2f01018bff0dd93427e8aecd073d62dc0d8270598b2524e65d5ed9f4c'
+EXPECTED_PINNED_CONTRACT_COUNT = 44
 EXPECTED_SANBAO_BUCKETS = ('工作流', '专家', '知识中心', '扩展', '自动化')
 EXPECTED_CONTRACT_VERSION = '1.2'
-EXPECTED_CONTRACT_EPOCH = '1.3'
+EXPECTED_ACCESS_PLAN_CONTRACT_VERSION = '1.4'
+EXPECTED_ACCESS_RECEIPT_CONTRACT_VERSION = '1.4'
+EXPECTED_SANITIZATION_CONTRACT_VERSION = '1.4'
+EXPECTED_IDENTITY_PROV_CONTRACT_VERSION = '1.4'
+EXPECTED_CONTRACT_EPOCH = '1.4'
 DEFAULT_CONTRACTS_DIR = Path(__file__).resolve().parents[2] / 'Sage-Native-soul' / 'docs' / 'contracts'
 CONTRACTS_DIR = Path(os.environ.get('SAGE_CONTRACTS_DIR', DEFAULT_CONTRACTS_DIR))
 SOUL_ROOT = CONTRACTS_DIR.parents[1] if len(CONTRACTS_DIR.parents) >= 2 else CONTRACTS_DIR.parent
@@ -52,6 +62,9 @@ COMPAT_MATRIX_PATH = CONTRACTS_DIR / 'registries' / 'sage-compatibility-matrix-v
 ERROR_CODES_PATH = CONTRACTS_DIR / 'registries' / 'sage-error-codes-v1.json'
 IDENTITY_PROV_SCHEMA_PATH = CONTRACTS_DIR / 'schemas' / 'sage-identity-provisioning-v1.schema.json'
 IDENTITY_PROV_FIXTURES_PATH = CONTRACTS_DIR / 'fixtures' / 'identity-provisioning' / 'contract.fixtures.json'
+OPERATING_SCOPE_SCHEMA_PATH = CONTRACTS_DIR / 'schemas' / 'sage-operating-scope-v1.schema.json'
+MCP_TOOLS_REGISTRY_PATH = CONTRACTS_DIR / 'registries' / 'sage-mcp-tools-v1.json'
+ARTIFACT_BUNDLE_SCHEMA_PATH = CONTRACTS_DIR / 'schemas' / 'sage-artifact-bundle-v1.schema.json'
 BINDINGS_SCHEMA_PATH = CONTRACTS_DIR / 'schemas' / 'sage-bindings-v1.schema.json'
 EPOCH12_AVAILABLE = (
     COMMERCIAL_CATALOG_PATH.is_file()
@@ -382,8 +395,8 @@ class AccessPlanContractTests(TestCase):
 
     def test_pins_contract_version_and_endpoint(self):
         self.assertEqual(self.fixtures['contract'], 'sage-access-plan-v1')
-        self.assertEqual(self.fixtures['contract_version'], '1.0')
-        self.assertEqual(self.schema['contract_version'], '1.0')
+        self.assertEqual(self.fixtures['contract_version'], EXPECTED_ACCESS_PLAN_CONTRACT_VERSION)
+        self.assertEqual(self.schema['contract_version'], EXPECTED_ACCESS_PLAN_CONTRACT_VERSION)
         self.assertEqual(self.schema['$id'], 'urn:sage:contracts:access-plan:v1')
         self.assertEqual(len(self.schema['endpoints']), 1)
         endpoint = self.schema['endpoints'][0]
@@ -459,6 +472,27 @@ class AccessPlanContractTests(TestCase):
         }
         self.assertEqual(non_empty_buckets, set(EXPECTED_SANBAO_BUCKETS))
 
+    def test_epoch14_wire_payload_automation_slot_and_dependency_refusal_policy(self):
+        defs = self.schema['$defs']
+        self.assertEqual(defs['PlanItem']['properties']['automation_slot']['type'], 'boolean')
+        self.assertEqual(defs['PlanEnvelope']['additionalProperties'], False)
+        self.assertIn('wire_payload_sha256', defs['PlanEnvelope']['properties'])
+        self.assertIn('expected_wire_payload_sha256', defs['VerificationHint']['properties'])
+        refusal_codes = {row['code'] for row in self.schema['refusal_codes']}
+        self.assertIn('OFFICIAL_REVIEW_PUBLISH_REQUIRED', refusal_codes)
+        dep_policy = self.schema['dependency_availability_policy']
+        self.assertEqual(dep_policy['http_status'], 422)
+        self.assertEqual(dep_policy['error_code'], 'REQUIRED_DEPENDENCY_UNAVAILABLE')
+        for item in self.fixtures['valid_pulls']:
+            env = item['record']['envelope']
+            hint = item['record']['verification_hint']
+            self.assertEqual(env['wire_payload_sha256'], env['payload_sha256'], item['id'])
+            self.assertEqual(hint['expected_wire_payload_sha256'], hint['expected_payload_sha256'], item['id'])
+        scope_schema = json.loads(OPERATING_SCOPE_SCHEMA_PATH.read_text(encoding='utf-8'))
+        store_scope = scope_schema['$defs']['StoreExecutionScope']
+        for required_field in ('schema_version', 'brand', 'market', 'channel', 'product', 'period', 'campaign'):
+            self.assertIn(required_field, store_scope['required'])
+
 
 @skipUnless(ACCESS_RECEIPT_AVAILABLE, ACCESS_RECEIPT_SKIP_REASON)
 class AccessReceiptContractTests(TestCase):
@@ -469,12 +503,25 @@ class AccessReceiptContractTests(TestCase):
 
     def test_pins_contract_version_and_endpoint(self):
         self.assertEqual(self.fixtures['contract'], 'sage-access-receipt-v1')
-        self.assertEqual(self.fixtures['contract_version'], '1.0')
-        self.assertEqual(self.schema['contract_version'], '1.0')
+        self.assertEqual(self.fixtures['contract_version'], EXPECTED_ACCESS_RECEIPT_CONTRACT_VERSION)
+        self.assertEqual(self.schema['contract_version'], EXPECTED_ACCESS_RECEIPT_CONTRACT_VERSION)
         self.assertEqual(self.schema['$id'], 'urn:sage:contracts:access-receipt:v1')
         endpoint = self.schema['endpoints'][0]
         self.assertEqual(endpoint['path'], '/api/desktop/store/access-plans/{plan_code}/receipt')
         self.assertEqual(endpoint['kind'], 'action')
+
+    def test_epoch14_host_signature_verification_state_and_wire_plan_digest_policy(self):
+        policy = self.schema['host_signature_policy']
+        self.assertEqual(
+            set(policy['host_signature_verification_states']),
+            {'verified', 'unverified', 'invalid', 'missing'},
+        )
+        self.assertEqual(policy['default_when_absent'], 'unverified')
+        self.assertTrue(policy['store_must_not_treat_unverified_as_verified'])
+        self.assertTrue(policy['plan_sha256_must_equal_wire_payload_sha256_including_seat_id'])
+        receipt_props = self.schema['$defs']['Receipt']['properties']
+        self.assertIn('host_signature_verification_state', receipt_props)
+        self.assertNotIn('host_signature_verified', receipt_props)
 
     def test_model_enums_and_idempotency_match_contract(self):
         defs = self.schema['$defs']
@@ -525,7 +572,14 @@ class FirstChainBindingContractTests(TestCase):
         catalog_path = Path(__file__).resolve().parents[1] / 'src' / 'data' / 'sage-catalog.js'
         raw = catalog_path.read_text(encoding='utf-8')
         people = json.loads(raw[raw.find('{'):raw.rfind('}') + 1])['people']
-        index_by_id = {person['id']: idx for idx, person in enumerate(people, start=1)}
+        index_by_id = {}
+        for idx, person in enumerate(people, start=1):
+            person_id = str(person.get('id') or '')
+            if re.fullmatch(r'AGT-\d{3}', person_id):
+                index_by_id[person_id] = idx
+            avatar_match = re.search(r'(AGT-\d{3})\.webp$', str(person.get('avatar') or ''))
+            if avatar_match:
+                index_by_id[avatar_match.group(1)] = idx
         for seat in self.seats['seats']:
             expected = f"specialist-seat-{index_by_id[seat['seat_id']]:02d}"
             self.assertEqual(seat['store_seat_ref'], expected, seat['seat_id'])
@@ -662,7 +716,7 @@ def _load_audit_module():
 
 
 class ContractsPinAlignmentTests(TestCase):
-    def test_local_contracts_pin_manifest_locks_36_contracts_epoch_v13(self):
+    def test_local_contracts_pin_manifest_locks_44_contracts_epoch_v14(self):
         self.assertTrue(LOCAL_PIN_PATH.is_file(), f'missing {LOCAL_PIN_PATH}')
         pin = json.loads(LOCAL_PIN_PATH.read_text(encoding='utf-8'))
         self.assertEqual(pin['pin_format'], 'sage-contracts-pin-v1.1')
@@ -715,8 +769,8 @@ class SellerSanitizationContractTests(TestCase):
         """[runtime-conformance] Verifies all 24 D04-05 rules match serializer & breaker 1:1."""
         audit_mod = _load_audit_module()
         self.assertEqual(self.ruleset['contract'], 'sage-d04-05-seller-sanitization-v1')
-        self.assertEqual(self.ruleset['contract_version'], EXPECTED_CONTRACT_VERSION)
-        self.assertEqual(self.schema['contract_version'], EXPECTED_CONTRACT_VERSION)
+        self.assertEqual(self.ruleset['contract_version'], EXPECTED_SANITIZATION_CONTRACT_VERSION)
+        self.assertEqual(self.schema['contract_version'], EXPECTED_SANITIZATION_CONTRACT_VERSION)
         contract_rules = [
             (r['rule_id'], r['pattern'], 'i' in r.get('flags', ''))
             for r in self.ruleset['rules']
@@ -851,8 +905,198 @@ class Epoch12RegistriesContractTests(TestCase):
         self.assertIn('desktop-token-revoked', {row['code'] for row in err_reg['codes']})
         prov_schema = json.loads(IDENTITY_PROV_SCHEMA_PATH.read_text(encoding='utf-8'))
         prov_fixtures = json.loads(IDENTITY_PROV_FIXTURES_PATH.read_text(encoding='utf-8'))
-        self.assertEqual(prov_schema['contract_version'], EXPECTED_CONTRACT_VERSION)
-        self.assertGreaterEqual(len(prov_fixtures.get('valid_cases', [])), 4)
-        self.assertGreaterEqual(len(prov_fixtures.get('invalid_cases', [])), 2)
+        self.assertEqual(prov_schema['contract_version'], EXPECTED_IDENTITY_PROV_CONTRACT_VERSION)
+        self.assertEqual(len(prov_fixtures.get('valid_cases', [])), 8)
+        self.assertEqual(len(prov_fixtures.get('invalid_cases', [])), 9)
         bindings_schema = json.loads(BINDINGS_SCHEMA_PATH.read_text(encoding='utf-8'))
         self.assertIn('$defs', bindings_schema)
+
+    def test_epoch14_registries_mcp_catalog_sagepack_and_commercial_catalog(self):
+        mcp_reg = json.loads(MCP_TOOLS_REGISTRY_PATH.read_text(encoding='utf-8'))
+        self.assertEqual(mcp_reg['contract_version'], '1.4')
+        self.assertEqual(mcp_reg['total_tools'], 11)
+        self.assertEqual(mcp_reg['enabled_tools'], 10)
+        self.assertEqual(mcp_reg['stub_tools'], ['sage_provide_input'])
+        self.assertEqual(len(mcp_reg['tools']), 11)
+        backend_all = [row[0] for row in store_mcp.ALL_TOOLS]
+        backend_public = [row[0] for row in store_mcp.TOOLS]
+        registry_names = [row['name'] for row in mcp_reg['tools']]
+        self.assertEqual(backend_all, registry_names)
+        self.assertEqual(len(backend_public), 10)
+        self.assertEqual(set(store_mcp.HIDDEN_STUB_TOOLS), {'sage_provide_input'})
+        self.assertEqual([n for n in backend_all if n not in store_mcp.HIDDEN_STUB_TOOLS], backend_public)
+        stub_rows = [row for row in mcp_reg['tools'] if row.get('stub') is True]
+        self.assertEqual([row['name'] for row in stub_rows], ['sage_provide_input'])
+        self.assertTrue(stub_rows[0]['hidden_from_default_tools_list'])
+
+        commercial = json.loads(COMMERCIAL_CATALOG_PATH.read_text(encoding='utf-8'))
+        self.assertEqual(commercial.get('sellable_sku_count'), 12)
+
+        bundle_schema = json.loads(ARTIFACT_BUNDLE_SCHEMA_PATH.read_text(encoding='utf-8'))
+        self.assertEqual(bundle_schema['metadata']['signature_algorithm'], 'ed25519')
+        self.assertEqual(bundle_schema['metadata']['trust_anchor'], 'host_compiled_official_public_key_ring')
+        self.assertTrue(bundle_schema['metadata']['response_supplied_pinnedPublicKeyPem_forbidden'])
+        self.assertTrue(bundle_schema['metadata']['self_signed_bundle_forbidden'])
+        key_id_re = re.compile(bundle_schema['$defs']['KeyId']['pattern'])
+        self.assertTrue(key_id_re.fullmatch(store_v2_wave2_bundles.SAGEPACK_TEST_KID))
+        self.assertTrue(key_id_re.fullmatch(store_v2_wave2_bundles.SAGEPACK_OFFICIAL_KID))
+        self.assertEqual(store_v2_wave2_bundles.SAGEPACK_TEST_KID, 'sage-trust-test-v1')
+
+        market_md = (REPO_ROOT / 'install' / 'market.md').read_text(encoding='utf-8')
+        for tool_name in backend_public:
+            self.assertIn(tool_name, market_md)
+        self.assertIn('sage_provide_input', market_md)
+        self.assertIn('空桩', market_md)
+
+
+@skipUnless(EPOCH12_AVAILABLE, SKIP_REASON)
+class IdentityProvisioningEpoch14ContractTests(TestCase):
+    """[runtime-conformance] Drives all 8 positive + 9 negative identity-provisioning fixtures."""
+
+    @classmethod
+    def setUpTestData(cls):
+        cls.fixtures = json.loads(IDENTITY_PROV_FIXTURES_PATH.read_text(encoding='utf-8'))
+        cls.rsa_key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
+        cls.jwks = [public_jwk(cls.rsa_key, 'rsa-prov-1', 'RS256')]
+
+    def setUp(self):
+        desktop_auth.reset_jwks_cache()
+        self.fetch = mock.patch.object(desktop_auth, '_fetch_jwks', side_effect=lambda uri: self.jwks)
+        self.fetch.start()
+        self.addCleanup(self.fetch.stop)
+        self.env = mock.patch.dict(os.environ, {
+            'SAGE_DESKTOP_OIDC_ISSUER': ISSUER,
+            'SAGE_DESKTOP_OIDC_JWKS_URI': JWKS_URI,
+            'SAGE_DESKTOP_OIDC_AUDIENCE': AUDIENCE,
+            'SAGE_DESKTOP_OIDC_CLIENT_ID': CLIENT_ID,
+            'SAGE_DESKTOP_OIDC_SCOPE': SCOPE,
+        })
+        self.env.start()
+        self.addCleanup(self.env.stop)
+
+    def _token(self, **claims):
+        now = int(time.time())
+        payload = {
+            'iss': ISSUER,
+            'aud': [AUDIENCE],
+            'sub': claims.pop('sub', 'sub-prov-contract'),
+            'client_id': CLIENT_ID,
+            'scope': SCOPE,
+            'exp': now + 300,
+            'nbf': now - 10,
+        }
+        payload.update(claims)
+        return sign(payload, self.rsa_key, 'rsa-prov-1')
+
+    def test_eight_positive_and_nine_negative_fixtures_shape_and_claims(self):
+        valid = self.fixtures['valid_cases']
+        invalid = self.fixtures['invalid_cases']
+        self.assertEqual(len(valid), 8)
+        self.assertEqual(len(invalid), 9)
+        valid_ids = {item['id'] for item in valid}
+        for item in valid:
+            rec = item['record']
+            if rec.get('record_type') == 'account_deleted_tombstone':
+                self.assertTrue(rec['permanent'])
+                self.assertTrue(rec['revoke_before_identity_delete'])
+                self.assertTrue(rec['ignores_iat'])
+                self.assertEqual(rec['auth_error_http'], 401)
+                self.assertEqual(rec['auth_error_code'], 'desktop-token-revoked')
+                self.assertEqual(rec['auth_error_reason'], 'account_deleted')
+                self.assertTrue(rec['duplicate_provisioning_forbidden'])
+            else:
+                claims = rec['claims']
+                self.assertIn('phone_number_verified', claims)
+                self.assertNotIn('phone_verified', claims)
+                if isinstance(claims.get('phone_number'), str):
+                    self.assertTrue(claims['phone_number'].startswith('+'))
+                if rec['outcome']['decision'] == 'rate_limited':
+                    self.assertEqual(rec['outcome']['http_status'], 429)
+                    self.assertIsNotNone(rec['outcome']['retry_after_seconds'])
+        for item in invalid:
+            self.assertIn(item['base'], valid_ids, item['id'])
+            self.assertTrue(item['mutations'], item['id'])
+            self.assertEqual(item['expect'], 'fail', item['id'])
+
+    def test_standard_phone_only_browser_first_and_legacy_plus_e164_rejection(self):
+        from .identity_link import verified_phone_from_claims
+        valid_by_id = {item['id']: item['record'] for item in self.fixtures['valid_cases']}
+        aux_claims = dict(valid_by_id['prov-email-verified-phone-e164-auxiliary-link']['claims'])
+        e164_phone = verified_phone_from_claims(aux_claims)
+        self.assertIsNotNone(e164_phone)
+        self.assertTrue(e164_phone.startswith('+'))
+
+        # Negative fixture: legacy phone_verified claim must fail closed.
+        legacy_claims = dict(aux_claims)
+        legacy_claims.pop('phone_number_verified', None)
+        legacy_claims['phone_verified'] = False
+        self.assertIsNone(verified_phone_from_claims(legacy_claims))
+
+        # Negative fixture: missing leading '+' E.164 must fail closed.
+        no_plus_claims = dict(aux_claims)
+        no_plus_claims['phone_number'] = aux_claims['phone_number'].lstrip('+')
+        self.assertIsNone(verified_phone_from_claims(no_plus_claims))
+
+        # Runtime: verified phone-only (no verified email) -> 403 desktop-account-not-linked.
+        phone_only_tokens = (
+            self._token(sub='sub-phone-only-ok', phone_number=aux_claims['phone_number'], phone_number_verified=True),
+            self._token(sub='sub-phone-only-legacy', phone_number=aux_claims['phone_number'], phone_verified=True),
+            self._token(
+                sub='sub-phone-only-no-plus',
+                phone_number=aux_claims['phone_number'].lstrip('+'),
+                phone_number_verified=True,
+            ),
+        )
+        for idx, token in enumerate(phone_only_tokens):
+            res = Client().get(
+                '/api/desktop/account',
+                HTTP_AUTHORIZATION=f'Bearer {token}',
+                REMOTE_ADDR=f'10.99.0.{idx + 1}',
+            )
+            self.assertEqual(res.status_code, 403, res.content)
+            self.assertEqual(res.json(), {'state': 'refused', 'code': 'desktop-account-not-linked'})
+
+    def test_verified_email_with_auxiliary_phone_provisions_and_account_deleted_tombstone(self):
+        valid_by_id = {item['id']: item['record'] for item in self.fixtures['valid_cases']}
+        aux_claims = valid_by_id['prov-email-verified-phone-e164-auxiliary-link']['claims']
+        token = self._token(
+            sub='sub-prov-email-aux',
+            email='aux-contract@example.test',
+            email_verified=True,
+            phone_number=aux_claims['phone_number'],
+            phone_number_verified=True,
+        )
+        res = Client().get(
+            '/api/desktop/account',
+            HTTP_AUTHORIZATION=f'Bearer {token}',
+            REMOTE_ADDR='10.99.1.1',
+        )
+        self.assertEqual(res.status_code, 200, res.content)
+        mapping = desktop_auth.ExternalIdentity.objects.get(issuer=ISSUER, subject='sub-prov-email-aux')
+        self.assertTrue(mapping.user.is_active)
+
+        # account_deleted permanent tombstone: 401 + reason=account_deleted even with future iat.
+        DesktopTokenRevocation.objects.create(
+            issuer=ISSUER,
+            subject='user-erased-001',
+            jti='',
+            revoked_before=timezone.now() - timedelta(minutes=5),
+            reason='account_deleted',
+        )
+        erased_token = self._token(
+            sub='user-erased-001',
+            email='erased@example.test',
+            email_verified=True,
+            iat=int(time.time()) + 3600,
+        )
+        erased_res = Client().get(
+            '/api/desktop/account',
+            HTTP_AUTHORIZATION=f'Bearer {erased_token}',
+            REMOTE_ADDR='10.99.1.2',
+        )
+        self.assertEqual(erased_res.status_code, 401, erased_res.content)
+        self.assertEqual(
+            erased_res.json(),
+            {'state': 'refused', 'code': 'desktop-token-revoked', 'reason': 'account_deleted'},
+        )
+        self.assertFalse(desktop_auth.ExternalIdentity.objects.filter(subject='user-erased-001').exists())

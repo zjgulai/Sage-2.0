@@ -16,10 +16,13 @@ from .desktop_governance.models import (
     ConnectorConnection,
     DepartmentDomainMember,
     DepartmentMember,
+    DutySlotEvent,
     GovernanceDepartment,
     KnowledgeBase,
     KnowledgeResource,
     WorkflowRef,
+    validate_duty_slot_event_chain,
+    verify_duty_slot_event_chain,
 )
 from .models import BillingAccount, ExternalIdentity, Membership
 
@@ -181,9 +184,14 @@ class DesktopGovernanceTests(TestCase):
         denied = self.post('/api/desktop/knowledge/query-preview',
                            {'baseId': str(domain_denied.base_id), 'query': 'secret'}).json()
         self.assertEqual(denied['state'], 'denied')
-        self.assertEqual(denied['deniedCount'], 1)
+        self.assertEqual(denied['reason'], 'knowledge-access-denied')
+        self.assertNotIn('deniedCount', denied)
         self.assertNotIn('secret 999', json.dumps(denied))
         self.assertNotIn('items', denied)
+        no_retrieve = self.kb('personal', str(self.user.pk), tiers=('write',))
+        tier_denied = self.post('/api/desktop/knowledge/query-preview',
+                                {'baseId': str(no_retrieve.base_id), 'query': 'secret'}).json()
+        self.assertEqual(denied, tier_denied)
 
     def test_usage_protocol_is_never_a_filter(self):
         base = self.kb()
@@ -374,7 +382,103 @@ class DesktopGovernanceTests(TestCase):
         self.assertEqual(base.connector_removed_reason, 'connector-revoked')
         after = self.post('/api/desktop/knowledge/query-preview',
                           {'baseId': str(base.base_id), 'query': 'secret'}).json()
-        self.assertEqual((after['state'], after['reason']), ('denied', 'knowledge-connector-removed'))
+        self.assertEqual((after['state'], after['reason']), ('denied', 'knowledge-access-denied'))
+
+    def test_validate_range_tier_denial_matches_scope_denial_and_precreation_filters_grants(self):
+        connector = self.connector(external='shop-precreate')
+        no_write = self.kb(scope='personal', owner_ref=str(self.user.pk), tiers=('retrieve',),
+                           connector=connector)
+        write_denied = self.post('/api/desktop/knowledge/validate-range', {
+            'baseId': str(no_write.base_id),
+            'connectionId': str(connector.connection_id),
+            'rangeMode': 'entire_connection',
+        })
+        self.assertEqual((write_denied.status_code, write_denied.json()['code']),
+                         (403, 'knowledge-scope-denied'))
+
+        own = self.kb(scope='personal', owner_ref=str(self.user.pk), connector=connector)
+        other = self.kb(scope='personal', owner_ref=str(self.member.pk), connector=connector)
+        self.resource(own, 'c-own', '自有容器', dynamic=True)
+        self.resource(other, 'c-other', '他人容器', dynamic=True)
+        allowed = self.post('/api/desktop/knowledge/validate-range', {
+            'connectionId': str(connector.connection_id),
+            'rangeMode': 'scoped_containers',
+            'containerRefs': [{'externalId': 'c-own', 'isDynamicContainer': True}],
+        }).json()
+        self.assertEqual(allowed['validationState'], 'verified')
+        blocked = self.post('/api/desktop/knowledge/validate-range', {
+            'connectionId': str(connector.connection_id),
+            'rangeMode': 'scoped_containers',
+            'containerRefs': [{'externalId': 'c-other', 'isDynamicContainer': True}],
+        }).json()
+        self.assertEqual(blocked['validationState'], 'inaccessible')
+
+    def test_internal_oidc_revocation_downgrade_receipt_is_isolated(self):
+        connector = self.connector(
+            external='shop-internal-oidc',
+            revocation_endpoint='https://10.0.0.8/oidc/revoke',
+        )
+        with mock.patch('backend.desktop_governance.api._open_revoke') as opener:
+            response = self.post(
+                f'/api/desktop/connectors/{connector.connection_id}/revoke',
+                {'token': 'internal-oidc-token'},
+            )
+        self.assertEqual(response.status_code, 200, response.content)
+        body = response.json()
+        self.assertEqual(body['local'], 'revoked')
+        self.assertEqual((body['remote'], body['code']),
+                         ('unavailable', 'remote-revoke-unavailable'))
+        self.assertEqual(body['remoteRevocationPolicy'], 'internal-oidc-dynamic-revoke-isolated')
+        opener.assert_not_called()
+        self.assertNotIn('internal-oidc-token', json.dumps(body))
+        connector.refresh_from_db()
+        self.assertEqual(connector.auth_state, 'revoked')
+
+    def test_duty_slot_event_prev_event_hash_chain_continuity(self):
+        import uuid
+        from types import SimpleNamespace
+
+        slot_id = uuid.uuid4()
+
+        def _event(seq, prev_hash, event_hash):
+            return DutySlotEvent.objects.create(
+                account=self.account,
+                slot_id=slot_id,
+                sequence_no=seq,
+                business_domain_id='产品与创新',
+                event_type='slot_defined',
+                operating_scope_json={'schema_version': '1.0'},
+                operating_scope_sha256='a' * 64,
+                bound_candidate_ref='workflow:content-review@1.3.0',
+                prev_event_hash=prev_hash,
+                event_hash=event_hash,
+                actor_user=self.user,
+            )
+
+        first = _event(1, '', '1' * 64)
+        second = _event(2, '1' * 64, '2' * 64)
+        third = _event(3, '2' * 64, '3' * 64)
+        self.assertEqual(validate_duty_slot_event_chain([third, first, second]), (True, ''))
+        self.assertEqual(verify_duty_slot_event_chain(self.account.pk, slot_id), (True, ''))
+
+        broken_prev = SimpleNamespace(sequence_no=2, id=uuid.uuid4(),
+                                      prev_event_hash='f' * 64, event_hash='4' * 64)
+        self.assertEqual(
+            validate_duty_slot_event_chain([first, broken_prev]),
+            (False, 'DUTY_SLOT_CHAIN_PREV_HASH_MISMATCH'),
+        )
+        gap = SimpleNamespace(sequence_no=5, id=uuid.uuid4(),
+                              prev_event_hash='3' * 64, event_hash='5' * 64)
+        self.assertEqual(
+            validate_duty_slot_event_chain([first, second, third, gap]),
+            (False, 'DUTY_SLOT_CHAIN_SEQUENCE_GAP'),
+        )
+        bad_first = SimpleNamespace(sequence_no=1, id=uuid.uuid4(),
+                                    prev_event_hash='a' * 64, event_hash='6' * 64)
+        self.assertEqual(
+            validate_duty_slot_event_chain([bad_first]),
+            (False, 'DUTY_SLOT_CHAIN_FIRST_PREV_HASH_NON_EMPTY'),
+        )
 
     def test_duplicate_range_refs_and_64kb_governance_limit(self):
         connector = self.connector()

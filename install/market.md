@@ -18,6 +18,9 @@ description: 接入 Sage Store 的按结果计费出海工作流（工业级内�
 - 采集电商平台和社媒的公开数据，要带出处的结构化数据集（外部数据采集）
 - 读广告报表，找问题、给调整建议（广告诊断）
 - 按一条爆款视频的结构，给自己的商品复刻一条投放视频（爆款复刻）
+- 汇总公开评论的情绪倾向与差评退货原因，输出负向聚类和改良建议（用户情绪分析）
+- 聚合品类或竞品评论证据，提炼未满足需求、差评痛点与新品改良机会（VOC 机会点洞察）
+- 基于公开评价与星级结构测算代理 NPS 区间及推荐/贬损核心归因（VOC NPS 测算）
 
 工作流是否已上架，以 `sage_search` 返回的 `status` 为准：`listed` 是已上架，`preparing` 是筹备中。筹备中的工作流可以查看说明，不能报价和运行；对它调用 `sage_quote` 会返回 `WORKFLOW_NOT_READY` 和详情页地址 `detail_url`。用户想要这个工作流时，把地址交给用户，由用户自己在网页登记需求，不要替用户登记。
 
@@ -89,7 +92,7 @@ description: 接入 Sage Store 的按结果计费出海工作流（工业级内�
 1. 先用 `sage_search` 找工作流，用 `sage_describe` 读输入要求、交付物、结果单位和不收费情形。
 2. 运行前必须调用 `sage_quote` 报价，把预计消耗、最多消耗告诉用户，用户明确同意后才调用 `sage_run`。不要替用户做决定。
 3. `sage_quote` 返回超出单次上限（`NEEDS_WEB_CONFIRM`）时，把网页确认链接交给用户，由用户在网页确认，不要绕过。
-4. 运行中返回 `NEED_INPUT` 时，把问题原样问用户，拿到回答后调用 `sage_provide_input` 继续。
+4. 运行中返回 `NEED_INPUT` 时，把问题原样问用户；`sage_provide_input` 当前为空桩且默认从 `tools/list` 隐藏（会返回 `INPUT_NOT_NEEDED`），暂未对外开放。
 5. 交付后调用 `sage_get_run` 取交付物，告诉用户实际扣了多少 credits、申诉截止时间。用户满意可以调用 `sage_accept` 提前结束申诉期；不满意调用 `sage_appeal`；什么都不做，3 天后自动按已验收处理。
 6. 报价和运行都按 Key 的月度预算、单次上限和账户月度总预算控制；被拦截时把原因告诉用户，请账户所有者在 API Key 页调整。
 
@@ -102,7 +105,7 @@ description: 接入 Sage Store 的按结果计费出海工作流（工业级内�
 | `sage_upload` | 上传本次运行的输入文件 |
 | `sage_quote` | 报价：预计消耗、上限、有效期；超出单次上限给网页确认链接 |
 | `sage_run` | 按报价发起运行（报价编号 + 幂等键） |
-| `sage_provide_input` | 补充输入后继续运行 |
+| `sage_provide_input` | 空桩（`stub: true`，默认隐藏，暂未对外开放；恒返回 `INPUT_NOT_NEEDED`） |
 | `sage_get_run` | 查状态、取交付物、实际扣的 credits、申诉截止时间 |
 | `sage_accept` | 确认验收，提前结束申诉期 |
 | `sage_appeal` | 提交申诉 |

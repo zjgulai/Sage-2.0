@@ -12,6 +12,11 @@ UD04_IMMUTABLE_TABLES = (
     'desktop_governance_competencyevidencerecord',
 )
 
+# Wave 2 migration registry: PostgreSQL `BEFORE TRUNCATE` statement triggers for all
+# UD04_IMMUTABLE_TABLES are registered as a Wave 2 hardening follow-up (row-level
+# BEFORE UPDATE/DELETE triggers below do not fire on TRUNCATE).
+WAVE2_PG_BEFORE_TRUNCATE_TABLES = UD04_IMMUTABLE_TABLES
+
 PG_FORWARD_STATEMENTS = (
     """
     CREATE OR REPLACE FUNCTION desktop_gov_immutable_guard()

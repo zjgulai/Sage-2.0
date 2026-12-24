@@ -15,8 +15,8 @@ from . import store_catalog, store_runs, store_web
 from .http import client_ip
 from .models import StoreApiKey, StoreKeyCall, StoreRun, StoreWorkflow
 from .store import WORKFLOW_CATALOG, canonical_workflow_slug
-from .store_keys import (KEY_PATTERN, account_balance, budget_dict, cross_site, install_url, key_hash,
-                         month_reserved, month_spent, site, usable)
+from .store_keys import (KEY_PATTERN, account_balance, apply_cors, budget_dict, cors_preflight, cross_site,
+                         install_url, key_hash, month_reserved, month_spent, site, usable)
 
 logger = logging.getLogger('sage')
 PROTOCOL_VERSIONS = ('2025-06-18', '2025-03-26', '2024-11-05')
@@ -43,7 +43,7 @@ _LANG = {'type': 'string', 'enum': ['zh', 'en'], 'description': '返回语言，
 _WORKFLOW = {'type': 'string', 'description': '工作流编号，例如 content-review'}
 _RUN = {'type': 'string', 'description': '运行编号'}
 
-TOOLS = (
+ALL_TOOLS = (
     ('sage_search', '找当前 Key 可用的工作流；include_market 为 true 时列出全市场工作流。返回编号、名称、结果单位、单价、状态和是否可用。',
      _schema({'query': {'type': 'string', 'description': '关键词，可选'},
               'scene': {'type': 'string', 'description': '场景，可选'},
@@ -81,7 +81,12 @@ TOOLS = (
               'objective': {'type': 'string', 'description': '诊断目标，可选；最多 500 字'},
               'lang': _LANG}), False),
 )
-_TOOL_SCHEMAS = {name: schema for name, _, schema, _ in TOOLS}
+# Permanent stub kept in ALL_TOOLS for full dispatch/catalog parity with
+# web-store/src/lib/mcp-tools-catalog.ts (11 tools), but hidden from the default
+# public TOOLS advertisement and tools/list response (10 public tools).
+HIDDEN_STUB_TOOLS = frozenset({'sage_provide_input'})
+TOOLS = tuple(tool for tool in ALL_TOOLS if tool[0] not in HIDDEN_STUB_TOOLS)
+_TOOL_SCHEMAS = {name: schema for name, _, schema, _ in ALL_TOOLS}
 
 
 def tool_list():
@@ -408,6 +413,13 @@ def _unauthorized(id_):
 
 @csrf_exempt
 def mcp(request):
+    preflight = cors_preflight(request)
+    if preflight is not None:
+        return preflight
+    return apply_cors(request, _handle_mcp(request))
+
+
+def _handle_mcp(request):
     if request.method != 'POST':
         response = HttpResponse(status=405)
         response['Allow'] = 'POST'

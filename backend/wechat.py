@@ -23,6 +23,18 @@ from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 WECHAT_EGRESS_PROXY = 'http://egress:3128'
 
 
+def validate_wechat_egress_configuration():
+    """Fail production startup when live WeChat would bypass the restricted egress."""
+    from django.conf import settings
+    from django.core.exceptions import ImproperlyConfigured
+    if getattr(settings, 'ENVIRONMENT', None) != 'production':
+        return
+    live = (getattr(settings, 'BILLING_WECHAT_LIVE_ENABLED', False) is True or
+            getattr(settings, 'BILLING_WECHAT_LIVE_REFUND_ENABLED', False) is True)
+    if live and not getattr(settings, 'BILLING_WECHAT_EGRESS_PROXY', ''):
+        raise ImproperlyConfigured('Production WeChat live requires BILLING_WECHAT_EGRESS_PROXY')
+
+
 def _text(value, pattern):
     if type(value) is not str or not re.fullmatch(pattern, value):
         raise ValueError
