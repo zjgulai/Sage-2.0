@@ -86,15 +86,25 @@ def audit_dockerfile_and_ignore():
     for required in ('!web-store/', '!web-store/**', '**/node_modules', 'web-store/.next', 'web-store/out', 'web-store/out-internal'):
         assert required in ignore_lines, f'.dockerignore missing required rule: {required}'
 
-    # Host nginx-sagegogo.conf must remain untouched in git working tree.
-    host_diff = subprocess.run(
-        ['git', 'status', '--porcelain', '--', str(HOST_NGINX.relative_to(ROOT))],
-        cwd=ROOT,
-        check=True,
-        capture_output=True,
-        text=True,
-    ).stdout.strip()
-    assert host_diff == '', f'Forbidden modification detected on {HOST_NGINX.relative_to(ROOT)}: {host_diff}'
+    # Host nginx-sagegogo.conf hardening: OAuth metadata allowed before dotfile deny,
+    # 308 slash normalization, sanitized sage_edge logs, 65s timeouts, and CORS preflight.
+    host_nginx = HOST_NGINX.read_text(encoding='utf-8')
+    assert 'location = /.well-known/oauth-protected-resource' in host_nginx
+    host_dotfile_deny = 'location ~ /\\.'
+    if host_dotfile_deny in host_nginx:
+        assert host_nginx.index('location = /.well-known/oauth-protected-resource') < host_nginx.index(
+            host_dotfile_deny
+        )
+    # The container gateway owns the dotfile deny; OAuth metadata must win over it.
+    gateway_nginx = DOCKER_NGINX.read_text(encoding='utf-8')
+    assert gateway_nginx.index('location = /.well-known/oauth-protected-resource') < gateway_nginx.index(
+        'location ~ /\\.'
+    )
+    assert 'location = /mcp/v1/' in host_nginx and 'return 308 /mcp/v1;' in host_nginx
+    assert 'log_format sage_edge' in host_nginx
+    assert 'proxy_read_timeout 65s;' in host_nginx
+    assert 'proxy_buffering off;' in host_nginx
+    assert 'Access-Control-Allow-Origin $sage_edge_cors_origin;' in host_nginx
 
 
 def audit_build_release_artifacts():
@@ -271,6 +281,8 @@ def audit_docker_nginx():
         ('', '/', 'no-cache'),
         ('', '/index.html', 'no-cache'),
         ('', '/robots.txt', 'no-cache'),
+        ('', '/releases', 'no-cache'),
+        ('', '/releases/', 'no-cache'),
         ('a1b2c3d4e5f6', '/assets/earth-texture.webp', 'public, max-age=31536000, immutable'),
         ('', '/assets/og/sage-share.jpg', 'public, max-age=86400'),
     ]

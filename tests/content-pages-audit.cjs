@@ -105,7 +105,7 @@ for(const note of ['工程方法参考','以上为业务判断示例','外部工
 for(const note of ['企业实施结构示意，非实时操作界面','以上为实施与交付结构示意'])assert.ok(!read('src/pages/enterprise.html').includes(note),note);
 for(const removed of ['at-work-scene','at-domain-grid','data-person='])assert.ok(!read('src/pages/team.html').includes(removed),removed);
 assert.ok(!read('src/pages/team.html').includes('方案参数'),'Unconfirmed orchestration limits stay off the page');
-for(const content of ['四种角色，责任从不含糊','七步闭环，你在关键处拍板','三张图，让每一次编排都有依据','越用，越懂你的业务','找到专家、了解专家、创建专家','50 个专业岗位，覆盖出海经营全链路'])assert.ok(read('src/pages/team.html').includes(content),content);
+for(const content of ['四种角色，责任从不含糊','七步闭环，你在关键处拍板','三张图，让每一次编排都有依据','越用，越懂你的业务','找到专家、了解专家、创建专家','当前开放 53 席岗位专家，覆盖出海经营全链路'])assert.ok(read('src/pages/team.html').includes(content),content);
 assert.equal((read('src/pages/team.html').match(/<span class="at-loop-index">/g)||[]).length,7,'Seven-step closed loop');
 for(const removed of ['at-toolbar','at-scene-tools','id="at-status"','id="at-search"'])assert.ok(!read('src/pages/team.html').includes(removed),removed);
 assert.ok(!read('src/pages/ai-team.js').includes('at-ensemble-left'));

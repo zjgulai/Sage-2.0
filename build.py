@@ -42,11 +42,56 @@ def read_text(relative_path):
 
 DESKTOP_RELEASE = json.loads(read_text('src/desktop-release.json'))
 
+DEPRECATED_STORE_SCRIPTS = frozenset({
+    'store.js', 'store-device.js', 'store-run.js', 'store-confirm.js',
+    'store-en.js', 'store-device-en.js', 'store-run-en.js', 'store-confirm-en.js',
+})
+
+def parse_catalog(relative_path):
+    source = read_text(relative_path)
+    if 'window.SAGE_CATALOG' not in source:
+        raise ValueError(f'Expected window.SAGE_CATALOG in {relative_path}')
+    return json.loads(source.split('=', 1)[1].strip().rstrip(';'))
+
+CATALOG = parse_catalog('src/data/sage-catalog.js')
+
+def catalog_facts(catalog=None):
+    """Single factual source for staffing and scenario counts."""
+    catalog = catalog or CATALOG
+    staffing = catalog.get('staffing') or {}
+    expected = {
+        'managementRoles': 3,
+        'specialistRoles': 50,
+        'openExpertSeats': 53,
+        'expansionBlueprintSeats': 102,
+        'businessScenarios': 10,
+        'specialistDomains': 8,
+    }
+    for key, value in expected.items():
+        if staffing.get(key) != value:
+            raise ValueError(f'sage-catalog staffing.{key} must be {value}, got {staffing.get(key)!r}')
+    if len(catalog.get('people') or []) != expected['specialistRoles']:
+        raise ValueError(f"Expected {expected['specialistRoles']} specialist roles in sage-catalog")
+    if len(catalog.get('scenes') or []) != expected['businessScenarios']:
+        raise ValueError(f"Expected {expected['businessScenarios']} scenes in sage-catalog")
+    if len(catalog.get('domains') or []) != expected['specialistDomains']:
+        raise ValueError(f"Expected {expected['specialistDomains']} domains in sage-catalog")
+    return {
+        'management_roles': staffing['managementRoles'],
+        'specialist_roles': staffing['specialistRoles'],
+        'open_seats': staffing['openExpertSeats'],
+        'blueprint_seats': staffing['expansionBlueprintSeats'],
+        'business_scenarios': staffing['businessScenarios'],
+        'specialist_domains': staffing['specialistDomains'],
+    }
+
+FACTS = catalog_facts()
+
 def page_metadata(html, name, english=False):
     """Prepare canonical, indexing and share metadata for the launch site."""
     descriptions = {
-        'index': ('Sage 是面向出海品牌的 AI 团队：53 位专业数字员工分头研究、交叉复核，交付有出处的经营结论，执行经你批准。', 'Sage is the AI team for global commerce brands: 53 specialist digital employees research, cross-check and deliver sourced business conclusions, and nothing runs without your approval.'),
-        'team': ('认识 Sage 的 53 位数字员工：8 个专业域的岗位职责、协作方法与复核机制。', 'Meet the 53 Sage digital employees: roles across eight domains, how they collaborate and how their work is reviewed.'),
+        'index': (f'Sage 是面向出海品牌的 AI 团队：当前开放 {FACTS["open_seats"]} 席岗位专家 / {FACTS["blueprint_seats"]} 席扩编蓝图，覆盖 {FACTS["business_scenarios"]} 大经营场景，分头研究、交叉复核，交付有出处的经营结论，执行经你批准。', f'Sage is the AI team for global commerce brands: {FACTS["open_seats"]} open expert seats and a {FACTS["blueprint_seats"]}-seat expansion blueprint across {FACTS["business_scenarios"]} core business scenarios, research, cross-check and deliver sourced business conclusions, and nothing runs without your approval.'),
+        'team': (f'认识 Sage 的 {FACTS["open_seats"]} 席岗位专家（{FACTS["blueprint_seats"]} 席扩编蓝图）：{FACTS["specialist_domains"]} 个专业域的岗位职责、协作方法与复核机制。', f'Meet the {FACTS["open_seats"]} open expert seats at Sage and its {FACTS["blueprint_seats"]}-seat expansion blueprint: roles across {FACTS["specialist_domains"]} domains, how they collaborate and how their work is reviewed.'),
         'enterprise': ('了解 Sage 标准产品与专项实施的合作方式、阶段成果及验收安排。', 'Explore Sage product procurement, enterprise implementation, deliverables and acceptance stages.'),
         'docs': ('阅读 Sage 产品规则、场景说明、账户及订阅帮助文档。', 'Read Sage product rules, workflow guides, account documentation and subscription help.'),
         'pricing': ('查看 Sage 个人与企业订阅方案、Sage Credits 与计费规则。', 'Review Sage personal and business plans, Sage Credits and billing rules.'),
@@ -127,8 +172,8 @@ def version_homepage_assets(html):
 
 def team_domains():
     """Render the homepage domain overview from the approved employee catalog."""
-    source = read_text('src/data/sage-catalog.js')
-    catalog = json.loads(source.split('=', 1)[1].strip().rstrip(';'))
+    catalog = parse_catalog('src/data/sage-catalog.js')
+    facts = catalog_facts(catalog)
     domains = {}
     for person in catalog['people']:
         domains.setdefault(person['domain'], []).append(person)
@@ -140,8 +185,8 @@ def team_domains():
         cards.append(f'<li><a href="pages/team.html#organization"><span class="team-domain-faces">{faces}{more}</span>'
                      f'<strong>{escape(domain)}</strong><span class="team-domain-count">{len(people)} 个专业岗位</span>'
                      f'<span class="team-domain-roles">{escape(roles)}</span></a></li>')
-    if sum(len(people) for people in domains.values()) != 50 or len(domains) != 8:
-        raise ValueError('Expected 50 specialist roles across 8 domains')
+    if sum(len(people) for people in domains.values()) != facts['specialist_roles'] or len(domains) != facts['specialist_domains']:
+        raise ValueError(f"Expected {facts['specialist_roles']} specialist roles across {facts['specialist_domains']} domains")
     return (f'<ul class="team-domains">{"".join(cards)}</ul>'
             '<a class="team-domains-link" href="pages/team.html#organization">查看全部岗位与职责 <span aria-hidden="true">→</span></a>')
 
@@ -188,7 +233,178 @@ def unify_page_shells():
                       if (path.parent / m[2]).is_file() else m[0], html)
         path.write_text(add_legal_line(page_metadata(html, name, english), english=english), encoding='utf-8')
 
+def remove_deprecated_store_scripts(directory):
+    """Drop zero-reference legacy store scripts from a build/staging directory."""
+    removed = []
+    for name in sorted(DEPRECATED_STORE_SCRIPTS):
+        path = directory / name
+        if path.exists():
+            path.unlink()
+            removed.append(name)
+    return removed
+
+
+def _catalog_core(data):
+    return {
+        'staffing': data.get('staffing'),
+        'domains': data.get('domains'),
+        'planes': data.get('planes'),
+        'people': [(p['id'], p['name'], p['role'], p['plane'], p['output'], p['domain']) for p in data['people']],
+        'scenes': [
+            (
+                s['id'], s['title'], s['owner'],
+                tuple((t['label'], t['lead'], tuple(t['contributors']), tuple(t['assurance'])) for t in s['team']),
+            )
+            for s in data['scenes']
+        ],
+    }
+
+
+def verify_catalog_contracts():
+    """Keep both catalog sources semantic, consistent and single-sourced."""
+    catalog = parse_catalog('src/data/sage-catalog.js')
+    page_catalog = parse_catalog('src/pages/catalog-data.js')
+    facts = catalog_facts(catalog)
+    catalog_facts(page_catalog)
+    if catalog.get('staffing') != page_catalog.get('staffing'):
+        raise ValueError('sage-catalog.js and catalog-data.js staffing metadata diverged')
+    if _catalog_core(catalog) != _catalog_core(page_catalog):
+        raise ValueError('sage-catalog.js and catalog-data.js contents diverged')
+    for label, data in (
+        ('src/data/sage-catalog.js', catalog),
+        ('src/pages/catalog-data.js', page_catalog),
+    ):
+        people = data['people']
+        scenes = data['scenes']
+        ids = [p['id'] for p in people]
+        scene_ids = [s['id'] for s in scenes]
+        if len(ids) != facts['specialist_roles'] or len(set(ids)) != len(ids):
+            raise ValueError(f'{label}: expected {facts["specialist_roles"]} unique specialist roles')
+        if len(scene_ids) != facts['business_scenarios'] or len(set(scene_ids)) != len(scene_ids):
+            raise ValueError(f'{label}: expected {facts["business_scenarios"]} unique scenes')
+        if len(data['domains']) != facts['specialist_domains']:
+            raise ValueError(f'{label}: expected {facts["specialist_domains"]} domains')
+        for slug in ids + scene_ids:
+            if not re.fullmatch(r'[a-z][a-z0-9-]+', slug):
+                raise ValueError(f'{label}: catalog id {slug!r} is not a semantic slug')
+            if re.match(r'(?:agt|bvs|mgt|ext)(?:-|$)', slug) or slug in {'shopify-ops', 'brand-growth'}:
+                raise ValueError(f'{label}: internal catalog id {slug!r} must stay desensitized')
+        idset = set(ids)
+        for scene in scenes:
+            if scene.get('owner') not in idset:
+                raise ValueError(f'{label}: scene {scene["id"]} has unknown owner {scene.get("owner")!r}')
+            for stage in scene['team']:
+                stage_ids = [stage.get('lead'), *stage.get('contributors', []), *stage.get('assurance', [])]
+                if any(role not in idset for role in stage_ids):
+                    raise ValueError(f'{label}: scene {scene["id"]} stage {stage.get("label")!r} references an unknown role')
+        raw = read_text(label)
+        scrubbed = re.sub(r'"avatar"\s*:\s*"[^"]*"', '', raw)
+        leaked = re.findall(r'\b(?:AGT|BVS|MGT|EXT)-\d+\b|\b(?:SHOPIFY-OPS|BRAND-GROWTH)\b', scrubbed)
+        if leaked:
+            raise ValueError(f'{label}: visible catalog data leaks internal ids: {sorted(set(leaked))[:5]}')
+        source_text = data.get('source', '')
+        if '九场景' in source_text or 'nine-scenarios' in source_text:
+            raise ValueError(f'{label}: catalog source name carries the stale nine-scenario label')
+
+
+def verify_no_deprecated_store_scripts(directory):
+    if not directory.is_dir():
+        return
+    found = sorted(
+        path.relative_to(directory).as_posix()
+        for path in directory.rglob('*')
+        if path.is_file() and path.name in DEPRECATED_STORE_SCRIPTS
+    )
+    if found:
+        raise ValueError(f'Deprecated store scripts leaked into {directory}: {found}')
+
+
+def verify_site_copy(base, include_readme=True):
+    """Enforce the 53-open-seat / 102-blueprint / 10-scenario copy contract."""
+    facts = catalog_facts()
+    zh_seats = f'当前开放 {facts["open_seats"]} 席岗位专家'
+    zh_blueprint = f'{facts["blueprint_seats"]} 席扩编蓝图'
+    zh_scenes = f'{facts["business_scenarios"]} 大经营场景'
+    en_seats = f'{facts["open_seats"]} open expert seats'
+    en_blueprint = f'{facts["blueprint_seats"]}-seat expansion blueprint'
+    en_scenes = f'{facts["business_scenarios"]} core business scenarios'
+    required = {
+        'index.html': (zh_seats, zh_blueprint, zh_scenes),
+        'index-en.html': (en_seats, en_blueprint, en_scenes),
+        'pages/team.html': (zh_seats, zh_blueprint),
+        'pages/team-en.html': (en_seats, en_blueprint),
+        'pages/docs.html': (zh_seats, zh_blueprint, zh_scenes, '品牌建设与社媒增长'),
+        'pages/docs-en.html': (en_seats, en_blueprint, en_scenes, 'Brand building and social growth'),
+    }
+    for relative_path, needles in required.items():
+        path = base / relative_path
+        if not path.is_file():
+            raise ValueError(f'Missing built page for copy contract: {path}')
+        text = path.read_text(encoding='utf-8')
+        for needle in needles:
+            if needle not in text:
+                raise ValueError(f'{path}: missing canonical copy {needle!r}')
+    forbidden = (
+        '八个核心经营场景', '八条核心价值流', '九个经营场景', 'Original eight value streams', '八条价值流原文',
+        'eight core business scenarios', 'eight core business value streams', 'nine business workflows',
+        'Nine business workflows', 'Ten business scenarios', 'Ten business flows',
+        'fifty-three digital employees', 'Fifty-three digital roles', 'fifty independent specialist roles',
+        '五十个独立专业岗位', '五十三个数字员工', '五十三个岗位', '53 位专业数字员工',
+        '完整 102 位员工', '原始 50 人', '新增 50 人',
+    )
+    scan_files = [
+        'index.html', 'index-en.html', 'pages/team.html', 'pages/team-en.html',
+        'pages/docs.html', 'pages/docs-en.html', 'pages/docs-page.js', 'pages/docs-articles-en.js',
+        'pages/catalog-data.js', 'pages/catalog-data-en.js',
+    ]
+    if include_readme:
+        scan_files.append('digital-employees/README.md')
+    for relative_path in scan_files:
+        path = base / relative_path
+        if not path.is_file():
+            # The slim Docker build context intentionally omits the avatar
+            # collection docs; every other copy contract file must exist.
+            if relative_path == 'digital-employees/README.md':
+                continue
+            raise ValueError(f'Missing file for copy audit: {path}')
+        text = path.read_text(encoding='utf-8')
+        for phrase in forbidden:
+            if phrase in text:
+                raise ValueError(f'{path}: forbidden conflicting copy {phrase!r}')
+    if include_readme:
+        readme_path = base / 'digital-employees/README.md'
+        if readme_path.is_file():
+            readme = readme_path.read_text(encoding='utf-8')
+            for needle in (zh_seats, zh_blueprint, '105 行', '52 条扩展预留'):
+                if needle not in readme:
+                    raise ValueError(f'digital-employees/README.md: missing canonical wording {needle!r}')
+
+
+def verify_site_contracts():
+    verify_catalog_contracts()
+    for relative_path in ('pages/catalog-data.js', 'pages/catalog-data-en.js'):
+        data = parse_catalog(relative_path)
+        catalog_facts(data)
+        raw = read_text(relative_path)
+        scrubbed = re.sub(r'"avatar"\s*:\s*"[^"]*"', '', raw)
+        leaked = re.findall(r'\b(?:AGT|BVS|MGT|EXT)-\d+\b|\b(?:SHOPIFY-OPS|BRAND-GROWTH)\b', scrubbed)
+        if leaked:
+            raise ValueError(f'{relative_path}: internal ids leaked in built catalog: {sorted(set(leaked))[:5]}')
+    verify_no_deprecated_store_scripts(ROOT / 'src' / 'pages')
+    verify_no_deprecated_store_scripts(ROOT / 'pages')
+    verify_site_copy(ROOT)
+
+
+def verify_release_contracts(output):
+    verify_site_copy(output, include_readme=False)
+    verify_no_deprecated_store_scripts(output / 'pages')
+    for entry in ('index.html', 'index-en.html', 'robots.txt', 'sitemap.xml'):
+        if not (output / entry).is_file():
+            raise ValueError(f'Missing release artifact: {output / entry}')
+
+
 def build():
+    verify_catalog_contracts()
     html = read_text("src/index.template.html")
     for token, relative_path in BLOCKS.items():
         if html.count(token) != 1:
@@ -211,6 +427,7 @@ def build():
     if "{{WORLD_PILOT_" in html:
         raise ValueError("An unresolved build placeholder remains")
     shutil.copytree(ROOT / "src/pages", ROOT / "pages", dirs_exist_ok=True)
+    remove_deprecated_store_scripts(ROOT / "pages")
     build_localized_pages(ROOT)
     unify_page_shells()
     draft = "--visual-draft" in sys.argv
@@ -223,12 +440,14 @@ def build():
     if not draft:
         (ROOT / 'index-en.html').write_text(add_legal_line(page_metadata(language_dropdown(english_homepage(html), 'index', True), 'index', True), 'pages/', True), encoding='utf-8')
         write_search_files(ROOT)
+        verify_site_contracts()
     if '--release' in sys.argv:
         output = ROOT / 'dist'
         output.mkdir(exist_ok=True)
         for entry in ('index.html', 'index-en.html'):
             shutil.copy2(ROOT / entry, output / entry)
         shutil.copytree(ROOT / 'pages', output / 'pages', dirs_exist_ok=True)
+        remove_deprecated_store_scripts(output / 'pages')
         shutil.copytree(ROOT / 'assets/people', output / 'assets/people', dirs_exist_ok=True,
                         ignore=shutil.ignore_patterns('*.json'))
         shutil.copy2(ROOT / 'assets/favicon.svg', output / 'assets/favicon.svg')
@@ -242,6 +461,7 @@ def build():
         shutil.copytree(ROOT / 'assets/brand', output / 'assets/brand', dirs_exist_ok=True)
         shutil.copytree(ROOT / 'install', output / 'install', dirs_exist_ok=True)
         sync_web_store_export(output)
+        verify_release_contracts(output)
     print(f"Built {destination.name} ({destination.stat().st_size:,} bytes)")
 
 

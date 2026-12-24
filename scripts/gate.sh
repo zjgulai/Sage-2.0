@@ -32,7 +32,7 @@ fi
 
 mkdir -p "$ROOT/tmp" "$(dirname "$RESULT_PATH")"
 
-# 43 top-level backend/*_tests.py + 4 backend/commerce/*_tests.py = 47 as of 2026-12-18.
+# 47 top-level backend/*_tests.py + 4 backend/commerce/*_tests.py = 51 as of 2026-12-24.
 BACKEND_MODULES=()
 while IFS= read -r mod; do
   [[ -n "$mod" ]] && BACKEND_MODULES+=("$mod")
@@ -128,12 +128,12 @@ else
     [[ -f "$cjs" ]] && run_step "audit_$(basename "$cjs" .cjs)" node "$cjs"
   done
 
+  run_step "sage_env_settings_alignment_and_django_smoke" env -u SAGE_DB_NAME "$PYTHON_BIN" tests/sage-env-settings-smoke.py
   run_step "web_store_typecheck" npm --prefix web-store run typecheck
   run_step "web_store_test" npm --prefix web-store test
   run_step "web_store_build" npm --prefix web-store run build
   run_step "web_store_build_internal" npm --prefix web-store run build:internal
-  run_step "web_store_verify_m1" npm --prefix web-store run verify:m1
-  run_step "web_store_verify_m2" npm --prefix web-store run verify:m2
+  run_step "web_store_verify_all" bash -c 'npm --prefix web-store run verify:m1 && npm --prefix web-store run verify:m2 && npm --prefix web-store run verify:m3'
   run_step "build_release" "$PYTHON_BIN" build.py --release
 fi
 

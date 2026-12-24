@@ -30,10 +30,11 @@ class EgressProxyTests(unittest.IsolatedAsyncioTestCase):
         server.close()
         await server.wait_closed()
 
-    async def proxy(self, policy, resolver=None):
+    async def proxy(self, policy, resolver=None, **options):
         async def loopback_as_public(host, port):
             return [(None, '127.0.0.1')]
-        server = await egress.serve(policy, '127.0.0.1', 0, resolver or loopback_as_public)
+        server = await egress.serve(policy, '127.0.0.1', 0, resolver or loopback_as_public,
+                                    **options)
         self.addAsyncCleanup(self._close, server)
         return server.sockets[0].getsockname()[1]
 
@@ -108,18 +109,42 @@ class EgressProxyTests(unittest.IsolatedAsyncioTestCase):
 
     def test_configuration_is_strict(self):
         env = {'SAGE_EGRESS_ALLOW': 'ses.tencentcloudapi.com, SMS.tencentcloudapi.com',
-               'SAGE_EGRESS_UPSTREAM_HOSTS': 'oauth2.googleapis.com', 'SAGE_EGRESS_UPSTREAM': 'relay.example:3128'}
+               'SAGE_EGRESS_UPSTREAM_HOSTS': 'oauth2.googleapis.com', 'SAGE_EGRESS_UPSTREAM': 'relay.example:3128',
+               'SAGE_EGRESS_MAX_CONNECTIONS': '7'}
         policy = egress.Policy.from_env(env)
         self.assertEqual(policy.allow, {'ses.tencentcloudapi.com', 'sms.tencentcloudapi.com'})
         self.assertEqual(policy.upstream, ('relay.example', 3128))
+        self.assertEqual(policy.max_connections, 7)
         self.assertEqual(policy.route('ses.tencentcloudapi.com', 443), 'direct')
         self.assertEqual(policy.route('oauth2.googleapis.com', 443), 'upstream')
         self.assertIsNone(policy.route('ses.tencentcloudapi.com', 80))
         for bad in ({'SAGE_EGRESS_ALLOW': '*.tencentcloudapi.com'}, {'SAGE_EGRESS_ALLOW': '10.0.0.1'},
                     {'SAGE_EGRESS_ALLOW': 'a.com', 'SAGE_EGRESS_UPSTREAM_HOSTS': 'a.com'},
-                    {'SAGE_EGRESS_UPSTREAM': 'no-port'}):
+                    {'SAGE_EGRESS_UPSTREAM': 'no-port'},
+                    {'SAGE_EGRESS_MAX_CONNECTIONS': '0'},
+                    {'SAGE_EGRESS_MAX_CONNECTIONS': '-1'},
+                    {'SAGE_EGRESS_MAX_CONNECTIONS': 'many'}):
             with self.assertRaises(ValueError, msg=bad):
                 egress.Policy.from_env(bad)
+
+    async def test_connection_limit_rejects_excess_with_503_and_releases(self):
+        port = await self.proxy(self.policy(allow=frozenset({'ses.tencentcloudapi.com'})),
+                                max_connections=1)
+        status, reader, writer = await self.request(
+            port, f'CONNECT ses.tencentcloudapi.com:{self.echo_port} HTTP/1.1\r\n\r\n'.encode())
+        self.assertEqual(status, b'HTTP/1.1 200 Connection Established')
+        overflow, _, overflow_writer = await self.request(
+            port, f'CONNECT ses.tencentcloudapi.com:{self.echo_port} HTTP/1.1\r\n\r\n'.encode())
+        self.assertEqual(overflow, b'HTTP/1.1 503 Service Unavailable')
+        overflow_writer.close()
+        writer.close()
+        await asyncio.sleep(0.05)
+        status, _, later_writer = await self.request(
+            port, f'CONNECT ses.tencentcloudapi.com:{self.echo_port} HTTP/1.1\r\n\r\n'.encode())
+        self.assertEqual(status, b'HTTP/1.1 200 Connection Established')
+        later_writer.close()
+        writer.close()
+        reader.feed_eof()
 
 
 if __name__ == '__main__':
