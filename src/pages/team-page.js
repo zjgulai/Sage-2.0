@@ -5,13 +5,13 @@ if(!D||!document.querySelector('.team-page'))return;
 const $=s=>document.querySelector(s),esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const person=id=>D.people.find(p=>p.id===id),img=p=>'<img src="'+esc(p.avatar)+'" alt="'+esc(p.name)+'" width="92" height="92" loading="lazy">';
 const params=new URLSearchParams(location.search);
-let domain='',query='',selected=person(params.get('role'))||person('AGT-006'),scene=D.scenes.find(s=>s.id===(params.get('from')||params.get('scene')))||D.scenes[1],step=0;
+let domain='',query='',selected=person(params.get('role'))||person('consumer-needs-voc-research'),scene=D.scenes.find(s=>s.id===(params.get('from')||params.get('scene')))||D.scenes[1],step=0;
 const captions=['目标与资源','专业执行','独立复核','数据与运行'];
 $('#team-constellation').innerHTML=D.planes.map((p,i)=>'<div class="tp-plane"><div class="tp-plane-portraits">'+D.people.filter(x=>x.plane===p).slice(0,3).map(img).join('')+'</div><h3>'+esc(p)+'</h3><p>'+captions[i]+'</p></div>').join('');
 function roster(){
 $('#team-domains').innerHTML=['',...D.domains].map(d=>'<button type="button" data-domain="'+esc(d)+'" aria-pressed="'+(domain===d)+'">'+esc(d||'全部员工')+'</button>').join('');
 const list=D.people.filter(p=>(!domain||p.domain===domain)&&(!query||[p.name,p.role,p.output,p.domain,p.id].join(' ').toLowerCase().includes(query)));
-$('#roster-count').textContent=list.length+' / 50 位数字员工';
+$('#roster-count').textContent=list.length+' / 50 个专业岗位';
 $('#people-roster').innerHTML=list.length?list.map(p=>'<button class="tp-person" type="button" data-person="'+p.id+'" aria-expanded="false">'+img(p)+'<strong>'+esc(p.name)+'</strong><span>'+esc(p.role)+'</span></button>').join(''):'<div class="tp-empty"><p>没有找到匹配的员工。试试姓名、职责或交付物。</p><button type="button" id="clear-search">清空筛选</button></div>';
 }
 function asset(){ $('#asset-person-summary').innerHTML=img(selected)+'<h3>'+esc(selected.name)+'</h3><p>'+esc(selected.role)+'</p><a href="#people">从名录选择其他员工</a>'; }
@@ -37,7 +37,7 @@ document.querySelectorAll('[data-scene]').forEach(b=>b.setAttribute('aria-presse
 $('#collaboration-current').textContent=scene.title+' · 五步协作';
 $('#collaboration-preview').innerHTML=scene.team.map((t,i)=>'<button type="button" class="tp-handoff" data-handoff="'+i+'" aria-pressed="'+(i===step)+'">'+img(person(t.lead))+'<strong>'+esc(t.label)+'</strong><span>'+esc(person(t.lead).name)+' · 主责</span></button>').join('');
 const t=scene.team[step],people=[...new Set([...t.contributors,...t.assurance])];
-$('#handoff-detail').innerHTML='<div><h3>'+esc(t.label)+'</h3><p><strong>交接要求</strong> '+esc(t.accept)+'</p><p><strong>结果负责</strong> '+esc(person(scene.owner).name)+(scene.id==='BVS-01'?' · 独立站示例，按渠道指定':'')+'</p></div><div><p>参与与保障</p><div class="tp-contributors">'+people.map(id=>'<button type="button" data-member="'+id+'">'+img(person(id))+esc(person(id).name)+(t.assurance.includes(id)?' · 复核':'')+'</button>').join('')+'</div></div>';
+$('#handoff-detail').innerHTML='<div><h3>'+esc(t.label)+'</h3><p><strong>交接要求</strong> '+esc(t.accept)+'</p><p><strong>结果负责</strong> '+esc(person(scene.owner).name)+(scene.id==='existing-gmv-growth'?' · 独立站示例，按渠道指定':'')+'</p></div><div><p>参与与保障</p><div class="tp-contributors">'+people.map(id=>'<button type="button" data-member="'+id+'">'+img(person(id))+esc(person(id).name)+(t.assurance.includes(id)?' · 复核':'')+'</button>').join('')+'</div></div>';
 }
 $('#collaboration-scene').addEventListener('click',e=>{const b=e.target.closest('[data-scene]');if(!b)return;scene=D.scenes.find(s=>s.id===b.dataset.scene);step=0;collaboration();});
 $('#collaboration-preview').addEventListener('click',e=>{const b=e.target.closest('[data-handoff]');if(b){step=Number(b.dataset.handoff);collaboration();document.querySelector('[data-handoff="'+step+'"]').focus({preventScroll:true});}});

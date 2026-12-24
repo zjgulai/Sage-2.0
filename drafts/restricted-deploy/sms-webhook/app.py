@@ -12,6 +12,7 @@ import os
 import re
 import time
 import urllib.request
+from collections import OrderedDict
 from datetime import datetime, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
@@ -148,36 +149,60 @@ def record(entry: dict) -> None:
     os.chmod(LOG, 0o600)
 
 
-_RECENT: dict[str, float] = {}
+MAX_BODY_BYTES = 65536
+MAX_RECENT = 4096
+SMS_WEBHOOK_REQUIRE_SECRET = os.environ.get("SMS_WEBHOOK_REQUIRE_SECRET", "1").strip().lower() not in ("0", "false", "no")
+_RECENT: "OrderedDict[str, float]" = OrderedDict()
 DEDUPE_SECONDS = 30
 
 
 def _fresh(phone: str) -> bool:
     key = recipient_ref(phone) if PHONE_HASH_SALT else _digits(phone)
     now = time.time()
+    # Drop expired entries by TTL and evict least-recently-used beyond MAX_RECENT.
+    expired = [stale for stale, stamp in _RECENT.items() if now - stamp >= DEDUPE_SECONDS * 4]
+    for stale in expired:
+        _RECENT.pop(stale, None)
     last = _RECENT.get(key)
     if last is not None and now - last < DEDUPE_SECONDS:
+        _RECENT.move_to_end(key)
         return False
     _RECENT[key] = now
+    _RECENT.move_to_end(key)
+    while len(_RECENT) > MAX_RECENT:
+        _RECENT.popitem(last=False)
     return True
 
 
 class Handler(BaseHTTPRequestHandler):
     def do_POST(self):  # noqa: N802 - stdlib naming
-        length = int(self.headers.get("content-length") or 0)
+        if not self._authorized():
+            self._reply(401, {"ok": False, "code": "Unauthorized"})
+            return
+        try:
+            length = int(self.headers.get("content-length") or 0)
+        except (TypeError, ValueError):
+            self._reply(400, {"ok": False, "code": "BadRequest"})
+            return
+        if length < 0:
+            self._reply(400, {"ok": False, "code": "BadRequest"})
+            return
+        if length > MAX_BODY_BYTES:
+            self._reply(413, {"ok": False, "code": "RequestEntityTooLarge"})
+            return
         raw = self.rfile.read(length).decode("utf-8", "replace") if length else ""
         try:
             body = json.loads(raw) if raw else {}
-        except json.JSONDecodeError:
-            body = {}
+        except (json.JSONDecodeError, UnicodeDecodeError):
+            self._reply(400, {"ok": False, "code": "BadRequest"})
+            return
         if not isinstance(body, dict):
-            body = {}
-        if not self._authorized():
-            self._reply(401, {"ok": False, "code": "Unauthorized"})
+            self._reply(400, {"ok": False, "code": "BadRequest"})
             return
         phone = str(body.get("to") or body.get("phone") or "")
         code = str((body.get("payload") or {}).get("code") or body.get("code") or "")
         kind = str(body.get("type") or "")
+
         entry = {
             "at": datetime.now(timezone.utc).isoformat(),
             "type": kind,
@@ -214,9 +239,11 @@ class Handler(BaseHTTPRequestHandler):
             self._reply(500, {"ok": False, "code": status})
 
     def _authorized(self) -> bool:
+        supplied = self.headers.get("authorization") or self.headers.get("Authorization") or ""
+        if SMS_WEBHOOK_REQUIRE_SECRET and not SHARED_SECRET:
+            return False
         if not SHARED_SECRET:
             return True
-        supplied = self.headers.get("authorization") or self.headers.get("Authorization") or ""
         return hmac.compare_digest(str(supplied), SHARED_SECRET)
 
     def _reply(self, status: int, payload: dict) -> None:
@@ -232,4 +259,6 @@ class Handler(BaseHTTPRequestHandler):
 
 
 if __name__ == "__main__":
+    if SMS_WEBHOOK_REQUIRE_SECRET and not SHARED_SECRET:
+        raise SystemExit("WEBHOOK_SHARED_SECRET required")
     ThreadingHTTPServer(("0.0.0.0", 3210), Handler).serve_forever()

@@ -12,12 +12,14 @@ import logging
 import os
 import re
 import socket
+import time
 
 # DNS names only: the last label must start with a letter, so IP literals never match.
 HOST = re.compile(r'(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z](?:[a-z0-9-]{0,61}[a-z0-9])?')
 MAX_HEAD = 8192
 CONNECT_TIMEOUT = 10
 IDLE_TIMEOUT = 120
+DEFAULT_MAX_CONNECTIONS = 128
 
 logger = logging.getLogger('sage.egress')
 
@@ -30,10 +32,15 @@ def hosts(value):
 
 
 class Policy:
-    def __init__(self, allow, upstream_hosts=frozenset(), upstream=None, ports=frozenset({443})):
+    def __init__(self, allow, upstream_hosts=frozenset(), upstream=None, ports=frozenset({443}),
+                 max_connections=DEFAULT_MAX_CONNECTIONS):
         if allow & upstream_hosts:
             raise ValueError('A host cannot be both direct and upstream')
+        if type(max_connections) is not int or max_connections < 1:
+            raise ValueError('SAGE_EGRESS_MAX_CONNECTIONS must be a positive integer')
         self.allow, self.upstream_hosts, self.upstream, self.ports = allow, upstream_hosts, upstream, ports
+        self.max_connections = max_connections
+        self.semaphore = asyncio.Semaphore(max_connections)
 
     @classmethod
     def from_env(cls, env=os.environ):
@@ -43,8 +50,14 @@ class Policy:
             if not host or not port.isdigit():
                 raise ValueError('SAGE_EGRESS_UPSTREAM must be host:port')
             upstream = (host, int(port))
+        max_connections = DEFAULT_MAX_CONNECTIONS
+        raw_limit = env.get('SAGE_EGRESS_MAX_CONNECTIONS', '').strip()
+        if raw_limit:
+            if not raw_limit.isdigit() or int(raw_limit) < 1:
+                raise ValueError('SAGE_EGRESS_MAX_CONNECTIONS must be a positive integer')
+            max_connections = int(raw_limit)
         return cls(hosts(env.get('SAGE_EGRESS_ALLOW')), hosts(env.get('SAGE_EGRESS_UPSTREAM_HOSTS')),
-                   upstream or None)
+                   upstream or None, max_connections=max_connections)
 
     def route(self, host, port):
         """Return 'direct', 'upstream' or None (refused)."""
@@ -127,36 +140,54 @@ async def respond(writer, status):
         writer.close()
 
 
-def handler(policy, resolver=resolve_public):
+def handler(policy, resolver=resolve_public, *, semaphore=None):
+    limiter = semaphore if semaphore is not None else policy.semaphore
+    last_busy_log = 0.0
+
     async def handle(reader, writer):
+        nonlocal last_busy_log
+        if limiter.locked():
+            now = time.monotonic()
+            if now - last_busy_log >= 5:
+                last_busy_log = now
+                logger.warning('busy max_connections=%s', policy.max_connections)
+            return await respond(writer, '503 Service Unavailable')
+        await limiter.acquire()
         try:
-            head = await asyncio.wait_for(reader.readuntil(b'\r\n\r\n'), CONNECT_TIMEOUT)
-            if len(head) > MAX_HEAD:
-                raise ValueError
-            method, host, port = parse(head)
-        except (ValueError, UnicodeError, asyncio.LimitOverrunError, asyncio.IncompleteReadError,
-                asyncio.TimeoutError, OSError):
-            return await respond(writer, '400 Bad Request')
-        if method != 'CONNECT':
-            logger.info('refused method=%s', method[:16])
-            return await respond(writer, '405 Method Not Allowed')
-        try:
-            upstream_reader, upstream_writer = await dial(policy, host, port, resolver)
-        except PermissionError as exc:
-            logger.info('refused host=%s port=%s reason=%s', host, port, exc)
-            return await respond(writer, '403 Forbidden')
-        except (OSError, asyncio.TimeoutError):
-            logger.warning('unreachable host=%s port=%s', host, port)
-            return await respond(writer, '502 Bad Gateway')
-        logger.info('tunnel host=%s port=%s', host, port)
-        writer.write(b'HTTP/1.1 200 Connection Established\r\n\r\n')
-        await writer.drain()
-        await asyncio.gather(pipe(reader, upstream_writer), pipe(upstream_reader, writer))
+            try:
+                head = await asyncio.wait_for(reader.readuntil(b'\r\n\r\n'), CONNECT_TIMEOUT)
+                if len(head) > MAX_HEAD:
+                    raise ValueError
+                method, host, port = parse(head)
+            except (ValueError, UnicodeError, asyncio.LimitOverrunError, asyncio.IncompleteReadError,
+                    asyncio.TimeoutError, OSError):
+                return await respond(writer, '400 Bad Request')
+            if method != 'CONNECT':
+                logger.info('refused method=%s', method[:16])
+                return await respond(writer, '405 Method Not Allowed')
+            try:
+                upstream_reader, upstream_writer = await dial(policy, host, port, resolver)
+            except PermissionError as exc:
+                logger.info('refused host=%s port=%s reason=%s', host, port, exc)
+                return await respond(writer, '403 Forbidden')
+            except (OSError, asyncio.TimeoutError):
+                logger.warning('unreachable host=%s port=%s', host, port)
+                return await respond(writer, '502 Bad Gateway')
+            logger.info('tunnel host=%s port=%s', host, port)
+            writer.write(b'HTTP/1.1 200 Connection Established\r\n\r\n')
+            await writer.drain()
+            await asyncio.gather(pipe(reader, upstream_writer), pipe(upstream_reader, writer))
+        finally:
+            limiter.release()
     return handle
 
 
-async def serve(policy, host, port, resolver=resolve_public):
-    return await asyncio.start_server(handler(policy, resolver), host, port, limit=MAX_HEAD)
+async def serve(policy, host, port, resolver=resolve_public, *, max_connections=None):
+    limit = policy.max_connections if max_connections is None else max_connections
+    if type(limit) is not int or limit < 1:
+        raise ValueError('max_connections must be a positive integer')
+    limiter = asyncio.Semaphore(limit)
+    return await asyncio.start_server(handler(policy, resolver, semaphore=limiter), host, port, limit=MAX_HEAD)
 
 
 def main():

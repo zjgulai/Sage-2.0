@@ -23,7 +23,7 @@ COPY = r"""
 每位专家常与谁交接、由谁复核，来自近 90 天的真实协作记录；协作关系越来越准，组队也越来越准。	Who each specialist hands off to and who reviews them comes from the last 90 days of real collaboration, so relationships, and teams, get sharper over time.
 协作网络	Collaboration network
 播放：专家目录	Play: Specialist directory
-Sage 助手兜底担任主责；53 位数字专家按管理身份与 8 个专业域分组，每位都有职责、技能与可用工具。	Sage Assistant leads when no one else fits; 53 digital specialists are grouped by management role and 8 domains, each with responsibilities, skills and tools.
+Sage 助手兜底担任主责；当前开放 53 席岗位专家按管理身份与 8 个专业域分组，并规划 102 席扩编蓝图；每位都有职责、技能与可用工具。	Sage Assistant leads when no one else fits; 53 open expert seats are grouped by management role and 8 domains under a 102-seat expansion blueprint, each with responsibilities, skills and tools.
 播放：越用越顺手	Play: Better every time
 跑通的流程存为 Playbook，换个市场或品类直接复用，也能交给自动化按计划运行。	Save a proven flow as a Playbook to reuse for another market or category, or let an automation run it on a schedule.
 越用越顺手	Better every time
@@ -93,7 +93,7 @@ Sage App 收件：“需要我决定”列表与一条只读数据查询的审�
 真人与数字专家在同一个工作区里协作；规则、权限、知识与审计由企业统一管理。	People and digital specialists work in one workspace, while rules, access, knowledge and audit are managed by the business.
 一个团队、一套规则、一份企业知识	One team, one set of rules, one body of company knowledge
 企业版 App	Business edition
-53 位数字员工覆盖出海经营全链路，按任务组队、交叉复核——结论有出处，执行经你授权。	53 digital employees across the whole global-commerce chain, teaming up per task and checking each other: every conclusion sourced, every action authorized by you.
+覆盖 10 大经营场景与出海经营全链路，当前开放 53 席岗位专家（102 席扩编蓝图）——按任务组队、交叉复核，结论有出处，执行经你授权。	10 core business scenarios across the global-commerce chain, 53 open expert seats under a 102-seat expansion blueprint: teaming up per task and checking each other, every conclusion sourced and every action authorized by you.
 收件	Inbox
 Sage App 收件页：左侧是“需要我决定”列表（待你审批、待你补充、待你验收、邀请），右侧是一条只读数据查询的审批详情，写明发起人、动作、范围、预计消耗与有效期。	Sage app Inbox (interface in Chinese): on the left, the Needs my decision list (approve, supply information, accept, invitations); on the right, the approval detail for a read-only data query naming the requester, action, scope, estimated usage and validity.
 任务详情里有主对话、侧聊和进度；编排视图显示每位专家在做什么，开工确认卡与授权卡插在对话流中，需要你处理的事同步进入收件。	A task has a main conversation, side chats and progress; the orchestration view shows what each specialist is doing, kick-off and authorization cards appear in the conversation, and anything that needs you also lands in the Inbox.
@@ -147,7 +147,7 @@ Sage App 交互演示 · 设计稿 · 示例数据	Sage app walkthrough · Desig
 专家资料	Specialist profile
 新建专家	Create a specialist
 任务中的协作	Collaboration in a task
-Sage 助手置顶，53 位数字专家按专业域分组；可按名称、岗位与技能搜索，选择一位作为任务主责。	Sage Assistant is pinned on top and 53 digital specialists are grouped by domain; search by name, role or skill and pick one to lead a task.
+Sage 助手置顶，当前开放 53 席岗位专家按专业域分组；可按名称、岗位与技能搜索，选择一位作为任务主责。	Sage Assistant is pinned on top and the 53 open expert seats are grouped by domain; search by name, role or skill and pick one to lead a task.
 查看专家的职责、技能、可用工具与协作网络：常与谁交接、由谁复核。	See a specialist’s responsibilities, skills, available tools and collaboration network: who they hand off to and who reviews them.
 从身份与职责、协作方式、专业技能、工具与连接、知识与用户背景五步，创建贴合你业务的专家，可先测试再启用。	Create a specialist for your business in five steps: identity and responsibilities, collaboration style, skills, tools and connections, knowledge and context; test before enabling.
 页面内容依据 Sage App 产品设计，演示画面来自设计稿；相关能力随 App 版本逐步开放。	This page follows the Sage app product design and the demo uses design frames; capabilities open with app releases.
@@ -182,8 +182,8 @@ Sage 助手置顶，53 位数字专家按专业域分组；可按名称、岗位
 事实沉淀	Facts that stay
 协作进化	Collaboration that improves
 流程复用	Workflows you reuse
-50 个专业岗位，覆盖出海经营全链路	50 specialist roles across the whole global commerce chain
-3 位管理者统筹方向，岗位分布在经营、产品、供应、渠道、品牌、服务、财务与数据 8 个专业域。	Three leaders set direction; roles span eight domains: business, product, supply, channels, brand, service, finance and data.
+当前开放 53 席岗位专家，覆盖出海经营全链路	53 open expert seats across the global commerce chain
+3 位管理职能与 50 个专业岗位分布在经营、产品、供应、渠道、品牌、服务、财务与数据 8 个专业域，并规划 102 席扩编蓝图。	Three management roles and 50 specialist roles span eight domains: business, product, supply, channels, brand, service, finance and data, under a 102-seat expansion blueprint.
 从一个经营问题开始	Start with one business question
 每个任务开始前有且只有一位主责：理解目标、拆解步骤、组织协作并交付。系统自动推荐，你可以随时切换。	Each task has exactly one lead before it starts: it understands the goal, breaks down the steps, organizes collaboration and delivers. Sage recommends one and you can switch at any time.
 在主责之下接受明确的子目标，并行推进；子结果由主责引用汇总，不会被当作独立完成或直接对外发布。	They take clear sub-goals under the lead and work in parallel; the lead cites and combines their results, which are never treated as finished on their own or published directly.
@@ -266,8 +266,6 @@ AI 组织	for global commerce
 组织架构	Organization
 协作闭环	Closed loop
 三张图	Three graphs
-3 位管理者统筹，50 个岗位各司其职	Three leaders set direction; fifty roles each own their work
-岗位覆盖经营、产品、供应、渠道、品牌、服务、财务与数据 8 个专业域。	Roles span eight domains: business, product, supply, channels, brand, service, finance and data.
 一个任务，七步闭环	One task, a seven-step loop
 一位主责专家牵头，协作专家并行推进，复核专家交叉检查。	One lead specialist owns the task, contributors work in parallel, and reviewers cross-check.
 每一步都看得见、改得了，并受预算和轮次上限约束。	Every step is visible and adjustable, within budget and iteration limits.
@@ -349,8 +347,8 @@ Sage 会直接改价、采购或发布吗？	Will Sage change prices, purchase o
 服务条款	Terms of Service
 看见 Sage 如何工作	See how Sage works
 一个经营问题，从提出到交付，每一步都可以检查。	From question to delivery, every step of a business task can be checked.
-53 位数字员工，各有专长	53 digital employees, each a specialist
-3 位管理职能统筹方向，50 个专业岗位分布在 8 个专业域。每个岗位都有明确的职责、方法与交付标准。	Three management roles set direction. Fifty specialist roles span eight domains, each with defined responsibilities, methods and delivery standards.
+当前开放 53 席岗位专家，各有专长	53 open expert seats, each a specialist
+3 位管理职能统筹方向，50 个专业岗位分布在 8 个专业域，并规划 102 席扩编蓝图。每个岗位都有明确的职责、方法与交付标准。	Three management roles set direction. Fifty specialist roles span eight domains under a 102-seat expansion blueprint, each with defined responsibilities, methods and delivery standards.
  个专业岗位</span>	 specialist roles</span>
 查看全部岗位与职责	See all roles and responsibilities
 从一个场景开始，<br>接入你的业务。	Start with one workflow.<br>Connect it to your business.
@@ -380,8 +378,7 @@ AI 团队	AI Team
 登录	Log in
 账户	Account
 订阅与账单	Billing
-九个经营场景的协作演示	Team collaboration across nine business workflows
-十个经营场景的协作演示	Team collaboration across ten business workflows
+10 大经营场景的协作演示	Team collaboration across 10 core business scenarios
 切换经营场景	Next business workflow
 持续转动的地球，点亮全球经营目标	Rotating globe showing global business roles
 持续转动的地球，展示全球经营目标	Rotating globe showing global business roles
@@ -675,7 +672,6 @@ Agent 平台与可靠运行	Agent platform and operational reliability
 从这家店的现状开始。	Start with the store as it is.
 先诊断，再决定怎么改。	Diagnose first. Then decide.
 从经营判断到业务执行，<br>让合适的数字员工承担明确的责任。	From business decisions to execution,<br>give the right digital employees clear responsibilities.
-认识 50 位数字员工	Meet 50 digital employees
 四个协作平面	Four collaboration layers
 团队章节	Team sections
 全员名录	Employee directory
@@ -685,7 +681,6 @@ Agent 平台与可靠运行	Agent platform and operational reliability
 搜索姓名、职责或交付物	Search names, roles or deliverables
 按专业域筛选	Filter by professional domain
 管理决策层：经营方向、增长与治理	Management: direction, growth and governance
-CEO / CGO / CGOv 是管理决策职能，不计入 50 个执行岗位。	CEO / CGO / CGOv are management decision-making functions, separate from the 50 execution roles.
 独立复核结论直达 CEO 与真人所有者；涉及治理官自身的争议，由真人所有者裁决。	Independent reviews report directly to the CEO and human owner. The human owner resolves disputes involving the governance officer.
 专长背后，是可维护的资产	Expertise built on maintainable assets
 身份、方法和运行配置各自有据，不靠一句提示词定义岗位。	Identity, methods and runtime settings are documented separately. A role is more than a prompt.
@@ -721,7 +716,6 @@ CEO / CGO / CGOv 是管理决策职能，不计入 50 个执行岗位。	CEO / C
 专业执行	Specialist execution
 数据与运行	Data and operations
 全部员工	All employees
- / 50 位数字员工	 / 50 digital employees
 没有找到匹配的员工。试试姓名、职责或交付物。	No matching employees. Try a name, responsibility or deliverable.
 清空筛选	Clear filters
 从名录选择其他员工	Choose another employee from the directory
@@ -825,7 +819,6 @@ Amazon 场景行动包	Amazon workflow action plan
 文档目录	Documentation index
 快速开始	Getting started
 筹备中	In preparation
-九个经营场景	Nine business workflows
 十个经营场景	Ten business workflows
 AI 团队与协作	AI team and collaboration
 VOC 机会洞察	VOC opportunity insights
@@ -982,7 +975,6 @@ FDE 实施和持续服务单独界定，不包含在自助订阅承诺中。当�
 以下为 Sage 权益讨论框架，具体分档与数量尚未确认。	This is a framework for discussing Sage plans. Tiers and quantities are not yet confirmed.
 套餐权益对照，可横向滚动	Plan comparison; scroll horizontally
 候选套餐权益对照，不构成正式服务承诺	Proposed plan comparison, not a service commitment
-50 个 AI 岗位属于产品角色体系，不等于 50 个人类登录席位。购买方案不自动获得外部系统权限。	The 50 AI roles belong to the product role system; they are not 50 human login seats. A plan does not automatically grant external-system access.
 你可能关心的问题。	Questions you may have.
 积分如何消耗？	How are credits used?
 计划流程是执行前展示预计及最高消耗，确认后预留积分，再按实际任务记录结算。预览示例不代表真实计价；积分数量、计算权重与有效期尚未确定。	The planned flow shows estimated and maximum usage before execution, reserves credits after confirmation, and settles against actual task records. Preview examples do not represent live pricing. Quantities, compute weights and validity are not yet defined.
@@ -1058,6 +1050,8 @@ VOC / Shopify 本地示例	Local VOC / Shopify examples
 原任务	Original task
 剩余积分与成果状态：返回任务查看。此页不改积分、不自动执行；任务页面会核对本会话记录。	Return to your task to check available credits and result status. This page does not change credits or execute tasks. The task page checks the current session record.
 返回任务确认	Return to task confirmation
+50 个专业岗位（当前开放 53 席岗位专家）	50 specialist roles (53 open expert seats)
+Sage 是面向出海品牌的 AI 团队：当前开放 53 席岗位专家 / 102 席扩编蓝图，覆盖 10 大经营场景，分头研究、交叉复核，交付有出处的经营结论，执行经你批准。	Sage is the AI team for global commerce brands: 53 open expert seats and a 102-seat expansion blueprint across 10 core business scenarios, research, cross-check and deliver sourced business conclusions, and nothing runs without your approval.
 """
 
 CONTENT_COPY = r"""
@@ -1114,7 +1108,7 @@ Sage 按任务组建团队，用最合适的岗位组合完成工作。	Sage bui
 边界不混淆	Distinct boundaries
 分析完成、方案批准、执行完成与经营改善，分别有证据可查。	Analysis, approval, execution and business improvement each have their own evidence.
 组织有分工，职责有依据	Defined roles, grounded responsibilities
-53 个数字员工的组织设计，包含 3 个管理职能与 50 个专业岗位。	The design includes 53 digital employees: 3 management functions and 50 specialist roles.
+当前开放 53 席岗位专家的组织设计包含 3 位管理职能与 50 个专业岗位，并规划 102 席扩编蓝图。	The design currently opens 53 expert seats: 3 management roles and 50 specialist roles, plus a 102-seat expansion blueprint.
 岗位配置与协作范围，随具体经营问题确定。	Role combinations and the scope of collaboration depend on the business question.
 各岗位的开放范围以 Sage App 正式版本为准。	Which roles are available follows the released Sage app.
 管理职能	Management functions
@@ -1717,7 +1711,7 @@ def write_content_page(source, destination, name, html, titles, english_body=Non
 
 _CATALOG_EN = {
     # Catalog source metadata
-    "Sage_九场景与全员目录_v0.3_2026-09-24.md": "Sage_nine-scenarios-full-catalog_v0.3_2026-09-24.md",
+    # Catalog source metadata is ASCII and needs no translation.
     # Scene 0: BVS-01
     "存量GMV联营舱": "Existing GMV growth workspace",
     "经营机会信号": "Business opportunity signals",

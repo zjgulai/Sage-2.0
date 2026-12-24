@@ -1,0 +1,8 @@
+#!/bin/sh
+# /etc/cron.d/sage-prod (Store Slice)
+# 定时关闭超期未支付订单。
+SHELL=/bin/bash
+PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+
+# 每 5 分钟尝试清理 500 个超期订单
+*/5 * * * * root /opt/sage-docker-preview/releases/current/drafts/restricted-deploy/prod-20261107/sage-prod-cron.sh close_unpaid_orders --limit 500 >> /var/log/sage-cron.log 2>&1

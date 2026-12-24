@@ -2,10 +2,18 @@
 window.SAGE_CATALOG = {
   "version": "0.3",
   "status": "design-scope",
-  "source": "Sage_九场景与全员目录_v0.3_2026-09-24.md",
+  "source": "Sage catalog v0.3 (2026-09-24)",
+  "staffing": {
+    "managementRoles": 3,
+    "specialistRoles": 50,
+    "openExpertSeats": 53,
+    "expansionBlueprintSeats": 102,
+    "businessScenarios": 10,
+    "specialistDomains": 8
+  },
   "people": [
     {
-      "id": "AGT-001",
+      "id": "business-goals-resource-planning",
       "name": "衡远",
       "role": "经营目标与资源统筹",
       "plane": "经营管理",
@@ -14,7 +22,7 @@ window.SAGE_CATALOG = {
       "avatar": "assets/people/AGT-001.webp"
     },
     {
-      "id": "AGT-002",
+      "id": "scenario-orchestration-exception-coordination",
       "name": "枢衡",
       "role": "场景自主编排与异常协调",
       "plane": "经营管理",
@@ -23,7 +31,7 @@ window.SAGE_CATALOG = {
       "avatar": "assets/people/AGT-002.webp"
     },
     {
-      "id": "AGT-003",
+      "id": "business-analysis-decision-support",
       "name": "明镜",
       "role": "经营分析与决策支持",
       "plane": "经营管理",
@@ -32,7 +40,7 @@ window.SAGE_CATALOG = {
       "avatar": "assets/people/AGT-003.webp"
     },
     {
-      "id": "AGT-004",
+      "id": "organization-capability-people-ops",
       "name": "知人",
       "role": "组织能力与人事行政",
       "plane": "经营管理",
@@ -41,7 +49,7 @@ window.SAGE_CATALOG = {
       "avatar": "assets/people/AGT-004.webp"
     },
     {
-      "id": "AGT-005",
+      "id": "internal-control-audit-independent-review",
       "name": "守衡",
       "role": "内控审计与独立复核",
       "plane": "独立控制",
@@ -50,7 +58,7 @@ window.SAGE_CATALOG = {
       "avatar": "assets/people/AGT-005.webp"
     },
     {
-      "id": "AGT-006",
+      "id": "consumer-needs-voc-research",
       "name": "听澜",
       "role": "消费者需求与 VOC 研究",
       "plane": "业务运营",
@@ -59,7 +67,7 @@ window.SAGE_CATALOG = {
       "avatar": "assets/people/AGT-006.webp"
     },
     {
-      "id": "AGT-007",
+      "id": "market-competition-opportunity-research",
       "name": "望野",
       "role": "市场竞争与机会研究",
       "plane": "业务运营",
@@ -68,7 +76,7 @@ window.SAGE_CATALOG = {
       "avatar": "assets/people/AGT-007.webp"
     },
     {
-      "id": "AGT-008",
+      "id": "product-portfolio-new-product-incubation",
       "name": "拓新",
       "role": "产品组合与新品孵化",
       "plane": "业务运营",
@@ -77,7 +85,7 @@ window.SAGE_CATALOG = {
       "avatar": "assets/people/AGT-008.webp"
     },
     {
-      "id": "AGT-009",
+      "id": "product-definition-business-case",
       "name": "定形",
       "role": "产品定义与商业立项",
       "plane": "业务运营",
@@ -86,7 +94,7 @@ window.SAGE_CATALOG = {
       "avatar": "assets/people/AGT-009.webp"
     },
     {
-      "id": "AGT-010",
+      "id": "industrial-design-user-experience",
       "name": "映物",
       "role": "工业设计与用户体验",
       "plane": "业务运营",
@@ -95,7 +103,7 @@ window.SAGE_CATALOG = {
       "avatar": "assets/people/AGT-010.webp"
     },
     {
-      "id": "AGT-011",
+      "id": "hardware-structure-materials-engineering",
       "name": "砺器",
       "role": "硬件结构与材料工程",
       "plane": "业务运营",
@@ -104,7 +112,7 @@ window.SAGE_CATALOG = {
       "avatar": "assets/people/AGT-011.webp"
     },
     {
-      "id": "AGT-012",
+      "id": "software-algorithm-app-ecosystem",
       "name": "灵枢",
       "role": "软件算法与应用生态",
       "plane": "业务运营",
@@ -113,7 +121,7 @@ window.SAGE_CATALOG = {
       "avatar": "assets/people/AGT-012.webp"
     },
     {
-      "id": "AGT-013",
+      "id": "product-validation-rd-projects",
       "name": "求证",
       "role": "产品验证与研发项目",
       "plane": "业务运营",
@@ -122,7 +130,7 @@ window.SAGE_CATALOG = {
       "avatar": "assets/people/AGT-013.webp"
     },
     {
-      "id": "AGT-014",
+      "id": "oem-supplier-development-collaboration",
       "name": "择源",
       "role": "OEM 供应商开发与协同",
       "plane": "业务运营",
@@ -131,7 +139,7 @@ window.SAGE_CATALOG = {
       "avatar": "assets/people/AGT-014.webp"
     },
     {
-      "id": "AGT-015",
+      "id": "procurement-contract-fulfillment",
       "name": "契约",
       "role": "采购与合同履约",
       "plane": "业务运营",
@@ -140,7 +148,7 @@ window.SAGE_CATALOG = {
       "avatar": "assets/people/AGT-015.webp"
     },
     {
-      "id": "AGT-016",
+      "id": "demand-forecast-replenishment-planning",
       "name": "知量",
       "role": "需求预测与补货计划",
       "plane": "业务运营",
@@ -149,7 +157,7 @@ window.SAGE_CATALOG = {
       "avatar": "assets/people/AGT-016.webp"
     },
     {
-      "id": "AGT-017",
+      "id": "inventory-product-lifecycle",
       "name": "衡仓",
       "role": "库存与商品生命周期",
       "plane": "业务运营",
@@ -158,7 +166,7 @@ window.SAGE_CATALOG = {
       "avatar": "assets/people/AGT-017.webp"
     },
     {
-      "id": "AGT-018",
+      "id": "production-collaboration-quality-control",
       "name": "质守",
       "role": "生产协同与质量控制",
       "plane": "业务运营",
@@ -167,7 +175,7 @@ window.SAGE_CATALOG = {
       "avatar": "assets/people/AGT-018.webp"
     },
     {
-      "id": "AGT-019",
+      "id": "cross-border-logistics-customs",
       "name": "通途",
       "role": "跨境物流与关务",
       "plane": "业务运营",
@@ -176,7 +184,7 @@ window.SAGE_CATALOG = {
       "avatar": "assets/people/AGT-019.webp"
     },
     {
-      "id": "AGT-020",
+      "id": "warehouse-fulfillment-returns",
       "name": "行舟",
       "role": "仓储履约与退货处置",
       "plane": "业务运营",
@@ -185,7 +193,7 @@ window.SAGE_CATALOG = {
       "avatar": "assets/people/AGT-020.webp"
     },
     {
-      "id": "AGT-021",
+      "id": "amazon-business-operations",
       "name": "北辰",
       "role": "Amazon 业务经营",
       "plane": "业务运营",
@@ -194,7 +202,7 @@ window.SAGE_CATALOG = {
       "avatar": "assets/people/AGT-021.webp"
     },
     {
-      "id": "AGT-022",
+      "id": "amazon-product-search-operations",
       "name": "觅位",
       "role": "Amazon 商品与搜索运营",
       "plane": "业务运营",
@@ -203,7 +211,7 @@ window.SAGE_CATALOG = {
       "avatar": "assets/people/AGT-022.webp"
     },
     {
-      "id": "AGT-023",
+      "id": "dtc-store-operations-conversion",
       "name": "自航",
       "role": "独立站经营与转化",
       "plane": "业务运营",
@@ -212,7 +220,7 @@ window.SAGE_CATALOG = {
       "avatar": "assets/people/AGT-023.webp"
     },
     {
-      "id": "AGT-024",
+      "id": "other-platforms-new-market-operations",
       "name": "拓域",
       "role": "其他平台与新市场经营",
       "plane": "业务运营",
@@ -221,7 +229,7 @@ window.SAGE_CATALOG = {
       "avatar": "assets/people/AGT-024.webp"
     },
     {
-      "id": "AGT-025",
+      "id": "retail-channels-b2b-development",
       "name": "联商",
       "role": "零售渠道与 B2B 拓展",
       "plane": "业务运营",
@@ -230,7 +238,7 @@ window.SAGE_CATALOG = {
       "avatar": "assets/people/AGT-025.webp"
     },
     {
-      "id": "AGT-026",
+      "id": "pricing-promotion-assortment",
       "name": "衡价",
       "role": "定价促销与商品组合",
       "plane": "业务运营",
@@ -239,7 +247,7 @@ window.SAGE_CATALOG = {
       "avatar": "assets/people/AGT-026.webp"
     },
     {
-      "id": "AGT-027",
+      "id": "store-account-health-policy",
       "name": "守店",
       "role": "店铺账号健康与规则",
       "plane": "业务运营",
@@ -248,7 +256,7 @@ window.SAGE_CATALOG = {
       "avatar": "assets/people/AGT-027.webp"
     },
     {
-      "id": "AGT-028",
+      "id": "localization-market-adaptation",
       "name": "译境",
       "role": "本地化与市场适配",
       "plane": "业务运营",
@@ -257,7 +265,7 @@ window.SAGE_CATALOG = {
       "avatar": "assets/people/AGT-028.webp"
     },
     {
-      "id": "AGT-029",
+      "id": "brand-strategy-communications",
       "name": "立言",
       "role": "品牌战略与传播",
       "plane": "业务运营",
@@ -266,7 +274,7 @@ window.SAGE_CATALOG = {
       "avatar": "assets/people/AGT-029.webp"
     },
     {
-      "id": "AGT-030",
+      "id": "content-creative-planning",
       "name": "叙事",
       "role": "内容与创意策划",
       "plane": "业务运营",
@@ -275,7 +283,7 @@ window.SAGE_CATALOG = {
       "avatar": "assets/people/AGT-030.webp"
     },
     {
-      "id": "AGT-031",
+      "id": "visual-video-creative-production",
       "name": "绘影",
       "role": "视觉视频与素材生产",
       "plane": "业务运营",
@@ -284,7 +292,7 @@ window.SAGE_CATALOG = {
       "avatar": "assets/people/AGT-031.webp"
     },
     {
-      "id": "AGT-032",
+      "id": "performance-advertising",
       "name": "点火",
       "role": "效果广告投放",
       "plane": "业务运营",
@@ -293,7 +301,7 @@ window.SAGE_CATALOG = {
       "avatar": "assets/people/AGT-032.webp"
     },
     {
-      "id": "AGT-033",
+      "id": "creator-affiliate-partnerships",
       "name": "结伴",
       "role": "达人与联盟合作",
       "plane": "业务运营",
@@ -302,7 +310,7 @@ window.SAGE_CATALOG = {
       "avatar": "assets/people/AGT-033.webp"
     },
     {
-      "id": "AGT-034",
+      "id": "crm-retention-repeat-purchase",
       "name": "续缘",
       "role": "CRM 留存与复购",
       "plane": "业务运营",
@@ -311,7 +319,7 @@ window.SAGE_CATALOG = {
       "avatar": "assets/people/AGT-034.webp"
     },
     {
-      "id": "AGT-035",
+      "id": "growth-experiments-incrementality",
       "name": "试真",
       "role": "增长实验与增量评估",
       "plane": "业务运营",
@@ -320,7 +328,7 @@ window.SAGE_CATALOG = {
       "avatar": "assets/people/AGT-035.webp"
     },
     {
-      "id": "AGT-036",
+      "id": "presales-service-buying-guidance",
       "name": "安心",
       "role": "售前服务与购买指导",
       "plane": "业务运营",
@@ -329,7 +337,7 @@ window.SAGE_CATALOG = {
       "avatar": "assets/people/AGT-036.webp"
     },
     {
-      "id": "AGT-037",
+      "id": "after-sales-complaints-remediation",
       "name": "解忧",
       "role": "售后客诉与服务补救",
       "plane": "业务运营",
@@ -338,7 +346,7 @@ window.SAGE_CATALOG = {
       "avatar": "assets/people/AGT-037.webp"
     },
     {
-      "id": "AGT-038",
+      "id": "experience-insights-quality-feedback",
       "name": "回声",
       "role": "体验洞察与质量反馈",
       "plane": "业务运营",
@@ -347,7 +355,7 @@ window.SAGE_CATALOG = {
       "avatar": "assets/people/AGT-038.webp"
     },
     {
-      "id": "AGT-039",
+      "id": "customer-education-membership-community",
       "name": "同行",
       "role": "用户教育与会员社区",
       "plane": "业务运营",
@@ -356,7 +364,7 @@ window.SAGE_CATALOG = {
       "avatar": "assets/people/AGT-039.webp"
     },
     {
-      "id": "AGT-040",
+      "id": "gmv-settlement-accounting-reconciliation",
       "name": "清账",
       "role": "GMV 结算与会计对账",
       "plane": "业务运营",
@@ -365,7 +373,7 @@ window.SAGE_CATALOG = {
       "avatar": "assets/people/AGT-040.webp"
     },
     {
-      "id": "AGT-041",
+      "id": "business-finance-treasury",
       "name": "守金",
       "role": "经营财务与资金",
       "plane": "经营管理",
@@ -374,7 +382,7 @@ window.SAGE_CATALOG = {
       "avatar": "assets/people/AGT-041.webp"
     },
     {
-      "id": "AGT-042",
+      "id": "tax-cross-border-entity-collaboration",
       "name": "合账",
       "role": "税务与跨境实体协作",
       "plane": "独立控制",
@@ -383,7 +391,7 @@ window.SAGE_CATALOG = {
       "avatar": "assets/people/AGT-042.webp"
     },
     {
-      "id": "AGT-043",
+      "id": "legal-intellectual-property",
       "name": "律衡",
       "role": "法务与知识产权",
       "plane": "独立控制",
@@ -392,7 +400,7 @@ window.SAGE_CATALOG = {
       "avatar": "assets/people/AGT-043.webp"
     },
     {
-      "id": "AGT-044",
+      "id": "product-compliance-privacy",
       "name": "安界",
       "role": "产品合规与隐私",
       "plane": "独立控制",
@@ -401,7 +409,7 @@ window.SAGE_CATALOG = {
       "avatar": "assets/people/AGT-044.webp"
     },
     {
-      "id": "AGT-045",
+      "id": "business-definitions-master-data",
       "name": "同尺",
       "role": "业务口径与主数据",
       "plane": "数据与Agent平台",
@@ -410,7 +418,7 @@ window.SAGE_CATALOG = {
       "avatar": "assets/people/AGT-045.webp"
     },
     {
-      "id": "AGT-046",
+      "id": "data-engineering-quality",
       "name": "清源",
       "role": "数据工程与质量",
       "plane": "数据与Agent平台",
@@ -419,7 +427,7 @@ window.SAGE_CATALOG = {
       "avatar": "assets/people/AGT-046.webp"
     },
     {
-      "id": "AGT-047",
+      "id": "system-integration-business-tools",
       "name": "接桥",
       "role": "系统集成与业务工具",
       "plane": "数据与Agent平台",
@@ -428,7 +436,7 @@ window.SAGE_CATALOG = {
       "avatar": "assets/people/AGT-047.webp"
     },
     {
-      "id": "AGT-048",
+      "id": "knowledge-skills-playbook-governance",
       "name": "积知",
       "role": "知识技能与 Playbook 治理",
       "plane": "数据与Agent平台",
@@ -437,7 +445,7 @@ window.SAGE_CATALOG = {
       "avatar": "assets/people/AGT-048.webp"
     },
     {
-      "id": "AGT-049",
+      "id": "agent-platform-reliability",
       "name": "稳行",
       "role": "Agent 平台与可靠运行",
       "plane": "数据与Agent平台",
@@ -446,7 +454,7 @@ window.SAGE_CATALOG = {
       "avatar": "assets/people/AGT-049.webp"
     },
     {
-      "id": "AGT-050",
+      "id": "information-security-access-control",
       "name": "门卫",
       "role": "信息安全与权限",
       "plane": "独立控制",
@@ -457,13 +465,13 @@ window.SAGE_CATALOG = {
   ],
   "scenes": [
     {
-      "id": "BVS-01",
+      "id": "existing-gmv-growth",
       "title": "存量GMV增长",
       "product": "存量GMV联营舱",
       "deliverables": ["经营机会信号", "增长约束诊断", "联合经营行动包", "逐对象执行回执", "增量归因记录"],
       "question": "增长受什么约束，下一步先改哪里？",
       "output": "经营行动包",
-      "owner": "AGT-023",
+      "owner": "dtc-store-operations-conversion",
       "input": "渠道、店铺、商品、时间窗及可比经营基线；可用的广告、商品、库存、财务数据与质量状态。",
       "boundary": "无可靠基线只能输出诊断假设；预算或库存不允许则停在方案；未知执行效果先查回执，不重跑整单。",
       "script": "0–8 选店铺/时间范围；8–20 点开一项有证据的经营约束；20–32 切团队视图，看自航交给知量核查库存；32–44 展开行动包的预算/停止条件；44–55 展示回执与评估结构，缺实际效果数据留空。",
@@ -497,74 +505,74 @@ window.SAGE_CATALOG = {
       "team": [
         {
           "label": "建单与口径",
-          "lead": "AGT-023",
+          "lead": "dtc-store-operations-conversion",
           "contributors": [
-            "AGT-003",
-            "AGT-045"
+            "business-analysis-decision-support",
+            "business-definitions-master-data"
           ],
           "assurance": [],
           "accept": "唯一对象、口径和快照"
         },
         {
           "label": "渠道与增长诊断",
-          "lead": "AGT-023",
+          "lead": "dtc-store-operations-conversion",
           "contributors": [
-            "AGT-021",
-            "AGT-022",
-            "AGT-024",
-            "AGT-025",
-            "AGT-026",
-            "AGT-030",
-            "AGT-032",
-            "AGT-035"
+            "amazon-business-operations",
+            "amazon-product-search-operations",
+            "other-platforms-new-market-operations",
+            "retail-channels-b2b-development",
+            "pricing-promotion-assortment",
+            "content-creative-planning",
+            "performance-advertising",
+            "growth-experiments-incrementality"
           ],
           "assurance": [],
           "accept": "按实际渠道选贡献岗位；排序和反证"
         },
         {
           "label": "供需可行性",
-          "lead": "AGT-016",
+          "lead": "demand-forecast-replenishment-planning",
           "contributors": [
-            "AGT-017",
-            "AGT-032",
-            "AGT-041"
+            "inventory-product-lifecycle",
+            "performance-advertising",
+            "business-finance-treasury"
           ],
           "assurance": [],
           "accept": "库存、交付、资金约束进入方案"
         },
         {
           "label": "行动包装配",
-          "lead": "AGT-023",
+          "lead": "dtc-store-operations-conversion",
           "contributors": [
-            "AGT-027",
-            "AGT-028",
-            "AGT-031",
-            "AGT-040"
+            "store-account-health-policy",
+            "localization-market-adaptation",
+            "visual-video-creative-production",
+            "gmv-settlement-accounting-reconciliation"
           ],
           "assurance": [],
           "accept": "逐对象意图、预算、停止条件"
         },
         {
           "label": "结果复核",
-          "lead": "AGT-003",
+          "lead": "business-analysis-decision-support",
           "contributors": [
-            "AGT-002"
+            "scenario-orchestration-exception-coordination"
           ],
           "assurance": [
-            "AGT-041"
+            "business-finance-treasury"
           ],
           "accept": "回执齐备，能区分结果与归因"
         }
       ]
     },
     {
-      "id": "BVS-02",
+      "id": "new-product-evidence-validation",
       "title": "新品证据到商业验证",
       "product": "新品证据工厂",
       "deliverables": ["机会证据包", "新品命题", "可行性与准入资料", "最小上市实验", "继续、转向或停止记录"],
       "question": "哪个需求值得投入，怎样验证新品？",
       "output": "新品命题与验证方案",
-      "owner": "AGT-008",
+      "owner": "product-portfolio-new-product-incubation",
       "input": "类目/产品范围、消费者与市场证据、来源及样本限制；后续阶段需要可验证的工程、样品和准入资料。",
       "boundary": "单人编码、小样本不能输出市场占比；无样品/安全资料停在机会验证，不生成“已准入”；法律或产品风险不通过不得发布。",
       "script": "0–8 选择经批准脱敏的 VOC 范围；8–20 一条反馈拆成舒适正向与稳定性顾虑；20–30 加入反证并切情境；30–42 生成“待验证机会”卡；42–52 团队视图展示听澜交付证据、拓新/定形接受并定义验证；52–60 展示未完成的样品/准入门槛。不得用快进暗示已完成真实实验。",
@@ -598,80 +606,80 @@ window.SAGE_CATALOG = {
       "team": [
         {
           "label": "机会证据",
-          "lead": "AGT-006",
+          "lead": "consumer-needs-voc-research",
           "contributors": [
-            "AGT-007",
-            "AGT-038",
-            "AGT-039"
+            "market-competition-opportunity-research",
+            "experience-insights-quality-feedback",
+            "customer-education-membership-community"
           ],
           "assurance": [],
           "accept": "可追溯、去重，反证不被隐藏"
         },
         {
           "label": "产品定义",
-          "lead": "AGT-008",
+          "lead": "product-portfolio-new-product-incubation",
           "contributors": [
-            "AGT-009",
-            "AGT-010",
-            "AGT-013"
+            "product-definition-business-case",
+            "industrial-design-user-experience",
+            "product-validation-rd-projects"
           ],
           "assurance": [],
           "accept": "可证伪命题和验证设计"
         },
         {
           "label": "质量与供应验证",
-          "lead": "AGT-011",
+          "lead": "hardware-structure-materials-engineering",
           "contributors": [
-            "AGT-012",
-            "AGT-014",
-            "AGT-018"
+            "software-algorithm-app-ecosystem",
+            "oem-supplier-development-collaboration",
+            "production-collaboration-quality-control"
           ],
           "assurance": [
-            "AGT-044"
+            "product-compliance-privacy"
           ],
           "accept": "外部实测/制造/准入证据，不让AI代造"
         },
         {
           "label": "上市实验",
-          "lead": "AGT-021",
+          "lead": "amazon-business-operations",
           "contributors": [
-            "AGT-024",
-            "AGT-028",
-            "AGT-029",
-            "AGT-030",
-            "AGT-031",
-            "AGT-033",
-            "AGT-035"
+            "other-platforms-new-market-operations",
+            "localization-market-adaptation",
+            "brand-strategy-communications",
+            "content-creative-planning",
+            "visual-video-creative-production",
+            "creator-affiliate-partnerships",
+            "growth-experiments-incrementality"
           ],
           "assurance": [
-            "AGT-043"
+            "legal-intellectual-property"
           ],
           "accept": "有边界的实验与渠道执行回执"
         },
         {
           "label": "投资组合裁决",
-          "lead": "AGT-008",
+          "lead": "product-portfolio-new-product-incubation",
           "contributors": [
-            "AGT-001",
-            "AGT-002",
-            "AGT-041",
-            "AGT-048"
+            "business-goals-resource-planning",
+            "scenario-orchestration-exception-coordination",
+            "business-finance-treasury",
+            "knowledge-skills-playbook-governance"
           ],
           "assurance": [
-            "AGT-044"
+            "product-compliance-privacy"
           ],
           "accept": "继续/转向/停止理由与证据一致"
         }
       ]
     },
     {
-      "id": "BVS-03",
+      "id": "supply-replenishment-delivery",
       "title": "供需补货与交付",
       "product": "供需履约控制塔",
       "deliverables": ["版本化需求快照", "约束供应计划", "供应承诺回执", "履约里程碑账本", "可售库存核对记录"],
       "question": "怎样平衡缺货、库存和资金？",
       "output": "约束补货与履约计划",
-      "owner": "AGT-016",
+      "owner": "demand-forecast-replenishment-planning",
       "input": "SKU、节点、需求版本、现货/在途、交期、供应能力、资金约束；未知数据不填零。",
       "boundary": "关键交期缺失时保留候选而不承诺到货；计划批准不等于采购单已发；物流异常回流对应节点。",
       "script": "0–10 选SKU/需求版本；10–22 展开库存和现金约束；22–32 比较两个候选计划，展示取舍而非随意最优分数；32–42 切团队交接知量→通途→清账；42–50 核对里程碑与可售，异常保持待核验。",
@@ -705,65 +713,65 @@ window.SAGE_CATALOG = {
       "team": [
         {
           "label": "需求基线",
-          "lead": "AGT-016",
+          "lead": "demand-forecast-replenishment-planning",
           "contributors": [
-            "AGT-021",
-            "AGT-026",
-            "AGT-041"
+            "amazon-business-operations",
+            "pricing-promotion-assortment",
+            "business-finance-treasury"
           ],
           "assurance": [],
           "accept": "需求版本和误差明确"
         },
         {
           "label": "供应与资金约束",
-          "lead": "AGT-014",
+          "lead": "oem-supplier-development-collaboration",
           "contributors": [
-            "AGT-015",
-            "AGT-042"
+            "procurement-contract-fulfillment",
+            "tax-cross-border-entity-collaboration"
           ],
           "assurance": [],
           "accept": "候选供应及约束有凭据"
         },
         {
           "label": "计划求解",
-          "lead": "AGT-016",
+          "lead": "demand-forecast-replenishment-planning",
           "contributors": [
-            "AGT-017",
-            "AGT-018"
+            "inventory-product-lifecycle",
+            "production-collaboration-quality-control"
           ],
           "assurance": [],
           "accept": "逐SKU/节点计划可执行"
         },
         {
           "label": "履约执行",
-          "lead": "AGT-019",
+          "lead": "cross-border-logistics-customs",
           "contributors": [
-            "AGT-020"
+            "warehouse-fulfillment-returns"
           ],
           "assurance": [],
           "accept": "各环节实际回执与异常"
         },
         {
           "label": "经营核对",
-          "lead": "AGT-040",
+          "lead": "gmv-settlement-accounting-reconciliation",
           "contributors": [
-            "AGT-002"
+            "scenario-orchestration-exception-coordination"
           ],
           "assurance": [
-            "AGT-042"
+            "tax-cross-border-entity-collaboration"
           ],
           "accept": "可售、结算、资金口径一致"
         }
       ]
     },
     {
-      "id": "BVS-04",
+      "id": "market-entry-compliant-launch",
       "title": "新市场与合规上架",
       "product": "市场准入发布器",
       "deliverables": ["市场进入论证", "市场准入矩阵", "商品发布包", "平台上线回执", "首周期验证记录"],
       "question": "进入这个市场，准备和准入齐了吗？",
       "output": "市场进入与发布包",
-      "owner": "AGT-024",
+      "owner": "other-platforms-new-market-operations",
       "input": "明确市场、渠道、账号、产品；产品主数据、适用准入要求、内容与物流/税务资料。",
       "boundary": "缺法规/产品资料不编造认证；语言翻译不能替代准入；草稿通过不等于已上线。",
       "script": "0–8 选目标市场/产品；8–20 看准入矩阵缺口；20–32 译境/叙事形成发布内容包；32–43 独立控制确认读写与证据范围；43–55 展示真实回执应出现的位置，无回执时保留未上线。",
@@ -797,79 +805,79 @@ window.SAGE_CATALOG = {
       "team": [
         {
           "label": "机会与范围",
-          "lead": "AGT-024",
+          "lead": "other-platforms-new-market-operations",
           "contributors": [
-            "AGT-007",
-            "AGT-021",
-            "AGT-022",
-            "AGT-025",
-            "AGT-029"
+            "market-competition-opportunity-research",
+            "amazon-business-operations",
+            "amazon-product-search-operations",
+            "retail-channels-b2b-development",
+            "brand-strategy-communications"
           ],
           "assurance": [],
           "accept": "唯一市场/渠道/账号/产品"
         },
         {
           "label": "产品和内容准备",
-          "lead": "AGT-009",
+          "lead": "product-definition-business-case",
           "contributors": [
-            "AGT-019",
-            "AGT-028",
-            "AGT-030",
-            "AGT-031"
+            "cross-border-logistics-customs",
+            "localization-market-adaptation",
+            "content-creative-planning",
+            "visual-video-creative-production"
           ],
           "assurance": [
-            "AGT-044"
+            "product-compliance-privacy"
           ],
           "accept": "主数据、本地化与准入证据"
         },
         {
           "label": "渠道发布设计",
-          "lead": "AGT-023",
+          "lead": "dtc-store-operations-conversion",
           "contributors": [
-            "AGT-027",
-            "AGT-033",
-            "AGT-036"
+            "store-account-health-policy",
+            "creator-affiliate-partnerships",
+            "presales-service-buying-guidance"
           ],
           "assurance": [
-            "AGT-043",
-            "AGT-050"
+            "legal-intellectual-property",
+            "information-security-access-control"
           ],
           "accept": "逐对象意图、权限与失败处置"
         },
         {
           "label": "上线与核对",
-          "lead": "AGT-024",
+          "lead": "other-platforms-new-market-operations",
           "contributors": [
-            "AGT-002"
+            "scenario-orchestration-exception-coordination"
           ],
           "assurance": [
-            "AGT-042",
-            "AGT-044"
+            "tax-cross-border-entity-collaboration",
+            "product-compliance-privacy"
           ],
           "accept": "平台、库存、结算支持实际可售"
         },
         {
           "label": "首周期复盘",
-          "lead": "AGT-021",
+          "lead": "amazon-business-operations",
           "contributors": [
-            "AGT-025",
-            "AGT-029"
+            "retail-channels-b2b-development",
+            "brand-strategy-communications"
           ],
           "assurance": [
-            "AGT-050"
+            "information-security-access-control"
           ],
           "accept": "证据支持扩大/修复/退出"
         }
       ]
     },
     {
-      "id": "BVS-05",
+      "id": "customer-journey-repeat-purchase",
       "title": "客户旅程与复购",
       "product": "客户旅程修复台",
       "deliverables": ["客户旅程事件", "旅程问题诊断", "跨域体验修复包", "客户触达回执", "体验学习记录"],
       "question": "客户在哪里遇到问题，如何修复体验？",
       "output": "客群修复与复购方案",
-      "owner": "AGT-034",
+      "owner": "crm-retention-repeat-purchase",
       "input": "去重客户事件、授权范围内的售前/售后/退货/CRM/反馈；个人信息最小化处理。",
       "boundary": "未同意营销触达不发送；投诉高风险转关联事件；短期回复不能当复购效果。",
       "script": "0–10 选旅程断点；10–22 展开同类反馈与服务事件；22–32 看续缘/听澜/解忧形成修复分工；32–42 预览有边界的触达草稿；42–50 查看回执和后续观察位置，不伪造复购提升。",
@@ -903,71 +911,71 @@ window.SAGE_CATALOG = {
       "team": [
         {
           "label": "事件汇聚",
-          "lead": "AGT-036",
+          "lead": "presales-service-buying-guidance",
           "contributors": [
-            "AGT-037",
-            "AGT-038",
-            "AGT-039"
+            "after-sales-complaints-remediation",
+            "experience-insights-quality-feedback",
+            "customer-education-membership-community"
           ],
           "assurance": [],
           "accept": "去重与分群事件可追溯"
         },
         {
           "label": "问题诊断",
-          "lead": "AGT-034",
+          "lead": "crm-retention-repeat-purchase",
           "contributors": [
-            "AGT-006",
-            "AGT-020",
-            "AGT-035"
+            "consumer-needs-voc-research",
+            "warehouse-fulfillment-returns",
+            "growth-experiments-incrementality"
           ],
           "assurance": [],
           "accept": "根因与影响区分事实/假设"
         },
         {
           "label": "跨域修复",
-          "lead": "AGT-023",
+          "lead": "dtc-store-operations-conversion",
           "contributors": [
-            "AGT-028",
-            "AGT-029",
-            "AGT-040"
+            "localization-market-adaptation",
+            "brand-strategy-communications",
+            "gmv-settlement-accounting-reconciliation"
           ],
           "assurance": [
-            "AGT-044"
+            "product-compliance-privacy"
           ],
           "accept": "修复包不超隐私与产品边界"
         },
         {
           "label": "触达执行",
-          "lead": "AGT-034",
+          "lead": "crm-retention-repeat-purchase",
           "contributors": [
-            "AGT-035",
-            "AGT-039"
+            "growth-experiments-incrementality",
+            "customer-education-membership-community"
           ],
           "assurance": [],
           "accept": "逐客户/客群授权与回执"
         },
         {
           "label": "结果复核",
-          "lead": "AGT-038",
+          "lead": "experience-insights-quality-feedback",
           "contributors": [
-            "AGT-002",
-            "AGT-036"
+            "scenario-orchestration-exception-coordination",
+            "presales-service-buying-guidance"
           ],
           "assurance": [
-            "AGT-044"
+            "product-compliance-privacy"
           ],
           "accept": "关闭/复购/质量关联有证据"
         }
       ]
     },
     {
-      "id": "BVS-06",
+      "id": "requirements-to-data-tools",
       "title": "需求到数据产品与业务工具",
       "product": "数据产品工作台",
       "deliverables": ["业务需求契约", "版本化数据契约", "工具与界面候选版本", "独立验收证据", "运行与价值复盘"],
       "question": "哪些决策卡在数据和工具上？",
       "output": "可验收的数据/工具产品",
-      "owner": "AGT-047",
+      "owner": "system-integration-business-tools",
       "input": "谁要做什么经营决策、当前数据和系统、对象范围、验收标准；不是一个“帮我搭平台”的无限需求。",
       "boundary": "数据质量不够不发布可信结论；接口候选不等于可用工具；没有验收回执不跳到生产。",
       "script": "0–10 经营者提出明确决策问题；10–22 同尺解释两个口径差异；22–35 接桥/清源交付最小工具候选；35–45 门卫与安界检查权限；45–55 展示验收记录与发布状态，未通过保留候选。",
@@ -1001,71 +1009,71 @@ window.SAGE_CATALOG = {
       "team": [
         {
           "label": "业务定义",
-          "lead": "AGT-047",
+          "lead": "system-integration-business-tools",
           "contributors": [
-            "AGT-002",
-            "AGT-003",
-            "AGT-021",
-            "AGT-023"
+            "scenario-orchestration-exception-coordination",
+            "business-analysis-decision-support",
+            "amazon-business-operations",
+            "dtc-store-operations-conversion"
           ],
           "assurance": [],
           "accept": "用户/决策/对象/验收明确"
         },
         {
           "label": "数据设计",
-          "lead": "AGT-045",
+          "lead": "business-definitions-master-data",
           "contributors": [
-            "AGT-040",
-            "AGT-044",
-            "AGT-046"
+            "gmv-settlement-accounting-reconciliation",
+            "product-compliance-privacy",
+            "data-engineering-quality"
           ],
           "assurance": [],
           "accept": "口径血缘与失败语义明确"
         },
         {
           "label": "工具实现",
-          "lead": "AGT-046",
+          "lead": "data-engineering-quality",
           "contributors": [
-            "AGT-047",
-            "AGT-048"
+            "system-integration-business-tools",
+            "knowledge-skills-playbook-governance"
           ],
           "assurance": [],
           "accept": "最小候选与可验证接口"
         },
         {
           "label": "门禁发布",
-          "lead": "AGT-047",
+          "lead": "system-integration-business-tools",
           "contributors": [
-            "AGT-049"
+            "agent-platform-reliability"
           ],
           "assurance": [
-            "AGT-050",
-            "AGT-044"
+            "information-security-access-control",
+            "product-compliance-privacy"
           ],
           "accept": "读写边界、验收及版本回退"
         },
         {
           "label": "价值复盘",
-          "lead": "AGT-021",
+          "lead": "amazon-business-operations",
           "contributors": [
-            "AGT-003",
-            "AGT-045"
+            "business-analysis-decision-support",
+            "business-definitions-master-data"
           ],
           "assurance": [
-            "AGT-050"
+            "information-security-access-control"
           ],
           "accept": "采用、SLO与业务价值分开"
         }
       ]
     },
     {
-      "id": "BVS-07",
+      "id": "quality-account-incidents",
       "title": "质量与账号重大事件",
       "product": "重大事件控制室",
       "deliverables": ["事件信号记录", "最小保护方案", "受控处置回执", "根因与整改计划", "恢复证据"],
       "question": "出现严重风险，如何控制影响并恢复？",
       "output": "事件处置与恢复证据",
-      "owner": "AGT-018",
+      "owner": "production-collaboration-quality-control",
       "input": "权威事件信号、影响对象、风险等级、已有证据；未证实告警进入待验证，不直接触发破坏性操作。",
       "boundary": "不确定状态先冻结相关高风险动作；超时不当失败盲重试；撤回动作本身也需要权限与可行性证明。",
       "script": "0–10 展开已脱敏的事件信号；10–20 选影响范围和最小保护；20–32 切协作看质守与独立复核；32–42 查看回执/未决项；42–50 对照恢复条件，未满足时停在冻结而非绿色完成。",
@@ -1099,84 +1107,84 @@ window.SAGE_CATALOG = {
       "team": [
         {
           "label": "信号验证",
-          "lead": "AGT-018",
+          "lead": "production-collaboration-quality-control",
           "contributors": [
-            "AGT-011",
-            "AGT-012",
-            "AGT-013",
-            "AGT-036"
+            "hardware-structure-materials-engineering",
+            "software-algorithm-app-ecosystem",
+            "product-validation-rd-projects",
+            "presales-service-buying-guidance"
           ],
           "assurance": [
-            "AGT-050"
+            "information-security-access-control"
           ],
           "accept": "权威信号或明确的建单前异常"
         },
         {
           "label": "最小保护",
-          "lead": "AGT-002",
+          "lead": "scenario-orchestration-exception-coordination",
           "contributors": [
-            "AGT-005",
-            "AGT-044",
-            "AGT-050"
+            "internal-control-audit-independent-review",
+            "product-compliance-privacy",
+            "information-security-access-control"
           ],
           "assurance": [],
           "accept": "固定动作意图与可靠投递边界"
         },
         {
           "label": "事件处置",
-          "lead": "AGT-018",
+          "lead": "production-collaboration-quality-control",
           "contributors": [
-            "AGT-014",
-            "AGT-017",
-            "AGT-020",
-            "AGT-021",
-            "AGT-027",
-            "AGT-029",
-            "AGT-037"
+            "oem-supplier-development-collaboration",
+            "inventory-product-lifecycle",
+            "warehouse-fulfillment-returns",
+            "amazon-business-operations",
+            "store-account-health-policy",
+            "brand-strategy-communications",
+            "after-sales-complaints-remediation"
           ],
           "assurance": [
-            "AGT-043",
-            "AGT-044"
+            "legal-intellectual-property",
+            "product-compliance-privacy"
           ],
           "accept": "处置回执、风险与未决项"
         },
         {
           "label": "根因复核",
-          "lead": "AGT-038",
+          "lead": "experience-insights-quality-feedback",
           "contributors": [
-            "AGT-036",
-            "AGT-037",
-            "AGT-041"
+            "presales-service-buying-guidance",
+            "after-sales-complaints-remediation",
+            "business-finance-treasury"
           ],
           "assurance": [
-            "AGT-005"
+            "internal-control-audit-independent-review"
           ],
           "accept": "证据化根因与整改，不事后编故事"
         },
         {
           "label": "恢复裁决",
-          "lead": "AGT-018",
+          "lead": "production-collaboration-quality-control",
           "contributors": [
-            "AGT-002",
-            "AGT-043",
-            "AGT-044",
-            "AGT-050"
+            "scenario-orchestration-exception-coordination",
+            "legal-intellectual-property",
+            "product-compliance-privacy",
+            "information-security-access-control"
           ],
           "assurance": [
-            "AGT-005"
+            "internal-control-audit-independent-review"
           ],
           "accept": "正常策略与恢复证据成立"
         }
       ]
     },
     {
-      "id": "BVS-08",
+      "id": "business-review-capability-update",
       "title": "经营复盘与能力组合更新",
       "product": "经营复盘与能力组合台",
       "deliverables": ["经营证据账本", "能力差距地图", "资源与能力组合决策", "版本化变更包", "周期核对记录"],
       "question": "哪些投入继续，哪些能力需要调整？",
       "output": "经营与能力组合决策",
-      "owner": "AGT-001",
+      "owner": "business-goals-resource-planning",
       "input": "可比经营事实、异常账、财务与风险证据、岗位/技能/工具运行记录。",
       "boundary": "相关性不是能力缺口因果；缺完整账本不做确定性归因；新能力不能绕过评估直接替换运行版本。",
       "script": "0–10 选择复盘周期；10–22 展开一个事实与口径；22–32 明镜提交差距、守衡复核；32–43 知人/积知提出能力调整；43–55 展示版本评估与下一周期验证，不伪造经营改善数字。",
@@ -1210,78 +1218,78 @@ window.SAGE_CATALOG = {
       "team": [
         {
           "label": "经营事实",
-          "lead": "AGT-003",
+          "lead": "business-analysis-decision-support",
           "contributors": [
-            "AGT-021",
-            "AGT-029",
-            "AGT-035",
-            "AGT-040",
-            "AGT-045"
+            "amazon-business-operations",
+            "brand-strategy-communications",
+            "growth-experiments-incrementality",
+            "gmv-settlement-accounting-reconciliation",
+            "business-definitions-master-data"
           ],
           "assurance": [],
           "accept": "事实与异常可比、可追溯"
         },
         {
           "label": "风险与财务复核",
-          "lead": "AGT-001",
+          "lead": "business-goals-resource-planning",
           "contributors": [
-            "AGT-041",
-            "AGT-042",
-            "AGT-043"
+            "business-finance-treasury",
+            "tax-cross-border-entity-collaboration",
+            "legal-intellectual-property"
           ],
           "assurance": [
-            "AGT-005"
+            "internal-control-audit-independent-review"
           ],
           "accept": "差距经过独立复核"
         },
         {
           "label": "能力诊断",
-          "lead": "AGT-004",
+          "lead": "organization-capability-people-ops",
           "contributors": [
-            "AGT-008",
-            "AGT-048",
-            "AGT-049"
+            "product-portfolio-new-product-incubation",
+            "knowledge-skills-playbook-governance",
+            "agent-platform-reliability"
           ],
           "assurance": [],
           "accept": "岗位/技能/工具/运行缺口明确"
         },
         {
           "label": "变更发布",
-          "lead": "AGT-048",
+          "lead": "knowledge-skills-playbook-governance",
           "contributors": [
-            "AGT-002",
-            "AGT-049",
-            "AGT-050"
+            "scenario-orchestration-exception-coordination",
+            "agent-platform-reliability",
+            "information-security-access-control"
           ],
           "assurance": [
-            "AGT-005"
+            "internal-control-audit-independent-review"
           ],
           "accept": "不可变版本与回退依据"
         },
         {
           "label": "周期裁决",
-          "lead": "AGT-001",
+          "lead": "business-goals-resource-planning",
           "contributors": [
-            "AGT-003",
-            "AGT-041",
-            "AGT-045"
+            "business-analysis-decision-support",
+            "business-finance-treasury",
+            "business-definitions-master-data"
           ],
           "assurance": [
-            "AGT-005",
-            "AGT-050"
+            "internal-control-audit-independent-review",
+            "information-security-access-control"
           ],
           "accept": "继续/停止/纠偏/再验证"
         }
       ]
     },
     {
-      "id": "SHOPIFY-OPS",
+      "id": "shopify-store-operations",
       "title": "Shopify运营",
       "product": "已有店铺诊断与持续运营",
       "deliverables": ["店铺诊断范围", "可追溯经营快照", "多维诊断报告", "优先行动与实验方案", "运营回执与复核记录"],
       "question": "已有店铺先修什么，如何持续改进？",
       "output": "店铺诊断与优先行动清单",
-      "owner": "AGT-023",
+      "owner": "dtc-store-operations-conversion",
       "input": "店铺身份、目标、数据访问范围和基线成熟度。游客仅公开首页＋一个代表性商品页；深度阶段可接授权的经营数据，不能从公开URL推断后台访问权。",
       "boundary": "店铺锁定/反爬/无权限时不绕过；商品不匹配需用户确认；缺商品事实的建议稿使用待确认字段。只有草稿不显示发布成功。",
       "script": "0–8 粘贴已有店链接；8–16 确认公开页面范围/积分上限；16–30 展开一个可定位内容问题；30–42 展示原文与建议；42–52 切团队看自航与叙事交付/复核；52–60 看下一步选择：保存诊断、接入授权数据或另行确认行动。演示不实际修改店铺。",
@@ -1315,55 +1323,55 @@ window.SAGE_CATALOG = {
       "team": [
         {
           "label": "范围确认",
-          "lead": "AGT-023",
+          "lead": "dtc-store-operations-conversion",
           "contributors": [
-            "AGT-050"
+            "information-security-access-control"
           ],
           "assurance": [
-            "AGT-050"
+            "information-security-access-control"
           ],
           "accept": "具体店铺、页面与只读范围得到确认"
         },
         {
           "label": "经营快照",
-          "lead": "AGT-045",
+          "lead": "business-definitions-master-data",
           "contributors": [
-            "AGT-046"
+            "data-engineering-quality"
           ],
           "assurance": [],
           "accept": "口径与抓取时间明确；未知不填零"
         },
         {
           "label": "多维诊断",
-          "lead": "AGT-023",
+          "lead": "dtc-store-operations-conversion",
           "contributors": [
-            "AGT-006",
-            "AGT-030",
-            "AGT-032",
-            "AGT-017"
+            "consumer-needs-voc-research",
+            "content-creative-planning",
+            "performance-advertising",
+            "inventory-product-lifecycle"
           ],
           "assurance": [],
           "accept": "每个问题指向页面或授权数据证据"
         },
         {
           "label": "行动与实验",
-          "lead": "AGT-023",
+          "lead": "dtc-store-operations-conversion",
           "contributors": [
-            "AGT-035",
-            "AGT-041"
+            "growth-experiments-incrementality",
+            "business-finance-treasury"
           ],
           "assurance": [
-            "AGT-044",
-            "AGT-050"
+            "product-compliance-privacy",
+            "information-security-access-control"
           ],
           "accept": "优先行动有依据；写入需另行授权"
         },
         {
           "label": "回执与复核",
-          "lead": "AGT-023",
+          "lead": "dtc-store-operations-conversion",
           "contributors": [
-            "AGT-035",
-            "AGT-003"
+            "growth-experiments-incrementality",
+            "business-analysis-decision-support"
           ],
           "assurance": [],
           "accept": "按主价值流核对回执和结果，不将草稿当发布"
@@ -1371,13 +1379,13 @@ window.SAGE_CATALOG = {
       ]
     },
     {
-      "id": "BRAND-GROWTH",
+      "id": "brand-social-growth",
       "title": "品牌建设与社媒增长",
       "product": "品牌资产与社媒增长引擎",
       "deliverables": ["品牌定位与受众画布", "社媒内容与达人矩阵计划", "合规素材与种草资产包", "多平台投放与分发节奏表", "品牌声量与自然复购复盘"],
       "question": "如何把社媒内容、达人合作与广告沉淀为长期品牌资产？",
       "output": "品牌声量与社媒增长方案",
-      "owner": "AGT-029",
+      "owner": "brand-strategy-communications",
       "input": "品牌阶段、核心人群、目标市场、现有社媒账号及合规禁用宣称清单。公开素材可先诊断，后台授权数据需单独许可。",
       "boundary": "禁止未经授权搬运原视频或冒用达人肖像；涉及效果与认证宣称必须经过法务与合规复核；未确认发布前只交付内容与投放草稿。",
       "script": "0–10 明确品牌与受众定位；10–25 梳理内容矩阵与达人选品分工；25–40 展示素材合规与知识产权复核卡；40–52 对齐公域种草与付费放大节奏；52–60 输出可验证的声量、自然搜索与复购指标。",
@@ -1411,58 +1419,58 @@ window.SAGE_CATALOG = {
       "team": [
         {
           "label": "品牌定位",
-          "lead": "AGT-029",
+          "lead": "brand-strategy-communications",
           "contributors": [
-            "AGT-038",
-            "AGT-039"
+            "experience-insights-quality-feedback",
+            "customer-education-membership-community"
           ],
           "assurance": [],
           "accept": "目标心智定位、差异化话术与禁忌边界明确"
         },
         {
           "label": "矩阵策划",
-          "lead": "AGT-030",
+          "lead": "content-creative-planning",
           "contributors": [
-            "AGT-029",
-            "AGT-033"
+            "brand-strategy-communications",
+            "creator-affiliate-partnerships"
           ],
           "assurance": [],
           "accept": "内容支柱、平台格式与达人匹配标准可落地"
         },
         {
           "label": "素材与合标",
-          "lead": "AGT-031",
+          "lead": "visual-video-creative-production",
           "contributors": [
-            "AGT-030",
-            "AGT-033"
+            "content-creative-planning",
+            "creator-affiliate-partnerships"
           ],
           "assurance": [
-            "AGT-043",
-            "AGT-044"
+            "legal-intellectual-property",
+            "product-compliance-privacy"
           ],
           "accept": "视觉参考与文本宣称经合规/法务独立复核"
         },
         {
           "label": "分发与放大",
-          "lead": "AGT-033",
+          "lead": "creator-affiliate-partnerships",
           "contributors": [
-            "AGT-032",
-            "AGT-034"
+            "performance-advertising",
+            "crm-retention-repeat-purchase"
           ],
           "assurance": [
-            "AGT-043"
+            "legal-intellectual-property"
           ],
           "accept": "公域触达、达人寄样与预算测款节奏受控"
         },
         {
           "label": "声量复盘",
-          "lead": "AGT-029",
+          "lead": "brand-strategy-communications",
           "contributors": [
-            "AGT-035",
-            "AGT-038"
+            "growth-experiments-incrementality",
+            "experience-insights-quality-feedback"
           ],
           "assurance": [
-            "AGT-044"
+            "product-compliance-privacy"
           ],
           "accept": "自然声量、品牌词搜索与复购增量有实证依据"
         }

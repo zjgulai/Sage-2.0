@@ -2,10 +2,18 @@
 window.SAGE_CATALOG = {
   "version": "0.3",
   "status": "design-scope",
-  "source": "Sage_nine-scenarios-full-catalog_v0.3_2026-09-24.md",
+  "source": "Sage catalog v0.3 (2026-09-24)",
+  "staffing": {
+    "managementRoles": 3,
+    "specialistRoles": 50,
+    "openExpertSeats": 53,
+    "expansionBlueprintSeats": 102,
+    "businessScenarios": 10,
+    "specialistDomains": 8
+  },
   "people": [
     {
-      "id": "AGT-001",
+      "id": "business-goals-resource-planning",
       "name": "Hengyuan",
       "role": "Business goals and resource planning",
       "plane": "Business management",
@@ -14,7 +22,7 @@ window.SAGE_CATALOG = {
       "avatar": "../assets/people/AGT-001.webp?v=43673aa08a6f"
     },
     {
-      "id": "AGT-002",
+      "id": "scenario-orchestration-exception-coordination",
       "name": "Shuheng",
       "role": "Workflow orchestration and exception handling",
       "plane": "Business management",
@@ -23,7 +31,7 @@ window.SAGE_CATALOG = {
       "avatar": "../assets/people/AGT-002.webp?v=5558cc9b84e0"
     },
     {
-      "id": "AGT-003",
+      "id": "business-analysis-decision-support",
       "name": "Mingjing",
       "role": "Business analysis and decision support",
       "plane": "Business management",
@@ -32,7 +40,7 @@ window.SAGE_CATALOG = {
       "avatar": "../assets/people/AGT-003.webp?v=7a79a16174a9"
     },
     {
-      "id": "AGT-004",
+      "id": "organization-capability-people-ops",
       "name": "Zhiren",
       "role": "Organizational capabilities and people operations",
       "plane": "Business management",
@@ -41,7 +49,7 @@ window.SAGE_CATALOG = {
       "avatar": "../assets/people/AGT-004.webp?v=23877bdcafbb"
     },
     {
-      "id": "AGT-005",
+      "id": "internal-control-audit-independent-review",
       "name": "Shouheng",
       "role": "Internal controls and independent review",
       "plane": "Independent controls",
@@ -50,7 +58,7 @@ window.SAGE_CATALOG = {
       "avatar": "../assets/people/AGT-005.webp?v=408026ce2f55"
     },
     {
-      "id": "AGT-006",
+      "id": "consumer-needs-voc-research",
       "name": "Tinglan",
       "role": "Customer needs and voice-of-customer research",
       "plane": "Business operations",
@@ -59,7 +67,7 @@ window.SAGE_CATALOG = {
       "avatar": "../assets/people/AGT-006.webp?v=43bdf28d336e"
     },
     {
-      "id": "AGT-007",
+      "id": "market-competition-opportunity-research",
       "name": "Wangye",
       "role": "Market, competitor and opportunity research",
       "plane": "Business operations",
@@ -68,7 +76,7 @@ window.SAGE_CATALOG = {
       "avatar": "../assets/people/AGT-007.webp?v=fae3aa919382"
     },
     {
-      "id": "AGT-008",
+      "id": "product-portfolio-new-product-incubation",
       "name": "Tuoxin",
       "role": "Product portfolio and new-product incubation",
       "plane": "Business operations",
@@ -77,7 +85,7 @@ window.SAGE_CATALOG = {
       "avatar": "../assets/people/AGT-008.webp?v=24dd70206ee5"
     },
     {
-      "id": "AGT-009",
+      "id": "product-definition-business-case",
       "name": "Dingxing",
       "role": "Product definition and business cases",
       "plane": "Business operations",
@@ -86,7 +94,7 @@ window.SAGE_CATALOG = {
       "avatar": "../assets/people/AGT-009.webp?v=94fe85d86327"
     },
     {
-      "id": "AGT-010",
+      "id": "industrial-design-user-experience",
       "name": "Yingwu",
       "role": "Industrial design and user experience",
       "plane": "Business operations",
@@ -95,7 +103,7 @@ window.SAGE_CATALOG = {
       "avatar": "../assets/people/AGT-010.webp?v=b825c46efcd1"
     },
     {
-      "id": "AGT-011",
+      "id": "hardware-structure-materials-engineering",
       "name": "Liqi",
       "role": "Hardware, mechanical and materials engineering",
       "plane": "Business operations",
@@ -104,7 +112,7 @@ window.SAGE_CATALOG = {
       "avatar": "../assets/people/AGT-011.webp?v=5754f7eadaa8"
     },
     {
-      "id": "AGT-012",
+      "id": "software-algorithm-app-ecosystem",
       "name": "Lingshu",
       "role": "Software, algorithms and application ecosystems",
       "plane": "Business operations",
@@ -113,7 +121,7 @@ window.SAGE_CATALOG = {
       "avatar": "../assets/people/AGT-012.webp?v=3d5da3363f1b"
     },
     {
-      "id": "AGT-013",
+      "id": "product-validation-rd-projects",
       "name": "Qiuzheng",
       "role": "Product validation and R&D projects",
       "plane": "Business operations",
@@ -122,7 +130,7 @@ window.SAGE_CATALOG = {
       "avatar": "../assets/people/AGT-013.webp?v=6d4e6a5399d4"
     },
     {
-      "id": "AGT-014",
+      "id": "oem-supplier-development-collaboration",
       "name": "Zeyuan",
       "role": "OEM sourcing and supplier collaboration",
       "plane": "Business operations",
@@ -131,7 +139,7 @@ window.SAGE_CATALOG = {
       "avatar": "../assets/people/AGT-014.webp?v=3d2de58f5a83"
     },
     {
-      "id": "AGT-015",
+      "id": "procurement-contract-fulfillment",
       "name": "Qiyue",
       "role": "Procurement and contract fulfillment",
       "plane": "Business operations",
@@ -140,7 +148,7 @@ window.SAGE_CATALOG = {
       "avatar": "../assets/people/AGT-015.webp?v=9da5a8ad4106"
     },
     {
-      "id": "AGT-016",
+      "id": "demand-forecast-replenishment-planning",
       "name": "Zhiliang",
       "role": "Demand forecasting and replenishment planning",
       "plane": "Business operations",
@@ -149,7 +157,7 @@ window.SAGE_CATALOG = {
       "avatar": "../assets/people/AGT-016.webp?v=8bceb6c40bd5"
     },
     {
-      "id": "AGT-017",
+      "id": "inventory-product-lifecycle",
       "name": "Hengcang",
       "role": "Inventory and product lifecycle management",
       "plane": "Business operations",
@@ -158,7 +166,7 @@ window.SAGE_CATALOG = {
       "avatar": "../assets/people/AGT-017.webp?v=9b0659e6e2b2"
     },
     {
-      "id": "AGT-018",
+      "id": "production-collaboration-quality-control",
       "name": "Zhishou",
       "role": "Production coordination and quality control",
       "plane": "Business operations",
@@ -167,7 +175,7 @@ window.SAGE_CATALOG = {
       "avatar": "../assets/people/AGT-018.webp?v=88e78a248cd3"
     },
     {
-      "id": "AGT-019",
+      "id": "cross-border-logistics-customs",
       "name": "Tongtu",
       "role": "Cross-border logistics and customs",
       "plane": "Business operations",
@@ -176,7 +184,7 @@ window.SAGE_CATALOG = {
       "avatar": "../assets/people/AGT-019.webp?v=700ae78b1f28"
     },
     {
-      "id": "AGT-020",
+      "id": "warehouse-fulfillment-returns",
       "name": "Xingzhou",
       "role": "Warehousing, fulfillment and returns",
       "plane": "Business operations",
@@ -185,7 +193,7 @@ window.SAGE_CATALOG = {
       "avatar": "../assets/people/AGT-020.webp?v=b46e48d72bcf"
     },
     {
-      "id": "AGT-021",
+      "id": "amazon-business-operations",
       "name": "Beichen",
       "role": "Amazon business operations",
       "plane": "Business operations",
@@ -194,7 +202,7 @@ window.SAGE_CATALOG = {
       "avatar": "../assets/people/AGT-021.webp?v=3f36b2f5921e"
     },
     {
-      "id": "AGT-022",
+      "id": "amazon-product-search-operations",
       "name": "Miwei",
       "role": "Amazon listings and search optimization",
       "plane": "Business operations",
@@ -203,7 +211,7 @@ window.SAGE_CATALOG = {
       "avatar": "../assets/people/AGT-022.webp?v=2f100397f228"
     },
     {
-      "id": "AGT-023",
+      "id": "dtc-store-operations-conversion",
       "name": "Zihang",
       "role": "DTC store operations and conversion",
       "plane": "Business operations",
@@ -212,7 +220,7 @@ window.SAGE_CATALOG = {
       "avatar": "../assets/people/AGT-023.webp?v=03265fd56361"
     },
     {
-      "id": "AGT-024",
+      "id": "other-platforms-new-market-operations",
       "name": "Tuoyu",
       "role": "New platforms and market expansion",
       "plane": "Business operations",
@@ -221,7 +229,7 @@ window.SAGE_CATALOG = {
       "avatar": "../assets/people/AGT-024.webp?v=0e197669012e"
     },
     {
-      "id": "AGT-025",
+      "id": "retail-channels-b2b-development",
       "name": "Lianshang",
       "role": "Retail channels and B2B development",
       "plane": "Business operations",
@@ -230,7 +238,7 @@ window.SAGE_CATALOG = {
       "avatar": "../assets/people/AGT-025.webp?v=c4294f4174fd"
     },
     {
-      "id": "AGT-026",
+      "id": "pricing-promotion-assortment",
       "name": "Hengjia",
       "role": "Pricing, promotions and assortment",
       "plane": "Business operations",
@@ -239,7 +247,7 @@ window.SAGE_CATALOG = {
       "avatar": "../assets/people/AGT-026.webp?v=3fa76ba32c3a"
     },
     {
-      "id": "AGT-027",
+      "id": "store-account-health-policy",
       "name": "Shoudian",
       "role": "Store account health and platform rules",
       "plane": "Business operations",
@@ -248,7 +256,7 @@ window.SAGE_CATALOG = {
       "avatar": "../assets/people/AGT-027.webp?v=37954860c647"
     },
     {
-      "id": "AGT-028",
+      "id": "localization-market-adaptation",
       "name": "Yijing",
       "role": "Localization and market adaptation",
       "plane": "Business operations",
@@ -257,7 +265,7 @@ window.SAGE_CATALOG = {
       "avatar": "../assets/people/AGT-028.webp?v=d2ccdf77f3fc"
     },
     {
-      "id": "AGT-029",
+      "id": "brand-strategy-communications",
       "name": "Liyan",
       "role": "Brand strategy and communications",
       "plane": "Business operations",
@@ -266,7 +274,7 @@ window.SAGE_CATALOG = {
       "avatar": "../assets/people/AGT-029.webp?v=40fda256a098"
     },
     {
-      "id": "AGT-030",
+      "id": "content-creative-planning",
       "name": "Xushi",
       "role": "Content and creative strategy",
       "plane": "Business operations",
@@ -275,7 +283,7 @@ window.SAGE_CATALOG = {
       "avatar": "../assets/people/AGT-030.webp?v=3b908e1028ad"
     },
     {
-      "id": "AGT-031",
+      "id": "visual-video-creative-production",
       "name": "Huiying",
       "role": "Visual, video and creative production",
       "plane": "Business operations",
@@ -284,7 +292,7 @@ window.SAGE_CATALOG = {
       "avatar": "../assets/people/AGT-031.webp?v=28729210ebee"
     },
     {
-      "id": "AGT-032",
+      "id": "performance-advertising",
       "name": "Dianhuo",
       "role": "Performance advertising",
       "plane": "Business operations",
@@ -293,7 +301,7 @@ window.SAGE_CATALOG = {
       "avatar": "../assets/people/AGT-032.webp?v=3dec02315f18"
     },
     {
-      "id": "AGT-033",
+      "id": "creator-affiliate-partnerships",
       "name": "Jieban",
       "role": "Creator and affiliate partnerships",
       "plane": "Business operations",
@@ -302,7 +310,7 @@ window.SAGE_CATALOG = {
       "avatar": "../assets/people/AGT-033.webp?v=5ae8612bdcd1"
     },
     {
-      "id": "AGT-034",
+      "id": "crm-retention-repeat-purchase",
       "name": "Xuyuan",
       "role": "CRM, retention and repeat purchase",
       "plane": "Business operations",
@@ -311,7 +319,7 @@ window.SAGE_CATALOG = {
       "avatar": "../assets/people/AGT-034.webp?v=9ea9b65775d4"
     },
     {
-      "id": "AGT-035",
+      "id": "growth-experiments-incrementality",
       "name": "Shizhen",
       "role": "Growth experiments and incrementality",
       "plane": "Business operations",
@@ -320,7 +328,7 @@ window.SAGE_CATALOG = {
       "avatar": "../assets/people/AGT-035.webp?v=52d00b3d0bb5"
     },
     {
-      "id": "AGT-036",
+      "id": "presales-service-buying-guidance",
       "name": "Anxin",
       "role": "Presales support and purchase guidance",
       "plane": "Business operations",
@@ -329,7 +337,7 @@ window.SAGE_CATALOG = {
       "avatar": "../assets/people/AGT-036.webp?v=de9083b7cdf8"
     },
     {
-      "id": "AGT-037",
+      "id": "after-sales-complaints-remediation",
       "name": "Jieyou",
       "role": "Customer complaints and service recovery",
       "plane": "Business operations",
@@ -338,7 +346,7 @@ window.SAGE_CATALOG = {
       "avatar": "../assets/people/AGT-037.webp?v=d14c2b53e50a"
     },
     {
-      "id": "AGT-038",
+      "id": "experience-insights-quality-feedback",
       "name": "Huisheng",
       "role": "Experience insights and quality feedback",
       "plane": "Business operations",
@@ -347,7 +355,7 @@ window.SAGE_CATALOG = {
       "avatar": "../assets/people/AGT-038.webp?v=3ce882e46ec9"
     },
     {
-      "id": "AGT-039",
+      "id": "customer-education-membership-community",
       "name": "Tongxing",
       "role": "Customer education and member communities",
       "plane": "Business operations",
@@ -356,7 +364,7 @@ window.SAGE_CATALOG = {
       "avatar": "../assets/people/AGT-039.webp?v=d16ee838bdd2"
     },
     {
-      "id": "AGT-040",
+      "id": "gmv-settlement-accounting-reconciliation",
       "name": "Qingzhang",
       "role": "Sales settlement and accounting reconciliation",
       "plane": "Business operations",
@@ -365,7 +373,7 @@ window.SAGE_CATALOG = {
       "avatar": "../assets/people/AGT-040.webp?v=64e9d6ac9203"
     },
     {
-      "id": "AGT-041",
+      "id": "business-finance-treasury",
       "name": "Shoujin",
       "role": "Business finance and cash management",
       "plane": "Business management",
@@ -374,7 +382,7 @@ window.SAGE_CATALOG = {
       "avatar": "../assets/people/AGT-041.webp?v=e8560810be38"
     },
     {
-      "id": "AGT-042",
+      "id": "tax-cross-border-entity-collaboration",
       "name": "Hezhang",
       "role": "Tax and cross-border entity coordination",
       "plane": "Independent controls",
@@ -383,7 +391,7 @@ window.SAGE_CATALOG = {
       "avatar": "../assets/people/AGT-042.webp?v=bfbb88a16306"
     },
     {
-      "id": "AGT-043",
+      "id": "legal-intellectual-property",
       "name": "Lvheng",
       "role": "Legal affairs and intellectual property",
       "plane": "Independent controls",
@@ -392,7 +400,7 @@ window.SAGE_CATALOG = {
       "avatar": "../assets/people/AGT-043.webp?v=74eed94dbb93"
     },
     {
-      "id": "AGT-044",
+      "id": "product-compliance-privacy",
       "name": "Anjie",
       "role": "Product compliance and privacy",
       "plane": "Independent controls",
@@ -401,7 +409,7 @@ window.SAGE_CATALOG = {
       "avatar": "../assets/people/AGT-044.webp?v=1c32ebf49e18"
     },
     {
-      "id": "AGT-045",
+      "id": "business-definitions-master-data",
       "name": "Tongchi",
       "role": "Business definitions and master data",
       "plane": "Data and agent platform",
@@ -410,7 +418,7 @@ window.SAGE_CATALOG = {
       "avatar": "../assets/people/AGT-045.webp?v=1f1a22b530a1"
     },
     {
-      "id": "AGT-046",
+      "id": "data-engineering-quality",
       "name": "Qingyuan",
       "role": "Data engineering and quality",
       "plane": "Data and agent platform",
@@ -419,7 +427,7 @@ window.SAGE_CATALOG = {
       "avatar": "../assets/people/AGT-046.webp?v=430c956a51ab"
     },
     {
-      "id": "AGT-047",
+      "id": "system-integration-business-tools",
       "name": "Jieqiao",
       "role": "Systems integration and business tools",
       "plane": "Data and agent platform",
@@ -428,7 +436,7 @@ window.SAGE_CATALOG = {
       "avatar": "../assets/people/AGT-047.webp?v=521b3e43fd04"
     },
     {
-      "id": "AGT-048",
+      "id": "knowledge-skills-playbook-governance",
       "name": "Jizhi",
       "role": "Knowledge, skills and playbook governance",
       "plane": "Data and agent platform",
@@ -437,7 +445,7 @@ window.SAGE_CATALOG = {
       "avatar": "../assets/people/AGT-048.webp?v=8405650c8a62"
     },
     {
-      "id": "AGT-049",
+      "id": "agent-platform-reliability",
       "name": "Wenxing",
       "role": "Agent platform and operational reliability",
       "plane": "Data and agent platform",
@@ -446,7 +454,7 @@ window.SAGE_CATALOG = {
       "avatar": "../assets/people/AGT-049.webp?v=e7421784ca33"
     },
     {
-      "id": "AGT-050",
+      "id": "information-security-access-control",
       "name": "Menwei",
       "role": "Information security and access control",
       "plane": "Independent controls",
@@ -457,7 +465,7 @@ window.SAGE_CATALOG = {
   ],
   "scenes": [
     {
-      "id": "BVS-01",
+      "id": "existing-gmv-growth",
       "title": "Grow existing revenue",
       "product": "Existing GMV growth workspace",
       "deliverables": [
@@ -469,7 +477,7 @@ window.SAGE_CATALOG = {
       ],
       "question": "What is constraining growth, and what should we change first?",
       "output": "Business action plan",
-      "owner": "AGT-023",
+      "owner": "dtc-store-operations-conversion",
       "input": "Channels, stores, products, time window and a comparable business baseline; available advertising, product, inventory and financial data, with quality status.",
       "boundary": "Without a reliable baseline, output diagnostic hypotheses only; if budget or inventory does not allow it, stop at the plan; if execution results are unknown, check the execution records first instead of rerunning the whole case.",
       "script": "0–8 Select the store and time range; 8–20 open a business constraint with supporting evidence; 20–32 switch to the team view to see Zihang hand off to Zhiliang for inventory checks; 32–44 expand the action plan's budget and stop conditions; 44–55 show the structure for execution records and evaluation, leaving gaps where actual outcome data is missing.",
@@ -503,68 +511,68 @@ window.SAGE_CATALOG = {
       "team": [
         {
           "label": "Scope and definitions",
-          "lead": "AGT-023",
+          "lead": "dtc-store-operations-conversion",
           "contributors": [
-            "AGT-003",
-            "AGT-045"
+            "business-analysis-decision-support",
+            "business-definitions-master-data"
           ],
           "assurance": [],
           "accept": "One defined target, shared definitions and a dated snapshot"
         },
         {
           "label": "Channel and growth diagnosis",
-          "lead": "AGT-023",
+          "lead": "dtc-store-operations-conversion",
           "contributors": [
-            "AGT-021",
-            "AGT-022",
-            "AGT-024",
-            "AGT-025",
-            "AGT-026",
-            "AGT-030",
-            "AGT-032",
-            "AGT-035"
+            "amazon-business-operations",
+            "amazon-product-search-operations",
+            "other-platforms-new-market-operations",
+            "retail-channels-b2b-development",
+            "pricing-promotion-assortment",
+            "content-creative-planning",
+            "performance-advertising",
+            "growth-experiments-incrementality"
           ],
           "assurance": [],
           "accept": "Select specialists for the actual channels; prioritize findings and test counterevidence"
         },
         {
           "label": "Supply and demand feasibility",
-          "lead": "AGT-016",
+          "lead": "demand-forecast-replenishment-planning",
           "contributors": [
-            "AGT-017",
-            "AGT-032",
-            "AGT-041"
+            "inventory-product-lifecycle",
+            "performance-advertising",
+            "business-finance-treasury"
           ],
           "assurance": [],
           "accept": "Account for inventory, fulfillment and cash constraints"
         },
         {
           "label": "Action plan assembly",
-          "lead": "AGT-023",
+          "lead": "dtc-store-operations-conversion",
           "contributors": [
-            "AGT-027",
-            "AGT-028",
-            "AGT-031",
-            "AGT-040"
+            "store-account-health-policy",
+            "localization-market-adaptation",
+            "visual-video-creative-production",
+            "gmv-settlement-accounting-reconciliation"
           ],
           "assurance": [],
           "accept": "Specify each target, action, budget and stop condition"
         },
         {
           "label": "Outcome review",
-          "lead": "AGT-003",
+          "lead": "business-analysis-decision-support",
           "contributors": [
-            "AGT-002"
+            "scenario-orchestration-exception-coordination"
           ],
           "assurance": [
-            "AGT-041"
+            "business-finance-treasury"
           ],
           "accept": "Complete execution records; separate observed outcomes from attribution"
         }
       ]
     },
     {
-      "id": "BVS-02",
+      "id": "new-product-evidence-validation",
       "title": "Validate new products",
       "product": "New-product evidence factory",
       "deliverables": [
@@ -576,7 +584,7 @@ window.SAGE_CATALOG = {
       ],
       "question": "Which customer need is worth investing in, and how do we validate a new product?",
       "output": "Product hypothesis and validation plan",
-      "owner": "AGT-008",
+      "owner": "product-portfolio-new-product-incubation",
       "input": "Category or product scope, consumer and market evidence, sources and sample limitations; later stages require verifiable engineering, sample and market-entry documentation.",
       "boundary": "Single-coder or small-sample work cannot produce market share; without samples or safety documentation, stop at opportunity validation and never claim market clearance; do not launch if legal or product risks are not cleared.",
       "script": "0–8 Select an approved, de-identified voice-of-customer scope; 8–20 break one feedback item into comfort positives and stability concerns; 20–30 add counterevidence and segment by context; 30–42 generate a \"hypothesis to validate\" card; 42–52 the team view shows Tinglan delivering evidence, with Tuoxin and Dingxing accepting it and defining validation; 52–60 show the outstanding sample and market-entry gates. Fast-forwarding must never imply that a real experiment has been completed.",
@@ -610,74 +618,74 @@ window.SAGE_CATALOG = {
       "team": [
         {
           "label": "Opportunity evidence",
-          "lead": "AGT-006",
+          "lead": "consumer-needs-voc-research",
           "contributors": [
-            "AGT-007",
-            "AGT-038",
-            "AGT-039"
+            "market-competition-opportunity-research",
+            "experience-insights-quality-feedback",
+            "customer-education-membership-community"
           ],
           "assurance": [],
           "accept": "Traceable, deduplicated evidence—with counterevidence kept visible"
         },
         {
           "label": "Product definition",
-          "lead": "AGT-008",
+          "lead": "product-portfolio-new-product-incubation",
           "contributors": [
-            "AGT-009",
-            "AGT-010",
-            "AGT-013"
+            "product-definition-business-case",
+            "industrial-design-user-experience",
+            "product-validation-rd-projects"
           ],
           "assurance": [],
           "accept": "Falsifiable hypotheses and a validation design"
         },
         {
           "label": "Quality and supply validation",
-          "lead": "AGT-011",
+          "lead": "hardware-structure-materials-engineering",
           "contributors": [
-            "AGT-012",
-            "AGT-014",
-            "AGT-018"
+            "software-algorithm-app-ecosystem",
+            "oem-supplier-development-collaboration",
+            "production-collaboration-quality-control"
           ],
           "assurance": [
-            "AGT-044"
+            "product-compliance-privacy"
           ],
           "accept": "Use real testing, manufacturing and compliance evidence—never AI-fabricated substitutes"
         },
         {
           "label": "Launch experiments",
-          "lead": "AGT-021",
+          "lead": "amazon-business-operations",
           "contributors": [
-            "AGT-024",
-            "AGT-028",
-            "AGT-029",
-            "AGT-030",
-            "AGT-031",
-            "AGT-033",
-            "AGT-035"
+            "other-platforms-new-market-operations",
+            "localization-market-adaptation",
+            "brand-strategy-communications",
+            "content-creative-planning",
+            "visual-video-creative-production",
+            "creator-affiliate-partnerships",
+            "growth-experiments-incrementality"
           ],
           "assurance": [
-            "AGT-043"
+            "legal-intellectual-property"
           ],
           "accept": "Bounded experiments with channel execution records"
         },
         {
           "label": "Portfolio decision",
-          "lead": "AGT-008",
+          "lead": "product-portfolio-new-product-incubation",
           "contributors": [
-            "AGT-001",
-            "AGT-002",
-            "AGT-041",
-            "AGT-048"
+            "business-goals-resource-planning",
+            "scenario-orchestration-exception-coordination",
+            "business-finance-treasury",
+            "knowledge-skills-playbook-governance"
           ],
           "assurance": [
-            "AGT-044"
+            "product-compliance-privacy"
           ],
           "accept": "Evidence supports the decision to continue, pivot or stop"
         }
       ]
     },
     {
-      "id": "BVS-03",
+      "id": "supply-replenishment-delivery",
       "title": "Replenishment and fulfillment",
       "product": "Supply, demand and fulfillment control tower",
       "deliverables": [
@@ -689,7 +697,7 @@ window.SAGE_CATALOG = {
       ],
       "question": "How do we balance stockouts, inventory and cash?",
       "output": "Constraint-based replenishment and fulfillment plan",
-      "owner": "AGT-016",
+      "owner": "demand-forecast-replenishment-planning",
       "input": "SKU, node, demand version, on-hand and in-transit stock, lead time, supply capacity and cash constraints; never fill unknown data with zero.",
       "boundary": "When critical lead times are missing, keep candidates without committing arrival dates; plan approval does not mean a purchase order has been issued; route logistics exceptions back to the corresponding node.",
       "script": "0–10 Select an SKU and demand version; 10–22 expand inventory and cash constraints; 22–32 compare two candidate plans, showing trade-offs instead of an arbitrary optimal score; 32–42 switch to the team handoff Zhiliang → Tongtu → Qingzhang; 42–50 reconcile milestones and sellable inventory, keeping exceptions pending verification.",
@@ -723,59 +731,59 @@ window.SAGE_CATALOG = {
       "team": [
         {
           "label": "Demand baseline",
-          "lead": "AGT-016",
+          "lead": "demand-forecast-replenishment-planning",
           "contributors": [
-            "AGT-021",
-            "AGT-026",
-            "AGT-041"
+            "amazon-business-operations",
+            "pricing-promotion-assortment",
+            "business-finance-treasury"
           ],
           "assurance": [],
           "accept": "Document the forecast version and error range"
         },
         {
           "label": "Supply and cash constraints",
-          "lead": "AGT-014",
+          "lead": "oem-supplier-development-collaboration",
           "contributors": [
-            "AGT-015",
-            "AGT-042"
+            "procurement-contract-fulfillment",
+            "tax-cross-border-entity-collaboration"
           ],
           "assurance": [],
           "accept": "Evidence supports supply options and constraints"
         },
         {
           "label": "Plan development",
-          "lead": "AGT-016",
+          "lead": "demand-forecast-replenishment-planning",
           "contributors": [
-            "AGT-017",
-            "AGT-018"
+            "inventory-product-lifecycle",
+            "production-collaboration-quality-control"
           ],
           "assurance": [],
           "accept": "Actionable plans for each SKU and fulfillment node"
         },
         {
           "label": "Fulfillment execution",
-          "lead": "AGT-019",
+          "lead": "cross-border-logistics-customs",
           "contributors": [
-            "AGT-020"
+            "warehouse-fulfillment-returns"
           ],
           "assurance": [],
           "accept": "Actual execution records and exceptions at every stage"
         },
         {
           "label": "Operational reconciliation",
-          "lead": "AGT-040",
+          "lead": "gmv-settlement-accounting-reconciliation",
           "contributors": [
-            "AGT-002"
+            "scenario-orchestration-exception-coordination"
           ],
           "assurance": [
-            "AGT-042"
+            "tax-cross-border-entity-collaboration"
           ],
           "accept": "Align sellable inventory, settlement and cash definitions"
         }
       ]
     },
     {
-      "id": "BVS-04",
+      "id": "market-entry-compliant-launch",
       "title": "Market entry and compliance",
       "product": "Market entry and launch publisher",
       "deliverables": [
@@ -787,7 +795,7 @@ window.SAGE_CATALOG = {
       ],
       "question": "Are readiness and market-entry requirements complete for this market?",
       "output": "Market entry and launch package",
-      "owner": "AGT-024",
+      "owner": "other-platforms-new-market-operations",
       "input": "Identify the market, channel, account and product; product master data, applicable market-entry requirements, content, and logistics and tax documentation.",
       "boundary": "Do not invent certifications when regulatory or product documentation is missing; translation does not replace market-entry compliance; draft approval does not mean the listing is live.",
       "script": "0–8 Select the target market and product; 8–20 review gaps in the market-entry matrix; 20–32 Yijing and Xushi assemble the launch content package; 32–43 independent controls confirm read/write and evidence scope; 43–55 show where real execution records should appear, keeping the status not live when no receipt exists.",
@@ -821,73 +829,73 @@ window.SAGE_CATALOG = {
       "team": [
         {
           "label": "Opportunity and scope",
-          "lead": "AGT-024",
+          "lead": "other-platforms-new-market-operations",
           "contributors": [
-            "AGT-007",
-            "AGT-021",
-            "AGT-022",
-            "AGT-025",
-            "AGT-029"
+            "market-competition-opportunity-research",
+            "amazon-business-operations",
+            "amazon-product-search-operations",
+            "retail-channels-b2b-development",
+            "brand-strategy-communications"
           ],
           "assurance": [],
           "accept": "A clearly identified market, channel, account and product"
         },
         {
           "label": "Product and content readiness",
-          "lead": "AGT-009",
+          "lead": "product-definition-business-case",
           "contributors": [
-            "AGT-019",
-            "AGT-028",
-            "AGT-030",
-            "AGT-031"
+            "cross-border-logistics-customs",
+            "localization-market-adaptation",
+            "content-creative-planning",
+            "visual-video-creative-production"
           ],
           "assurance": [
-            "AGT-044"
+            "product-compliance-privacy"
           ],
           "accept": "Master data, localized content and market-entry evidence"
         },
         {
           "label": "Channel launch planning",
-          "lead": "AGT-023",
+          "lead": "dtc-store-operations-conversion",
           "contributors": [
-            "AGT-027",
-            "AGT-033",
-            "AGT-036"
+            "store-account-health-policy",
+            "creator-affiliate-partnerships",
+            "presales-service-buying-guidance"
           ],
           "assurance": [
-            "AGT-043",
-            "AGT-050"
+            "legal-intellectual-property",
+            "information-security-access-control"
           ],
           "accept": "Define target-level actions, permissions and failure handling"
         },
         {
           "label": "Launch and verification",
-          "lead": "AGT-024",
+          "lead": "other-platforms-new-market-operations",
           "contributors": [
-            "AGT-002"
+            "scenario-orchestration-exception-coordination"
           ],
           "assurance": [
-            "AGT-042",
-            "AGT-044"
+            "tax-cross-border-entity-collaboration",
+            "product-compliance-privacy"
           ],
           "accept": "Verify platform readiness, inventory and settlement before selling"
         },
         {
           "label": "First-cycle review",
-          "lead": "AGT-021",
+          "lead": "amazon-business-operations",
           "contributors": [
-            "AGT-025",
-            "AGT-029"
+            "retail-channels-b2b-development",
+            "brand-strategy-communications"
           ],
           "assurance": [
-            "AGT-050"
+            "information-security-access-control"
           ],
           "accept": "Evidence supports expansion, remediation or exit"
         }
       ]
     },
     {
-      "id": "BVS-05",
+      "id": "customer-journey-repeat-purchase",
       "title": "Customer journey and retention",
       "product": "Customer journey remediation desk",
       "deliverables": [
@@ -899,7 +907,7 @@ window.SAGE_CATALOG = {
       ],
       "question": "Where do customers encounter problems, and how do we repair the experience?",
       "output": "Customer recovery and retention plan",
-      "owner": "AGT-034",
+      "owner": "crm-retention-repeat-purchase",
       "input": "Deduplicated customer events across presales, after-sales, returns, CRM and feedback within the authorized scope; minimize personal information processing.",
       "boundary": "Do not send marketing outreach without consent; route high-risk complaints to linked incidents; short-term reply rates are not repeat-purchase results.",
       "script": "0–10 Select a journey breakpoint; 10–22 expand similar feedback and service events; 22–32 see Xuyuan, Tinglan and Jieyou divide remediation work; 32–42 preview bounded outreach drafts; 42–50 review receipts and where later follow-up will appear, without fabricating repeat-purchase lift.",
@@ -933,65 +941,65 @@ window.SAGE_CATALOG = {
       "team": [
         {
           "label": "Event consolidation",
-          "lead": "AGT-036",
+          "lead": "presales-service-buying-guidance",
           "contributors": [
-            "AGT-037",
-            "AGT-038",
-            "AGT-039"
+            "after-sales-complaints-remediation",
+            "experience-insights-quality-feedback",
+            "customer-education-membership-community"
           ],
           "assurance": [],
           "accept": "Deduplicated, segmented events with traceable sources"
         },
         {
           "label": "Problem diagnosis",
-          "lead": "AGT-034",
+          "lead": "crm-retention-repeat-purchase",
           "contributors": [
-            "AGT-006",
-            "AGT-020",
-            "AGT-035"
+            "consumer-needs-voc-research",
+            "warehouse-fulfillment-returns",
+            "growth-experiments-incrementality"
           ],
           "assurance": [],
           "accept": "Distinguish facts from hypotheses about causes and impact"
         },
         {
           "label": "Cross-functional resolution",
-          "lead": "AGT-023",
+          "lead": "dtc-store-operations-conversion",
           "contributors": [
-            "AGT-028",
-            "AGT-029",
-            "AGT-040"
+            "localization-market-adaptation",
+            "brand-strategy-communications",
+            "gmv-settlement-accounting-reconciliation"
           ],
           "assurance": [
-            "AGT-044"
+            "product-compliance-privacy"
           ],
           "accept": "Keep remediation within privacy and product boundaries"
         },
         {
           "label": "Customer outreach",
-          "lead": "AGT-034",
+          "lead": "crm-retention-repeat-purchase",
           "contributors": [
-            "AGT-035",
-            "AGT-039"
+            "growth-experiments-incrementality",
+            "customer-education-membership-community"
           ],
           "assurance": [],
           "accept": "Authorization and execution records for each customer or segment"
         },
         {
           "label": "Outcome review",
-          "lead": "AGT-038",
+          "lead": "experience-insights-quality-feedback",
           "contributors": [
-            "AGT-002",
-            "AGT-036"
+            "scenario-orchestration-exception-coordination",
+            "presales-service-buying-guidance"
           ],
           "assurance": [
-            "AGT-044"
+            "product-compliance-privacy"
           ],
           "accept": "Evidence links case resolution, repeat purchase and quality"
         }
       ]
     },
     {
-      "id": "BVS-06",
+      "id": "requirements-to-data-tools",
       "title": "Data products and business tools",
       "product": "Data product workspace",
       "deliverables": [
@@ -1003,7 +1011,7 @@ window.SAGE_CATALOG = {
       ],
       "question": "Which decisions are stuck on data and tools?",
       "output": "Acceptance-ready data products and tools",
-      "owner": "AGT-047",
+      "owner": "system-integration-business-tools",
       "input": "Who needs to make which business decision, current data and systems, target scope and acceptance criteria; not an open-ended \"build me a platform\" request.",
       "boundary": "Do not publish trusted conclusions when data quality is insufficient; a candidate interface is not a usable tool; do not promote to production without an acceptance record.",
       "script": "0–10 The operator frames a specific decision question; 10–22 Tongchi explains the difference between two definitions; 22–35 Jieqiao and Qingyuan deliver a minimal tool candidate; 35–45 Menwei and Anjie check permissions; 45–55 show acceptance records and release status, keeping unapproved work as a candidate.",
@@ -1037,65 +1045,65 @@ window.SAGE_CATALOG = {
       "team": [
         {
           "label": "Business requirements",
-          "lead": "AGT-047",
+          "lead": "system-integration-business-tools",
           "contributors": [
-            "AGT-002",
-            "AGT-003",
-            "AGT-021",
-            "AGT-023"
+            "scenario-orchestration-exception-coordination",
+            "business-analysis-decision-support",
+            "amazon-business-operations",
+            "dtc-store-operations-conversion"
           ],
           "assurance": [],
           "accept": "Define the user, decision, target and acceptance criteria"
         },
         {
           "label": "Data design",
-          "lead": "AGT-045",
+          "lead": "business-definitions-master-data",
           "contributors": [
-            "AGT-040",
-            "AGT-044",
-            "AGT-046"
+            "gmv-settlement-accounting-reconciliation",
+            "product-compliance-privacy",
+            "data-engineering-quality"
           ],
           "assurance": [],
           "accept": "Document definitions, lineage and failure states"
         },
         {
           "label": "Tool development",
-          "lead": "AGT-046",
+          "lead": "data-engineering-quality",
           "contributors": [
-            "AGT-047",
-            "AGT-048"
+            "system-integration-business-tools",
+            "knowledge-skills-playbook-governance"
           ],
           "assurance": [],
           "accept": "A minimal candidate with verifiable interfaces"
         },
         {
           "label": "Gated release",
-          "lead": "AGT-047",
+          "lead": "system-integration-business-tools",
           "contributors": [
-            "AGT-049"
+            "agent-platform-reliability"
           ],
           "assurance": [
-            "AGT-050",
-            "AGT-044"
+            "information-security-access-control",
+            "product-compliance-privacy"
           ],
           "accept": "Read/write boundaries, acceptance checks and version rollback"
         },
         {
           "label": "Value review",
-          "lead": "AGT-021",
+          "lead": "amazon-business-operations",
           "contributors": [
-            "AGT-003",
-            "AGT-045"
+            "business-analysis-decision-support",
+            "business-definitions-master-data"
           ],
           "assurance": [
-            "AGT-050"
+            "information-security-access-control"
           ],
           "accept": "Measure adoption, service objectives and business value separately"
         }
       ]
     },
     {
-      "id": "BVS-07",
+      "id": "quality-account-incidents",
       "title": "Quality and account incidents",
       "product": "Major incident control room",
       "deliverables": [
@@ -1107,7 +1115,7 @@ window.SAGE_CATALOG = {
       ],
       "question": "When a serious risk emerges, how do we contain the impact and recover?",
       "output": "Incident response and recovery evidence",
-      "owner": "AGT-018",
+      "owner": "production-collaboration-quality-control",
       "input": "Authoritative incident signals, affected subjects, risk level and existing evidence; unconfirmed alerts go to pending verification and never trigger destructive actions directly.",
       "boundary": "When state is uncertain, freeze related high-risk actions first; a timeout is not a failure—do not blindly retry; rollback actions themselves require permission and proof of feasibility.",
       "script": "0–10 Expand de-identified incident signals; 10–20 select the impact scope and minimum safeguards; 20–32 switch to collaboration to see Zhishou and independent review; 32–42 review receipts and open items; 42–50 check recovery conditions, staying frozen when they are unmet rather than showing green completion.",
@@ -1141,78 +1149,78 @@ window.SAGE_CATALOG = {
       "team": [
         {
           "label": "Signal verification",
-          "lead": "AGT-018",
+          "lead": "production-collaboration-quality-control",
           "contributors": [
-            "AGT-011",
-            "AGT-012",
-            "AGT-013",
-            "AGT-036"
+            "hardware-structure-materials-engineering",
+            "software-algorithm-app-ecosystem",
+            "product-validation-rd-projects",
+            "presales-service-buying-guidance"
           ],
           "assurance": [
-            "AGT-050"
+            "information-security-access-control"
           ],
           "accept": "An authoritative signal or a documented pre-case exception"
         },
         {
           "label": "Immediate safeguards",
-          "lead": "AGT-002",
+          "lead": "scenario-orchestration-exception-coordination",
           "contributors": [
-            "AGT-005",
-            "AGT-044",
-            "AGT-050"
+            "internal-control-audit-independent-review",
+            "product-compliance-privacy",
+            "information-security-access-control"
           ],
           "assurance": [],
           "accept": "Fixed action intent with defined delivery guarantees"
         },
         {
           "label": "Incident response",
-          "lead": "AGT-018",
+          "lead": "production-collaboration-quality-control",
           "contributors": [
-            "AGT-014",
-            "AGT-017",
-            "AGT-020",
-            "AGT-021",
-            "AGT-027",
-            "AGT-029",
-            "AGT-037"
+            "oem-supplier-development-collaboration",
+            "inventory-product-lifecycle",
+            "warehouse-fulfillment-returns",
+            "amazon-business-operations",
+            "store-account-health-policy",
+            "brand-strategy-communications",
+            "after-sales-complaints-remediation"
           ],
           "assurance": [
-            "AGT-043",
-            "AGT-044"
+            "legal-intellectual-property",
+            "product-compliance-privacy"
           ],
           "accept": "Response records, risks and unresolved issues"
         },
         {
           "label": "Root-cause review",
-          "lead": "AGT-038",
+          "lead": "experience-insights-quality-feedback",
           "contributors": [
-            "AGT-036",
-            "AGT-037",
-            "AGT-041"
+            "presales-service-buying-guidance",
+            "after-sales-complaints-remediation",
+            "business-finance-treasury"
           ],
           "assurance": [
-            "AGT-005"
+            "internal-control-audit-independent-review"
           ],
           "accept": "Evidence-based root causes and corrective actions—not retrospective narratives"
         },
         {
           "label": "Recovery decision",
-          "lead": "AGT-018",
+          "lead": "production-collaboration-quality-control",
           "contributors": [
-            "AGT-002",
-            "AGT-043",
-            "AGT-044",
-            "AGT-050"
+            "scenario-orchestration-exception-coordination",
+            "legal-intellectual-property",
+            "product-compliance-privacy",
+            "information-security-access-control"
           ],
           "assurance": [
-            "AGT-005"
+            "internal-control-audit-independent-review"
           ],
           "accept": "Confirm the operating policy and evidence of recovery"
         }
       ]
     },
     {
-      "id": "BVS-08",
+      "id": "business-review-capability-update",
       "title": "Business review and capability renewal",
       "product": "Business review and capability portfolio desk",
       "deliverables": [
@@ -1224,7 +1232,7 @@ window.SAGE_CATALOG = {
       ],
       "question": "Which investments should continue, and which capabilities need adjustment?",
       "output": "Business and capability portfolio decisions",
-      "owner": "AGT-001",
+      "owner": "business-goals-resource-planning",
       "input": "Comparable business facts, exception ledger, financial and risk evidence, and role, skill and tool operating records.",
       "boundary": "Correlation is not proof of a capability gap; do not make definitive attributions without a complete ledger; new capabilities cannot bypass evaluation to replace the live version.",
       "script": "0–10 Select the review cycle; 10–22 expand one fact and its definition; 22–32 Mingjing submits gaps and Shouheng reviews; 32–43 Zhiren and Jizhi propose capability adjustments; 43–55 show version evaluation and next-cycle validation, without fabricating business improvement figures.",
@@ -1258,72 +1266,72 @@ window.SAGE_CATALOG = {
       "team": [
         {
           "label": "Business facts",
-          "lead": "AGT-003",
+          "lead": "business-analysis-decision-support",
           "contributors": [
-            "AGT-021",
-            "AGT-029",
-            "AGT-035",
-            "AGT-040",
-            "AGT-045"
+            "amazon-business-operations",
+            "brand-strategy-communications",
+            "growth-experiments-incrementality",
+            "gmv-settlement-accounting-reconciliation",
+            "business-definitions-master-data"
           ],
           "assurance": [],
           "accept": "Comparable, traceable facts and exceptions"
         },
         {
           "label": "Risk and financial review",
-          "lead": "AGT-001",
+          "lead": "business-goals-resource-planning",
           "contributors": [
-            "AGT-041",
-            "AGT-042",
-            "AGT-043"
+            "business-finance-treasury",
+            "tax-cross-border-entity-collaboration",
+            "legal-intellectual-property"
           ],
           "assurance": [
-            "AGT-005"
+            "internal-control-audit-independent-review"
           ],
           "accept": "Independently review performance gaps"
         },
         {
           "label": "Capability assessment",
-          "lead": "AGT-004",
+          "lead": "organization-capability-people-ops",
           "contributors": [
-            "AGT-008",
-            "AGT-048",
-            "AGT-049"
+            "product-portfolio-new-product-incubation",
+            "knowledge-skills-playbook-governance",
+            "agent-platform-reliability"
           ],
           "assurance": [],
           "accept": "Identify gaps in roles, skills, tools and operations"
         },
         {
           "label": "Change release",
-          "lead": "AGT-048",
+          "lead": "knowledge-skills-playbook-governance",
           "contributors": [
-            "AGT-002",
-            "AGT-049",
-            "AGT-050"
+            "scenario-orchestration-exception-coordination",
+            "agent-platform-reliability",
+            "information-security-access-control"
           ],
           "assurance": [
-            "AGT-005"
+            "internal-control-audit-independent-review"
           ],
           "accept": "Immutable versions with a documented rollback basis"
         },
         {
           "label": "Cycle-end decision",
-          "lead": "AGT-001",
+          "lead": "business-goals-resource-planning",
           "contributors": [
-            "AGT-003",
-            "AGT-041",
-            "AGT-045"
+            "business-analysis-decision-support",
+            "business-finance-treasury",
+            "business-definitions-master-data"
           ],
           "assurance": [
-            "AGT-005",
-            "AGT-050"
+            "internal-control-audit-independent-review",
+            "information-security-access-control"
           ],
           "accept": "Continue, stop, correct course or revalidate"
         }
       ]
     },
     {
-      "id": "SHOPIFY-OPS",
+      "id": "shopify-store-operations",
       "title": "Shopify operations",
       "product": "Existing store diagnosis and ongoing operations",
       "deliverables": [
@@ -1335,7 +1343,7 @@ window.SAGE_CATALOG = {
       ],
       "question": "What should an existing store fix first, and how do we keep improving?",
       "output": "Store diagnosis and prioritized actions",
-      "owner": "AGT-023",
+      "owner": "dtc-store-operations-conversion",
       "input": "Store identity, goals, data access scope and baseline maturity. Guest mode covers only the public homepage and one representative product page; deeper stages can use authorized business data, and backend access cannot be inferred from a public URL.",
       "boundary": "Do not bypass store locks, anti-bot protections or missing permissions; confirm mismatched products with the user; suggestion drafts lacking product facts use fields marked for confirmation. Drafts alone never display as successfully published.",
       "script": "0–8 Paste an existing store link; 8–16 confirm the public page scope and credit limit; 16–30 expand a locatable content issue; 30–42 show the original text and recommendation; 42–52 switch to the team view to see Zihang and Xushi deliver and review; 52–60 review next steps: save the diagnosis, connect authorized data or separately confirm actions. The demo never modifies the store.",
@@ -1369,55 +1377,55 @@ window.SAGE_CATALOG = {
       "team": [
         {
           "label": "Scope confirmation",
-          "lead": "AGT-023",
+          "lead": "dtc-store-operations-conversion",
           "contributors": [
-            "AGT-050"
+            "information-security-access-control"
           ],
           "assurance": [
-            "AGT-050"
+            "information-security-access-control"
           ],
           "accept": "Confirm the store, pages and read-only scope"
         },
         {
           "label": "Business snapshot",
-          "lead": "AGT-045",
+          "lead": "business-definitions-master-data",
           "contributors": [
-            "AGT-046"
+            "data-engineering-quality"
           ],
           "assurance": [],
           "accept": "Record definitions and capture time; never treat unknown values as zero"
         },
         {
           "label": "Multidimensional diagnosis",
-          "lead": "AGT-023",
+          "lead": "dtc-store-operations-conversion",
           "contributors": [
-            "AGT-006",
-            "AGT-030",
-            "AGT-032",
-            "AGT-017"
+            "consumer-needs-voc-research",
+            "content-creative-planning",
+            "performance-advertising",
+            "inventory-product-lifecycle"
           ],
           "assurance": [],
           "accept": "Link every finding to a page or authorized data source"
         },
         {
           "label": "Actions and experiments",
-          "lead": "AGT-023",
+          "lead": "dtc-store-operations-conversion",
           "contributors": [
-            "AGT-035",
-            "AGT-041"
+            "growth-experiments-incrementality",
+            "business-finance-treasury"
           ],
           "assurance": [
-            "AGT-044",
-            "AGT-050"
+            "product-compliance-privacy",
+            "information-security-access-control"
           ],
           "accept": "Evidence-based priorities; write access requires separate authorization"
         },
         {
           "label": "Execution verification and review",
-          "lead": "AGT-023",
+          "lead": "dtc-store-operations-conversion",
           "contributors": [
-            "AGT-035",
-            "AGT-003"
+            "growth-experiments-incrementality",
+            "business-analysis-decision-support"
           ],
           "assurance": [],
           "accept": "Verify execution records against the core workflow; a draft is not a publication"
@@ -1425,7 +1433,7 @@ window.SAGE_CATALOG = {
       ]
     },
     {
-      "id": "BRAND-GROWTH",
+      "id": "brand-social-growth",
       "title": "Brand building and social media growth",
       "product": "Brand equity and social media growth engine",
       "deliverables": [
@@ -1437,7 +1445,7 @@ window.SAGE_CATALOG = {
       ],
       "question": "How do we turn social content, creator partnerships and advertising into long-term brand equity?",
       "output": "Brand awareness and social media growth plan",
-      "owner": "AGT-029",
+      "owner": "brand-strategy-communications",
       "input": "Brand stage, core audience, target markets, existing social accounts and a list of prohibited claims. Public assets can be diagnosed first; backend data requires separate authorization.",
       "boundary": "Do not repost original videos without authorization or misuse creator likeness; performance and certification claims require legal and compliance review; before publishing is confirmed, deliver content and media plan drafts only.",
       "script": "0–10 Define brand and audience positioning; 10–25 map the content matrix and creator product-selection roles; 25–40 show the creative compliance and intellectual-property review card; 40–52 align organic seeding with paid amplification cadence; 52–60 output verifiable awareness, organic search and repeat-purchase metrics.",
@@ -1471,58 +1479,58 @@ window.SAGE_CATALOG = {
       "team": [
         {
           "label": "Brand positioning",
-          "lead": "AGT-029",
+          "lead": "brand-strategy-communications",
           "contributors": [
-            "AGT-038",
-            "AGT-039"
+            "experience-insights-quality-feedback",
+            "customer-education-membership-community"
           ],
           "assurance": [],
           "accept": "Target mindshare positioning, differentiated messaging and prohibited boundaries are clear"
         },
         {
           "label": "Matrix planning",
-          "lead": "AGT-030",
+          "lead": "content-creative-planning",
           "contributors": [
-            "AGT-029",
-            "AGT-033"
+            "brand-strategy-communications",
+            "creator-affiliate-partnerships"
           ],
           "assurance": [],
           "accept": "Content pillars, platform formats and creator-fit criteria are actionable"
         },
         {
           "label": "Creative and compliance",
-          "lead": "AGT-031",
+          "lead": "visual-video-creative-production",
           "contributors": [
-            "AGT-030",
-            "AGT-033"
+            "content-creative-planning",
+            "creator-affiliate-partnerships"
           ],
           "assurance": [
-            "AGT-043",
-            "AGT-044"
+            "legal-intellectual-property",
+            "product-compliance-privacy"
           ],
           "accept": "Visual references and text claims undergo independent compliance and legal review"
         },
         {
           "label": "Distribution and amplification",
-          "lead": "AGT-033",
+          "lead": "creator-affiliate-partnerships",
           "contributors": [
-            "AGT-032",
-            "AGT-034"
+            "performance-advertising",
+            "crm-retention-repeat-purchase"
           ],
           "assurance": [
-            "AGT-043"
+            "legal-intellectual-property"
           ],
           "accept": "Organic reach, creator seeding and paid testing budgets are controlled"
         },
         {
           "label": "Awareness review",
-          "lead": "AGT-029",
+          "lead": "brand-strategy-communications",
           "contributors": [
-            "AGT-035",
-            "AGT-038"
+            "growth-experiments-incrementality",
+            "experience-insights-quality-feedback"
           ],
           "assurance": [
-            "AGT-044"
+            "product-compliance-privacy"
           ],
           "accept": "Organic awareness, branded search and repeat-purchase lift are evidence-based"
         }

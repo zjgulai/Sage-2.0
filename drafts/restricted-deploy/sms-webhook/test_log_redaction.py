@@ -19,7 +19,7 @@ PHONE = "13800001111"
 CODE = "993177"
 
 
-def load_app(phone_hash_salt="", shared_secret=""):
+def load_app(phone_hash_salt="", shared_secret="", require_secret="0"):
     env = {
         "SMS_SDKAPPID": "sdk-app-id",
         "SMS_SIGN_CONTENT": "sign",
@@ -32,6 +32,7 @@ def load_app(phone_hash_salt="", shared_secret=""):
         "WEBHOOK_LOG": os.path.join(tempfile.mkdtemp(prefix="smslog-"), "requests.jsonl"),
         "SMS_PHONE_HASH_SALT": phone_hash_salt,
         "WEBHOOK_SHARED_SECRET": shared_secret,
+        "SMS_WEBHOOK_REQUIRE_SECRET": require_secret,
     }
     saved = {key: os.environ.get(key) for key in env}
     os.environ.update(env)
@@ -150,9 +151,41 @@ class RedactionTests(unittest.TestCase):
     def test_malformed_json_body_never_echoes_raw(self):
         self.module.send_sms = lambda phone, code, kind: TENCENT_OK["Response"]
         replies = post(self.module, '{"to": "' + PHONE + '", broken')
-        self.assertEqual(replies, [(200, {"ok": True, "skipped": True})])
+        self.assertEqual(replies, [(400, {"ok": False, "code": "BadRequest"})])
         blob = "".join(logged_lines(self.module))
         self.assertNotIn(PHONE, blob)
+
+    def test_invalid_and_oversized_content_length_are_rejected(self):
+        replies = post(self.module, "x" * (self.module.MAX_BODY_BYTES + 1))
+        self.assertEqual(replies[0][0], 413)
+        handler = self.module.Handler.__new__(self.module.Handler)
+        handler.headers = Headers({"content-length": "not-a-number"})
+        handler.rfile = io.BytesIO(b"")
+        handler.command = "POST"
+        captured = []
+        handler._reply = lambda status, data: captured.append((status, data))
+        handler.do_POST()
+        self.assertEqual(captured, [(400, {"ok": False, "code": "BadRequest"})])
+
+    def test_require_secret_default_fails_closed_without_secret(self):
+        module = load_app("salt", shared_secret="", require_secret="1")
+        module.send_sms = lambda phone, code, kind: TENCENT_OK["Response"]
+        replies = post(module, {"to": PHONE, "type": "SignIn", "payload": {"code": CODE}})
+        self.assertEqual(replies, [(401, {"ok": False, "code": "Unauthorized"})])
+        self.assertEqual(logged_lines(module), [])
+
+    def test_recent_dedupe_map_cleans_expired_entries_and_caps_size(self):
+        module = load_app("salt", shared_secret="", require_secret="0")
+        module._RECENT.clear()
+        module._RECENT["stale"] = 0
+        module._RECENT["fresh"] = __import__("time").time()
+        module._fresh("+8613900002222")
+        self.assertNotIn("stale", module._RECENT)
+        module._RECENT.clear()
+        module.MAX_RECENT = 3
+        for index in range(10):
+            module._fresh(str(index))
+        self.assertEqual(list(module._RECENT), [module.recipient_ref(str(index)) for index in range(7, 10)])
 
     def test_phone_free_serial_survives_for_support_tickets(self):
         self.module.send_sms = lambda phone, code, kind: {"SendStatusSet": [{
