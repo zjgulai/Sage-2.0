@@ -2,11 +2,27 @@
 title: 官网前后端实现审计与开发计划
 date: 2026-10-06
 updated: 2026-12-24
-status: 生产现网运行 web 镜像锚点已升级并冻结于 39de2319bb806d933b902a6ccdf1f1b3fbb06a42（Wave S4-B1 / v0.3.0 GA：latest-mac.json 0.3.0 642B f6ff7d5d... 已切流，0.3.0 dmg/zip 在线 200/206，叠加 sanbao-v2-crowdtest-0.3.0 众测包），后端 sage-app 源码锚点保持 36b464465627a76be005f404b3ce990f8448e0ea 并重标 sage-app:39de2319...；回滚标签 sage-web:rollback-pre-0.3.0 已固化，db restarts=0，purchase-2026-12 12 档维持 published、credits_verify_1c:1 维持 retired；Phase 2-Final Branch A DeepSeek 联调通过（api.deepseek.com /models 200、smoke SMOKE_OK 1661ms、仅重建 app，db/web/egress 零重启），运行时 STORE_WORKFLOW_LIVE_CHARGE_ENABLED=False 仍关闭；本条为纯文档台账提交
+status: Wave H5-B1 已就绪（待基于本提交 SHA 执行全量 PG16 门禁与生产切流）：官网桌面单一版本源已切至 v0.3.1 GA（Audit-R2 42/42，Contract Epoch 1.4 44/44，`compose.store.yaml` 增补 `SAGE_STORE_SAGEPACK_KID`）；当前生产现网运行 web 镜像锚点仍为 39de2319bb806d933b902a6ccdf1f1b3fbb06a42（v0.3.0 GA，sage-app 源码锚点 36b46446...），运行时 STORE_WORKFLOW_LIVE_CHARGE_ENABLED=False 保持关闭
 scope: 全官网、账户与 Sage Store V2 的商业上线演进；早期排除支付与录屏的范围仅为历史
 ---
 
 # 结论与审计边界
+
+## Wave H5-B1 · Sage Cloud & Website v0.3.1 GA 发布台账（Audit-R2 42/42 + Contract Epoch 1.4 44/44） · 2026-12-24
+
+- **切版范围与锚点**：将官网桌面单一版本源 `src/desktop-release.json` 切换至 `0.3.1`（`445 MB`、`KUCMBTLGS8`），同步更新 `README.md` 第 5 节与 `drafts/restricted-deploy/compose.store.yaml`（在 `SAGE_STORE_SAGEPACK_PRIVATE_KEY_FILE` 后新增 `SAGE_STORE_SAGEPACK_KID: ${SAGE_STORE_SAGEPACK_KID:-sage-official-ed25519-2026-12}`，保留 `sagepack_private_key` secret 名称不变）。本次波次不改动 `contracts-pin.json`（保持 Contract Epoch `1.4` **44/44**、`soul_commit` `c2233e45`）与 `backend/settings.py`。
+- **已核验 0.3.1 交付物（4/4）**：
+  - `Sage-0.3.1-arm64.dmg`：`466494045` bytes，SHA-256 `8e8312d2292e4aaa385e8a475ce9678849ba4c6c53bc9a2092c8fd64c85a0b30`
+  - `Sage-0.3.1-mac.zip`：`324693792` bytes，SHA-256 `581d3eae7062138ca8f5a7cac8d0da6a8d87268e80cc93f1cc2ce54c74ed829b`
+  - `latest-mac.json`：`877` bytes，SHA-256 `1a230de92032e73177182d7a8bce3a270abc31ae2be7e0ababddc9f5ec09f4ac`
+  - `sanbao-v2-crowdtest-0.3.1.tar.gz`：`3857573` bytes，SHA-256 `651b03bfca6b587896f102f83a28811d57c70e9c7a0396b1484a392f0f640859`
+- **构建与 Apple 公证凭证**：
+  - `buildCommitSha`：`f6b4cb9c9d41ce4d83d21bf6a42cc54ba8996c7e`
+  - `promotionCommitSha`：`5b0dd8b076a2eeec73a0ed3aedac631ce57e1674`
+  - `notarySubmissionId`：`22739dfb-fe2d-44f2-8b3e-396e41bf68dc`
+  - `appNotarySubmissionId`：`bd225891-d071-493f-94da-d712917c801a`
+- **质量与契约口径**：`Audit-R2 42/42`、`Contract Epoch 1.4 44/44`；`STORE-09` 验签文案严格保留：`src/desktop-release.json` 的 `notes.zh` / `notes.en` 及渲染后的 `pages/download.html` / `pages/download-en.html` 均包含 `AccessPlan HMAC-SHA256` 与 `.sagepack Ed25519`，且不含 `AccessPlan Ed25519` 或 `Ed25519-verified Store AccessPlan`。
+- **发布锚点纪律**：后续生产发布将严格基于本提交 SHA 执行（门禁通过后不再追加提交）。
 
 ## Phase 2-Final Branch A DeepSeek 生产联调验证台账 · 2026-12-24
 

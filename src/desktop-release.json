@@ -1,10 +1,10 @@
 {
-  "version": "0.3.0",
-  "size_mb": 425,
-  "sha256": "f00df9298fe3dc03383038cb6356771b53327a5f5a6a5d84f633888a754e9e98",
+  "version": "0.3.1",
+  "size_mb": 445,
+  "sha256": "8e8312d2292e4aaa385e8a475ce9678849ba4c6c53bc9a2092c8fd64c85a0b30",
   "developer_id": "KUCMBTLGS8",
   "notes": {
-    "zh": "0.3.0 升级 V2 桌面工作台，内置 53 位跨境专家与 94 份 SKILL.md、四大定点十进制核算器、多计费主体云端账本、Store AccessPlan HMAC-SHA256 计划验签 · .sagepack Ed25519 制品签名、六层知识权限真交集与 .xlsx 字节级回滚，并支持 SHA-256 校验自更新。",
-    "en": "0.3.0 upgrades the V2 desktop workspace with 53 trade specialists and 94 built-in SKILL.md files, four fixed-decimal calculators, multi-account cloud ledgers, Store AccessPlan HMAC-SHA256 plan verification · .sagepack Ed25519 artifact signing, six-layer knowledge access intersection, byte-level .xlsx rollback, and SHA-256 verified auto-updates."
+    "zh": "0.3.1 正式版（2026-12-24）：完成 Audit-R2 42/42 审计闭环并锁定 Contract Epoch 1.4，延续 V2 桌面工作台、53 位跨境专家与 94 份 SKILL.md、四大定点十进制核算器、多计费主体云端账本、Store AccessPlan HMAC-SHA256 计划验签 · .sagepack Ed25519 制品签名、六层知识权限真交集与 .xlsx 字节级回滚，并支持 SHA-256 校验自更新。",
+    "en": "0.3.1 GA (2026-12-24): closes Audit-R2 42/42 and locks Contract Epoch 1.4 on the V2 desktop workspace with 53 trade specialists and 94 built-in SKILL.md files, four fixed-decimal calculators, multi-account cloud ledgers, Store AccessPlan HMAC-SHA256 plan verification · .sagepack Ed25519 artifact signing, six-layer knowledge access intersection, byte-level .xlsx rollback, and SHA-256 verified auto-updates."
   }
 }
