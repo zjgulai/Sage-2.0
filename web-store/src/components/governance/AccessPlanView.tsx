@@ -104,6 +104,18 @@ function AccessPlanInner({
   const [copyFeedback, setCopyFeedback] = useState<'code' | 'json' | null>(null);
   const [copyError, setCopyError] = useState<string | null>(null);
   const mobileBarRef = useRef<HTMLDivElement | null>(null);
+  const fallbackTimerRef = useRef<number | null>(null);
+  const fallbackListenerCleanupRef = useRef<(() => void) | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (fallbackTimerRef.current !== null) {
+        window.clearTimeout(fallbackTimerRef.current);
+        fallbackTimerRef.current = null;
+      }
+      fallbackListenerCleanupRef.current?.();
+    };
+  }, []);
 
   // Hydrate ?slug= & ?upgrade_to= & ?mode=upgrade&from=<plan_code> URL prefill
   useEffect(() => {
@@ -183,6 +195,51 @@ function AccessPlanInner({
     };
   }, [activePlanCode, receiptFinal, pollAccessPlanReceipt]);
 
+  const scheduleControlledFallback = (): void => {
+    if (typeof window === 'undefined' || typeof document === 'undefined') {
+      setControlledFallbackOpen(true);
+      return;
+    }
+    if (fallbackTimerRef.current !== null) {
+      window.clearTimeout(fallbackTimerRef.current);
+      fallbackTimerRef.current = null;
+    }
+    fallbackListenerCleanupRef.current?.();
+
+    const clearTimer = (): void => {
+      if (fallbackTimerRef.current !== null) {
+        window.clearTimeout(fallbackTimerRef.current);
+        fallbackTimerRef.current = null;
+      }
+    };
+    function onWindowBlur(): void {
+      clearTimer();
+      cleanupListeners();
+    }
+    function onVisibilityChange(): void {
+      if (document.visibilityState === 'hidden') {
+        clearTimer();
+        cleanupListeners();
+      }
+    }
+    const cleanupListeners = (): void => {
+      window.removeEventListener('blur', onWindowBlur);
+      document.removeEventListener('visibilitychange', onVisibilityChange);
+      fallbackListenerCleanupRef.current = null;
+    };
+    window.addEventListener('blur', onWindowBlur);
+    document.addEventListener('visibilitychange', onVisibilityChange);
+    fallbackListenerCleanupRef.current = cleanupListeners;
+    fallbackTimerRef.current = window.setTimeout(() => {
+      clearTimer();
+      cleanupListeners();
+      if (document.visibilityState === 'hidden') {
+        return;
+      }
+      setControlledFallbackOpen(true);
+    }, 3_500);
+  };
+
   const handleIssueAndLaunch = async (): Promise<void> => {
     const snapshot = await issueSignedAccessPlan(
       activeCandidate.slug,
@@ -206,9 +263,7 @@ function AccessPlanInner({
       } catch {
         setControlledFallbackOpen(true);
       }
-      window.setTimeout(() => {
-        setControlledFallbackOpen(true);
-      }, 3_500);
+      scheduleControlledFallback();
     } else {
       setControlledFallbackOpen(true);
     }

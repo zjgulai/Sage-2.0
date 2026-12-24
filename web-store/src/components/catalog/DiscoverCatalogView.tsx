@@ -9,6 +9,7 @@ import {
   type ActionTierLevel,
   type CatalogAssetDto,
   type CatalogDataSourceState,
+  type CatalogFallbackNotice,
   type DeclaredSupplyState,
   type MarketplacePlatformKey,
 } from '@/lib/catalog-data';
@@ -85,6 +86,8 @@ export function DiscoverCatalogView({
     useState<readonly CatalogAssetDto[]>(SYNTHETIC_CATALOG_ITEMS);
   const [sourceState, setSourceState] =
     useState<CatalogDataSourceState>('synthetic_snapshot');
+  const [fallbackNotice, setFallbackNotice] =
+    useState<CatalogFallbackNotice | null>(null);
   const [isMobileViewport, setIsMobileViewport] = useState(false);
 
   // Whitelist URL parsing + replaceState cleanup on initial client mount
@@ -138,25 +141,12 @@ export function DiscoverCatalogView({
       }
       setSourceState(res.source);
       setCatalogItems(res.items);
+      setFallbackNotice(res.fallbackNotice ?? null);
     });
     return () => {
       active = false;
     };
   }, [locale]);
-
-  const toggleUnknownSimulation = (): void => {
-    if (sourceState === 'unknown_pending_verify') {
-      setSourceState('synthetic_snapshot');
-      setCatalogItems(SYNTHETIC_CATALOG_ITEMS);
-    } else {
-      setSourceState('unknown_pending_verify');
-      setCatalogItems(
-        SYNTHETIC_CATALOG_ITEMS.map((it) =>
-          it.wave === 1 ? { ...it, runtime_gate_state: 'unknown' as const } : it,
-        ),
-      );
-    }
-  };
 
   const filteredItems = useMemo(
     () =>
@@ -206,6 +196,7 @@ export function DiscoverCatalogView({
     selectedActionTiers.length > 0 ||
     selectedProblemFamilyId !== null ||
     selectedBizDomainId !== null ||
+    selectedTaskKeyword !== null ||
     selectedAssetKinds.length > 0;
 
   const showZeroWave1ReserveCatch =
@@ -239,17 +230,18 @@ export function DiscoverCatalogView({
                   ? dict.funnel.unknownBadge
                   : dict.funnel.snapshotBadge}
             </StatusBadge>
-            <button
-              type="button"
-              onClick={toggleUnknownSimulation}
-              className="rounded-full border border-on-surface-muted/30 px-2.5 py-0.5 text-[11px] text-hero-muted hover:text-hero-text"
-            >
-              {sourceState === 'unknown_pending_verify'
-                ? dict.funnel.restoreSnapshotBtn
-                : dict.funnel.simulateUnknownBtn}
-            </button>
           </div>
         </div>
+
+        {fallbackNotice && (
+          <div
+            role="status"
+            data-catalog-offline-notice={fallbackNotice}
+            className="mt-3 rounded-md border border-warning/40 bg-warning/10 px-3 py-2 text-xs leading-relaxed text-hero-text"
+          >
+            {dict.funnel.offlineSnapshotNotice}
+          </div>
+        )}
 
         <h1 className="mt-2 text-xl font-semibold tracking-tight sm:text-2xl">
           {dict.funnel.title}
@@ -391,7 +383,7 @@ export function DiscoverCatalogView({
 
           {/* Linked Pagination Bar */}
           <nav
-            aria-label="Catalog Pagination"
+            aria-label={dict.cards.paginationAria}
             className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-border bg-surface px-4 py-2.5 text-xs"
           >
             <div className="text-on-surface-muted tabular-nums">

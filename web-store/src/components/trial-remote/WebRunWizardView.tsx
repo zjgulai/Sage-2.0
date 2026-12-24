@@ -487,7 +487,7 @@ export function WebRunWizardView({
       )}
 
       <nav
-        aria-label="Run Wizard Steps"
+        aria-label={locale === 'en' ? 'Run wizard steps' : '运行向导步骤'}
         className="grid grid-cols-2 gap-2 rounded-lg border border-border bg-surface-soft p-1.5 sm:grid-cols-4"
       >
         {stepTabs.map((t) => {

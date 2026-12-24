@@ -81,6 +81,46 @@ const SELLER_FORBIDDEN_CODE_PATTERNS = [
   { name: 'OperatingScope', regex: /\bOperatingScope\b/g },
 ];
 
+const FAKE_STAFF_FORBIDDEN_SUBSTRINGS = [
+  'DEMO_STAFF_ACTORS',
+  '林工',
+  '陈审',
+  '周签',
+  'staff_producer_lin',
+  'staff_verifier_chen',
+  'staff_publisher_zhou',
+];
+
+const CHINESE_VISIBLE_FORBIDDEN_PATTERNS = [
+  { name: 'standalone', regex: /standalone/i },
+  { name: 'Wave', regex: /(?:^|[^a-z])wave(?:[^a-z]|$)/i },
+  { name: 'JSON-RPC', regex: /json-rpc/i },
+  { name: 'TTL', regex: /(?:^|[^a-z])ttl(?:[^a-z]|$)/i },
+];
+
+const SOURCE_DRIFT_FORBIDDEN_SUBSTRINGS = [
+  'toggleUnknownSimulation',
+  'MCP 只读能力巡检密钥',
+  'sage_search_capabilities',
+  'sage_describe_capability',
+  'sage_preview_synthetic_trial',
+  'sage_check_funding_and_quota',
+  'sage_upload_input_file',
+  'sage_estimate_sentiment_units',
+  'sage_create_fixed_quote',
+  'sage_start_isolated_run',
+  'sage_get_run_and_deliverables',
+  'sage_stop_run',
+  'sage_submit_72h_appeal',
+];
+
+function extractVisibleText(html) {
+  return html
+    .replace(/<script[\s\S]*?<\/script>/gi, ' ')
+    .replace(/<style[\s\S]*?<\/style>/gi, ' ')
+    .replace(/<[^>]+>/g, ' ');
+}
+
 function walkFiles(dir) {
   const results = [];
   if (!fs.existsSync(dir)) {
@@ -175,7 +215,28 @@ function main() {
     process.exit(1);
   }
 
-  // 4. Scan internal src-internal/ and out-internal/ for 0 gradients, 0 众智之门 typo, and 100% noindex,nofollow
+  // 3b. Guard against debug toggles and legacy fake MCP tool names returning to source
+  const sourceDriftFiles = [...walkFiles(SRC_DIR), ...walkFiles(SRC_INTERNAL_DIR)].filter(
+    (f) => /\.(ts|tsx|mjs)$/.test(f),
+  );
+  const sourceDriftViolations = [];
+  for (const filePath of sourceDriftFiles) {
+    const content = fs.readFileSync(filePath, 'utf8');
+    for (const token of SOURCE_DRIFT_FORBIDDEN_SUBSTRINGS) {
+      if (content.includes(token)) {
+        sourceDriftViolations.push({
+          file: path.relative(WEB_STORE_ROOT, filePath),
+          token,
+        });
+      }
+    }
+  }
+  if (sourceDriftViolations.length > 0) {
+    console.error('[FAIL] Source drift forbidden tokens:', sourceDriftViolations);
+    process.exit(1);
+  }
+
+  // 4. Scan internal src-internal/ and out-internal/ for 0 gradients, 0 众智之门 typo, fake staff tokens, and 100% noindex,nofollow
   const internalFiles = [
     ...walkFiles(SRC_INTERNAL_DIR),
     ...walkFiles(OUT_INTERNAL_DIR),
@@ -183,7 +244,11 @@ function main() {
   const internalViolations = [];
   for (const filePath of internalFiles) {
     const content = fs.readFileSync(filePath, 'utf8');
-    for (const token of [...GRADIENT_SUBSTRINGS, FORBIDDEN_ENTERPRISE_TYPO]) {
+    for (const token of [
+      ...GRADIENT_SUBSTRINGS,
+      FORBIDDEN_ENTERPRISE_TYPO,
+      ...FAKE_STAFF_FORBIDDEN_SUBSTRINGS,
+    ]) {
       if (content.includes(token)) {
         internalViolations.push({
           file: path.relative(WEB_STORE_ROOT, filePath),
@@ -224,10 +289,20 @@ function main() {
     if (/\bOperatingScope\b/.test(html)) {
       htmlViolations.push({ file: rel, issue: 'LEAKED_OperatingScope' });
     }
-    const visibleText = html
-      .replace(/<script[\s\S]*?<\/script>/gi, ' ')
-      .replace(/<style[\s\S]*?<\/style>/gi, ' ')
-      .replace(/<[^>]+>/g, ' ');
+    const visibleText = extractVisibleText(html);
+    const relFromOut = path.relative(OUT_DIR, htmlFile).split(path.sep).join('/');
+    const isEnglishPage =
+      relFromOut === 'en/index.html' || relFromOut.startsWith('en/');
+    if (!isEnglishPage) {
+      for (const pat of CHINESE_VISIBLE_FORBIDDEN_PATTERNS) {
+        if (pat.regex.test(visibleText)) {
+          htmlViolations.push({
+            file: rel,
+            issue: `FORBIDDEN_CHINESE_VISIBLE_${pat.name}`,
+          });
+        }
+      }
+    }
     for (const pat of SELLER_FORBIDDEN_CODE_PATTERNS) {
       const m = visibleText.match(pat.regex);
       if (m && m.length > 0) {
@@ -251,6 +326,15 @@ function main() {
         file: rel,
         issue: 'INTERNAL_MISSING_NOINDEX_NOFOLLOW',
       });
+    }
+    const internalVisibleText = extractVisibleText(html);
+    for (const pat of CHINESE_VISIBLE_FORBIDDEN_PATTERNS) {
+      if (pat.regex.test(internalVisibleText)) {
+        htmlViolations.push({
+          file: rel,
+          issue: `INTERNAL_FORBIDDEN_CHINESE_VISIBLE_${pat.name}`,
+        });
+      }
     }
   }
 
@@ -281,8 +365,8 @@ function main() {
     'Expected developer integration endpoint in out/device/index.html',
   );
   assert.ok(
-    remoteIndexHtml.includes('standalone'),
-    'Expected standalone retention badge in out/remote/index.html',
+    remoteIndexHtml.includes('独立远程留存'),
+    'Expected Chinese seller retention badge 独立远程留存 in out/remote/index.html',
   );
 
   console.log(
@@ -300,6 +384,9 @@ function main() {
           zeroPublicStoreOfficialLeaks: true,
           zeroSellerInternalCodeLeaks: true,
           zeroEnterpriseNameTypos: true,
+          zeroFakeStaffIdentityNames: true,
+          zeroChineseVisibleProtocolJargon: true,
+          zeroDebugToggleAndLegacyMcpAliases: true,
           robotsNoIndexNoFollowCoverage: '100%',
           legalEntityAndIcpFooterCoverage: '100%',
         },

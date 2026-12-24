@@ -5,84 +5,69 @@ import { BlueprintInspector } from '@internal/components/BlueprintInspector';
 import {
   areAllFiveHardGatesPassed,
   evaluateSeparationOfDuties,
-  INITIAL_INTERNAL_REVIEW_RECORDS,
   validateFinalDecisionAction,
   type FinalVerdictChoice,
   type HardGateKey,
   type HardGateStatus,
   type OfficialReviewRecordDto,
 } from '@internal/lib/review-sod';
-import { storeFetchJson } from '@/lib/api-client';
+import {
+  applyGateDraftStatuses,
+  buildVerifyGatesChecklist,
+  describeInternalApiError,
+  fetchInternalReviews,
+  HARD_GATE_METADATA,
+  submitInternalDecision,
+  submitInternalVerify,
+  type InternalStaffIdentity,
+} from '@internal/lib/review-api-mapper';
 import { Numeric } from '@/components/ui/Numeric';
 import { HairlineCard, StatusBadge } from '@/components/ui/Primitives';
 
-interface StaffActorOption {
-  readonly userId: string;
-  readonly displayName: string;
-  readonly roleBadge: string;
-}
-
-const DEMO_STAFF_ACTORS: readonly StaffActorOption[] = [
-  {
-    userId: 'staff_producer_lin',
-    displayName: '林工 (staff_producer_lin)',
-    roleBadge: '角色 A · 制作方',
-  },
-  {
-    userId: 'staff_verifier_chen',
-    displayName: '陈审 (staff_verifier_chen)',
-    roleBadge: '角色 B · 独立验收方',
-  },
-  {
-    userId: 'staff_publisher_zhou',
-    displayName: '周签 (staff_publisher_zhou)',
-    roleBadge: '角色 C · 有权发布方',
-  },
-];
-
 export function OfficialReviewDesk(): React.JSX.Element {
-  const [records, setRecords] = useState<readonly OfficialReviewRecordDto[]>(
-    INITIAL_INTERNAL_REVIEW_RECORDS,
-  );
-  const [selectedReviewNumber, setSelectedReviewNumber] = useState<string>(
-    INITIAL_INTERNAL_REVIEW_RECORDS[0]?.reviewNumber ?? 'ORV-20261218-0101',
-  );
-  const [currentUserId, setCurrentUserId] = useState<string>(
-    'staff_producer_lin',
-  );
+  const [records, setRecords] = useState<readonly OfficialReviewRecordDto[]>([]);
+  const [selectedReviewNumber, setSelectedReviewNumber] = useState<string | null>(null);
+  const [currentStaff, setCurrentStaff] = useState<InternalStaffIdentity | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [gateDrafts, setGateDrafts] = useState<
+    Readonly<Record<string, Partial<Record<HardGateKey, HardGateStatus>>>>
+  >({});
   const [pureSellerPreview, setPureSellerPreview] = useState(false);
-  const [decisionChoice, setDecisionChoice] =
-    useState<FinalVerdictChoice>('publish');
+  const [decisionChoice, setDecisionChoice] = useState<FinalVerdictChoice>('publish');
   const [decisionReasonInput, setDecisionReasonInput] = useState('');
+  const [submittingVerify, setSubmittingVerify] = useState(false);
+  const [submittingDecision, setSubmittingDecision] = useState(false);
   const [feedbackBanner, setFeedbackBanner] = useState<{
     readonly tone: 'success' | 'warning' | 'error';
     readonly text: string;
   } | null>(null);
 
-  // Attempt live fetch from /api/store/internal/official/reviews when hosted behind internal auth
   useEffect(() => {
     let active = true;
-    void storeFetchJson<{
-      readonly current_staff_user_id?: string;
-      readonly items?: readonly OfficialReviewRecordDto[];
-    }>('/api/store/internal/official/reviews', {
-      method: 'GET',
-      includeAccountHeader: false,
-      timeoutMs: 3_500,
-    })
+    setLoading(true);
+    setLoadError(null);
+    void fetchInternalReviews()
       .then((res) => {
         if (!active) {
           return;
         }
-        if (res?.current_staff_user_id) {
-          setCurrentUserId(res.current_staff_user_id);
-        }
-        if (Array.isArray(res?.items) && res.items.length > 0) {
-          setRecords(res.items);
-        }
+        setCurrentStaff(res.currentStaff);
+        setRecords(res.items);
+        setSelectedReviewNumber(res.items[0]?.reviewNumber ?? null);
+        setGateDrafts({});
+        setLoading(false);
       })
-      .catch(() => {
-        // Offline / static export mode falls back to deterministic baseline records.
+      .catch((error: unknown) => {
+        if (!active) {
+          return;
+        }
+        setCurrentStaff(null);
+        setRecords([]);
+        setSelectedReviewNumber(null);
+        setGateDrafts({});
+        setLoadError(describeInternalApiError(error, '无法加载内部评审列表'));
+        setLoading(false);
       });
     return () => {
       active = false;
@@ -90,113 +75,119 @@ export function OfficialReviewDesk(): React.JSX.Element {
   }, []);
 
   const currentRecord =
-    records.find((r) => r.reviewNumber === selectedReviewNumber) ??
-    records[0]!;
-  const sod = evaluateSeparationOfDuties(currentUserId, currentRecord);
-  const allGatesPassed = areAllFiveHardGatesPassed(currentRecord.gates);
-  const currentActorMeta = DEMO_STAFF_ACTORS.find(
-    (a) => a.userId === currentUserId,
-  ) ?? {
-    userId: currentUserId,
-    displayName: currentUserId,
-    roleBadge: '内部评审员工',
-  };
+    records.find((rec) => rec.reviewNumber === selectedReviewNumber) ??
+    records[0] ??
+    null;
 
-  const updateGateStatus = (gateKey: HardGateKey, nextStatus: HardGateStatus): void => {
-    if (!sod.canVerify) {
+  const sod = currentRecord
+    ? evaluateSeparationOfDuties(currentStaff?.userId ?? null, currentRecord)
+    : null;
+
+  const draftStatusesForRecord = currentRecord
+    ? (gateDrafts[currentRecord.reviewNumber] ?? {})
+    : {};
+  const effectiveGates = currentRecord
+    ? applyGateDraftStatuses(currentRecord.gates, draftStatusesForRecord)
+    : null;
+  const allGatesPassed = effectiveGates
+    ? areAllFiveHardGatesPassed(effectiveGates)
+    : false;
+
+  const updateGateStatus = (
+    gateKey: HardGateKey,
+    nextStatus: HardGateStatus,
+  ): void => {
+    if (!currentRecord || !sod?.canVerify || submittingVerify) {
       return;
     }
-    setRecords((prev) =>
-      prev.map((rec) => {
-        if (rec.reviewNumber !== currentRecord.reviewNumber) {
-          return rec;
-        }
-        return {
-          ...rec,
-          gates: {
-            ...rec.gates,
-            [gateKey]: {
-              ...rec.gates[gateKey],
-              status: nextStatus,
-            },
-          },
-        };
-      }),
-    );
+    const reviewNumber = currentRecord.reviewNumber;
+    setGateDrafts((prev) => ({
+      ...prev,
+      [reviewNumber]: {
+        ...(prev[reviewNumber] ?? {}),
+        [gateKey]: nextStatus,
+      },
+    }));
     setFeedbackBanner(null);
   };
 
-  const togglePricePlaceholderCleared = (): void => {
-    if (!sod.canVerify) {
+  const handleIndependentVerifySubmit = async (): Promise<void> => {
+    if (!currentRecord) {
       return;
     }
-    setRecords((prev) =>
-      prev.map((rec) =>
-        rec.reviewNumber === currentRecord.reviewNumber
-          ? { ...rec, pricePlaceholderCleared: !rec.pricePlaceholderCleared }
-          : rec,
-      ),
-    );
-  };
-
-  const handleIndependentVerifySubmit = async (): Promise<void> => {
-    if (!sod.canVerify) {
+    if (!currentStaff) {
       setFeedbackBanner({
         tone: 'error',
-        text: sod.verifyBlockedMessage ?? '三权分离互斥锁定：当前员工不可自验。',
+        text: '未检测到内部授权员工身份，无法提交独立验收签字。',
+      });
+      return;
+    }
+    if (!sod?.canVerify) {
+      setFeedbackBanner({
+        tone: 'error',
+        text: sod?.verifyBlockedMessage ?? '三权分离互斥锁定：当前员工不可自验。',
       });
       return;
     }
 
-    const gatesPayload = Object.fromEntries(
-      Object.entries(currentRecord.gates).map(([k, v]) => [
-        k,
-        { status: v.status, evidence: v.evidence },
-      ]),
-    );
-
+    setSubmittingVerify(true);
+    setFeedbackBanner(null);
     try {
-      await storeFetchJson(
-        `/api/store/internal/official/reviews/${encodeURIComponent(currentRecord.reviewNumber)}/verify`,
-        {
-          method: 'POST',
-          includeAccountHeader: false,
-          body: { gates_checklist: gatesPayload },
-          timeoutMs: 4_000,
-        },
+      const gatesPayload = buildVerifyGatesChecklist(
+        currentRecord.gates,
+        draftStatusesForRecord,
       );
-    } catch {
-      // Offline static mode applies deterministic state transition locally.
+      const updatedReview = await submitInternalVerify(
+        currentRecord.reviewNumber,
+        gatesPayload,
+      );
+      setRecords((prev) =>
+        prev.map((rec) =>
+          rec.reviewNumber === currentRecord.reviewNumber
+            ? updatedReview
+            : rec,
+        ),
+      );
+      setGateDrafts((prev) => {
+        const next = { ...prev };
+        delete next[currentRecord.reviewNumber];
+        return next;
+      });
+      const verifierLabel =
+        updatedReview.verifiedByName ?? currentStaff.displayName;
+      setFeedbackBanner({
+        tone: updatedReview.state === 'verified_ready' ? 'success' : 'warning',
+        text:
+          updatedReview.state === 'verified_ready'
+            ? `独立验收签字已按服务端回执记录（验收人：${verifierLabel}），已解锁有权发布方终裁工位。`
+            : '核验结果已按服务端回执保存，但仍有硬门未达通过，维持待复核状态。',
+      });
+    } catch (error) {
+      setFeedbackBanner({
+        tone: 'error',
+        text: describeInternalApiError(
+          error,
+          '独立验收提交失败，本地状态未推进',
+        ),
+      });
+    } finally {
+      setSubmittingVerify(false);
     }
-
-    const nextState = areAllFiveHardGatesPassed(currentRecord.gates)
-      ? 'verified_ready'
-      : 'pending_verification';
-
-    setRecords((prev) =>
-      prev.map((rec) =>
-        rec.reviewNumber === currentRecord.reviewNumber
-          ? {
-              ...rec,
-              verifiedById: currentUserId,
-              verifiedByName: currentActorMeta.displayName,
-              state: nextState,
-            }
-          : rec,
-      ),
-    );
-    setFeedbackBanner({
-      tone: nextState === 'verified_ready' ? 'success' : 'warning',
-      text:
-        nextState === 'verified_ready'
-          ? `独立验收签字已记录（验收人：${currentActorMeta.displayName}），已解锁有权发布方终裁工位。`
-          : `核验快照已保存，但仍有硬门未达 passed，维持待复核状态。`,
-    });
   };
 
   const handleFinalDecisionSubmit = async (): Promise<void> => {
+    if (!currentRecord) {
+      return;
+    }
+    if (!currentStaff) {
+      setFeedbackBanner({
+        tone: 'error',
+        text: '未检测到内部授权员工身份，无法提交终裁。',
+      });
+      return;
+    }
     const check = validateFinalDecisionAction(
-      currentUserId,
+      currentStaff.userId,
       currentRecord,
       decisionChoice,
       decisionReasonInput,
@@ -209,69 +200,71 @@ export function OfficialReviewDesk(): React.JSX.Element {
       return;
     }
 
+    setSubmittingDecision(true);
+    setFeedbackBanner(null);
+    const trimmedReason = decisionReasonInput.trim();
     try {
-      await storeFetchJson(
-        `/api/store/internal/official/reviews/${encodeURIComponent(currentRecord.reviewNumber)}/decide`,
+      const updatedReview = await submitInternalDecision(
+        currentRecord.reviewNumber,
         {
-          method: 'POST',
-          includeAccountHeader: false,
-          body: {
-            verdict: decisionChoice,
-            verdict_reason:
-              decisionChoice === 'return_for_revision'
-                ? decisionReasonInput.trim()
-                : '',
-            boundary_reason:
-              decisionChoice === 'not_undertaken'
-                ? decisionReasonInput.trim()
-                : '',
-          },
-          timeoutMs: 4_000,
+          verdict: decisionChoice,
+          decision_reason:
+            decisionChoice === 'publish' ? '' : trimmedReason,
+          boundary_reason:
+            decisionChoice === 'not_undertaken' ? trimmedReason : '',
         },
       );
-    } catch {
-      // Offline static mode records deterministic decision transition locally.
+      setRecords((prev) =>
+        prev.map((rec) =>
+          rec.reviewNumber === currentRecord.reviewNumber
+            ? updatedReview
+            : rec,
+        ),
+      );
+      setGateDrafts((prev) => {
+        const next = { ...prev };
+        delete next[currentRecord.reviewNumber];
+        return next;
+      });
+      setDecisionReasonInput('');
+
+      const verdictLabel =
+        updatedReview.state === 'publish'
+          ? '已按服务端回执签发官方发布'
+          : updatedReview.state === 'return_for_revision'
+            ? '已按服务端回执退回补充剥离或补测'
+            : updatedReview.state === 'not_undertaken'
+              ? '已按服务端回执明确不承接归档拒因'
+              : `已记录终裁状态：${updatedReview.state}`;
+
+      setFeedbackBanner({
+        tone: 'success',
+        text: `${verdictLabel}（终裁人：${updatedReview.decidedByName ?? currentStaff.displayName}）。`,
+      });
+    } catch (error) {
+      setFeedbackBanner({
+        tone: 'error',
+        text: describeInternalApiError(
+          error,
+          '终裁提交失败，本地状态未推进',
+        ),
+      });
+    } finally {
+      setSubmittingDecision(false);
     }
-
-    setRecords((prev) =>
-      prev.map((rec) =>
-        rec.reviewNumber === currentRecord.reviewNumber
-          ? {
-              ...rec,
-              decidedById: currentUserId,
-              decidedByName: currentActorMeta.displayName,
-              state: decisionChoice,
-              decisionReason:
-                decisionChoice === 'return_for_revision'
-                  ? decisionReasonInput.trim()
-                  : rec.decisionReason,
-              boundaryReason:
-                decisionChoice === 'not_undertaken'
-                  ? decisionReasonInput.trim()
-                  : rec.boundaryReason,
-            }
-          : rec,
-      ),
-    );
-
-    const verdictLabel =
-      decisionChoice === 'publish'
-        ? '已签发官方发布'
-        : decisionChoice === 'return_for_revision'
-          ? '已退回补充剥离或补测'
-          : '已按明确不承接归档拒因';
-
-    setFeedbackBanner({
-      tone: 'success',
-      text: `${verdictLabel}（终裁人：${currentActorMeta.displayName}）。`,
-    });
   };
+
+  const staffDisplayText = loading
+    ? '正在校验当前登录员工身份…'
+    : currentStaff
+      ? `${currentStaff.displayName} (${currentStaff.userId})`
+      : '未检测到内部授权员工身份';
 
   return (
     <div className="flex min-h-dvh flex-col bg-surface text-on-surface">
       {/* 32px Collapsible Blueprint Inspector Bar */}
       <BlueprintInspector
-        standardVersion={currentRecord.capabilityStandardVersion}
+        standardVersion={currentRecord?.capabilityStandardVersion ?? '—'}
         pureSellerPreview={pureSellerPreview}
         onTogglePureSellerPreview={() => setPureSellerPreview((p) => !p)}
       />
@@ -290,64 +283,78 @@ export function OfficialReviewDesk(): React.JSX.Element {
 
           <div className="flex flex-wrap items-center gap-2 text-xs">
             <span className="text-on-surface-muted">当前登录员工身份:</span>
-            <select
-              aria-label="当前登录员工角色切换"
-              value={currentUserId}
-              onChange={(e) => {
-                setCurrentUserId(e.target.value);
-                setFeedbackBanner(null);
-              }}
-              className="min-h-[34px] rounded-full border border-border bg-surface-soft px-3 text-xs font-medium text-on-surface"
-            >
-              {DEMO_STAFF_ACTORS.map((actor) => (
-                <option key={actor.userId} value={actor.userId}>
-                  {actor.roleBadge} · {actor.displayName}
-                </option>
-              ))}
-            </select>
+            <div className="flex min-h-[34px] items-center rounded-full border border-border bg-surface-soft px-3 text-xs font-medium text-on-surface">
+              {staffDisplayText}
+            </div>
           </div>
         </div>
       </header>
 
       <main className="mx-auto w-full max-w-[1360px] flex-1 space-y-6 px-4 py-6 sm:px-10 lg:px-14">
         {/* Candidate Selector Strip */}
-        <div className="flex flex-wrap items-center gap-2">
-          {records.map((rec) => {
-            const active = rec.reviewNumber === currentRecord.reviewNumber;
-            return (
-              <button
-                key={rec.reviewNumber}
-                type="button"
-                onClick={() => {
-                  setSelectedReviewNumber(rec.reviewNumber);
-                  setFeedbackBanner(null);
-                }}
-                className={`inline-flex min-h-[38px] items-center gap-2 rounded-full border px-4 py-1.5 text-xs font-medium tabular-nums spring-transition ${
-                  active
-                    ? 'border-primary bg-surface-tint text-primary-text'
-                    : 'border-border bg-surface text-on-surface-muted hover:text-on-surface'
-                }`}
-              >
-                <code className="font-mono">{rec.reviewNumber}</code>
-                <span>{rec.candidateName}</span>
-                <StatusBadge
-                  tone={
-                    rec.state === 'publish' || rec.state === 'verified_ready'
-                      ? 'success'
-                      : rec.state === 'not_undertaken'
-                        ? 'error'
-                        : 'warning'
-                  }
+        {records.length > 0 && (
+          <div className="flex flex-wrap items-center gap-2">
+            {records.map((rec) => {
+              const active = rec.reviewNumber === currentRecord?.reviewNumber;
+              return (
+                <button
+                  key={rec.reviewNumber}
+                  type="button"
+                  onClick={() => {
+                    setSelectedReviewNumber(rec.reviewNumber);
+                    setDecisionReasonInput('');
+                    setFeedbackBanner(null);
+                  }}
+                  className={`spring-transition inline-flex min-h-[38px] items-center gap-2 rounded-full border px-4 py-1.5 text-xs font-medium tabular-nums ${
+                    active
+                      ? 'border-primary bg-surface-tint text-primary-text'
+                      : 'border-border bg-surface text-on-surface-muted hover:text-on-surface'
+                  }`}
                 >
-                  {rec.state}
-                </StatusBadge>
-              </button>
-            );
-          })}
-        </div>
+                  <code className="font-mono">{rec.reviewNumber}</code>
+                  <span>{rec.candidateName}</span>
+                  <StatusBadge
+                    tone={
+                      rec.state === 'publish' || rec.state === 'verified_ready'
+                        ? 'success'
+                        : rec.state === 'not_undertaken'
+                          ? 'error'
+                          : 'warning'
+                    }
+                  >
+                    {rec.state}
+                  </StatusBadge>
+                </button>
+              );
+            })}
+          </div>
+        )}
 
-        {/* Pure Seller Preview Mode Card */}
-        {pureSellerPreview ? (
+        {loading ? (
+          <HairlineCard className="p-6 text-xs text-on-surface-muted" role="status">
+            正在从内部评审接口加载评审单，请稍候…
+          </HairlineCard>
+        ) : loadError ? (
+          <HairlineCard className="space-y-2 border-error/40 bg-error-soft p-6 text-xs text-error">
+            <div role="alert" className="font-semibold">
+              内部评审台加载失败
+            </div>
+            <p>{loadError}</p>
+            <p className="text-on-surface-muted">
+              已按 fail-closed 停止加载，不会回退任何本地演示或假员工数据。请确认已通过内部授权员工鉴权后重试。
+            </p>
+          </HairlineCard>
+        ) : !currentRecord ? (
+          <HairlineCard className="space-y-2 p-6 text-xs text-on-surface-muted" role="status">
+            <div className="font-semibold text-on-surface">
+              暂无内部官方供给评审单
+            </div>
+            <p>
+              当前服务端返回的评审列表为空。请确认制作方已提报候选评审单，或当前员工账号具备内部评审权限。
+            </p>
+          </HairlineCard>
+        ) : pureSellerPreview ? (
+          /* Pure Seller Preview Mode Card */
           <HairlineCard elevated className="space-y-4 p-6">
             <div className="flex items-center justify-between gap-2">
               <StatusBadge tone="success">
@@ -378,6 +385,15 @@ export function OfficialReviewDesk(): React.JSX.Element {
                 }`}
               >
                 {feedbackBanner.text}
+              </div>
+            )}
+
+            {!currentStaff && (
+              <div
+                role="alert"
+                className="rounded-md border border-warning/40 bg-warning-soft px-4 py-3 text-xs font-medium text-warning"
+              >
+                服务端响应未提供当前登录员工身份（current_staff_user_id），验收与终裁操作已锁定。
               </div>
             )}
 
@@ -434,7 +450,7 @@ export function OfficialReviewDesk(): React.JSX.Element {
                   <div className="mt-0.5 font-mono text-[11px] text-on-surface-muted">
                     user_id: {currentRecord.verifiedById ?? '—'}
                   </div>
-                  {sod.verifyBlockedCode === 'SOD_SELF_VERIFY_FORBIDDEN' && (
+                  {sod?.verifyBlockedCode === 'SOD_SELF_VERIFY_FORBIDDEN' && (
                     <div className="mt-2 rounded bg-error-soft px-2.5 py-1 text-[11px] font-medium text-error">
                       互斥锁定：制作方不可自验
                     </div>
@@ -451,14 +467,14 @@ export function OfficialReviewDesk(): React.JSX.Element {
                       tone={
                         currentRecord.decidedById
                           ? 'success'
-                          : sod.canDecide
+                          : sod?.canDecide
                             ? 'primary'
                             : 'neutral'
                       }
                     >
                       {currentRecord.decidedById
                         ? `已终裁 (${currentRecord.state})`
-                        : sod.canDecide
+                        : sod?.canDecide
                           ? '可签发终裁'
                           : '互斥/前置锁定'}
                     </StatusBadge>
@@ -469,7 +485,7 @@ export function OfficialReviewDesk(): React.JSX.Element {
                   <div className="mt-0.5 font-mono text-[11px] text-on-surface-muted">
                     user_id: {currentRecord.decidedById ?? '—'}
                   </div>
-                  {sod.decideBlockedCode === 'SOD_SELF_PUBLISH_FORBIDDEN' && (
+                  {sod?.decideBlockedCode === 'SOD_SELF_PUBLISH_FORBIDDEN' && (
                     <div className="mt-2 rounded bg-error-soft px-2.5 py-1 text-[11px] font-medium text-error">
                       互斥锁定：制作/独验人不可自发
                     </div>
@@ -495,78 +511,84 @@ export function OfficialReviewDesk(): React.JSX.Element {
               </div>
 
               <div className="space-y-3">
-                {(Object.keys(currentRecord.gates) as HardGateKey[]).map(
-                  (gKey) => {
-                    const gate = currentRecord.gates[gKey];
-                    const tone =
-                      gate.status === 'passed'
-                        ? 'success'
-                        : gate.status === 'failed'
-                          ? 'error'
-                          : 'warning';
-                    return (
-                      <div
-                        key={gate.key}
-                        className="rounded-md border border-border bg-surface-soft p-4 text-xs"
-                      >
-                        <div className="flex flex-wrap items-center justify-between gap-2">
-                          <span className="font-semibold text-on-surface">
-                            {gate.title}
-                          </span>
-                          <div className="flex items-center gap-2">
-                            <StatusBadge tone={tone}>{gate.status}</StatusBadge>
-                            <select
-                              aria-label={`${gate.title} 状态`}
-                              disabled={!sod.canVerify}
-                              value={gate.status}
-                              onChange={(e) =>
-                                updateGateStatus(
-                                  gate.key,
-                                  e.target.value as HardGateStatus,
-                                )
-                              }
-                              className="min-h-[30px] rounded border border-border bg-surface px-2 text-xs text-on-surface disabled:opacity-45"
-                            >
-                              <option value="passed">passed（通过）</option>
-                              <option value="pending">pending（待补证）</option>
-                              <option value="failed">failed（不通过）</option>
-                            </select>
-                          </div>
-                        </div>
-                        <p className="mt-1.5 leading-relaxed text-on-surface-muted">
-                          {gate.description}
-                        </p>
-                        <div className="mt-2 rounded border border-border bg-surface px-3 py-1.5 font-mono text-[11px] text-on-surface">
-                          核验证据: {gate.evidence}
+                {HARD_GATE_METADATA.map((meta) => {
+                  const gate = effectiveGates?.[meta.key] ?? {
+                    key: meta.key,
+                    title: meta.title,
+                    description: meta.description,
+                    status: 'pending' as const,
+                    evidence: '',
+                  };
+                  const tone =
+                    gate.status === 'passed'
+                      ? 'success'
+                      : gate.status === 'failed'
+                        ? 'error'
+                        : 'warning';
+                  return (
+                    <div
+                      key={gate.key}
+                      className="rounded-md border border-border bg-surface-soft p-4 text-xs"
+                    >
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span className="font-semibold text-on-surface">
+                          {gate.title}
+                        </span>
+                        <div className="flex items-center gap-2">
+                          <StatusBadge tone={tone}>{gate.status}</StatusBadge>
+                          <select
+                            aria-label={`${gate.title} 状态`}
+                            disabled={!sod?.canVerify || submittingVerify}
+                            value={gate.status}
+                            onChange={(e) =>
+                              updateGateStatus(
+                                gate.key,
+                                e.target.value as HardGateStatus,
+                              )
+                            }
+                            className="min-h-[30px] rounded border border-border bg-surface px-2 text-xs text-on-surface disabled:opacity-45"
+                          >
+                            <option value="passed">passed（通过）</option>
+                            <option value="pending">pending（待补证）</option>
+                            <option value="failed">failed（不通过）</option>
+                          </select>
                         </div>
                       </div>
-                    );
-                  },
-                )}
+                      <p className="mt-1.5 leading-relaxed text-on-surface-muted">
+                        {gate.description}
+                      </p>
+                      <div className="mt-2 rounded border border-border bg-surface px-3 py-1.5 font-mono text-[11px] text-on-surface">
+                        核验证据: {gate.evidence}
+                      </div>
+                    </div>
+                  );
+                })}
               </div>
 
               <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4 text-xs">
                 <label className="flex items-center gap-2">
                   <input
                     type="checkbox"
-                    disabled={!sod.canVerify}
+                    disabled
                     checked={currentRecord.pricePlaceholderCleared}
-                    onChange={togglePricePlaceholderCleared}
+                    readOnly
                     className="h-4 w-4 accent-primary"
                   />
                   <span className="font-medium text-on-surface">
-                    正式结果单价已核定并解除占位价锁（price_placeholder === false）
+                    {currentRecord.pricePlaceholderCleared
+                      ? '后台正式结果单价已核定并解除占位价锁（只读：以服务端返回为准）'
+                      : '后台仍处于占位价锁（price_placeholder_cleared=false），禁止签发发布（只读）'}
                   </span>
                 </label>
 
                 <button
                   type="button"
                   data-internal-verify-btn="true"
-                  disabled={!sod.canVerify}
+                  disabled={!sod?.canVerify || submittingVerify}
                   onClick={() => void handleIndependentVerifySubmit()}
                   className="inline-flex min-h-[40px] items-center rounded-full bg-primary px-5 text-xs font-medium text-on-primary hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-45"
                 >
-                  独立验收方提交五道硬门签字
+                  {submittingVerify ? '正在提交独立验收…' : '独立验收方提交五道硬门签字'}
                 </button>
               </div>
             </HairlineCard>
@@ -582,7 +604,7 @@ export function OfficialReviewDesk(): React.JSX.Element {
                     对接 POST /api/store/internal/official/reviews/&lt;review_number&gt;/decide；选择退回或明确不承接时强制要求填写具体归档原因。
                   </p>
                 </div>
-                {!sod.canDecide && sod.decideBlockedMessage && (
+                {!sod?.canDecide && sod?.decideBlockedMessage && (
                   <StatusBadge tone="warning">
                     {sod.decideBlockedMessage}
                   </StatusBadge>
@@ -614,9 +636,9 @@ export function OfficialReviewDesk(): React.JSX.Element {
                     <button
                       key={opt.choice}
                       type="button"
-                      disabled={!sod.canDecide}
+                      disabled={!sod?.canDecide || submittingDecision}
                       onClick={() => setDecisionChoice(opt.choice)}
-                      className={`flex flex-col items-start rounded-md border p-4 text-left text-xs spring-transition disabled:opacity-50 ${
+                      className={`spring-transition flex flex-col items-start rounded-md border p-4 text-left text-xs disabled:opacity-50 ${
                         selected
                           ? 'border-primary bg-surface-tint'
                           : 'border-border bg-surface-soft hover:bg-surface'
@@ -642,7 +664,7 @@ export function OfficialReviewDesk(): React.JSX.Element {
                   </span>
                   <textarea
                     rows={3}
-                    disabled={!sod.canDecide}
+                    disabled={!sod?.canDecide || submittingDecision}
                     value={decisionReasonInput}
                     onChange={(e) => setDecisionReasonInput(e.target.value)}
                     placeholder="请填写可审计的具体合规边界或补测要求…"
@@ -655,15 +677,17 @@ export function OfficialReviewDesk(): React.JSX.Element {
                 <button
                   type="button"
                   data-internal-decide-btn="true"
-                  disabled={!sod.canDecide}
+                  disabled={!sod?.canDecide || submittingDecision}
                   onClick={() => void handleFinalDecisionSubmit()}
                   className="inline-flex min-h-[44px] items-center rounded-full bg-primary px-6 text-xs font-medium text-on-primary hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-45 sm:text-sm"
                 >
-                  {decisionChoice === 'publish'
-                    ? '确认签发官方发布'
-                    : decisionChoice === 'return_for_revision'
-                      ? '确认退回补充剥离或补测'
-                      : '确认按明确不承接归档'}
+                  {submittingDecision
+                    ? '正在提交终裁…'
+                    : decisionChoice === 'publish'
+                      ? '确认签发官方发布'
+                      : decisionChoice === 'return_for_revision'
+                        ? '确认退回补充剥离或补测'
+                        : '确认按明确不承接归档'}
                 </button>
               </div>
             </HairlineCard>

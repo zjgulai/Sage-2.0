@@ -23,8 +23,8 @@ export const GOVERNANCE_MESSAGES = defineMessages({
       nextBtn: '下一页',
       snapshotBadge: '离线合成基线快照',
       liveBadge: '实时治理账本已同步',
-      unknownBadge: 'UNKNOWN · 待核验保护态',
-      simulateUnknownBtn: '切换 UNKNOWN 待核验演练',
+      unknownBadge: '待核验保护态',
+      simulateUnknownBtn: '切换待核验演练',
       recoverUnknownBtn: '重新核验并恢复基线态',
     },
     owned: {
@@ -116,9 +116,9 @@ export const GOVERNANCE_MESSAGES = defineMessages({
       tierEngine: '底层引擎与接口版本',
       strategyLabel: '版本跟踪策略切换',
       strategies: {
-        FOLLOW: 'FOLLOW（跟随基线）',
-        EXTEND: 'EXTEND（扩展叠加）',
-        INDEPENDENT: 'INDEPENDENT（独立锁定）',
+        FOLLOW: '跟随基线',
+        EXTEND: '扩展叠加',
+        INDEPENDENT: '独立锁定',
       },
       diffHeading: '四维结构化实质变化 Diff',
       diffIo: '① 输入 / 交付契约变化',

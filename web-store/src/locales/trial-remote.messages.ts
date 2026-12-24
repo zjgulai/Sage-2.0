@@ -39,14 +39,14 @@ export const TRIAL_REMOTE_MESSAGES = defineMessages({
     },
     remote: {
       standaloneBadge:
-        'standalone · 独立远程留存（默认不绑事项、无需安装客户端、不自动新建 Sage 事项）',
+        '独立远程留存（默认不绑事项、无需安装客户端、不自动新建 Sage 事项）',
       title: '远程运行调度舱',
       subtitle:
         '在浏览器内独立发起受控试跑、实时刷新执行进度、分步核验停止运行与预留额度解冻状态，并在交付后 72h 窗口内验收或发起申诉。',
       primaryNewRunCta: '发起新远程作业 →',
       mcpDocsJumpCta: '查看 MCP / CLI 接入文档',
       unknownLockBanner:
-        '检测到弱网响应超时（UNKNOWN 待核验态）：已自动锁定新建重交按钮，防止盲目重试重复冻结账户 credits，请先点击「状态刷新核验」。',
+        '检测到弱网响应超时（待核验保护态）：已自动锁定新建重交按钮，防止盲目重试重复冻结账户 credits，请先点击「状态刷新核验」。',
       controlLoopTitle: '远程作业运行控制四动作闭环',
       actionSubmit: '① 提交新远程作业',
       actionRefresh: '② 状态刷新核验',
@@ -57,7 +57,7 @@ export const TRIAL_REMOTE_MESSAGES = defineMessages({
       reservedLabel: '预留冻结',
       chargedLabel: '实结合格',
       unitsLabel: '计费单元',
-      contextStandalone: 'standalone · 独立远程留存',
+      contextStandalone: '独立远程留存',
       contextMatterLinked: '已关联事项',
       viewDeliverableCta: '查看原产物与 72h 验收申诉 →',
       stopButton: '停止运行',
@@ -66,13 +66,13 @@ export const TRIAL_REMOTE_MESSAGES = defineMessages({
         '从 Store 跳往独立专业工作台或桌面宿主时，URL 仅携带只读工作流标识或签名计划短码，物理剥离 Session Cookie、Access Token 与 API 密钥；目标端始终独立执行会话身份实核与租户隔离校验。',
       workbenchAccessCta: '前往生成签名接入计划 →',
       workbenchDeviceCta: '设备码核验与开发文档 →',
-      mobileBarSummary: 'standalone 独立留存 · 不写外部店铺',
+      mobileBarSummary: '独立留存 · 不写外部店铺',
       mobileBarPrimary: '发起新远程作业',
       mobileBarSecondary: '样例沙箱',
     },
     wizard: {
       backToRemote: '← 返回远程运行舱',
-      standalonePill: 'standalone · 默认独立留存',
+      standalonePill: '默认独立留存',
       guestPreviewTitle: '当前处于未登录预览态 · 零真实扣费演练',
       guestPreviewDesc:
         '你可完整体验 4 步受控运行与 72h 验收申诉界面状态流转；正式上传私有素材与冻结受控 credits 前请先登录主站账户（绝不伪造真实扣款）。',
@@ -110,7 +110,7 @@ export const TRIAL_REMOTE_MESSAGES = defineMessages({
         confirmBtn: '确认预留并启动运行 →',
         rejectBtn: '拒绝并作废报价',
         unknownLockedBanner:
-          '弱网超时保护锁已激活（UNKNOWN_PENDING_VERIFY）：服务端可能已受理该报价确认，已锁死重复提交以防重复冻结额度。',
+          '弱网超时保护锁已激活（待核验保护态）：服务端可能已受理该报价确认，已锁死重复提交以防重复冻结额度。',
         verifyReceiptBtn: '查询核验原报价确认回执',
         rejectedNotice: '该报价单已作废，未冻结任何账户 credits。',
       },
@@ -147,7 +147,7 @@ export const TRIAL_REMOTE_MESSAGES = defineMessages({
         matterBindBtn: '关联至获准事项',
         matterVerifyBtn: '查询核验原事项绑定回执',
         matterUnknownBanner:
-          '网络超时处于待核验态（UNKNOWN_PENDING_VERIFY）：已锁定重复关联提交，请点击核验原回执。',
+          '网络超时处于待核验保护态：已锁定重复关联提交，请点击核验原回执。',
         matterBoundSuccessPrefix: '已成功关联至事项 ',
         matterBoundAuditSuffix:
           '（未重跑 · 0 credit 额外扣费 · 待独立接收人验收确认）',

@@ -2,6 +2,7 @@
 
 import React from 'react';
 import { pickLocale, type Locale } from '@/lib/i18n';
+import { formatRunStateLabel } from '@/lib/formatters';
 import type { RemoteRunRecordDto } from '@/lib/runtime-console-data';
 import { isSignedDownloadLinkUsable } from '@/lib/store-http';
 import { TRIAL_REMOTE_MESSAGES } from '@/locales/trial-remote.messages';
@@ -77,7 +78,7 @@ export function WebRunRunningStepCard({
             className="text-sm font-semibold text-on-surface"
           />
         </div>
-        <StatusBadge tone="primary">{run.state}</StatusBadge>
+        <StatusBadge tone="primary">{formatRunStateLabel(run.state, locale)}</StatusBadge>
       </div>
 
       <div>

@@ -353,6 +353,7 @@ export interface RuntimeConsoleStoreState extends RuntimeConsoleDataSlices {
     runNumber: string,
     input: {
       readonly unitId?: string;
+      readonly units?: readonly string[];
       readonly reason: string;
       readonly fileIds?: readonly string[];
     },

@@ -26,9 +26,9 @@ import {
 } from '../src/stores/useSourcingFunnelStore.ts';
 import {
   evaluateSeparationOfDuties,
-  INITIAL_INTERNAL_REVIEW_RECORDS,
   validateFinalDecisionAction,
 } from '../src-internal/lib/review-sod.ts';
+import { INITIAL_INTERNAL_REVIEW_RECORDS } from './review-fixtures.ts';
 
 test('1. biz_domain=1 vs biz_domain=10 exact parsing without prefix collision & malformed inputs', () => {
   const totals = countTaxonomyTotals();

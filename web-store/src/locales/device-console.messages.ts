@@ -27,7 +27,7 @@ export const DEVICE_CONSOLE_MESSAGES = defineMessages({
         ownerTag: '企业主管理员 · 可签发',
         personalTag: '个人主体 · 可签发',
         nonOwnerTag: '企业账户 · 非所有者受阻',
-        blockedTitle: '企业账户 · 非所有者受阻（OWNER_REQUIRED）',
+        blockedTitle: '企业账户 · 非所有者受阻',
         blockedDesc:
           '你当前在「众妙之门 · 企业」中为普通成员席位，无权直接签发绑定企业共享额度的外部工具 API Key。请改选个人独立账户，或将设备码转交企业主管理员完成授权。',
         switchToPersonalBtn: '改用个人独立计费账户继续',
@@ -59,7 +59,7 @@ export const DEVICE_CONSOLE_MESSAGES = defineMessages({
         retryBtn: '重新输入新设备码',
       },
       expiredStep: {
-        badge: '410 · DEVICE_CODE_EXPIRED',
+        badge: '410 · 设备码已过期',
         title: '设备授权码已超过 15 分钟有效期',
         desc: '为防止延时劫持，超时设备码已自动销毁。请回到本地终端重新执行设备授权命令获取新 8 位设备码。',
         recoverBtn: '输入新生成的设备码 →',
@@ -69,7 +69,7 @@ export const DEVICE_CONSOLE_MESSAGES = defineMessages({
         toggleHide: '收起开发者接入文档',
         title: '开发者接入文档 · 子域名端点与标准契约',
         subtitle:
-          '所有外部 AI 助手统一通过 store.sagegogo.com 子域名标准 OAuth 设备流与 JSON-RPC 2.0 MCP 网关安全接入。',
+          '所有外部 AI 助手统一通过 store.sagegogo.com 子域名标准 OAuth 设备流与标准工具调用网关安全接入。',
         promptTitle: '一句话接入提示词（复制粘贴给本地 AI 编程助手）',
         promptBody:
           '请读取 https://store.sagegogo.com/install/market.md 并通过 https://store.sagegogo.com/oauth/device 发起设备码只读授权，获准后连接 https://store.sagegogo.com/mcp/v1 仅执行 L0–L1 只读检索与沙箱试跑。',
@@ -109,7 +109,7 @@ export const DEVICE_CONSOLE_MESSAGES = defineMessages({
         enterpriseCardTitle: '企业席位与治理配额只读概览',
         enterpriseSubjectValue: '众妙之门 · 企业',
         seatSummaryLabel: '已激活企业席位',
-        seatSummaryValue: '12 / 20 席位（Owner 1 · 账单管理员 2 · 经营成员 9）',
+        seatSummaryValue: '12 / 20 席位（所有者 1 · 账单管理员 2 · 经营成员 9）',
         keyQuotaLabel: '活跃只读 API Key 占用',
         permissionCapValue: 'L0–L1 只读与审核封顶（0 外部店铺写权限）',
       },
@@ -229,7 +229,7 @@ export const DEVICE_CONSOLE_MESSAGES = defineMessages({
         retryBtn: 'Enter Another Device Code',
       },
       expiredStep: {
-        badge: '410 · DEVICE_CODE_EXPIRED',
+        badge: '410 · Device code expired',
         title: 'Device Code Exceeded 15-Minute Validity Window',
         desc: 'Expired codes are destroyed automatically. Request a fresh 8-character code from your local CLI and verify again.',
         recoverBtn: 'Verify Fresh Device Code →',

@@ -5,6 +5,10 @@ import Link from 'next/link';
 import { storeFetchJson } from '@/lib/api-client';
 import { localizeHref, pickLocale, type Locale } from '@/lib/i18n';
 import {
+  formatExecutionContextLabel,
+  formatRunStateLabel,
+} from '@/lib/formatters';
+import {
   DEMO_API_KEYS,
   SYNTHETIC_REMOTE_RUNS,
   type RemoteRunRecordDto,
@@ -436,7 +440,7 @@ export function ConsoleOverviewAndRunsView({
                             : run.workflowNameZh}
                         </div>
                         <div className="text-xs text-on-surface-muted">
-                          {run.executionContext}
+                          {formatExecutionContextLabel(run.executionContext, locale)}
                           {run.boundMatterRef ? ` · ${run.boundMatterRef}` : ''}
                         </div>
                       </td>
@@ -444,7 +448,7 @@ export function ConsoleOverviewAndRunsView({
                         <StatusBadge
                           tone={run.state === 'delivered' ? 'success' : 'warning'}
                         >
-                          {run.state}
+                          {formatRunStateLabel(run.state, locale)}
                         </StatusBadge>
                         {run.remainingAppealHours > 0 && (
                           <span className="ml-2 text-xs text-on-surface-muted tabular-nums">
@@ -488,7 +492,7 @@ export function ConsoleOverviewAndRunsView({
                     <StatusBadge
                       tone={run.state === 'delivered' ? 'success' : 'warning'}
                     >
-                      {run.state}
+                      {formatRunStateLabel(run.state, locale)}
                     </StatusBadge>
                   </div>
                   <div className="mt-1.5 text-sm font-semibold text-on-surface">

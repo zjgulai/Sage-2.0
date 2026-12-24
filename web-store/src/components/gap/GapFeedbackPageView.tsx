@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { SYNTHETIC_CATALOG_ITEMS } from '@/lib/catalog-data';
 import { localizeHref, pickLocale, type Locale } from '@/lib/i18n';
 import { ALLOWED_CHANNELS, type SupportedChannel } from '@/lib/scope-validator';
+import { hasBlockingSanitizationHits } from '@/lib/sanitization';
 import type { AssetKind } from '@/lib/static-slugs';
 import {
   findBizDomainById,
@@ -95,12 +96,14 @@ export function GapFeedbackPageView({
 
   const isLockedUnknown = phase === 'UNKNOWN_PENDING_VERIFY';
   const isSubmitting = phase === 'SUBMITTING';
+  const blockingHits = hits.filter((hit) => !hit.warning);
+  const warningHits = hits.filter((hit) => hit.warning);
   const isSubmitDisabled =
     isLockedUnknown ||
     isSubmitting ||
-    hits.length > 0 ||
+    hasBlockingSanitizationHits(hits) ||
     !redactionConfirmed ||
-    scenarioTitle.trim().length < 4 ||
+    scenarioTitle.trim().length < 2 ||
     expectedOutcome.trim().length < 10;
 
   const matchedLiveWorkflows = SYNTHETIC_CATALOG_ITEMS.filter(
@@ -367,7 +370,7 @@ export function GapFeedbackPageView({
               )}
 
               {/* Real-Time Sensitive Info Amber Detection Banner + [一键替换为脱敏占位符] */}
-              {hits.length > 0 && (
+              {blockingHits.length > 0 && (
                 <div
                   role="alert"
                   data-sanitization-banner="true"
@@ -378,7 +381,7 @@ export function GapFeedbackPageView({
                   </div>
                   <p>{dict.sanitization.warningDesc}</p>
                   <ul className="space-y-1 font-mono text-[11px]">
-                    {hits.map((hit, idx) => (
+                    {blockingHits.map((hit, idx) => (
                       <li key={`${hit.field}-${hit.rule}-${idx}`}>
                         • {dict.sanitization.matchedFieldLabel} [{hit.field}]:{' '}
                         <code>{hit.rule}</code> →{' '}
@@ -395,6 +398,19 @@ export function GapFeedbackPageView({
                   >
                     {dict.sanitization.oneClickRedactBtn}
                   </button>
+                </div>
+              )}
+
+              {warningHits.length > 0 && (
+                <div
+                  role="status"
+                  aria-live="polite"
+                  data-sanitization-warning="true"
+                  className="rounded-md border border-border bg-surface-tint px-4 py-3 text-xs text-on-surface-muted"
+                >
+                  {locale === 'en'
+                    ? 'Technical terms detected. Consider plain business language; this advisory does not block submission.'
+                    : '检测到技术术语。建议用业务语言描述；此提示不阻止提交。'}
                 </div>
               )}
 

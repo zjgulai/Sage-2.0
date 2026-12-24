@@ -31,7 +31,7 @@ export function CreateKeyDrawer({
 }): React.JSX.Element {
   const dict = pickLocale(DEVICE_CONSOLE_MESSAGES, locale).console;
   const [keyName, setKeyName] = useState<string>(
-    locale === 'en' ? 'MCP Read-Only Inspection Key' : 'MCP 只读能力巡检密钥',
+    locale === 'en' ? 'Read-Only Inspection Key' : '只读能力巡检密钥',
   );
   const [perRunCap, setPerRunCap] = useState<number>(150);
   const [monthlyBudget, setMonthlyBudget] = useState<number>(2000);
@@ -73,8 +73,12 @@ export function CreateKeyDrawer({
     }
     try {
       await navigator.clipboard.writeText(ephemeralPlaintextKey);
-    } catch (err) {
-      setCopyError(err instanceof Error ? err.message : 'CLIPBOARD_FAILED');
+    } catch {
+      setCopyError(
+        locale === 'en'
+          ? 'Copy failed. Select the key and copy it manually.'
+          : '复制失败，请手动选中密钥复制。',
+      );
     }
   }
 
@@ -144,6 +148,7 @@ export function CreateKeyDrawer({
             <input
               type="text"
               value={keyName}
+              aria-label={locale === 'en' ? 'Key name' : 'Key 名称'}
               onChange={(e) => setKeyName(e.target.value)}
               className="min-h-[42px] w-full rounded border border-border bg-surface-soft px-3 text-xs text-on-surface sm:text-sm"
             />
@@ -153,7 +158,7 @@ export function CreateKeyDrawer({
                 min={1}
                 value={perRunCap}
                 onChange={(e) => setPerRunCap(Number(e.target.value))}
-                aria-label="Per-run cap"
+                aria-label={locale === 'en' ? 'Per-run cap' : '单次运行上限'}
                 className="min-h-[42px] rounded border border-border bg-surface-soft px-3 font-mono text-xs text-on-surface tabular-nums"
               />
               <input
@@ -161,19 +166,20 @@ export function CreateKeyDrawer({
                 min={1}
                 value={monthlyBudget}
                 onChange={(e) => setMonthlyBudget(Number(e.target.value))}
-                aria-label="Monthly budget"
+                aria-label={locale === 'en' ? 'Monthly budget' : '月度预算'}
                 className="min-h-[42px] rounded border border-border bg-surface-soft px-3 font-mono text-xs text-on-surface tabular-nums"
               />
               <select
                 value={ttlDays}
+                aria-label={locale === 'en' ? 'Validity period' : '有效期'}
                 onChange={(e) =>
                   setTtlDays(Number(e.target.value) as 90 | 180 | 365)
                 }
                 className="min-h-[42px] rounded border border-border bg-surface-soft px-3 text-xs text-on-surface tabular-nums"
               >
-                <option value={90}>90d</option>
-                <option value={180}>180d</option>
-                <option value={365}>365d</option>
+                <option value={90}>{locale === 'en' ? '90 days' : '90 天'}</option>
+                <option value={180}>{locale === 'en' ? '180 days' : '180 天'}</option>
+                <option value={365}>{locale === 'en' ? '365 days' : '365 天'}</option>
               </select>
             </div>
 
@@ -326,7 +332,13 @@ export function CallLogsDrawer({
               </div>
               <div className="flex items-center gap-3">
                 <StatusBadge tone={log.outcome === 'ok' ? 'success' : 'error'}>
-                  {log.outcome || '—'}
+                  {log.outcome
+                    ? locale === 'en'
+                      ? log.outcome
+                      : log.outcome === 'ok'
+                        ? '成功'
+                        : '异常'
+                    : '—'}
                 </StatusBadge>
                 <Numeric value={log.credits} />
               </div>

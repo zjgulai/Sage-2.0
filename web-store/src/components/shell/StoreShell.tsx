@@ -4,7 +4,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { InspectorSlot } from '@sage/inspector-slot';
-import { refreshAuthSession } from '@/lib/api-client';
+import { refreshAuthSession, storeFetchJson } from '@/lib/api-client';
 import {
   localizeHref,
   pickLocale,
@@ -84,9 +84,13 @@ export function StoreShell({
     hash: '',
   });
   const [productMenuOpen, setProductMenuOpen] = useState(false);
+  const [accountMenuOpen, setAccountMenuOpen] = useState(false);
+  const [logoutPending, setLogoutPending] = useState(false);
+  const [logoutError, setLogoutError] = useState<string | null>(null);
 
   const drawerToggleRef = useRef<HTMLButtonElement | null>(null);
   const firstDrawerFocusRef = useRef<HTMLAnchorElement | null>(null);
+  const accountMenuRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     document.documentElement.lang = locale === 'en' ? 'en' : 'zh-CN';
@@ -131,6 +135,71 @@ export function StoreShell({
     return () => window.removeEventListener('keydown', onKey);
   }, [isMobileDrawerOpen, setMobileDrawerOpen]);
 
+  useEffect(() => {
+    if (!accountMenuOpen) {
+      return;
+    }
+    const onPointerDown = (event: PointerEvent): void => {
+      if (
+        accountMenuRef.current &&
+        event.target instanceof Node &&
+        !accountMenuRef.current.contains(event.target)
+      ) {
+        setAccountMenuOpen(false);
+      }
+    };
+    const onKey = (event: KeyboardEvent): void => {
+      if (event.key === 'Escape') {
+        setAccountMenuOpen(false);
+      }
+    };
+    window.addEventListener('pointerdown', onPointerDown);
+    window.addEventListener('keydown', onKey);
+    return () => {
+      window.removeEventListener('pointerdown', onPointerDown);
+      window.removeEventListener('keydown', onKey);
+    };
+  }, [accountMenuOpen]);
+
+  async function handleSignOut(): Promise<void> {
+    if (logoutPending) {
+      return;
+    }
+    setLogoutPending(true);
+    setLogoutError(null);
+    try {
+      const logoutResult = await storeFetchJson<{
+        readonly ok?: boolean;
+        readonly logout_url?: string | null;
+      }>('/api/auth/logout', {
+        method: 'POST',
+        body: {},
+        includeAccountHeader: false,
+        timeoutMs: 8_000,
+      });
+      if (!logoutResult || logoutResult.ok !== true) {
+        throw new Error('LOGOUT_UNCONFIRMED');
+      }
+      const session = await refreshAuthSession();
+      if (!session || session.authenticated !== false) {
+        throw new Error('LOGOUT_UNCONFIRMED');
+      }
+      setAccountMenuOpen(false);
+      setMobileDrawerOpen(false);
+      const logoutUrl =
+        typeof logoutResult.logout_url === 'string'
+          ? logoutResult.logout_url.trim()
+          : '';
+      if (/^https:\/\//i.test(logoutUrl)) {
+        window.location.assign(logoutUrl);
+      }
+    } catch {
+      setLogoutError(dict.accountSignOutUnconfirmed);
+    } finally {
+      setLogoutPending(false);
+    }
+  }
+
   const pillars: readonly { key: PillarKey; label: string; href: string }[] = [
     { key: 'discover', label: dict.pillars.discover, href: localizeHref('/', locale) },
     {
@@ -166,6 +235,9 @@ export function StoreShell({
   const authHref = `${
     locale === 'en' ? '/pages/auth-en.html' : '/pages/auth.html'
   }?return=${encodeURIComponent(authReturn)}`;
+  const profileHref =
+    locale === 'en' ? '/pages/profile-en.html' : '/pages/profile.html';
+  const consoleHref = localizeHref('/console/', locale);
 
   return (
     <div
@@ -222,7 +294,7 @@ export function StoreShell({
 
           {/* 5 Primary Pillars (Desktop >= 1180px / xl) */}
           <nav
-            aria-label="Primary Store Navigation"
+            aria-label={dict.primaryNavAria}
             className="hidden items-center gap-1 xl:flex"
           >
             {pillars.map((pillar) => {
@@ -275,17 +347,86 @@ export function StoreShell({
               {theme === 'dark' ? dict.themeLight : dict.themeDark}
             </button>
 
-            {authenticated && userDisplayName ? (
-              <span className="hidden rounded-full bg-surface-tint px-3 py-1 text-xs font-medium text-primary-text lg:inline-flex">
-                {userDisplayName}
-              </span>
+            {authenticated ? (
+              <div ref={accountMenuRef} className="relative">
+                <button
+                  type="button"
+                  aria-label={dict.accountMenuLabel}
+                  aria-haspopup="menu"
+                  aria-expanded={accountMenuOpen}
+                  onClick={() => {
+                    setLogoutError(null);
+                    setAccountMenuOpen((prev) => !prev);
+                  }}
+                  className="inline-flex min-h-[36px] items-center gap-1.5 rounded-full border border-border bg-surface-tint px-3 py-1 text-xs font-medium text-primary-text hover:border-primary"
+                >
+                  <span className="max-w-[112px] truncate">
+                    {userDisplayName ?? dict.accountSignedInFallback}
+                  </span>
+                  <span aria-hidden="true">▾</span>
+                </button>
+                {accountMenuOpen && (
+                  <div
+                    role="menu"
+                    aria-label={dict.accountMenuLabel}
+                    className="absolute right-0 top-11 z-40 w-56 rounded-md border border-border bg-surface p-1.5 shadow-apple-md"
+                  >
+                    <div className="truncate px-3 py-2 text-xs font-semibold text-on-surface">
+                      {userDisplayName ?? dict.accountSignedInFallback}
+                    </div>
+                    <Link
+                      href={consoleHref}
+                      role="menuitem"
+                      onClick={() => setAccountMenuOpen(false)}
+                      className="block rounded px-3 py-2 text-xs text-on-surface hover:bg-surface-soft"
+                    >
+                      {dict.accountMenuItemConsole}
+                    </Link>
+                    <a
+                      href={profileHref}
+                      role="menuitem"
+                      onClick={() => setAccountMenuOpen(false)}
+                      className="block rounded px-3 py-2 text-xs text-on-surface hover:bg-surface-soft"
+                    >
+                      {dict.accountMenuItemProfile}
+                    </a>
+                    <button
+                      type="button"
+                      role="menuitem"
+                      disabled={logoutPending}
+                      onClick={() => void handleSignOut()}
+                      className="mt-1 block w-full rounded px-3 py-2 text-left text-xs font-medium text-error hover:bg-error-soft disabled:opacity-50"
+                    >
+                      {logoutPending
+                        ? dict.accountSigningOut
+                        : dict.accountSignOut}
+                    </button>
+                    {logoutError && (
+                      <p
+                        role="alert"
+                        className="px-3 pb-1.5 text-[11px] leading-snug text-error"
+                      >
+                        {logoutError}
+                      </p>
+                    )}
+                  </div>
+                )}
+              </div>
             ) : (
-              <a
-                href={authHref}
-                className="hidden min-h-[36px] items-center rounded-full bg-primary px-3.5 py-1 text-xs font-medium text-on-primary hover:bg-primary-hover lg:inline-flex"
-              >
-                {dict.accountSignIn}
-              </a>
+              <>
+                <a
+                  href={authHref}
+                  className="inline-flex min-h-[36px] items-center rounded-full bg-primary px-3 py-1 text-xs font-medium text-on-primary hover:bg-primary-hover lg:hidden"
+                >
+                  {dict.accountSignInMobile}
+                </a>
+                <a
+                  href={authHref}
+                  className="hidden min-h-[36px] items-center rounded-full bg-primary px-3.5 py-1 text-xs font-medium text-on-primary hover:bg-primary-hover lg:inline-flex"
+                >
+                  {dict.accountSignIn}
+                </a>
+              </>
             )}
 
             <button
@@ -318,7 +459,7 @@ export function StoreShell({
                 </a>
               </div>
 
-              <nav className="grid grid-cols-1 gap-1" aria-label="Mobile Pillars">
+              <nav className="grid grid-cols-1 gap-1" aria-label={dict.mobilePillarsAria}>
                 {pillars.map((pillar) => {
                   const isActive = activePillar === pillar.key;
                   return (
@@ -347,15 +488,48 @@ export function StoreShell({
                 >
                   {theme === 'dark' ? dict.themeLight : dict.themeDark}
                 </button>
-                <a
-                  href={authHref}
-                  className="inline-flex min-h-[44px] items-center rounded-full bg-primary px-4 text-xs font-medium text-on-primary"
-                >
-                  {authenticated && userDisplayName
-                    ? userDisplayName
-                    : dict.accountSignIn}
-                </a>
+                {authenticated ? (
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Link
+                      href={consoleHref}
+                      onClick={() => setMobileDrawerOpen(false)}
+                      className="inline-flex min-h-[44px] items-center rounded-full border border-border bg-surface-soft px-4 text-xs font-medium text-on-surface"
+                    >
+                      {dict.accountMenuItemConsole}
+                    </Link>
+                    <a
+                      href={profileHref}
+                      onClick={() => setMobileDrawerOpen(false)}
+                      className="inline-flex min-h-[44px] items-center rounded-full border border-border bg-surface-soft px-4 text-xs font-medium text-on-surface"
+                    >
+                      {dict.accountMenuItemProfile}
+                    </a>
+                    <button
+                      type="button"
+                      disabled={logoutPending}
+                      onClick={() => void handleSignOut()}
+                      className="inline-flex min-h-[44px] items-center rounded-full border border-error/40 bg-error-soft px-4 text-xs font-medium text-error disabled:opacity-50"
+                    >
+                      {logoutPending
+                        ? dict.accountSigningOut
+                        : dict.accountSignOut}
+                    </button>
+                  </div>
+                ) : (
+                  <a
+                    href={authHref}
+                    onClick={() => setMobileDrawerOpen(false)}
+                    className="inline-flex min-h-[44px] items-center rounded-full bg-primary px-4 text-xs font-medium text-on-primary"
+                  >
+                    {dict.accountSignIn}
+                  </a>
+                )}
               </div>
+              {logoutError && (
+                <p role="alert" className="text-xs leading-snug text-error">
+                  {logoutError}
+                </p>
+              )}
             </div>
           </div>
         )}
@@ -373,7 +547,7 @@ export function StoreShell({
               onClick={dismissAccountChangedAlert}
               className="shrink-0 underline"
             >
-              OK
+              {dict.dismissOk}
             </button>
           </div>
         </div>

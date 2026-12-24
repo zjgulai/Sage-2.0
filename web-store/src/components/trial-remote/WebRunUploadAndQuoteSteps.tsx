@@ -213,8 +213,8 @@ export function WebRunUploadStepCard({
               aria-label={dict.windowDaysLabel}
               className="min-h-[40px] rounded border border-border bg-surface-soft px-3 text-xs text-on-surface"
             >
-              <option value={30}>30d</option>
-              <option value={90}>90d</option>
+              <option value={30}>{locale === 'en' ? '30 days' : '30 天'}</option>
+              <option value={90}>{locale === 'en' ? '90 days' : '90 天'}</option>
             </select>
             <button
               type="button"

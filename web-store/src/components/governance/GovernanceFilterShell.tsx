@@ -325,7 +325,7 @@ export function GovernanceEmptyOrPaginationFooter({
 
   return (
     <nav
-      aria-label="Governance Pagination"
+      aria-label={locale === 'en' ? 'Governance pagination' : '能力治理分页'}
       className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-border bg-surface px-4 py-2.5 text-xs"
     >
       <div className="text-on-surface-muted tabular-nums">

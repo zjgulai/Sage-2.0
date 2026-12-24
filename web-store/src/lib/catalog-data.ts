@@ -27,6 +27,7 @@ import {
 import type { Locale } from './i18n.ts';
 import type { AssetKind } from './static-slugs.ts';
 import { PROBLEM_FAMILIES } from './taxonomy-data.ts';
+import { mergeLiveCatalogItem } from './catalog-live-merge.ts';
 
 export {
   evaluateDualGateStatus,
@@ -171,8 +172,7 @@ export function filterCatalogAssets(
     }
     if (
       filters.selectedTaskKeyword &&
-      !haystack.includes(filters.selectedTaskKeyword.toLowerCase()) &&
-      item.biz_domain_id !== filters.selectedBizDomainId
+      !haystack.includes(filters.selectedTaskKeyword.toLowerCase())
     ) {
       return false;
     }
@@ -193,9 +193,16 @@ export type CatalogDataSourceState =
   | 'synthetic_snapshot'
   | 'unknown_pending_verify';
 
+export type CatalogFallbackNotice =
+  | 'network_unavailable'
+  | 'server_unavailable'
+  | 'empty_response';
+
 export interface HydratedCatalogResult {
   readonly source: CatalogDataSourceState;
   readonly items: readonly CatalogAssetDto[];
+  /** Non-null whenever the live catalog request failed or returned no items. */
+  readonly fallbackNotice?: CatalogFallbackNotice | null;
 }
 
 export async function fetchCatalogWithFallback(
@@ -204,31 +211,42 @@ export async function fetchCatalogWithFallback(
 ): Promise<HydratedCatalogResult> {
   try {
     const resp = await storeFetchJson<{
-      readonly items?: readonly Partial<CatalogAssetDto>[];
+      readonly items?: readonly unknown[];
     }>(`/api/store/v1/catalog?lang=${locale}&perspective=seller`, {
       method: 'GET',
       timeoutMs: 4_500,
       fetchImpl,
     });
     if (!Array.isArray(resp?.items) || resp.items.length === 0) {
-      return { source: 'synthetic_snapshot', items: SYNTHETIC_CATALOG_ITEMS };
+      return {
+        source: 'synthetic_snapshot',
+        items: SYNTHETIC_CATALOG_ITEMS,
+        fallbackNotice: 'empty_response',
+      };
     }
+    const liveItems = resp.items;
     const merged = SYNTHETIC_CATALOG_ITEMS.map((baseItem) => {
-      const liveMatch = resp.items?.find(
-        (li) => li.slug === baseItem.slug || li.canonical_slug === baseItem.slug,
-      );
+      const liveMatch = liveItems.find((rawLive) => {
+        if (rawLive === null || typeof rawLive !== 'object') return false;
+        const li = rawLive as {
+          readonly slug?: unknown;
+          readonly canonical_slug?: unknown;
+          readonly aliases?: unknown;
+        };
+        if (li.slug === baseItem.slug || li.canonical_slug === baseItem.slug) {
+          return true;
+        }
+        return (
+          Array.isArray(li.aliases) &&
+          li.aliases.some((alias) => alias === baseItem.slug)
+        );
+      });
       if (!liveMatch) {
         return baseItem;
       }
-      return {
-        ...baseItem,
-        declared_supply_state:
-          liveMatch.declared_supply_state ?? baseItem.declared_supply_state,
-        runtime_gate_state:
-          liveMatch.runtime_gate_state ?? baseItem.runtime_gate_state,
-      };
+      return mergeLiveCatalogItem(baseItem, liveMatch, locale);
     });
-    return { source: 'live_api', items: merged };
+    return { source: 'live_api', items: merged, fallbackNotice: null };
   } catch (err) {
     if (
       err instanceof StoreApiError &&
@@ -241,8 +259,13 @@ export async function fetchCatalogWithFallback(
             ? { ...item, runtime_gate_state: 'unknown' as const }
             : item,
         ),
+        fallbackNotice: 'server_unavailable',
       };
     }
-    return { source: 'synthetic_snapshot', items: SYNTHETIC_CATALOG_ITEMS };
+    return {
+      source: 'synthetic_snapshot',
+      items: SYNTHETIC_CATALOG_ITEMS,
+      fallbackNotice: 'network_unavailable',
+    };
   }
 }

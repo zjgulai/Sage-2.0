@@ -5,7 +5,7 @@ import { pickLocale, type Locale } from '@/lib/i18n';
 import {
   MCP_INTEGRATION_ENDPOINTS,
   MCP_STANDARD_ERROR_CODES,
-  MCP_TOOLS_CATALOG,
+  PUBLIC_MCP_TOOLS_CATALOG,
 } from '@/lib/runtime-console-data';
 import { DEVICE_CONSOLE_MESSAGES } from '@/locales/device-console.messages';
 import { Numeric } from '@/components/ui/Numeric';
@@ -29,7 +29,7 @@ export function McpDeveloperDocsPanel({
 
   const totalToolPages = Math.max(
     1,
-    Math.ceil(MCP_TOOLS_CATALOG.length / TOOLS_PAGE_SIZE),
+    Math.ceil(PUBLIC_MCP_TOOLS_CATALOG.length / TOOLS_PAGE_SIZE),
   );
   const totalErrorPages = Math.max(
     1,
@@ -38,7 +38,7 @@ export function McpDeveloperDocsPanel({
 
   const currentTools = useMemo(() => {
     const start = (toolsPage - 1) * TOOLS_PAGE_SIZE;
-    return MCP_TOOLS_CATALOG.slice(start, start + TOOLS_PAGE_SIZE);
+    return PUBLIC_MCP_TOOLS_CATALOG.slice(start, start + TOOLS_PAGE_SIZE);
   }, [toolsPage]);
 
   const currentErrors = useMemo(() => {

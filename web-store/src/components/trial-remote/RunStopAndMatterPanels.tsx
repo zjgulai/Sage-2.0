@@ -3,6 +3,7 @@
 import React, { useEffect, useState } from 'react';
 import { storeFetchJson } from '@/lib/api-client';
 import { pickLocale, type Locale } from '@/lib/i18n';
+import { formatRunStateLabel } from '@/lib/formatters';
 import {
   canExportOrCopyDraft,
   evaluateStopAndReleaseState,
@@ -14,6 +15,7 @@ import { asRecord, asString } from '@/lib/store-api-mappers';
 import { describeStoreError } from '@/lib/store-http';
 import { TRIAL_REMOTE_MESSAGES } from '@/locales/trial-remote.messages';
 import { useRuntimeConsoleStore } from '@/stores/useRuntimeConsoleStore';
+import type { RemoteRunRecordDto } from '@/lib/store-run-mappers';
 import { CreditsAmount, Numeric } from '@/components/ui/Numeric';
 import { HairlineCard, StatusBadge } from '@/components/ui/Primitives';
 
@@ -183,7 +185,9 @@ export function OutboundDraftGatePanel({
       a.href = url;
       a.download = `${draft.id}.txt`;
       a.click();
-      URL.revokeObjectURL(url);
+      globalThis.setTimeout(() => {
+        URL.revokeObjectURL(url);
+      }, 1_000);
     }
   }
 
@@ -259,6 +263,40 @@ export function OutboundDraftGatePanel({
 /* 3. 72h Per-Unit Quality Appeal Drawer / Modal                              */
 /* -------------------------------------------------------------------------- */
 
+const APPEAL_MAX_FILES = 5;
+
+interface AppealUnitOption {
+  readonly position: string;
+  readonly filename: string;
+  readonly state: string;
+}
+
+function mapRunUnitOptions(run: RemoteRunRecordDto | null): AppealUnitOption[] {
+  if (!run) return [];
+  const byPosition = new Map<string, AppealUnitOption>();
+  for (const link of run.unitLinks) {
+    const position = link.position.trim();
+    if (!position) continue;
+    byPosition.set(position, {
+      position,
+      filename: link.filename && link.filename !== `UNIT-${position}` ? link.filename : '',
+      state: link.state,
+    });
+  }
+  for (const rawId of run.unitIds) {
+    const position = rawId.trim();
+    if (position && !byPosition.has(position)) {
+      byPosition.set(position, { position, filename: '', state: '' });
+    }
+  }
+  return Array.from(byPosition.values()).sort((a, b) => {
+    const an = Number(a.position);
+    const bn = Number(b.position);
+    if (Number.isFinite(an) && Number.isFinite(bn)) return an - bn;
+    return a.position.localeCompare(b.position);
+  });
+}
+
 export function AppealDrawerModal({
   locale,
   runNumber,
@@ -278,10 +316,13 @@ export function AppealDrawerModal({
 }): React.JSX.Element {
   const dict = pickLocale(TRIAL_REMOTE_MESSAGES, locale).wizard.appealModal;
   const [unitId, setUnitId] = useState<string>('');
+  const [unitOptions, setUnitOptions] = useState<readonly AppealUnitOption[]>([]);
+  const [unitsLoading, setUnitsLoading] = useState<boolean>(false);
+  const [unitsError, setUnitsError] = useState<string | null>(null);
   const [reason, setReason] = useState<string>('');
   const [uploadError, setUploadError] = useState<string | null>(null);
-  const [attachmentName, setAttachmentName] = useState<string | null>(null);
-  const [uploadedFileId, setUploadedFileId] = useState<string | null>(null);
+  const [attachmentNames, setAttachmentNames] = useState<readonly string[]>([]);
+  const [uploadedFileIds, setUploadedFileIds] = useState<readonly string[]>([]);
   const [uploading, setUploading] = useState<boolean>(false);
   const [submitting, setSubmitting] = useState<boolean>(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
@@ -291,18 +332,49 @@ export function AppealDrawerModal({
   const addAppealMaterials = useRuntimeConsoleStore(
     (s) => s.addAppealMaterials,
   );
+  const loadRunDetail = useRuntimeConsoleStore((s) => s.loadRunDetail);
 
   useEffect(() => {
     if (!isOpen) return;
     setUnitId('');
     setReason('');
     setUploadError(null);
-    setAttachmentName(null);
-    setUploadedFileId(null);
+    setAttachmentNames([]);
+    setUploadedFileIds([]);
     setUploading(false);
     setSubmitting(false);
     setSubmitError(null);
-  }, [isOpen]);
+    setUnitsError(null);
+
+    if (mode !== 'appeal') {
+      setUnitOptions([]);
+      setUnitsLoading(false);
+      return;
+    }
+
+    const existing = useRuntimeConsoleStore
+      .getState()
+      .runs.find((r) => r.runNumber === runNumber) ?? null;
+    setUnitOptions(mapRunUnitOptions(existing));
+    let active = true;
+    setUnitsLoading(true);
+    void loadRunDetail(runNumber).then((fresh) => {
+      if (!active) return;
+      setUnitsLoading(false);
+      if (!fresh) {
+        setUnitsError(
+          locale === 'en'
+            ? 'Unable to load real run units. Refresh the run detail and try again.'
+            : '未能加载本次运行的真实单元明细，请刷新运行详情后重试。',
+        );
+        return;
+      }
+      setUnitOptions(mapRunUnitOptions(fresh));
+    });
+    return () => {
+      active = false;
+    };
+  }, [isOpen, mode, runNumber, locale, loadRunDetail]);
 
   if (!isOpen) {
     return <></>;
@@ -311,27 +383,54 @@ export function AppealDrawerModal({
   async function handleAppealFileChange(
     e: React.ChangeEvent<HTMLInputElement>,
   ): Promise<void> {
-    const f = e.target.files?.[0];
-    if (!f) return;
-    const check = validateUploadFileSize(f.size, 'appeal');
-    if (!check.valid) {
-      setUploadError(locale === 'en' ? check.messageEn : check.messageZh);
-      setAttachmentName(null);
-      setUploadedFileId(null);
+    const files = Array.from(e.target.files ?? []);
+    e.target.value = '';
+    if (files.length === 0) return;
+    const remaining = APPEAL_MAX_FILES - uploadedFileIds.length;
+    if (remaining <= 0) {
+      setUploadError(
+        locale === 'en'
+          ? `At most ${APPEAL_MAX_FILES} appeal attachments are allowed.`
+          : `最多可上传 ${APPEAL_MAX_FILES} 张申诉举证附件。`,
+      );
       return;
     }
-    setUploadError(null);
+    const pendingFiles = files.slice(0, remaining);
+    const errors: string[] = [];
+    const accepted: File[] = [];
+    for (const f of pendingFiles) {
+      const check = validateUploadFileSize(f.size, 'appeal');
+      if (!check.valid) {
+        errors.push(locale === 'en' ? check.messageEn : check.messageZh);
+      } else {
+        accepted.push(f);
+      }
+    }
+    if (files.length > remaining) {
+      errors.push(
+        locale === 'en'
+          ? `Only ${remaining} more attachment slot(s) available; extra files were skipped.`
+          : `仅剩余 ${remaining} 个附件名额，超出部分已跳过。`,
+      );
+    }
     setUploading(true);
-    const res = await uploadInputFile(f, 'appeal');
-    setUploading(false);
-    if (!res.ok || !res.fileId) {
-      setUploadError(res.errorText ?? 'UPLOAD_FAILED');
-      setAttachmentName(null);
-      setUploadedFileId(null);
-      return;
+    const uploadedIds: string[] = [];
+    const uploadedNames: string[] = [];
+    for (const f of accepted) {
+      const res = await uploadInputFile(f, 'appeal');
+      if (!res.ok || !res.fileId) {
+        errors.push(res.errorText ?? 'UPLOAD_FAILED');
+        continue;
+      }
+      uploadedIds.push(res.fileId);
+      uploadedNames.push(res.fileSummary ?? f.name);
     }
-    setUploadedFileId(res.fileId);
-    setAttachmentName(res.fileSummary ?? f.name);
+    setUploading(false);
+    if (uploadedIds.length > 0) {
+      setUploadedFileIds((prev) => [...prev, ...uploadedIds]);
+      setAttachmentNames((prev) => [...prev, ...uploadedNames]);
+    }
+    setUploadError(errors.length > 0 ? errors.join('; ') : null);
   }
 
   async function handleSubmit(e: React.FormEvent): Promise<void> {
@@ -339,7 +438,7 @@ export function AppealDrawerModal({
     const trimmed = reason.trim();
     if (uploading || submitting) return;
     if (mode === 'appeal' && !trimmed) return;
-    if (mode === 'materials' && !trimmed && !uploadedFileId) {
+    if (mode === 'materials' && !trimmed && uploadedFileIds.length === 0) {
       setSubmitError(
         locale === 'en'
           ? 'Write a supplementary note or upload an evidence file.'
@@ -347,18 +446,29 @@ export function AppealDrawerModal({
       );
       return;
     }
+    const realUnits = unitOptions.map((u) => u.position);
+    const selectedUnits = unitId ? [unitId] : realUnits;
+    if (mode === 'appeal' && selectedUnits.length === 0) {
+      setSubmitError(
+        locale === 'en'
+          ? 'No real run units loaded. Refresh the run detail and try again.'
+          : '尚未加载到真实运行单元，无法提交申诉，请刷新运行详情后重试。',
+      );
+      return;
+    }
     setSubmitting(true);
     setSubmitError(null);
+    const fileIds = [...uploadedFileIds];
     const res =
       mode === 'materials'
         ? await addAppealMaterials(runNumber, {
             ...(trimmed ? { note: trimmed } : {}),
-            ...(uploadedFileId ? { fileIds: [uploadedFileId] } : {}),
+            ...(fileIds.length > 0 ? { fileIds } : {}),
           })
         : await submitAppeal(runNumber, {
             reason: trimmed,
-            ...(unitId ? { unitId } : {}),
-            ...(uploadedFileId ? { fileIds: [uploadedFileId] } : {}),
+            units: selectedUnits,
+            ...(fileIds.length > 0 ? { fileIds } : {}),
           });
     setSubmitting(false);
     if (!res.ok) {
@@ -409,12 +519,34 @@ export function AppealDrawerModal({
                 <option value="">
                   {locale === 'en' ? 'All units in this run' : '全部单元'}
                 </option>
-                {unitIds.map((uid) => (
-                  <option key={uid} value={uid}>
-                    {`UNIT-${String(uid).padStart(2, '0')}`}
+                {unitOptions.map((unit) => (
+                  <option key={unit.position} value={unit.position}>
+                    {unit.filename
+                      ? `${unit.position} · ${unit.filename}`
+                      : unit.position}
+                    {unit.state ? ` (${formatRunStateLabel(unit.state, locale)})` : ''}
                   </option>
                 ))}
               </select>
+              {unitsLoading && (
+                <p className="mt-1 text-xs text-on-surface-muted">
+                  {locale === 'en'
+                    ? 'Loading real run units…'
+                    : '正在加载真实运行单元…'}
+                </p>
+              )}
+              {unitsError && (
+                <p role="alert" className="mt-1 text-xs text-error">
+                  {unitsError}
+                </p>
+              )}
+              {!unitsLoading && !unitsError && unitOptions.length === 0 && (
+                <p className="mt-1 text-xs text-error">
+                  {locale === 'en'
+                    ? 'No real run units loaded yet.'
+                    : '尚未加载到真实运行单元。'}
+                </p>
+              )}
             </div>
           )}
 
@@ -433,7 +565,12 @@ export function AppealDrawerModal({
             <input
               type="file"
               accept="image/*"
-              disabled={uploading || submitting}
+              multiple
+              disabled={
+                uploading ||
+                submitting ||
+                uploadedFileIds.length >= APPEAL_MAX_FILES
+              }
               onChange={(e) => void handleAppealFileChange(e)}
               className="block w-full text-xs text-on-surface-muted"
             />
@@ -442,8 +579,12 @@ export function AppealDrawerModal({
                 {locale === 'en' ? 'Uploading evidence…' : '正在上传举证附件…'}
               </p>
             )}
-            {attachmentName && (
-              <p className="mt-1 text-xs text-success">{attachmentName}</p>
+            {attachmentNames.length > 0 && (
+              <ul className="mt-1 space-y-1 text-xs text-success">
+                {attachmentNames.map((name, idx) => (
+                  <li key={`${uploadedFileIds[idx] ?? idx}-${name}`}>{name}</li>
+                ))}
+              </ul>
             )}
             {uploadError && (
               <p role="alert" className="mt-1 text-xs text-error">
@@ -472,8 +613,8 @@ export function AppealDrawerModal({
                 uploading ||
                 submitting ||
                 (mode === 'appeal'
-                  ? !reason.trim()
-                  : !reason.trim() && !uploadedFileId)
+                  ? !reason.trim() || unitOptions.length === 0
+                  : !reason.trim() && uploadedFileIds.length === 0)
               }
               className="min-h-[44px] rounded-full bg-primary px-5 text-xs font-medium text-on-primary hover:bg-primary-hover disabled:opacity-50"
             >

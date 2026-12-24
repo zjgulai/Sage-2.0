@@ -3,6 +3,7 @@
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { localizeHref, pickLocale, type Locale } from '@/lib/i18n';
+import { formatRunStateLabel } from '@/lib/formatters';
 import { TRIAL_REMOTE_MESSAGES } from '@/locales/trial-remote.messages';
 import { useRuntimeConsoleStore } from '@/stores/useRuntimeConsoleStore';
 import { useSessionAccountStore } from '@/stores/useSessionAccountStore';
@@ -210,7 +211,7 @@ export function RemoteDispatchView({
                           value={run.runNumber}
                           className="text-sm font-semibold text-on-surface"
                         />
-                        <StatusBadge tone={stateTone}>{run.state}</StatusBadge>
+                        <StatusBadge tone={stateTone}>{formatRunStateLabel(run.state, locale)}</StatusBadge>
                         <StatusBadge tone="neutral">
                           {run.executionContext === 'matter_linked' &&
                           run.boundMatterRef

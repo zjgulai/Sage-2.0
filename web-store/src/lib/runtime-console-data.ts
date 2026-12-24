@@ -369,113 +369,19 @@ export const MCP_INTEGRATION_ENDPOINTS = [
     shortPath: '/oauth/token',
   },
   {
-    labelZh: 'MCP JSON-RPC 2.0 工具调用网关',
+    labelZh: 'MCP 标准工具调用网关',
     labelEn: 'MCP JSON-RPC 2.0 Tool Gateway',
     url: 'https://store.sagegogo.com/mcp/v1',
     shortPath: '/mcp/v1',
   },
 ] as const;
 
-export interface McpToolRowDto {
-  readonly toolName: string;
-  readonly actionTier: 'L0' | 'L1';
-  readonly billingRuleZh: string;
-  readonly billingRuleEn: string;
-  readonly summaryZh: string;
-  readonly summaryEn: string;
-}
-
-/** Paginated at 4 rows/page in McpDeveloperDocsPanel */
-export const MCP_TOOLS_CATALOG: readonly McpToolRowDto[] = [
-  {
-    toolName: 'sage_search_capabilities',
-    actionTier: 'L0',
-    billingRuleZh: '0 credit · 只读检索',
-    billingRuleEn: '0 credit · Read-only search',
-    summaryZh: '按经营域、站点与问题方向检索已上架及筹备中官方能力目录。',
-    summaryEn: 'Search listed and preparing capabilities by business domain, market, and problem family.',
-  },
-  {
-    toolName: 'sage_describe_capability',
-    actionTier: 'L0',
-    billingRuleZh: '0 credit · 只读规格',
-    billingRuleEn: '0 credit · Read-only spec',
-    summaryZh: '读取输入门槛、交付样本解剖结构、负向边界与双态门禁就绪状态。',
-    summaryEn: 'Read input schema, deliverable anatomy, negative boundaries, and dual-gate readiness.',
-  },
-  {
-    toolName: 'sage_preview_synthetic_trial',
-    actionTier: 'L0',
-    billingRuleZh: '0 credit · 公开合成沙箱',
-    billingRuleEn: '0 credit · Synthetic sandbox',
-    summaryZh: '拉取北美站主图安全边距或评论聚类公开合成基准样例与判词。',
-    summaryEn: 'Fetch public synthetic trial benchmarks and sample compliance verdicts.',
-  },
-  {
-    toolName: 'sage_check_funding_and_quota',
-    actionTier: 'L0',
-    billingRuleZh: '0 credit · 额度预检',
-    billingRuleEn: '0 credit · Quota preflight',
-    summaryZh: '查询当前 Key 绑定的计费主体预算上限、单次封顶与首单免额资格。',
-    summaryEn: 'Inspect bound billing subject monthly cap, per-run ceiling, and free-trial eligibility.',
-  },
-  {
-    toolName: 'sage_upload_input_file',
-    actionTier: 'L1',
-    billingRuleZh: '0 credit · ≤21 MB 临时托管',
-    billingRuleEn: '0 credit · <=21 MB staging',
-    summaryZh: '上传待审核商品图或公开评论 CSV（72h 自动回收，不写外部店铺）。',
-    summaryEn: 'Stage product images or public review CSVs (<=21 MB, auto-purged after 72h).',
-  },
-  {
-    toolName: 'sage_estimate_sentiment_units',
-    actionTier: 'L0',
-    billingRuleZh: '0 credit · 样本量预估',
-    billingRuleEn: '0 credit · Sample estimation',
-    summaryZh: '在锁定报价前预估公开评论有效样本条数与建议滚动时间窗。',
-    summaryEn: 'Estimate valid public review sample count and rolling window prior to quoting.',
-  },
-  {
-    toolName: 'sage_create_fixed_quote',
-    actionTier: 'L1',
-    billingRuleZh: '0 credit · 锁定 30m 报价单',
-    billingRuleEn: '0 credit · 30m fixed quote',
-    summaryZh: '生成 30 分钟固定价格上限报价单；超单次上限时返回网页确认链接。',
-    summaryEn: 'Create a 30-minute price-capped quote; returns web confirm URL when exceeding per-run cap.',
-  },
-  {
-    toolName: 'sage_start_isolated_run',
-    actionTier: 'L1',
-    billingRuleZh: '冻结预留 credits · 合格结算',
-    billingRuleEn: 'Reserves credits · outcome settled',
-    summaryZh: '以 standalone 独立远程留存模式启动受控试跑，不写任何外部电商店铺。',
-    summaryEn: 'Launch an isolated standalone run with credit reservation and zero external store writes.',
-  },
-  {
-    toolName: 'sage_get_run_and_deliverables',
-    actionTier: 'L0',
-    billingRuleZh: '0 credit · 状态与产物查询',
-    billingRuleEn: '0 credit · Status & output',
-    summaryZh: '轮询运行进度、分步停跑释额核验状态及签名交付物下载清单。',
-    summaryEn: 'Poll run progress, dual-fact stop/release audit status, and signed deliverable links.',
-  },
-  {
-    toolName: 'sage_stop_run',
-    actionTier: 'L1',
-    billingRuleZh: '0 credit · 分步核验解冻',
-    billingRuleEn: '0 credit · Two-fact stop & release',
-    summaryZh: '请求终止在途运行并独立返回引擎停止态与账本预留解冻态。',
-    summaryEn: 'Request run termination and independently report engine stop vs. reservation release state.',
-  },
-  {
-    toolName: 'sage_submit_72h_appeal',
-    actionTier: 'L1',
-    billingRuleZh: '0 credit · 申诉成立退回额度',
-    billingRuleEn: '0 credit · Refund on upheld appeal',
-    summaryZh: '在交付后 72h 窗口内按计费单元发起质量申诉或验收确认。',
-    summaryEn: 'Accept delivery or file a per-unit quality appeal within the 72h window.',
-  },
-] as const;
+export {
+  MCP_TOOLS_CATALOG,
+  PUBLIC_MCP_TOOLS_CATALOG,
+  type McpToolCatalogItem,
+  type McpToolRowDto,
+} from './mcp-tools-catalog.ts';
 
 export interface McpErrorCodeRowDto {
   readonly httpStatus: number;
@@ -669,7 +575,7 @@ export const DEMO_KEY_CALL_LOGS: readonly ConsoleKeyCallLogDto[] = [
   {
     callId: 'call-901',
     timestamp: '2026-12-18 09:48:12 UTC',
-    tool: 'sage_create_fixed_quote',
+    tool: 'sage_quote',
     runId: 'R2026121801',
     ip: '203.0.113.10',
     outcome: 'ok',
@@ -678,7 +584,7 @@ export const DEMO_KEY_CALL_LOGS: readonly ConsoleKeyCallLogDto[] = [
   {
     callId: 'call-902',
     timestamp: '2026-12-18 09:48:35 UTC',
-    tool: 'sage_start_isolated_run',
+    tool: 'sage_run',
     runId: 'R2026121801',
     ip: '203.0.113.10',
     outcome: 'ok',

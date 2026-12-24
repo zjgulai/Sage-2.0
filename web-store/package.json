@@ -12,6 +12,7 @@
     "build:internal": "node scripts/build-internal.mjs",
     "verify:m1": "node scripts/verify-m1-build.mjs",
     "verify:m2": "node scripts/verify-m2-build.mjs",
+    "verify:m3": "node scripts/verify-m3-build.mjs",
     "test": "node --test tests/*.test.mts"
   },
   "dependencies": {

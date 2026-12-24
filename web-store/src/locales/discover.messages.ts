@@ -9,8 +9,8 @@ export const DISCOVER_MESSAGES = defineMessages({
       snapshotBadge: '离线合成基线只读快照',
       liveBadge: '实时供给网关已同步',
       unknownBadge: '网关待核验 · 只读降级保护',
-      simulateUnknownBtn: '切换网关待核验态演练',
-      restoreSnapshotBtn: '恢复基线快照态',
+      offlineSnapshotNotice:
+        '实时目录接口暂不可用或返回空数据，当前展示离线合成基线只读快照；供给状态可能不是最新，请稍后刷新重试。',
       matterPrefix: '当前寻源事项引用',
       matterLocalHint: '（本地过滤态，不回写篡改原事项）',
       matterEditTagsBtn: '行内修改匹配方向',
@@ -79,6 +79,7 @@ export const DISCOVER_MESSAGES = defineMessages({
       paginationSummarySuffix: '页 · 共匹配',
       paginationItemsUnit: '项能力资产',
       pageSizeHintDesktop: '桌面端 3 项/页 · 移动端 2 项/页',
+      paginationAria: '目录分页',
     },
     zeroResult: {
       badge: '搜索 0 条在供工作流智能承接',
@@ -192,8 +193,8 @@ export const DISCOVER_MESSAGES = defineMessages({
       snapshotBadge: 'Offline Synthetic Baseline Snapshot (Read-Only)',
       liveBadge: 'Live Supply Gateway Synced',
       unknownBadge: 'Gateway Unverified · Read-Only Fallback',
-      simulateUnknownBtn: 'Simulate Unverified Gateway State',
-      restoreSnapshotBtn: 'Restore Baseline Snapshot',
+      offlineSnapshotNotice:
+        'The live catalog API is unavailable or returned no items; showing the offline synthetic read-only snapshot. Supply states may be stale — refresh to retry.',
       matterPrefix: 'Sourcing for Issue Ref',
       matterLocalHint: '(Local filter only; never mutates original Sage issue)',
       matterEditTagsBtn: 'Edit Match Tags Inline',
@@ -262,6 +263,7 @@ export const DISCOVER_MESSAGES = defineMessages({
       paginationSummarySuffix: '· Matching',
       paginationItemsUnit: 'capability assets',
       pageSizeHintDesktop: 'Desktop 3/page · Mobile 2/page',
+      paginationAria: 'Catalog pagination',
     },
     zeroResult: {
       badge: '0 In-Supply Workflow Match · Smart Gap Catch',

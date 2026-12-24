@@ -14,6 +14,7 @@ const nextConfig: NextConfig = {
     unoptimized: true,
   },
   poweredByHeader: false,
+  productionBrowserSourceMaps: false,
   reactStrictMode: true,
   env: {
     NEXT_PUBLIC_ENABLE_INSPECTOR: enableInspector ? 'true' : 'false',

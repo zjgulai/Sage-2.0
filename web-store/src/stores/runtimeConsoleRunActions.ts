@@ -567,11 +567,17 @@ export function createRunActions(
       }
       try {
         const body: Record<string, unknown> = { reason };
-        const unitPos = normalizeUnitPosition(input.unitId);
-        if (unitPos) body.units = [unitPos];
-        if (input.fileIds && input.fileIds.length > 0) {
-          body.file_ids = [...input.fileIds];
-        }
+        const rawUnits =
+          input.units && input.units.length > 0
+            ? input.units
+            : input.unitId
+              ? [input.unitId]
+              : [];
+        const unitPositions = rawUnits
+          .map((unit) => normalizeUnitPosition(unit) ?? unit.trim())
+          .filter((unit) => unit.length > 0);
+        if (unitPositions.length > 0) body.units = unitPositions;
+        body.file_ids = input.fileIds ? [...input.fileIds] : [];
         const raw = await storeFetchJson<unknown>(
           `/api/store/runs/${encodeURIComponent(runNumber)}/appeal`,
           {
