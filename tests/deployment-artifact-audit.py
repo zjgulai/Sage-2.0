@@ -49,6 +49,33 @@ def main():
     assert 'location /releases/ { alias /srv/sage/dist/downloads/; }' in gateway
     assert 'location ^~ /releases/' not in gateway
 
+    store_nginx = contents(DEPLOY / 'store-nginx.conf')
+    store_vhost = contents(DEPLOY / 'store.sagegogo.com.conf')
+    hide_headers = (
+        'proxy_hide_header Strict-Transport-Security;',
+        'proxy_hide_header X-Content-Type-Options;',
+        'proxy_hide_header X-Frame-Options;',
+        'proxy_hide_header Referrer-Policy;',
+    )
+    for text, label in (
+        (gateway, 'docker-nginx.conf'),
+        (store_nginx, 'store-nginx.conf'),
+        (store_vhost, 'store.sagegogo.com.conf'),
+    ):
+        for directive in hide_headers:
+            assert directive in text, f'{label} missing {directive}'
+    assert 'location = /.well-known/oauth-protected-resource/mcp/v1 {' in store_vhost
+    assert '$store_cache_control' in store_vhost
+    assert 'X-Robots-Tag "noindex, nofollow, noarchive" always;' in store_vhost
+    import re
+    for loc_header in (r'location\s*=\s*/\s*\{', r'location\s*/\s*\{'):
+        matches = list(re.finditer(loc_header + r'([^}]*)\}', store_vhost))
+        assert matches, f'store.sagegogo.com.conf missing {loc_header}'
+        for match in matches:
+            assert 'add_header' not in match.group(1), (
+                f'store.sagegogo.com.conf {loc_header} must inherit server-level add_header'
+            )
+
     phase_a = contents(PROD / 'phase-a-procedure.md')
     assert phase_a.index('sage-log-archive.sh') < phase_a.index('stop app web')
     assert 'com.docker.compose.project.config_files' in phase_a

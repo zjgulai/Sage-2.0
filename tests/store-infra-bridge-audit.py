@@ -2,6 +2,7 @@
 """Contract audit for TKT-04: multi-stage Dockerfile, build.py export bridge, and docker-nginx.conf gates."""
 import base64
 import http.client
+from http.server import BaseHTTPRequestHandler, HTTPServer
 import importlib.util
 import json
 from pathlib import Path
@@ -13,6 +14,7 @@ import ssl
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 
 
@@ -21,7 +23,52 @@ DOCKERFILE = ROOT / 'Dockerfile'
 DOCKERIGNORE = ROOT / '.dockerignore'
 BUILD_PY = ROOT / 'build.py'
 DOCKER_NGINX = ROOT / 'drafts' / 'restricted-deploy' / 'docker-nginx.conf'
+STORE_VHOST = ROOT / 'drafts' / 'restricted-deploy' / 'store.sagegogo.com.conf'
 HOST_NGINX = ROOT / 'drafts' / 'restricted-deploy' / 'prod-20261107' / 'nginx-sagegogo.conf'
+DEDUP_HEADERS = (
+    'strict-transport-security',
+    'x-content-type-options',
+    'x-frame-options',
+    'referrer-policy',
+    'cache-control',
+    'x-robots-tag',
+)
+
+
+def parse_unique_headers(raw_headers, path):
+    counts = {}
+    parsed = {}
+    for key, value in raw_headers:
+        lower = key.lower()
+        counts[lower] = counts.get(lower, 0) + 1
+        parsed[lower] = value
+    dups = {k: counts[k] for k in DEDUP_HEADERS if counts.get(k, 0) > 1}
+    assert not dups, f'Duplicate headers on {path}: {dups} (raw={raw_headers})'
+    return parsed
+
+
+def start_mock_catalog_server():
+    class Handler(BaseHTTPRequestHandler):
+        def do_GET(self):
+            payload = b'{"ok":true,"items":[]}'
+            self.send_response(200)
+            self.send_header('Content-Type', 'application/json')
+            self.send_header('Content-Length', str(len(payload)))
+            self.send_header('X-Frame-Options', 'DENY')
+            self.send_header('X-Content-Type-Options', 'nosniff')
+            self.send_header('Strict-Transport-Security', 'max-age=31536000')
+            self.send_header('Referrer-Policy', 'same-origin')
+            self.send_header('Cache-Control', 'no-store')
+            self.end_headers()
+            self.wfile.write(payload)
+
+        def log_message(self, format, *args):
+            pass
+
+    server = HTTPServer(('127.0.0.1', 0), Handler)
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    return server, server.server_address[1]
 
 
 def load_build_module():
@@ -283,6 +330,11 @@ def audit_docker_nginx():
         ('', '/robots.txt', 'no-cache'),
         ('', '/releases', 'no-cache'),
         ('', '/releases/', 'no-cache'),
+        ('', '/releases/latest-mac.json', 'no-cache'),
+        ('', '/releases/Sanbao-0.3.3-arm64.dmg', 'public, max-age=31536000, immutable'),
+        ('', '/releases/Sanbao-0.3.3-arm64.zip', 'public, max-age=31536000, immutable'),
+        ('', '/.well-known/oauth-protected-resource', 'no-cache'),
+        ('', '/.well-known/oauth-protected-resource/mcp/v1', 'no-cache'),
         ('a1b2c3d4e5f6', '/assets/earth-texture.webp', 'public, max-age=31536000, immutable'),
         ('', '/assets/og/sage-share.jpg', 'public, max-age=86400'),
     ]
@@ -409,6 +461,101 @@ def free_loopback_port():
         return sock.getsockname()[1]
 
 
+def audit_live_store_vhost(image, base_tmp):
+    store_sec = base_tmp / 'store_secrets'
+    store_sec.mkdir()
+    cert_path = store_sec / 'fullchain.pem'
+    key_path = store_sec / 'privkey.pem'
+    subprocess.run(
+        [
+            'openssl', 'req', '-x509', '-newkey', 'rsa:2048', '-nodes', '-days', '1',
+            '-subj', '/CN=store.sagegogo.com',
+            '-addext', 'subjectAltName=DNS:store.sagegogo.com',
+            '-keyout', str(key_path), '-out', str(cert_path),
+        ],
+        check=True, capture_output=True,
+    )
+    rewritten = (
+        STORE_VHOST.read_text(encoding='utf-8')
+        .replace('listen 80;', 'listen 8080;')
+        .replace('listen 443 ssl;', 'listen 8443 ssl;')
+        .replace('/etc/letsencrypt/live/store.sagegogo.com/fullchain.pem', '/run/store-sec/fullchain.pem')
+        .replace('/etc/letsencrypt/live/store.sagegogo.com/privkey.pem', '/run/store-sec/privkey.pem')
+        .replace('/var/log/nginx/store.sagegogo.com.access.log', '/dev/stdout')
+        .replace('/var/log/nginx/store.sagegogo.com.error.log', '/dev/stderr')
+        .replace('/etc/pki/tls/certs/ca-bundle.crt', '/run/store-sec/fullchain.pem')
+    )
+    store_conf = base_tmp / 'store.conf'
+    store_conf.write_text(rewritten, encoding='utf-8')
+    wrapper = base_tmp / 'store-nginx-wrapper.conf'
+    wrapper.write_text(
+        'pid /tmp/nginx.pid;\nerror_log /dev/stderr warn;\n'
+        'events { worker_connections 64; }\n'
+        'http { include /etc/nginx/mime.types; default_type application/octet-stream;\n'
+        'client_body_temp_path /tmp/client; proxy_temp_path /tmp/proxy;\n'
+        'fastcgi_temp_path /tmp/fastcgi; uwsgi_temp_path /tmp/uwsgi; scgi_temp_path /tmp/scgi;\n'
+        'include /etc/nginx/store.conf; }\n',
+        encoding='utf-8',
+    )
+    for item in (*store_sec.iterdir(), store_conf, wrapper):
+        item.chmod(0o644)
+    port = free_loopback_port()
+    name = f'sage-store-vhost-audit-{port}'
+    subprocess.run(
+        [
+            'docker', 'run', '-d', '--rm', '--pull', 'never', '--name', name,
+            '--read-only', '--tmpfs', '/tmp', '-p', f'127.0.0.1:{port}:8443',
+            '-v', f'{wrapper}:/etc/nginx/nginx.conf:ro',
+            '-v', f'{store_conf}:/etc/nginx/store.conf:ro',
+            '-v', f'{store_sec}:/run/store-sec:ro',
+            '--entrypoint', 'nginx', image, '-g', 'daemon off;',
+        ],
+        check=True, capture_output=True,
+    )
+    try:
+        ctx = ssl.create_default_context(cafile=str(cert_path))
+
+        def sreq(path):
+            for _ in range(50):
+                try:
+                    conn = http.client.HTTPSConnection('127.0.0.1', port, timeout=5, context=ctx)
+                    conn.sock = ctx.wrap_socket(
+                        socket.create_connection(('127.0.0.1', port), 5),
+                        server_hostname='store.sagegogo.com',
+                    )
+                    conn.request('GET', path, headers={'Host': 'store.sagegogo.com'})
+                    resp = conn.getresponse()
+                    body = resp.read()
+                    hdrs = parse_unique_headers(resp.getheaders(), f'store:{path}')
+                    conn.close()
+                    return resp.status, hdrs, body
+                except (ConnectionRefusedError, ssl.SSLError, OSError):
+                    time.sleep(0.1)
+            raise AssertionError('Live store vhost probe did not become ready')
+
+        expected_sec = {
+            'x-content-type-options': 'nosniff',
+            'x-frame-options': 'SAMEORIGIN',
+            'referrer-policy': 'strict-origin-when-cross-origin',
+            'x-robots-tag': 'noindex, nofollow, noarchive',
+        }
+        st, hdr, body = sreq('/.well-known/oauth-protected-resource/mcp/v1')
+        assert st == 200 and b'https://store.sagegogo.com/mcp/v1' in body
+        assert hdr.get('cache-control') == 'no-cache'
+        assert 'max-age=31536000' in hdr.get('strict-transport-security', '')
+        for k, v in expected_sec.items():
+            assert hdr.get(k) == v, f'store well-known {k}: expected {v!r}, got {hdr.get(k)!r}'
+        for path, loc in (('/', 'https://sagegogo.com/store/'), ('/pages/pricing.html', 'https://sagegogo.com/pages/pricing.html')):
+            st, hdr, _ = sreq(path)
+            assert st == 301 and hdr.get('location') == loc, f'store {path}: {st} {hdr}'
+            assert 'max-age=31536000' in hdr.get('strict-transport-security', '')
+            for k, v in expected_sec.items():
+                assert hdr.get(k) == v, f'store {path} {k}: expected {v!r}, got {hdr.get(k)!r}'
+    finally:
+        subprocess.run(['docker', 'rm', '-f', name], capture_output=True)
+    return 3
+
+
 def audit_live_web_container(image, *, mount_dist=False):
     # Verify zero Node.js/npm binaries and zero node_modules in runtime web image
     no_node = subprocess.run(
@@ -438,6 +585,22 @@ def audit_live_web_container(image, *, mount_dist=False):
         for p in [crowdtest_dir, *crowdtest_dir.rglob('*')]:
             p.chmod(0o755 if p.is_dir() else 0o644)
 
+        downloads_dir = base_tmp / 'downloads'
+        downloads_dir.mkdir()
+        (downloads_dir / 'latest-mac.json').write_text('{"version":"0.3.3"}\n', encoding='utf-8')
+        (downloads_dir / 'Sanbao-0.3.3-arm64.dmg').write_bytes(b'dmg-probe')
+        (downloads_dir / 'Sanbao-0.3.3-arm64.zip').write_bytes(b'zip-probe')
+        for p in [downloads_dir, *downloads_dir.iterdir()]:
+            p.chmod(0o755 if p.is_dir() else 0o644)
+
+        mock_server, mock_port = start_mock_catalog_server()
+        probe_conf = base_tmp / 'docker-nginx-probe.conf'
+        probe_conf.write_text(
+            DOCKER_NGINX.read_text(encoding='utf-8').replace('http://app:8000', f'http://app:{mock_port}'),
+            encoding='utf-8',
+        )
+        probe_conf.chmod(0o644)
+
         subprocess.run(
             [
                 'openssl', 'req', '-x509', '-newkey', 'rsa:2048', '-nodes', '-days', '1',
@@ -463,15 +626,18 @@ def audit_live_web_container(image, *, mount_dist=False):
 
         https_port = free_loopback_port()
         name = f'sage-store-infra-bridge-{https_port}'
-        extra_mounts = ['-v', f'{crowdtest_dir}:/usr/share/nginx/html/internal/app-crowdtest:ro']
+        extra_mounts = [
+            '-v', f'{crowdtest_dir}:/usr/share/nginx/html/internal/app-crowdtest:ro',
+            '-v', f'{downloads_dir}:/srv/sage/dist/downloads:ro',
+        ]
         if mount_dist:
             extra_mounts.extend(['-v', f'{ROOT / "dist"}:/srv/sage/dist:ro'])
         subprocess.run(
             [
                 'docker', 'run', '-d', '--rm', '--pull', 'never', '--name', name,
-                '--read-only', '--tmpfs', '/tmp', '--add-host', 'app:127.0.0.1',
+                '--read-only', '--tmpfs', '/tmp', '--add-host', 'app:host-gateway',
                 '-p', f'127.0.0.1:{https_port}:8444',
-                '-v', f'{DOCKER_NGINX}:/etc/nginx/nginx.conf:ro',
+                '-v', f'{probe_conf}:/etc/nginx/nginx.conf:ro',
                 '-v', f'{sec_dir}:/run/secrets:ro',
                 *extra_mounts,
                 '--entrypoint', 'nginx', image, '-g', 'daemon off;',
@@ -498,7 +664,7 @@ def audit_live_web_container(image, *, mount_dist=False):
                         conn.request('GET', path, headers=hdrs)
                         resp = conn.getresponse()
                         body = resp.read()
-                        lower_headers = {k.lower(): v for k, v in resp.getheaders()}
+                        lower_headers = parse_unique_headers(resp.getheaders(), path)
                         conn.close()
                         return resp.status, lower_headers, body
                     except (ConnectionRefusedError, ssl.SSLError, OSError):
@@ -595,9 +761,38 @@ def audit_live_web_container(image, *, mount_dist=False):
             )
             assert "connect-src 'self'" in hdr.get('content-security-policy', '')
             assert req('/internal/app-crowdtest/.hidden', {'Authorization': valid_auth})[0] == 404
+
+            # 7. Releases feed & immutable archives, RFC 9728 well-known metadata, and catalog dedup
+            st, hdr, _ = req('/releases')
+            assert st == 302 and hdr.get('location') == '/releases/latest-mac.json'
+            assert hdr.get('cache-control') == 'no-cache'
+            st, hdr, _ = req('/releases/latest-mac.json')
+            assert st == 200 and hdr.get('cache-control') == 'no-cache'
+            for archive in ('/releases/Sanbao-0.3.3-arm64.dmg', '/releases/Sanbao-0.3.3-arm64.zip'):
+                st, hdr, _ = req(archive)
+                assert st == 200 and hdr.get('cache-control') == 'public, max-age=31536000, immutable', f'{archive}: {st} {hdr}'
+            for wk in ('/.well-known/oauth-protected-resource', '/.well-known/oauth-protected-resource/mcp/v1'):
+                st, hdr, body = req(wk)
+                assert st == 200 and b'https://store.sagegogo.com/mcp/v1' in body
+                assert hdr.get('cache-control') == 'no-cache'
+                assert hdr.get('x-robots-tag') == 'noindex, nofollow, noarchive'
+                assert hdr.get('x-frame-options') == 'DENY'
+                assert hdr.get('x-content-type-options') == 'nosniff'
+                assert hdr.get('referrer-policy') == 'no-referrer'
+                assert 'max-age=31536000' in hdr.get('strict-transport-security', '')
+            st, hdr, body = req('/api/store/v1/catalog')
+            assert st == 200 and b'"ok":true' in body
+            assert hdr.get('referrer-policy') == 'no-referrer', f'Expected nginx Referrer-Policy: {hdr}'
+            assert hdr.get('x-frame-options') == 'DENY'
+            assert hdr.get('x-content-type-options') == 'nosniff'
+            assert hdr.get('strict-transport-security') == 'max-age=31536000'
+            assert hdr.get('cache-control') == 'no-store'
         finally:
             subprocess.run(['docker', 'rm', '-f', name], capture_output=True)
-    return 20
+            mock_server.shutdown()
+            mock_server.server_close()
+        store_checks = audit_live_store_vhost(image, base_tmp)
+    return 27 + store_checks
 
 
 def main():
