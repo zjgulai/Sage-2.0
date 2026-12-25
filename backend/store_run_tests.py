@@ -607,7 +607,7 @@ class AppealTests(WebRunBase):
 
         # V13 multi-unit single-row summary (non-terminal and terminal)
         v13_quote = StoreQuote.objects.create(
-            code='QV13SUM01', account=self.account, workflow=ok_run.workflow, source='app',
+            code='QV13SUM1', account=self.account, workflow=ok_run.workflow, source='app',
             category='吸奶器', units=5, unit_price=10, list_max=50, max_credits=50,
             expires_at=timezone.now() + timedelta(days=1),
         )

@@ -165,7 +165,7 @@ class DesktopBillingTests(TestCase):
             slug='content-review', defaults={'name_zh': '内容审核', 'name_en': 'Content review', 'status': 'listed'},
         )
         quote = StoreQuote.objects.create(
-            code='QBR20TEST', account=self.account, workflow=workflow, source='app',
+            code='QBR20TST', account=self.account, workflow=workflow, source='app',
             category='吸奶器', units=2, unit_price=10, list_max=20, max_credits=20,
             expires_at=now + timedelta(days=1),
         )
