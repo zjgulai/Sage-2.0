@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const readline = require('node:readline');
 const path = require('node:path');
 const fs = require('node:fs');
-const {chromium} = require(process.env.PLAYWRIGHT_MODULE);
+const {launchBrowser} = require('./playwright-browser.cjs');
 const base = new URL(process.env.SAGE_URL);
 assert.equal(base.protocol, 'http:');
 assert.equal(base.hostname, '127.0.0.1');
@@ -14,7 +14,7 @@ const read = () => queued.length ? Promise.resolve(queued.shift()) : new Promise
 
 (async () => {
   const fixture = JSON.parse(await read());
-  const browser = await chromium.launch({channel:'chrome'});
+  const browser = await launchBrowser();
   const context = await browser.newContext();
   const errors = [], external = [], outcomes = [];
   try {

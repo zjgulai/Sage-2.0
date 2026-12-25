@@ -1,7 +1,7 @@
 /* Real Django HTTP and order; only external SDK/native-wallet boundaries are replaced. */
 const assert=require('node:assert/strict');
 const readline=require('node:readline');
-const {chromium}=require(process.env.PLAYWRIGHT_MODULE);
+const {launchBrowser}=require('./playwright-browser.cjs');
 const base=new URL(process.env.SAGE_URL);
 assert.equal(base.protocol,'http:');assert.equal(base.hostname,'127.0.0.1');
 const input=readline.createInterface({input:process.stdin,terminal:false});
@@ -12,7 +12,7 @@ const fixtureInput=new Promise((resolve,reject)=>{
 fixtureInput.catch(()=>{});
 (async()=>{
   const fixture=await fixtureInput;
-  const browser=await chromium.launch({channel:'chrome'});
+  const browser=await launchBrowser();
   try {
     for(const language of ['', '-en']){
       const context=await browser.newContext({viewport:{width:390,height:1000}});

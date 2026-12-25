@@ -1,5 +1,4 @@
 """Real browser/HTTP contracts on an isolated database and external IdP fixture."""
-import os
 import tempfile
 
 from django.conf import settings
@@ -8,7 +7,7 @@ from django.test import LiveServerTestCase, override_settings
 
 from .models import AccountProfile, AccountSession, Consultation
 from .authentication_tests import AUTH_FIXTURE
-from .browser_tests import OidcBrowserFixture
+from .browser_tests import OidcBrowserFixture, resolve_playwright_module
 
 
 @override_settings(**AUTH_FIXTURE)
@@ -26,8 +25,7 @@ class WebsiteBrowserTests(LiveServerTestCase):
             self.assertEqual(get_user_model().objects.count(), 0)
             self.assertFalse(AccountSession.objects.exists())
             return 'rejection checked'
-        module = os.environ.get('PLAYWRIGHT_MODULE')
-        self.assertTrue(module and os.path.isdir(module))
+        resolve_playwright_module(self)
         with tempfile.TemporaryDirectory(prefix='sage-avatar-browser-') as media:
             with override_settings(MEDIA_ROOT=media, AVATAR_LOCAL_FLOCK_VERIFIED=True):
                 provider.run('website-account-live.cjs', handlers={

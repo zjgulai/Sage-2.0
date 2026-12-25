@@ -2,7 +2,7 @@
  * subscription/payment fixture handoffs remain explicit and synthetic. */
 const assert = require('node:assert/strict');
 const readline = require('node:readline');
-const {chromium} = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
+const {launchBrowser} = require('./playwright-browser.cjs');
 const base = new URL(process.env.SAGE_URL);
 assert.equal(base.protocol, 'http:');
 assert.ok(['127.0.0.1', 'localhost'].includes(base.hostname));
@@ -11,7 +11,7 @@ const {oidcFixture} = require('./oidc-browser-fixture.cjs');
 const oidc = oidcFixture(base, input);
 
 (async () => {
-  const browser = await chromium.launch({channel: 'chrome'});
+  const browser = await launchBrowser();
   const context = await browser.newContext({viewport: {width: 1440, height: 1000}});
   await oidc.install(context);
   const page = await context.newPage();

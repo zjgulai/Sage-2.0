@@ -2,9 +2,9 @@ name: Store Gate
 
 on:
   pull_request:
-    branches: [main]
+    branches: [main, 'fix/**']
   push:
-    branches: [main]
+    branches: [main, 'fix/**']
   workflow_dispatch:
     inputs:
       mode:
@@ -24,7 +24,21 @@ concurrency:
 jobs:
   gate:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 30
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: sage_ci
+          POSTGRES_DB: sage_ci
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U sage_ci -d sage_ci"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
     steps:
       - uses: actions/checkout@v4
 
@@ -61,12 +75,25 @@ jobs:
       - name: Install web-store dependencies
         run: npm --prefix web-store ci
 
+      - name: Install Playwright and Chromium
+        run: |
+          set -euo pipefail
+          PW_DIR="${RUNNER_TEMP}/playwright"
+          mkdir -p "${PW_DIR}"
+          npm --prefix "${PW_DIR}" install --no-save playwright
+          npx --prefix "${PW_DIR}" playwright install --with-deps chromium
+          printf 'PLAYWRIGHT_MODULE=%s/node_modules/playwright\nSAGE_PLAYWRIGHT_BUNDLED_CHROMIUM=1\n' "${PW_DIR}" >> "$GITHUB_ENV"
+
       - name: Run gate
         env:
           PYTHON_BIN: python
           GATE_RESULT_PATH: tmp/gate-result.json
           EVENT_NAME: ${{ github.event_name }}
           GATE_MODE: ${{ inputs.mode }}
+          SAGE_DB_HOST: 127.0.0.1
+          SAGE_DB_PORT: '5432'
+          SAGE_DB_NAME: sage_ci
+          SAGE_DB_USER: sage_ci
         run: |
           chmod +x scripts/gate.sh
           if [ "$EVENT_NAME" = "pull_request" ]; then

@@ -1,13 +1,13 @@
 /* Real loopback HTTP; only external IdP discovery/JWKS/token/redirects are fixtures. */
 const assert = require('node:assert/strict'), readline = require('node:readline');
-const {chromium} = require(process.env.PLAYWRIGHT_MODULE), base = new URL(process.env.SAGE_URL);
+const {launchBrowser} = require('./playwright-browser.cjs'), base = new URL(process.env.SAGE_URL);
 const {oidcFixture} = require('./oidc-browser-fixture.cjs');
 const input = readline.createInterface({input: process.stdin, terminal: false});
 const oidc = oidcFixture(base, input), outcomes = [];
 const responseAt = (page, path, method = 'POST') => page.waitForResponse(response =>
   new URL(response.url()).pathname === path && response.request().method() === method);
 (async () => {
-  const browser = await chromium.launch({channel: 'chrome'});
+  const browser = await launchBrowser();
   const first = await browser.newContext(), second = await browser.newContext(), guest = await browser.newContext();
   const errors = [], financialWrites = [];
   try {

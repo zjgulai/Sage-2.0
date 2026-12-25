@@ -27,6 +27,43 @@ from .models import AuditEvent, BillingAccount, LoginChallenge, LoginIdentity, P
 from .authentication_tests import AUTH_FIXTURE
 
 
+_BROWSER_ENV_KEYS = (
+    'PATH',
+    'HOME',
+    'TMPDIR',
+    'USER',
+    'LOGNAME',
+    'XDG_CACHE_HOME',
+    'PLAYWRIGHT_BROWSERS_PATH',
+    'SAGE_PLAYWRIGHT_BUNDLED_CHROMIUM',
+    'CI',
+)
+
+
+def resolve_playwright_module(case):
+    module = os.environ.get('PLAYWRIGHT_MODULE')
+    if not module:
+        for candidate in (
+            settings.BASE_DIR / 'tmp/playwright/node_modules/playwright',
+            settings.BASE_DIR / 'node_modules/playwright',
+        ):
+            if candidate.is_dir():
+                module = str(candidate)
+                break
+    case.assertTrue(
+        module and os.path.isdir(module),
+        'PLAYWRIGHT_MODULE must point to the existing installation.',
+    )
+    return module
+
+
+def browser_subprocess_env(case, live_server_url, extra_env=None):
+    module = resolve_playwright_module(case)
+    env = {key: os.environ[key] for key in _BROWSER_ENV_KEYS if key in os.environ}
+    env.update(PLAYWRIGHT_MODULE=module, SAGE_URL=live_server_url, **(extra_env or {}))
+    return env
+
+
 class OidcBrowserFixture:
     """External IdP boundary only; never a TestCase or a local HTTP substitute.
 
@@ -136,12 +173,9 @@ class OidcBrowserFixture:
         import json
         case = self.case
         case.assertEqual(settings.ENVIRONMENT, 'test')
-        module = os.environ.get('PLAYWRIGHT_MODULE')
-        case.assertTrue(module and os.path.isdir(module))
+        env = browser_subprocess_env(case, case.live_server_url, extra_env)
         node = shutil.which('node')
         case.assertIsNotNone(node)
-        env = {key: os.environ[key] for key in ('PATH', 'HOME', 'TMPDIR', 'USER', 'LOGNAME') if key in os.environ}
-        env.update(PLAYWRIGHT_MODULE=module, SAGE_URL=case.live_server_url, **(extra_env or {}))
         process = subprocess.Popen([node, str(settings.BASE_DIR/'tests'/script)],
             cwd=settings.BASE_DIR, env=env, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
             stderr=subprocess.PIPE, text=True, bufsize=1)
@@ -321,8 +355,7 @@ class WechatNativeBrowserTests(LiveServerTestCase):
         from .models import AccountSession, Membership
 
         self.assertEqual(settings.ENVIRONMENT, 'test')
-        module = os.environ.get('PLAYWRIGHT_MODULE')
-        self.assertTrue(module and os.path.isdir(module), 'PLAYWRIGHT_MODULE must point to the existing installation.')
+        resolve_playwright_module(self)
         node = shutil.which('node')
         self.assertIsNotNone(node)
         merchant = rsa.generate_private_key(public_exponent=65537, key_size=2048)
@@ -407,8 +440,7 @@ class WechatNativeBrowserTests(LiveServerTestCase):
         self.enterContext(patch('socket.socket.connect', new=connect))
         self.enterContext(patch('socket.getaddrinfo', side_effect=resolve))
         self.enterContext(patch.object(requests.adapters.HTTPAdapter, 'send', autospec=True, side_effect=transport))
-        env = {key:os.environ[key] for key in ('PATH','HOME','TMPDIR') if key in os.environ}
-        env.update(PLAYWRIGHT_MODULE=module, SAGE_URL=self.live_server_url)
+        env = browser_subprocess_env(self, self.live_server_url)
         process = subprocess.Popen([node, str(settings.BASE_DIR/'tests/wechat-native-live.cjs')],
             cwd=settings.BASE_DIR, env=env, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
             stderr=subprocess.PIPE, text=True, bufsize=1)
@@ -476,8 +508,7 @@ class WalletPreparationBrowserTests(LiveServerTestCase):
         from .models import AccountSession, Membership
 
         self.assertEqual(settings.ENVIRONMENT, 'test')
-        module = os.environ.get('PLAYWRIGHT_MODULE')
-        self.assertTrue(module and os.path.isdir(module))
+        resolve_playwright_module(self)
         node = shutil.which('node')
         self.assertIsNotNone(node)
         user, account = fixture_account('wallet-browser-fixture')
@@ -501,8 +532,7 @@ class WalletPreparationBrowserTests(LiveServerTestCase):
             return original_resolve(host,*args,**kwargs)
         self.enterContext(patch('socket.socket.connect',new=connect))
         self.enterContext(patch('socket.getaddrinfo',side_effect=resolve))
-        env = {key:os.environ[key] for key in ('PATH','HOME','TMPDIR') if key in os.environ}
-        env.update(PLAYWRIGHT_MODULE=module,SAGE_URL=self.live_server_url)
+        env = browser_subprocess_env(self, self.live_server_url)
         process = subprocess.Popen([node,str(settings.BASE_DIR/'tests/wallet-test-live.cjs')],
             cwd=settings.BASE_DIR,env=env,stdin=subprocess.PIPE,stdout=subprocess.PIPE,
             stderr=subprocess.PIPE,text=True)
@@ -559,8 +589,7 @@ class BusinessSeatPurchaseBrowserTests(LiveServerTestCase):
         AccountSession.objects.create(user=self.user, session_key=session.session_key,
             client='Synthetic seat browser', sensitive_verified_at=timezone.now(),
             sensitive_method='phone', sensitive_account_id=self.account.pk)
-        module = os.environ.get('PLAYWRIGHT_MODULE')
-        self.assertTrue(module and os.path.isdir(module))
+        resolve_playwright_module(self)
         node = shutil.which('node')
         self.assertIsNotNone(node)
         original_connect, original_resolve = socket.socket.connect, socket.getaddrinfo
@@ -572,8 +601,7 @@ class BusinessSeatPurchaseBrowserTests(LiveServerTestCase):
             return original_resolve(host, *args, **kwargs)
         self.enterContext(patch('socket.socket.connect', new=connect))
         self.enterContext(patch('socket.getaddrinfo', side_effect=resolve))
-        env = {key: os.environ[key] for key in ('PATH', 'HOME', 'TMPDIR') if key in os.environ}
-        env.update(PLAYWRIGHT_MODULE=module, SAGE_URL=self.live_server_url)
+        env = browser_subprocess_env(self, self.live_server_url)
         process = subprocess.Popen([node, str(settings.BASE_DIR/'tests/business-seat-purchase-live.cjs')],
             cwd=settings.BASE_DIR, env=env, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
             stderr=subprocess.PIPE, text=True)
@@ -669,8 +697,7 @@ class BusinessInvitationBrowserTests(LiveServerTestCase):
             targets.append({'language': language, 'identifier': identifier,
                 'cookie': session_cookie(target, personal), 'personal_account_id': str(personal.pk)})
 
-        module = os.environ.get('PLAYWRIGHT_MODULE')
-        self.assertTrue(module and os.path.isdir(module))
+        resolve_playwright_module(self)
         node = shutil.which('node')
         self.assertIsNotNone(node)
         original_connect, original_resolve = socket.socket.connect, socket.getaddrinfo
@@ -682,8 +709,7 @@ class BusinessInvitationBrowserTests(LiveServerTestCase):
             return original_resolve(host, *args, **kwargs)
         self.enterContext(patch('socket.socket.connect', new=connect))
         self.enterContext(patch('socket.getaddrinfo', side_effect=resolve))
-        env = {key: os.environ[key] for key in ('PATH', 'HOME', 'TMPDIR') if key in os.environ}
-        env.update(PLAYWRIGHT_MODULE=module, SAGE_URL=self.live_server_url)
+        env = browser_subprocess_env(self, self.live_server_url)
         process = subprocess.Popen([node, str(settings.BASE_DIR/'tests/business-invitation-live.cjs')],
             cwd=settings.BASE_DIR, env=env, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
             stderr=subprocess.PIPE, text=True)
@@ -759,8 +785,7 @@ class BusinessManagementBrowserTests(LiveServerTestCase):
         AccountSession.objects.create(user=self.user, session_key=session.session_key,
             client='Synthetic management browser', sensitive_verified_at=timezone.now(),
             sensitive_method='phone', sensitive_account_id=self.account.pk)
-        module = os.environ.get('PLAYWRIGHT_MODULE')
-        self.assertTrue(module and os.path.isdir(module))
+        resolve_playwright_module(self)
         node = shutil.which('node')
         self.assertIsNotNone(node)
         original_connect, original_resolve = socket.socket.connect, socket.getaddrinfo
@@ -772,8 +797,7 @@ class BusinessManagementBrowserTests(LiveServerTestCase):
             return original_resolve(host, *args, **kwargs)
         self.enterContext(patch('socket.socket.connect', new=connect))
         self.enterContext(patch('socket.getaddrinfo', side_effect=resolve))
-        env = {key: os.environ[key] for key in ('PATH', 'HOME', 'TMPDIR') if key in os.environ}
-        env.update(PLAYWRIGHT_MODULE=module, SAGE_URL=self.live_server_url)
+        env = browser_subprocess_env(self, self.live_server_url)
         fixture = {'targets': [{'language': language, 'cookie': {
             'name': settings.SESSION_COOKIE_NAME, 'value': session.session_key, 'url': self.live_server_url},
             'account_id': str(self.account.pk), 'member_id': member.pk,

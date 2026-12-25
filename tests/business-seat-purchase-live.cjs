@@ -1,11 +1,11 @@
 /* Real local HTTP and database. Python supplies synthetic trusted payment facts between phases. */
 const assert=require('node:assert/strict'),readline=require('node:readline');
-const {chromium}=require(process.env.PLAYWRIGHT_MODULE),base=new URL(process.env.SAGE_URL);
+const {launchBrowser}=require('./playwright-browser.cjs'),base=new URL(process.env.SAGE_URL);
 assert.equal(base.protocol,'http:');assert.equal(base.hostname,'127.0.0.1');
 const input=readline.createInterface({input:process.stdin,terminal:false});
 const lines=input[Symbol.asyncIterator]();
 (async()=>{
-  const fixture=JSON.parse((await lines.next()).value),browser=await chromium.launch({channel:'chrome'});
+  const fixture=JSON.parse((await lines.next()).value),browser=await launchBrowser();
   try{
     for(const [index,language] of ['', '-en'].entries()){
       const context=await browser.newContext({viewport:{width:index?1280:320,height:1000}});

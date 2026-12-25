@@ -1,14 +1,14 @@
 /* Real loopback browser; legacy phone entry must stay closed without supplier calls. */
 const assert = require('node:assert/strict');
 const readline = require('node:readline');
-const {chromium} = require(process.env.PLAYWRIGHT_MODULE);
+const {launchBrowser} = require('./playwright-browser.cjs');
 const base = new URL(process.env.SAGE_URL);
 const {oidcFixture} = require('./oidc-browser-fixture.cjs');
 const input = readline.createInterface({input: process.stdin, terminal: false});
 const oidc = oidcFixture(base, input);
 
 (async () => {
-  const browser = await chromium.launch({channel: 'chrome'});
+  const browser = await launchBrowser();
   const context = await browser.newContext();
   await oidc.install(context);
   const page = await context.newPage();

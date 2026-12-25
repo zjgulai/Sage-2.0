@@ -1,9 +1,9 @@
 // Real local HTTP and database; fixture accounts only. No real payment or notification provider.
 const assert=require('node:assert/strict'),readline=require('node:readline');
-const {chromium}=require(process.env.PLAYWRIGHT_MODULE),base=new URL(process.env.SAGE_URL);
+const {launchBrowser}=require('./playwright-browser.cjs'),base=new URL(process.env.SAGE_URL);
 assert.equal(base.protocol,'http:');assert.equal(base.hostname,'127.0.0.1');
 const lines=readline.createInterface({input:process.stdin,terminal:false})[Symbol.asyncIterator]();
-(async()=>{const fixture=JSON.parse((await lines.next()).value),browser=await chromium.launch({channel:'chrome'}),results=[];try{for(const target of fixture.targets){
+(async()=>{const fixture=JSON.parse((await lines.next()).value),browser=await launchBrowser(),results=[];try{for(const target of fixture.targets){
  const en=target.language==='en',choose=(zh,english)=>en?english:zh,context=await browser.newContext({viewport:{width:en?1280:320,height:1000}});await context.addCookies([target.cookie]);const established=await context.request.get(new URL('/api/auth/session',base).href);assert.equal(established.status(),200);assert.equal((await established.json()).authenticated,true);
  const errors=[],external=[],writes=[];await context.route('**/*',route=>{const url=new URL(route.request().url());if(url.origin===base.origin)return route.continue();external.push(url.origin);return route.abort('blockedbyclient');});const page=await context.newPage();page.setDefaultTimeout(10000);page.on('pageerror',error=>errors.push(error.message));page.on('request',request=>{if(request.method()==='POST')writes.push(new URL(request.url()).pathname);});
  const profile=new URL('/pages/profile'+(en?'-en':'')+'.html#organization',base).href;await page.goto(profile);

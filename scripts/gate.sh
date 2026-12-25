@@ -24,6 +24,14 @@ if [[ -z "${PYTHON_BIN:-}" ]]; then
 fi
 export SAGE_ENV=test
 
+if [[ -z "${PLAYWRIGHT_MODULE:-}" ]]; then
+  if [[ -d "$ROOT/tmp/playwright/node_modules/playwright" ]]; then
+    export PLAYWRIGHT_MODULE="$ROOT/tmp/playwright/node_modules/playwright"
+  elif [[ -d "$ROOT/node_modules/playwright" ]]; then
+    export PLAYWRIGHT_MODULE="$ROOT/node_modules/playwright"
+  fi
+fi
+
 REQUIRE_NO_SKIP=0
 if [[ "${CI:-}" == "true" || "${SAGE_REQUIRE_CONTRACTS:-}" == "1" ]]; then
   REQUIRE_NO_SKIP=1
@@ -77,6 +85,13 @@ if [[ "$REQUIRE_NO_SKIP" == "1" ]]; then
   fi
 fi
 
+run_step "web_store_typecheck" npm --prefix web-store run typecheck
+run_step "web_store_test" npm --prefix web-store test
+run_step "web_store_build" npm --prefix web-store run build
+run_step "web_store_build_internal" npm --prefix web-store run build:internal
+run_step "web_store_verify_all" bash -c 'npm --prefix web-store run verify:m1 && npm --prefix web-store run verify:m2 && npm --prefix web-store run verify:m3'
+run_step "build_release" "$PYTHON_BIN" build.py --release
+
 if [[ "$MODE" == "quick" ]]; then
   QUICK_BACKEND=(
     backend.store_tests
@@ -99,8 +114,6 @@ if [[ "$MODE" == "quick" ]]; then
   [[ -f tests/clean-room-audit.py ]] && run_step "audit_clean_room" env -u SAGE_DB_NAME "$PYTHON_BIN" tests/clean-room-audit.py
   [[ -f tests/engine-interface-registry-audit.py ]] && run_step "audit_engine_interface_registry" env -u SAGE_DB_NAME "$PYTHON_BIN" tests/engine-interface-registry-audit.py
   [[ -f tests/expand_only_migration_check.py ]] && run_step "audit_expand_only_migrations" env -u SAGE_DB_NAME "$PYTHON_BIN" tests/expand_only_migration_check.py --self-test
-  run_step "web_store_typecheck" npm --prefix web-store run typecheck
-  run_step "web_store_test" npm --prefix web-store test
 else
   run_step "backend_tests_full" "$PYTHON_BIN" manage.py test "${BACKEND_MODULES[@]}"
 
@@ -129,12 +142,6 @@ else
   done
 
   run_step "sage_env_settings_alignment_and_django_smoke" env -u SAGE_DB_NAME "$PYTHON_BIN" tests/sage-env-settings-smoke.py
-  run_step "web_store_typecheck" npm --prefix web-store run typecheck
-  run_step "web_store_test" npm --prefix web-store test
-  run_step "web_store_build" npm --prefix web-store run build
-  run_step "web_store_build_internal" npm --prefix web-store run build:internal
-  run_step "web_store_verify_all" bash -c 'npm --prefix web-store run verify:m1 && npm --prefix web-store run verify:m2 && npm --prefix web-store run verify:m3'
-  run_step "build_release" "$PYTHON_BIN" build.py --release
 fi
 
 "$PYTHON_BIN" - "$RESULT_PATH" "$MODE" "$OVERALL_OK" "$TMP_STEPS" "${#BACKEND_MODULES[@]}" "$REQUIRE_NO_SKIP" <<'PY'
