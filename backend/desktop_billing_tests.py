@@ -132,7 +132,112 @@ class DesktopBillingTests(TestCase):
         self.assertEqual(body['total'], 1)
         self.assertEqual(body['items'][0]['kind'], 'grant')
         self.assertEqual(body['items'][0]['quantity'], '100')
+        self.assertEqual(body['items'][0]['ledger_category'], 'grant')
+        self.assertEqual(body['items'][0]['entry_category'], 'subscription_grant')
+        self.assertEqual(body['items'][0]['reference_type'], 'grant')
+        self.assertIsNone(body['items'][0]['run_number'])
+        self.assertIsNone(body['items'][0]['appeal_number'])
         self.assertIsNone(body['next_offset'])
+
+    def test_usage_categories_and_billing_distinguish_appeal_refund_and_unfreeze(self):
+        from django.db import connection
+        from django.test.utils import CaptureQueriesContext
+        from .commerce.billing import (
+            freeze_credits, grant_credits, release_credits, reserve_credits,
+            resolve_credit_freeze, settle_credits,
+        )
+        from .models import StoreAppeal, StoreQuote, StoreRun, StoreWorkflow
+
+        now = timezone.now()
+        purchased = grant_credits(
+            self.account, 'purchased', 'br20-purchased-cat', '50', now + timedelta(days=30),
+        )
+        task_settle = reserve_credits(self.account, 'br20-task-settle', '10')
+        settle_credits(self.account, task_settle['id'], '4')
+        task_release = reserve_credits(self.account, 'br20-task-release', '6')
+        release_credits(self.account, task_release['id'])
+        hold_unfreeze = freeze_credits(self.account, purchased['id'], 'br20-freeze-unfreeze', '5')
+        resolve_credit_freeze(self.account, hold_unfreeze['id'], 'released', evidence_hash='c' * 64)
+        hold_refund = freeze_credits(self.account, purchased['id'], 'br20-freeze-refund', '7')
+        resolve_credit_freeze(self.account, hold_refund['id'], 'refunded', evidence_hash='d' * 64)
+
+        workflow, _ = StoreWorkflow.objects.get_or_create(
+            slug='content-review', defaults={'name_zh': '内容审核', 'name_en': 'Content review', 'status': 'listed'},
+        )
+        quote = StoreQuote.objects.create(
+            code='QBR20TEST', account=self.account, workflow=workflow, source='app',
+            category='吸奶器', units=2, unit_price=10, list_max=20, max_credits=20,
+            expires_at=now + timedelta(days=1),
+        )
+        run = StoreRun.objects.create(
+            number='RBR20001', account=self.account, workflow=workflow, quote=quote, source='app',
+            started_by=self.user, state='delivered', category='吸奶器', unit_price=10, units=2,
+            reservation_id=task_settle['id'], reserved=10, charged=4, retain_until=now + timedelta(days=30),
+        )
+        legacy_quote = StoreQuote.objects.create(
+            code='QBR20LEG', account=self.account, workflow=workflow, source='app',
+            category='吸奶器', units=1, unit_price=10, list_max=10, max_credits=10,
+            expires_at=now + timedelta(days=1),
+        )
+        legacy_run = StoreRun.objects.create(
+            number='RBR20002', account=self.account, workflow=workflow, quote=legacy_quote, source='app',
+            started_by=self.user, state='delivered', category='吸奶器', unit_price=10, units=1,
+            reservation_id=task_release['id'], reserved=6, charged=0, retain_until=now + timedelta(days=30),
+        )
+        StoreAppeal.objects.create(
+            number='ABR20LEG', run=legacy_run, account=self.account, created_by=self.user,
+            units=['1'], item='legal', reason='legacy', state='decided', refund_credits=3,
+        )
+        grant_credits(
+            self.account, 'purchased', 'store-appeal:ABR20NEW', '8', now + timedelta(days=365),
+            event_key='appeal_refund:ABR20NEW:RBR20001',
+        )
+        grant_credits(
+            self.account, 'purchased', 'store-appeal:ABR20LEG', '3', now + timedelta(days=365),
+        )
+
+        billing = self.get('/api/desktop/billing').json()
+        self.assertEqual(billing['credits']['refunded'], '18')
+        # 100 (sub) + 50 (purchased) - 4 (settled) - 7 (cash refund) + 8 (appeal) + 3 (legacy appeal) = 150
+        self.assertEqual(billing['credits']['available'], '150')
+
+        CreditEntry.objects.create(batch=self.batch, kind='bogus', quantity='1', event_key='unknown:1')
+        with CaptureQueriesContext(connection) as queries:
+            response = self.get('/api/desktop/usage')
+        self.assertEqual(response.status_code, 200, response.content)
+        self.assertTrue(all(
+            not query['sql'].lstrip().upper().startswith(('INSERT', 'UPDATE', 'DELETE')) for query in queries
+        ))
+        by_category = {}
+        for row in response.json()['items']:
+            by_category.setdefault((row['entry_category'], row['appeal_number'], row['run_number']), []).append(row)
+
+        def one(entry_category, appeal_number=None, run_number=None):
+            rows = by_category[(entry_category, appeal_number, run_number)]
+            self.assertEqual(len(rows), 1)
+            return rows[0]
+
+        appeal_new = one('appeal_refund', 'ABR20NEW', 'RBR20001')
+        self.assertEqual((appeal_new['ledger_category'], appeal_new['reference_type']), ('refund', 'appeal_refund'))
+        appeal_leg = one('appeal_refund', 'ABR20LEG', 'RBR20002')
+        self.assertEqual((appeal_leg['ledger_category'], appeal_leg['reference_type']), ('refund', 'appeal_refund'))
+        cash_refund = one('credit_refund')
+        self.assertEqual((cash_refund['ledger_category'], cash_refund['reference_type']), ('refund', 'credit_refund'))
+        res_unfreeze = one('reservation_unfreeze', None, 'RBR20002')
+        self.assertEqual((res_unfreeze['ledger_category'], res_unfreeze['reference_type']), ('unfreeze', 'reservation_unfreeze'))
+        cred_unfreeze = one('credit_unfreeze')
+        self.assertEqual((cred_unfreeze['ledger_category'], cred_unfreeze['reference_type']), ('unfreeze', 'credit_unfreeze'))
+        run_reserve = one('run_reserve', None, 'RBR20001')
+        self.assertEqual((run_reserve['ledger_category'], run_reserve['reference_type']), ('reserve', 'store_run'))
+        run_charge = one('run_charge', None, 'RBR20001')
+        self.assertEqual((run_charge['ledger_category'], run_charge['reference_type']), ('charge', 'store_run'))
+        cred_freeze_rows = by_category[('credit_freeze', None, None)]
+        self.assertEqual(len(cred_freeze_rows), 2)
+        self.assertTrue(all(r['ledger_category'] == 'reserve' and r['reference_type'] == 'credit_freeze' for r in cred_freeze_rows))
+        purchased_grant = one('purchased_grant')
+        self.assertEqual((purchased_grant['ledger_category'], purchased_grant['reference_type']), ('grant', 'grant'))
+        unknown = one('unknown')
+        self.assertEqual((unknown['ledger_category'], unknown['reference_type']), ('unknown', None))
 
     def test_subscriptions_are_scoped(self):
         body = self.get('/api/desktop/subscriptions').json()

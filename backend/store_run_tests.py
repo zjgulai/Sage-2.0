@@ -25,8 +25,9 @@ from .commerce.billing import credits_summary, grant_credits
 from .commerce.models import BillingNotification, CreditBatch
 from .commerce.tests import FIXTURE_CHANNELS
 from .models import (BillingAccount, Membership, StoreApiKey, StoreAppeal, StoreBetaAudit, StoreFile, StoreRun,
-                     StoreQuote, StoreTrialUse, StoreWorkflow)
+                     StoreQuote, StoreRunUnit, StoreTrialUse, StoreWorkflow)
 from .store_key_tests import StoreKeyBase, make_user
+from .store_v2_serializers import assert_seller_payload_clean
 
 PNG = b'\x89PNG\r\n\x1a\n' + b'\x00' * 40
 ITEM = {'item_no': 1, 'rule_ref': {'control_code': 'L-01'}, 'category': 'legal', 'verdict': 'not_compliant',
@@ -538,9 +539,11 @@ class AppealTests(WebRunBase):
         self.assertEqual((appeal.notice_failure, appeal.decided_by), ('NO_CONTACT', 'LL'))
         batch = CreditBatch.objects.get(source_key=f'store-appeal:{appeal.number}')
         self.assertEqual((batch.source, batch.initial_quantity), ('purchased', '10'))
+        self.assertEqual(batch.entries.get().event_key, f'appeal_refund:{appeal.number}:{run.number}')
         self.assertGreater(batch.expires_at, timezone.now() + timedelta(days=364))
         self.assertEqual(StoreRun.objects.get(pk=run.pk).refunded, 10)
         self.assertEqual(self.balance()['available'], '90')
+        self.assertEqual(self.balance()['refunded'], '10')
         self.assertTrue(BillingNotification.objects.filter(type='store_appeal_decided', recipient_user=self.owner).exists())
         with self.assertRaisesMessage(CommandError, 'APPEAL_DECIDED'):
             call_command('store_appeal_decide', appeal.number, '--upheld', '1', '--rejected', '2', '--reason', 'x',
@@ -548,12 +551,85 @@ class AppealTests(WebRunBase):
         detail = self.detail(run.number)
         decided = detail['appeal']
         self.assertEqual((decided['decisions'], decided['refund_credits']), ({'1': 'upheld', '2': 'rejected'}, 10))
+        self.assertEqual((decided['decided_credits_refunded'], decided['decision_reason'],
+                          decided['reviewer_role_label'], decided['materials_count']),
+                         (10, '第 1 张误判', '律衡合规复核', 1))
+        self.assertNotIn('decided_by', decided)
+        self.assertNotIn('LL', json.dumps(decided, ensure_ascii=False))
+        assert_seller_payload_clean(detail)
         self.assertEqual((detail['can_accept'], detail['can_appeal']), (False, False))
         self.assertEqual(self.post(f'/api/store/runs/{run.number}/accept', {}).json()['error']['code'], 'APPEAL_DECIDED')
         review = self.client.get('/api/store/runs', {'view': 'review'}).json()
         self.assertNotIn(run.number, [item['run_id'] for item in review['items']])
         usage = self.client.get('/api/store/usage', {'group': 'workflow'}).json()['items'][0]
         self.assertEqual((usage['id'], usage['charged'], usage['refunded'], usage['units']), ('content-review', 20, 10, 3))
+
+    def test_partial_delivery_all_success_all_failed_and_v13_summary_fields(self):
+        self.grant('100')
+        self.run_once(1)
+
+        # Partial delivery: 3 paid images, 2 reviewed billable + 1 rejected
+        self.bench.rejected = ['u3']
+        partial_start = self.start(self.quote(3)['quote_id'])
+        partial_run = self.drive(partial_start['run_id'])
+        partial = self.detail(partial_run.number)
+        self.assertEqual((partial['is_partial_delivery'], partial['succeeded_units'], partial['failed_units'],
+                          partial['pending_units'], partial['total_units'],
+                          partial['unfrozen_credits'], partial['unit_price_credits']),
+                         (True, 2, 1, 0, 3, 10, 10))
+        # Ensure reviewed non-billable units also count as failed_units at terminal state.
+        unit = partial_run.unit_rows.get(position=2)
+        unit.state, unit.billable = 'reviewed', False
+        unit.save(update_fields=['state', 'billable'])
+        partial_run.billable_units = 1
+        partial_run.save(update_fields=['billable_units'])
+        partial_non_billable = self.detail(partial_run.number)
+        self.assertEqual((partial_non_billable['is_partial_delivery'], partial_non_billable['succeeded_units'],
+                          partial_non_billable['failed_units'], partial_non_billable['total_units']),
+                         (True, 1, 2, 3))
+
+        # All success
+        self.bench.rejected = []
+        ok_run = self.run_once(2)
+        ok = self.detail(ok_run.number)
+        self.assertEqual((ok['is_partial_delivery'], ok['succeeded_units'], ok['failed_units'],
+                          ok['pending_units'], ok['total_units'], ok['unfrozen_credits']),
+                         (False, 2, 0, 0, 2, 0))
+
+        # All failed
+        self.bench.submit_errors = [store_review.ReviewError('BAD_RESPONSE', retryable=False)]
+        failed_start = self.start(self.quote(1)['quote_id'])
+        failed = self.detail(failed_start['run_id'])
+        self.assertEqual((failed['is_partial_delivery'], failed['succeeded_units'], failed['failed_units'],
+                          failed['pending_units'], failed['total_units'], failed['unfrozen_credits']),
+                         (False, 0, 1, 0, 1, failed['max_credits']))
+        self.assertEqual(len(failed['retained_input_file_ids']), 1)
+
+        # V13 multi-unit single-row summary (non-terminal and terminal)
+        v13_quote = StoreQuote.objects.create(
+            code='QV13SUM01', account=self.account, workflow=ok_run.workflow, source='app',
+            category='吸奶器', units=5, unit_price=10, list_max=50, max_credits=50,
+            expires_at=timezone.now() + timedelta(days=1),
+        )
+        v13 = StoreRun.objects.create(
+            number='RV13SUM1', account=self.account, workflow=ok_run.workflow, quote=v13_quote,
+            source='app', started_by=self.owner, state='running', category='吸奶器', unit_price=10,
+            units=5, reserved=50, charged=0, billable_units=0,
+            retain_until=timezone.now() + timedelta(days=30),
+        )
+        StoreRunUnit.objects.create(run=v13, position=1, filename='batch.csv', state='reviewing')
+        running_dto = store_runs.run_dict(v13, detail=False, links=False)
+        self.assertEqual((running_dto['pending_units'], running_dto['succeeded_units'],
+                          running_dto['failed_units'], running_dto['total_units'],
+                          running_dto['is_partial_delivery']),
+                         (5, 0, 0, 5, False))
+        v13.state, v13.billable_units, v13.charged = 'delivered', 3, 30
+        v13.save(update_fields=['state', 'billable_units', 'charged'])
+        done_dto = store_runs.run_dict(v13, detail=False, links=False)
+        self.assertEqual((done_dto['pending_units'], done_dto['succeeded_units'],
+                          done_dto['failed_units'], done_dto['total_units'],
+                          done_dto['unfrozen_credits'], done_dto['is_partial_delivery']),
+                         (0, 3, 2, 5, 20, True))
 
     def test_accept_and_window(self):
         self.grant()

@@ -9,12 +9,13 @@ from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import Client, TestCase, override_settings
 from django.utils import timezone
 
-from . import desktop_auth, store_review
+from . import desktop_auth, store_review, store_runs
 from .commerce.billing import grant_credits
 from .desktop_auth_tests import AUDIENCE, CLIENT_ID, ISSUER, JWKS_URI, SCOPE, public_jwk, sign
-from .models import AuditEvent, BillingAccount, ExternalIdentity, Membership, StoreDemandSignup, StoreQuote, StoreRun, StoreWorkflow
+from .models import AuditEvent, BillingAccount, ExternalIdentity, Membership, StoreAppeal, StoreDemandSignup, StoreQuote, StoreRun, StoreWorkflow
 from .store_key_tests import make_user, personal
 from .store_run_tests import PNG, BenchMixin
+from .store_v2_serializers import assert_seller_payload_clean
 
 STORE_SCOPE = 'desktop.store'
 
@@ -218,13 +219,85 @@ class DesktopStoreRunTests(DesktopStoreBase):
         self.bench.submit_errors = [store_review.ReviewError('BAD_RESPONSE', retryable=False)]
         run = self.start(self.quote(1)['quote_id'])
         self.assertEqual((run['state'], run['failure_code']), ('failed', 'INPUT_REJECTED'))
+        self.assertEqual((run['is_partial_delivery'], run['unfrozen_credits'], run['failed_units'],
+                          run['succeeded_units'], run['pending_units'], run['total_units']),
+                         (False, run['max_credits'], 1, 0, 0, 1))
+        self.assertEqual(len(run['retained_input_file_ids']), 1)
         retry = self.post(f"runs/{run['run_id']}/retry", {})
         self.assertEqual((retry.status_code, retry.json()['quote']['units']), (201, 1))
-        self.assertEqual(StoreQuote.objects.get(code=retry.json()['quote']['quote_id']).source, 'app')
+        retried_quote = retry.json()['quote']
+        self.assertEqual(StoreQuote.objects.get(code=retried_quote['quote_id']).source, 'app')
+        retried_run = self.start(retried_quote['quote_id'])
+        self.assertEqual(retried_run['retained_input_file_ids'], run['retained_input_file_ids'])
         other = self.identity('other')
         Membership.objects.create(account=self.account, user=other, role='billing_admin')
         refused = self.post(f"runs/{run['run_id']}/retry", {}, user=other)
         self.assertEqual((refused.status_code, refused.json()['error']['code']), (409, 'RUN_NOT_RETRYABLE'))
+
+    def test_desktop_appeal_materials_decision_billing_and_usage_round_trip(self):
+        self.grant('100')
+        trial_run = self.start(self.quote(1)['quote_id'])
+        self.drive(trial_run['run_id'])
+        self.assertEqual((trial_run['is_partial_delivery'],), (False,))
+
+        paid_run = self.start(self.quote(2)['quote_id'])
+        self.drive(paid_run['run_id'])
+        paid_detail = self.get(f"runs/{paid_run['run_id']}").json()['run']
+        self.assertEqual((paid_detail['charged'], paid_detail['unfrozen_credits'], paid_detail['is_partial_delivery'],
+                          paid_detail['succeeded_units'], paid_detail['failed_units'], paid_detail['total_units']),
+                         (20, 0, False, 2, 0, 2))
+
+        filed = self.post(f"runs/{paid_run['run_id']}/appeal", {
+            'units': ['1', '2'], 'item': 'legal', 'reason': '第 1 张误判',
+        })
+        self.assertEqual(filed.status_code, 200, filed.content)
+        added = self.post(f"runs/{paid_run['run_id']}/materials", {'note': '补充原图对比'})
+        self.assertEqual(added.status_code, 200, added.content)
+        open_appeal = added.json()['run']['appeal']
+        self.assertEqual((open_appeal['materials_count'], len(open_appeal['materials']),
+                          open_appeal['decided_credits_refunded'], open_appeal['reviewer_role_label']),
+                         (1, 1, 0, '律衡合规复核'))
+        assert_seller_payload_clean(added.json()['run'])
+
+        appeal = StoreAppeal.objects.get(run__number=paid_run['run_id'])
+        store_runs.decide_appeal(appeal, {'1': 'upheld', '2': 'rejected'}, '第 1 张确实误判', 'secret-op-name')
+
+        detail = self.get(f"runs/{paid_run['run_id']}").json()['run']
+        decided = detail['appeal']
+        self.assertEqual((decided['decided_credits_refunded'], decided['decision_reason'],
+                          decided['reviewer_role_label'], decided['materials_count']),
+                         (10, '第 1 张确实误判', '律衡合规复核', 1))
+        self.assertNotIn('decided_by', decided)
+        self.assertNotIn('secret-op-name', json.dumps(detail, ensure_ascii=False))
+        assert_seller_payload_clean(detail)
+
+        billing = self.client.get('/api/desktop/billing', **self.headers()).json()
+        self.assertEqual((billing['credits']['refunded'], billing['credits']['available']), ('10', '90'))
+
+        # Partial delivery of 3 paid images (2 reviewed billable + 1 rejected) emits reservation_unfreeze.
+        self.bench.rejected = ['u3']
+        partial_run = self.start(self.quote(3)['quote_id'])
+        self.drive(partial_run['run_id'])
+        partial = self.get(f"runs/{partial_run['run_id']}").json()['run']
+        self.assertEqual((partial['is_partial_delivery'], partial['succeeded_units'], partial['failed_units'],
+                          partial['pending_units'], partial['total_units'],
+                          partial['unfrozen_credits'], partial['unit_price_credits']),
+                         (True, 2, 1, 0, 3, 10, 10))
+
+        usage_items = self.client.get('/api/desktop/usage', **self.headers()).json()['items']
+        appeal_entry = next(row for row in usage_items if row['entry_category'] == 'appeal_refund')
+        self.assertEqual((appeal_entry['ledger_category'], appeal_entry['reference_type'],
+                          appeal_entry['appeal_number'], appeal_entry['run_number']),
+                         ('refund', 'appeal_refund', appeal.number, paid_run['run_id']))
+        unfreeze_entry = next(row for row in usage_items if row['entry_category'] == 'reservation_unfreeze')
+        self.assertEqual((unfreeze_entry['ledger_category'], unfreeze_entry['reference_type'],
+                          unfreeze_entry['run_number'], unfreeze_entry['appeal_number']),
+                         ('unfreeze', 'reservation_unfreeze', partial_run['run_id'], None))
+        self.assertNotEqual(appeal_entry['ledger_category'], unfreeze_entry['ledger_category'])
+        self.assertTrue(any(row['entry_category'] == 'run_reserve' and row['run_number'] == paid_run['run_id']
+                            and row['reference_type'] == 'store_run' for row in usage_items))
+        self.assertTrue(any(row['entry_category'] == 'run_charge' and row['run_number'] == paid_run['run_id']
+                            and row['reference_type'] == 'store_run' for row in usage_items))
 
     def test_quotes_and_runs_stay_inside_the_named_account_and_role(self):
         business = BillingAccount.objects.create(kind='business', name='众妙之门')

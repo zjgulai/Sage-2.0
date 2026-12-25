@@ -141,5 +141,5 @@ def desktop_subscriptions(request):
 @csrf_exempt
 def desktop_usage(request):
     def read(user, account, _account_ctx, http_request):
-        return credit_transactions_page(account, _offset(http_request))
+        return credit_transactions_page(account, _offset(http_request), include_categories=True)
     return _read(request, read)

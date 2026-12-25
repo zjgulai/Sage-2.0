@@ -509,28 +509,153 @@ def orders_page(account, offset=0):
             'next_offset': offset+50 if len(rows) > 50 else None}
 
 
-def credit_transactions_page(account, offset=0):
+def _is_appeal_refund_entry(batch, entry):
+    return entry.kind == "grant" and (
+        (entry.event_key or "").startswith("appeal_refund:")
+        or (batch.source_key or "").startswith("store-appeal:")
+    )
+
+
+def _parse_appeal_refund_refs(batch, entry):
+    event_key = entry.event_key or ""
+    appeal_no = None
+    run_no = None
+    if event_key.startswith("appeal_refund:"):
+        parts = event_key.split(":", 2)
+        if len(parts) >= 2:
+            appeal_no = parts[1].strip() or None
+        if len(parts) >= 3:
+            run_no = parts[2].strip() or None
+    source_key = batch.source_key or ""
+    if not appeal_no and source_key.startswith("store-appeal:"):
+        appeal_no = source_key[len("store-appeal:"):].strip() or None
+    return appeal_no, run_no
+
+
+def _classify_credit_entry(batch, row, known, run_by_res, appeal_refs, run_by_appeal):
+    if not known:
+        return {
+            'ledger_category': 'unknown',
+            'entry_category': 'unknown',
+            'reference_type': None,
+            'run_number': None,
+            'appeal_number': None,
+        }
+    if _is_appeal_refund_entry(batch, row):
+        appeal_no, run_no = appeal_refs.get(row.pk, (None, None))
+        return {
+            'ledger_category': 'refund',
+            'entry_category': 'appeal_refund',
+            'reference_type': 'appeal_refund',
+            'run_number': run_no or (run_by_appeal.get(appeal_no) if appeal_no else None),
+            'appeal_number': appeal_no,
+        }
+    r_no = run_by_res.get(str(row.reservation_id)) if row.reservation_id else None
+    if row.kind == 'refund':
+        return {
+            'ledger_category': 'refund',
+            'entry_category': 'credit_refund',
+            'reference_type': 'credit_refund',
+            'run_number': None,
+            'appeal_number': None,
+        }
+    if row.kind == 'release':
+        return {
+            'ledger_category': 'unfreeze',
+            'entry_category': 'reservation_unfreeze',
+            'reference_type': 'reservation_unfreeze',
+            'run_number': r_no,
+            'appeal_number': None,
+        }
+    if row.kind == 'unfreeze':
+        return {
+            'ledger_category': 'unfreeze',
+            'entry_category': 'credit_unfreeze',
+            'reference_type': 'credit_unfreeze',
+            'run_number': None,
+            'appeal_number': None,
+        }
+    if row.kind == 'reserve':
+        return {
+            'ledger_category': 'reserve',
+            'entry_category': 'run_reserve' if r_no else 'task_reserve',
+            'reference_type': 'store_run' if r_no else 'reservation',
+            'run_number': r_no,
+            'appeal_number': None,
+        }
+    if row.kind == 'freeze':
+        return {
+            'ledger_category': 'reserve',
+            'entry_category': 'credit_freeze',
+            'reference_type': 'credit_freeze',
+            'run_number': None,
+            'appeal_number': None,
+        }
+    if row.kind == 'settle':
+        return {
+            'ledger_category': 'charge',
+            'entry_category': 'run_charge' if r_no else 'task_charge',
+            'reference_type': 'store_run' if r_no else 'reservation',
+            'run_number': r_no,
+            'appeal_number': None,
+        }
+    return {
+        'ledger_category': 'grant',
+        'entry_category': 'subscription_grant' if batch.source == 'subscription' else 'purchased_grant',
+        'reference_type': 'order' if batch.order_id else 'grant',
+        'run_number': None,
+        'appeal_number': None,
+    }
+
+
+def credit_transactions_page(account, offset=0, *, include_categories=False):
     """Read persisted Credits movements; no synthetic expiry or running balance."""
     if type(offset) is not int or not 0 <= offset <= 999999999:
         raise ValueError('INVALID_REQUEST')
     query = CreditEntry.objects.filter(batch__account=account)
     rows = list(query.select_related('batch__order','batch__seat__subscription','reservation')
         .order_by('-id')[offset:offset+51])
-    items = []
+    page_rows = rows[:50]
     kinds = ('grant','reserve','settle','release','freeze','unfreeze','refund')
-    for row in rows[:50]:
+    run_by_res = {}
+    appeal_refs = {}
+    run_by_appeal = {}
+    if include_categories:
+        from backend.models import StoreAppeal, StoreRun
+        res_ids = {str(row.reservation_id) for row in page_rows if row.reservation_id}
+        if res_ids:
+            run_by_res = dict(
+                StoreRun.objects.filter(account=account, reservation_id__in=res_ids)
+                .values_list('reservation_id', 'number')
+            )
+        appeal_refs = {
+            row.pk: _parse_appeal_refund_refs(row.batch, row)
+            for row in page_rows
+            if row.kind in kinds and _is_appeal_refund_entry(row.batch, row)
+        }
+        appeal_nos = {appeal_no for appeal_no, run_no in appeal_refs.values() if appeal_no and not run_no}
+        if appeal_nos:
+            run_by_appeal = dict(
+                StoreAppeal.objects.filter(account=account, number__in=appeal_nos)
+                .values_list('number', 'run__number')
+            )
+    items = []
+    for row in page_rows:
         batch = row.batch
         if ((row.reservation_id and row.reservation.account_id != account.pk) or
             (batch.order_id and batch.order.account_id != account.pk) or
             (batch.seat_id and batch.seat.subscription.account_id != account.pk)):
             raise ValueError('LEDGER_INCONSISTENT')
         known = row.kind in kinds
-        items.append({'id':str(row.pk),'kind':row.kind if known else 'unknown',
+        item = {'id':str(row.pk),'kind':row.kind if known else 'unknown',
             'quantity':_text(_quantity(row.quantity)) if known else None,
             'batch_id':str(batch.pk),'source':batch.source if batch.source in ('subscription','purchased') else 'unknown',
             'order_id':str(batch.order_id) if batch.order_id else None,
             'reservation_id':str(row.reservation_id) if row.reservation_id else None,
-            'seat_id':str(batch.seat_id) if batch.seat_id else None,'occurred_at':row.created_at.isoformat()})
+            'seat_id':str(batch.seat_id) if batch.seat_id else None,'occurred_at':row.created_at.isoformat()}
+        if include_categories:
+            item.update(_classify_credit_entry(batch, row, known, run_by_res, appeal_refs, run_by_appeal))
+        items.append(item)
     return {'account_id':str(account.pk),'items':items,'offset':offset,
             'next_offset':offset+50 if len(rows)>50 else None,'total':query.count()}
 
@@ -697,12 +822,16 @@ def credit_refund_assessment(account, order_id):
 
 def _balances(batch):
     values = {key: Fraction(0) for key in ('available', 'reserved', 'consumed', 'frozen', 'refunded')}
+    cash_refunded = Fraction(0)
+    appeal_refunded = Fraction(0)
     granted = Fraction(0)
     for entry in batch.entries.all().order_by("id"):
         quantity = _quantity(entry.quantity, positive=True)
         if entry.kind == "grant":
             values["available"] += quantity
             granted += quantity
+            if _is_appeal_refund_entry(batch, entry):
+                appeal_refunded += quantity
         elif entry.kind == "reserve":
             values["available"] -= quantity
             values["reserved"] += quantity
@@ -720,13 +849,15 @@ def _balances(batch):
             values['available'] += quantity
         elif entry.kind == 'refund':
             values['frozen'] -= quantity
-            values['refunded'] += quantity
+            cash_refunded += quantity
         else:
             raise ValueError("LEDGER_INCONSISTENT")
-        if min(values.values()) < 0:
+        if min(values['available'], values['reserved'], values['consumed'], values['frozen'], cash_refunded) < 0:
             raise ValueError("LEDGER_INCONSISTENT")
-    if granted != _quantity(batch.initial_quantity) or sum(values.values()) != granted:
+    partition_sum = values['available'] + values['reserved'] + values['consumed'] + values['frozen'] + cash_refunded
+    if granted != _quantity(batch.initial_quantity) or partition_sum != granted:
         raise ValueError("LEDGER_INCONSISTENT")
+    values['refunded'] = cash_refunded + appeal_refunded
     return values
 
 
@@ -948,11 +1079,12 @@ def record_billing_findings(account):
 
 
 @transaction.atomic
-def grant_credits(account, source, source_key, quantity, expires_at, *, order=None):
+def grant_credits(account, source, source_key, quantity, expires_at, *, order=None, event_key="grant"):
     """Internal entitlement delivery, not a route for arbitrary balance edits."""
     account = _lock_account(account)
     amount = _quantity(quantity, positive=True)
     _identifier(source_key)
+    _identifier(event_key)
     _datetime(expires_at)
     if source not in {"subscription", "purchased"} or (order and order.account_id != account.pk):
         raise ValueError("INVALID_GRANT")
@@ -963,7 +1095,7 @@ def grant_credits(account, source, source_key, quantity, expires_at, *, order=No
             raise ValueError("IDEMPOTENCY_CONFLICT")
         return {"id": str(existing.pk)}
     batch = CreditBatch.objects.create(account=account, source=source, source_key=source_key, order=order, initial_quantity=_text(amount), expires_at=expires_at)
-    CreditEntry.objects.create(batch=batch, kind="grant", quantity=_text(amount), event_key="grant")
+    CreditEntry.objects.create(batch=batch, kind="grant", quantity=_text(amount), event_key=event_key)
     return {"id": str(batch.pk)}
 
 

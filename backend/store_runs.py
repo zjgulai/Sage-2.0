@@ -1386,7 +1386,7 @@ def decide_appeal(appeal, decisions, reason, operator):
         refund = refund_for(appeal, decisions)
         if refund:
             batch = grant_credits(appeal.account, 'purchased', f'store-appeal:{appeal.number}', str(refund),
-                                  now + REFUND_VALIDITY)
+                                  now + REFUND_VALIDITY, event_key=f'appeal_refund:{appeal.number}:{run.number}')
             appeal.refund_batch = batch['id']
             run.refunded += refund
             run.save(update_fields=['refunded', 'updated_at'])
@@ -1507,6 +1507,9 @@ def category_summary(units):
              'covered': key not in uncovered or totals[key] > 0} for key in totals]
 
 
+APPEAL_REVIEWER_ROLE_LABEL = '律衡合规复核'
+
+
 def appeal_dict(appeal):
     if appeal is None:
         return None
@@ -1515,20 +1518,51 @@ def appeal_dict(appeal):
     return {'number': appeal.number, 'state': appeal.state, 'units': appeal.units, 'item': appeal.item,
             'reason': appeal.reason, 'files': len(appeal.file_ids), 'created_at': _when(appeal.created_at),
             'materials': materials,
+            'materials_count': len(materials),
             'decisions': appeal.decisions if appeal.state == 'decided' else None,
             'decision_reason': appeal.decision_reason if appeal.state == 'decided' else '',
-            'decided_at': _when(appeal.decided_at), 'refund_credits': appeal.refund_credits}
+            'decided_at': _when(appeal.decided_at), 'refund_credits': appeal.refund_credits,
+            'decided_credits_refunded': appeal.refund_credits if appeal.state == 'decided' else 0,
+            'reviewer_role_label': APPEAL_REVIEWER_ROLE_LABEL}
 
 
 def run_dict(run, *, detail=False, links=True):
     from .store_keys import display
-    units = list(run.unit_rows.order_by('position'))
+    now = timezone.now()
+    units = list(run.unit_rows.select_related('file').order_by('position'))
     appeal = StoreAppeal.objects.filter(run=run).first()
     done = sum(unit.state in UNIT_DONE for unit in units)
+    if len(units) == 1 and run.units > 1:
+        if run.state in TERMINAL:
+            pending_units = 0
+            succeeded_units = run.billable_units if run.state == 'delivered' else 0
+            failed_units = max(0, run.units - succeeded_units)
+        else:
+            pending_units = run.units
+            succeeded_units = 0
+            failed_units = 0
+        total_units = run.units
+    else:
+        pending_units = sum(1 for u in units if u.state in ('queued', 'reviewing'))
+        failed_units = sum(
+            1 for u in units
+            if u.state in ('rejected', 'failed', 'cancelled')
+            or (run.state in TERMINAL and u.state == 'reviewed' and not u.billable)
+        )
+        succeeded_units = len(units) - pending_units - failed_units
+        total_units = len(units)
+    retained_input_file_ids = (
+        [
+            str(u.file_id) for u in units
+            if u.file_id and (u.file is None or (u.file.deleted_at is None and u.file.expires_at > now))
+        ]
+        if run.purged_at is None else []
+    )
+    unfrozen_credits = max(0, run.reserved - run.charged) if (run.state in TERMINAL and not run.settle_error) else 0
     open_window = _window_open(run)
     deliverables = []
     if run.workflow_id in (SENTIMENT_SLUG, *V13_SLUGS) and run.state == 'delivered' and run.purged_at is None:
-        expires = min(timezone.now() + LINK_TTL, run.retain_until)
+        expires = min(now + LINK_TTL, run.retain_until)
         for row in run.deliverables.order_by('kind'):
             item = {'kind': row.kind, 'filename': row.filename, 'size': row.size, 'content_type': row.content_type}
             if links and row.storage_name:
@@ -1543,9 +1577,13 @@ def run_dict(run, *, detail=False, links=True):
         'started_by': run.started_by.first_name if run.started_by_id else '',
         'confirmed_by': run.confirmed_by.first_name if run.confirmed_by_id else '',
         'category': run.category, 'units': run.units, 'progress': {'done': done, 'total': len(units)},
+        'pending_units': pending_units, 'succeeded_units': succeeded_units,
+        'failed_units': failed_units, 'total_units': total_units,
         'beta': run.beta, 'trial_units': run.trial_units, 'unit_price': run.unit_price,
+        'unit_price_credits': run.unit_price,
         'price_placeholder': run.quote.price_placeholder, 'reserved': run.reserved if run.state in ('queued', 'running') or run.settle_error else 0,
         'max_credits': run.reserved, 'charged': run.charged, 'list_charge': run.list_charge, 'refunded': run.refunded,
+        'unfrozen_credits': unfrozen_credits,
         'billable_units': run.billable_units, 'free_units': run.free_units, 'failure_code': run.failure_code,
         'sample_size': run.sample_size, 'sample_tier': run.sample_tier,
         'input': run.engine.get('input') if detail and run.workflow_id in (SENTIMENT_SLUG, *V13_SLUGS) else None,
@@ -1556,12 +1594,14 @@ def run_dict(run, *, detail=False, links=True):
         'can_accept': open_window and appeal is None,
         'can_appeal': open_window and appeal is None, 'appeal': appeal_dict(appeal),
         'purged': run.purged_at is not None, 'retain_until': _when(run.retain_until),
+        'retained_input_file_ids': retained_input_file_ids,
+        'is_partial_delivery': bool(run.state in TERMINAL and run.billable_units > 0 and failed_units > 0),
         'unit_rows': [unit_dict(run, unit, detail=detail, links=links) for unit in units]}
     if detail:
         result['categories'] = category_summary(units)
         result['engine'] = {'snapshot': run.engine.get('snapshot'), 'estimated_seconds': run.engine.get('estimated_seconds')}
     if links and run.state in ('delivered', 'cancelled') and run.purged_at is None and any(unit.state in ('reviewed', 'no_content') for unit in units):
-        expires = min(timezone.now() + LINK_TTL, run.retain_until)
+        expires = min(now + LINK_TTL, run.retain_until)
         result['summary_csv'] = {'zh': signed_link('download', f'{run.number}/summary-zh.csv', expires),
                                  'en': signed_link('download', f'{run.number}/summary-en.csv', expires)}
     return result
