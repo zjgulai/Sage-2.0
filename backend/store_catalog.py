@@ -9,7 +9,7 @@ DETAILS = {
         'summary': ('按设计规范和合规规则审核商品或场景图片：测量物体之间的安全距离，并对法务合规、措辞、平台规则、设计常识逐项给出是否符合。',
                     'Reviews product and scene images against design specs and compliance rules: measures safety distances between objects and gives a pass or fail for each legal, wording, platform and design rule.'),
         'unit': ('每张图一份审核报告', 'One review report per image'),
-        'price': ('10 credits / 图（占位价）', '10 credits / image (placeholder price)'),
+        'price': ('10 credits / 图', '10 credits / image'),
         'inputs': (('一组图片，最多 20 张；png、jpg、webp，单张小于 20 MB',
                     '品类：吸奶器、婴幼儿、家纺、家居、喂养、服纺、护肤、孕产、快消（选一个）',
                     '审核规范：平台通用规范；暂不支持上传自己的规范'),
@@ -48,8 +48,8 @@ DETAILS = {
         'scene': ('证据收集与监测', 'Evidence and monitoring'),
         'summary': ('按你给的来源和条件，采集电商平台和社媒的公开数据，交付结构化数据集，每条记录都带出处。',
                     'Give the sources and filters; get public e-commerce and social data as a structured dataset with a source for every record.'),
-        'unit': ('每条有效记录', 'One valid record'),
-        'price': ('1 credit / 条（占位价）', '1 credit / record (placeholder price)'),
+        'unit': ('每次采集任务（1–500 条有效记录）', 'One collection run (1–500 valid records)'),
+        'price': ('20 credits / 次', '20 credits / run'),
         'inputs': (('来源平台（首批：TikTok、Instagram、Reddit、Amazon、YouTube）', '关键词、店铺、商品链接或账号',
                     '时间范围、需要的字段、最多条数'),
                    ('Source platform (first release: TikTok, Instagram, Reddit, Amazon, YouTube)',
@@ -69,7 +69,7 @@ DETAILS = {
         'summary': ('读取你的广告报表，按广告域知识库的诊断方法找出问题，并给出调整建议。',
                     'Reads your ad reports, finds issues with the diagnosis methods in the ad knowledge base and suggests adjustments.'),
         'unit': ('每份诊断报告', 'One diagnosis report'),
-        'price': ('200 credits / 份（占位价）', '200 credits / report (placeholder price)'),
+        'price': ('200 credits / 份', '200 credits / report'),
         'inputs': (('广告报表导出文件（一期：Meta、TikTok；Amazon 后开）', '店铺和品类', '诊断周期、目标（例如 ROAS 或 CPA）'),
                    ('Exported ad report files (first release: Meta and TikTok; Amazon comes later)',
                     'Your shop and category', 'Diagnosis period and target (for example ROAS or CPA)')),
@@ -104,7 +104,7 @@ DETAILS = {
         'summary': ('给一个 Amazon 商品，采集近 90 天内的公开评论，按主题编码，交付情绪与主题报告、评论明细和主题编码表。',
                     'Give one Amazon product; public reviews from the last 90 days are collected and coded by topic, then delivered as a sentiment and topic report, a review sheet and a topic-coding sheet.'),
         'unit': ('每份交付（一个商品、一个时间窗）', 'One delivery (one product, one time window)'),
-        'price': ('200 credits / 份（占位价）', '200 credits / delivery (placeholder price)'),
+        'price': ('200 credits / 份', '200 credits / delivery'),
         'inputs': (('Amazon 商品链接或 ASIN', '评论时间窗：默认近 90 天',
                     '可选：已授权的 Amazon 卖家连接（只读，用于核对变体、避免混款）'),
                    ('An Amazon product link or ASIN', 'Review window: last 90 days by default',
@@ -124,7 +124,7 @@ DETAILS = {
         'summary': ('聚合目标品类或竞品评论证据，按未满足需求、差评痛点与改良方向输出机会洞察报告与支撑清单。',
                     'Aggregate category or competitor review evidence into prioritized unmet needs, pain points, and product opportunity recommendations.'),
         'unit': ('每份洞察报告（一个对象/品类）', 'One insight report (one product or category)'),
-        'price': ('200 credits / 份（占位价）', '200 credits / report (placeholder price)'),
+        'price': ('200 credits / 份', '200 credits / report'),
         'inputs': (('Amazon 商品链接、ASIN 或品类范围', '可选：对比竞品 ASIN 列表与关注维度'),
                    ('Amazon product URL, ASIN or category scope', 'Optional: competitor ASIN list and focus dimensions')),
         'deliverable': ('三件：VOC 机会点与改良路线图报告（Markdown）、需求证据评论 CSV、优先机会聚类表 CSV。',
@@ -142,7 +142,7 @@ DETAILS = {
         'summary': ('基于公开评价与星级结构计算代理 NPS 区间及推荐/贬损核心归因，帮助监控老品口碑变化。',
                     'Estimate proxy NPS bands plus promoter/detractor drivers from public ratings and reviews to track product sentiment shifts.'),
         'unit': ('每份测算报告（一个商品、一个时间窗）', 'One estimation report (one product, one time window)'),
-        'price': ('150 credits / 份（占位价）', '150 credits / report (placeholder price)'),
+        'price': ('150 credits / 份', '150 credits / report'),
         'inputs': (('Amazon 商品链接或 ASIN', '测算时间窗（默认近 90 天）'),
                    ('Amazon product URL or ASIN', 'Estimation window (last 90 days by default)')),
         'deliverable': ('三件：VOC NPS 测算报告（含口径说明）、评论评分明细 CSV、推荐与贬损归因表 CSV。',
@@ -158,10 +158,10 @@ DETAILS = {
 
 
 # (credits per result unit, still a placeholder). A placeholder price blocks listing.
-PRICES = {'content-review': (10, True), 'storyboard': (300, True), 'data-collect': (1, True),
-          'ad-diagnosis': (200, True), 'viral-remake': (300, True),
-          'user-sentiment-analysis': (200, True), 'voc-opportunity-insight': (200, True),
-          'voc-nps-estimation': (150, True)}
+PRICES = {'content-review': (10, False), 'storyboard': (300, True), 'data-collect': (20, False),
+          'ad-diagnosis': (200, False), 'viral-remake': (300, True),
+          'user-sentiment-analysis': (200, False), 'voc-opportunity-insight': (200, False),
+          'voc-nps-estimation': (150, False)}
 
 
 def describe(slug, lang):

@@ -1,6 +1,12 @@
 'use client';
 
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
+import {
+  buildDynamicExitTargets,
+  normalizeOwnedCapabilityRecords,
+} from '@/lib/access-plan-live';
+import { storeFetchJson } from '@/lib/api-client';
+import { fetchCatalogWithFallback } from '@/lib/catalog-data';
 import {
   SYNTHETIC_EXIT_RECORDS,
   type ExitGovernanceRecord,
@@ -70,11 +76,57 @@ export function ExitImpactView({
     (s) => s.verifyPendingExitOrder,
   );
 
-  const fp = useGovernanceFilteredPagination(SYNTHETIC_EXIT_RECORDS);
+  const [targets, setTargets] = useState<readonly ExitGovernanceRecord[]>(
+    SYNTHETIC_EXIT_RECORDS,
+  );
+  const [targetsLoading, setTargetsLoading] = useState(true);
 
-  const activeExitRecord: ExitGovernanceRecord =
-    SYNTHETIC_EXIT_RECORDS.find((r) => r.slug === selectedExitSlug) ??
-    SYNTHETIC_EXIT_RECORDS[0]!;
+  useEffect(() => {
+    let active = true;
+    const ownedUrl =
+      locale === 'en'
+        ? '/api/store/v1/governance/owned?' +
+          new URLSearchParams({ lang: 'en' }).toString()
+        : '/api/store/v1/governance/owned';
+
+    const loadTargets = async (): Promise<void> => {
+      setTargetsLoading(true);
+      const [ownedRes, catalogRes] = await Promise.allSettled([
+        storeFetchJson<unknown>(ownedUrl, { method: 'GET', timeoutMs: 4_000 }),
+        fetchCatalogWithFallback(locale),
+      ]);
+      if (!active) return;
+
+      const ownedItems =
+        ownedRes.status === 'fulfilled'
+          ? normalizeOwnedCapabilityRecords(ownedRes.value, []).records
+          : [];
+      const catalogItems =
+        catalogRes.status === 'fulfilled' ? catalogRes.value.items : [];
+      const nextTargets = buildDynamicExitTargets(
+        ownedItems,
+        catalogItems,
+        SYNTHETIC_EXIT_RECORDS,
+      );
+      setTargets(nextTargets);
+      setTargetsLoading(false);
+    };
+    void loadTargets();
+    return () => {
+      active = false;
+    };
+  }, [locale]);
+
+  const fp = useGovernanceFilteredPagination(targets);
+
+  const activeExitRecord: ExitGovernanceRecord | null =
+    targets.find((r) => r.slug === selectedExitSlug) ?? targets[0] ?? null;
+
+  useEffect(() => {
+    if (activeExitRecord && activeExitRecord.slug !== selectedExitSlug) {
+      setSelectedExitSlug(activeExitRecord.slug);
+    }
+  }, [activeExitRecord, selectedExitSlug, setSelectedExitSlug]);
 
   useEffect(() => {
     void loadHandoverCandidates();
@@ -82,8 +134,9 @@ export function ExitImpactView({
 
   // Load the server-side zero-side-effect impact preview whenever target changes.
   useEffect(() => {
+    if (!activeExitRecord) return;
     void loadExitPreview(activeExitRecord.slug);
-  }, [activeExitRecord.slug, loadExitPreview]);
+  }, [activeExitRecord?.slug, loadExitPreview]);
 
   const allRealLocks = exitPreview
     ? [...exitPreview.directBlockingLocks, ...exitPreview.sharedDependencyLocks]
@@ -92,6 +145,7 @@ export function ExitImpactView({
   const isLockedUnknown = exitPhase === 'UNKNOWN_PENDING_VERIFY';
   const isSubmitting = exitPhase === 'SUBMITTING';
   const canSubmit =
+    activeExitRecord !== null &&
     !isLockedUnknown &&
     !isSubmitting &&
     handoverAssignee.trim().length > 0 &&
@@ -101,7 +155,14 @@ export function ExitImpactView({
     <div className="space-y-5">
       {/* Hero */}
       <HairlineCard elevated className="space-y-3 p-5 sm:p-6">
-        <StatusBadge tone="primary">{dict.badge}</StatusBadge>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <StatusBadge tone="primary">{dict.badge}</StatusBadge>
+          {targetsLoading && (
+            <span className="text-xs text-on-surface-muted">
+              {locale === 'en' ? 'Syncing live targets…' : '正在同步治理目标…'}
+            </span>
+          )}
+        </div>
         <h1 className="text-2xl font-semibold tracking-tight text-on-surface sm:text-3xl">
           {dict.title}
         </h1>
@@ -124,7 +185,7 @@ export function ExitImpactView({
       />
 
       {/* Target Capability Selector Cards */}
-      {fp.pagedItems.length > 0 && (
+      {fp.pagedItems.length > 0 && activeExitRecord && (
         <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
           {fp.pagedItems.map((rec) => {
             const active = rec.slug === activeExitRecord.slug;
@@ -163,240 +224,251 @@ export function ExitImpactView({
       />
 
       {/* 6 Indivisible Independent Exit Steps Matrix + shared lock + handover */}
-      <HairlineCard className="space-y-5 p-5 sm:p-6">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-base font-semibold text-on-surface">
-            {dict.stepsHeading} ·{' '}
-            {locale === 'en'
-              ? activeExitRecord.nameEn
-              : activeExitRecord.nameZh}
-          </h2>
-          <span className="text-xs text-on-surface-muted tabular-nums">
-            <Numeric value={selectedExitSteps.length} /> / <Numeric value={6} />
-          </span>
-        </div>
-
-        <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
-          {ORDERED_EXIT_STEP_KEYS.map((stepKey) => {
-            const checked = selectedExitSteps.includes(stepKey);
-            const meta = dict.steps[stepKey];
-            return (
-              <label
-                key={stepKey}
-                className={`flex cursor-pointer items-start gap-3 rounded-md border p-3.5 text-xs spring-transition ${
-                  checked
-                    ? 'border-primary bg-surface-tint/60'
-                    : 'border-border bg-surface-soft'
-                }`}
-              >
-                <input
-                  type="checkbox"
-                  disabled={isLockedUnknown || isSubmitting}
-                  checked={checked}
-                  onChange={() => toggleExitStep(stepKey)}
-                  className="mt-0.5 h-4 w-4 accent-primary"
-                />
-                <div>
-                  <div className="font-semibold text-on-surface">
-                    {meta.title}
-                  </div>
-                  <p className="mt-1 leading-relaxed text-on-surface-muted">
-                    {meta.desc}
-                  </p>
-                </div>
-              </label>
-            );
-          })}
-        </div>
-
-        {/* Server Side-Effect-Free Impact Preview & Shared Dependency Locks */}
-        <div className="space-y-3 rounded-md border border-border bg-surface-soft p-4 text-xs">
+      {!activeExitRecord ? (
+        <HairlineCard tinted className="p-6 text-center text-xs text-on-surface-muted">
+          {locale === 'en'
+            ? 'No exit target capabilities available for this account.'
+            : '当前账户暂无可执行退出与卸载的能力目标。'}
+        </HairlineCard>
+      ) : (
+        <HairlineCard className="space-y-5 p-5 sm:p-6">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h3 className="font-semibold text-on-surface">
-              {dict.sharedLockHeading}
-            </h3>
-            <button
-              type="button"
-              disabled={exitPreviewLoading}
-              onClick={() => void loadExitPreview(activeExitRecord.slug)}
-              className="min-h-[32px] rounded-full border border-border bg-surface px-3 text-[11px] font-medium text-on-surface disabled:opacity-50"
-            >
-              {locale === 'en' ? 'Refresh impact preview' : '刷新影响评估'}
-            </button>
+            <h2 className="text-base font-semibold text-on-surface">
+              {dict.stepsHeading} ·{' '}
+              {locale === 'en'
+                ? activeExitRecord.nameEn
+                : activeExitRecord.nameZh}
+            </h2>
+            <span className="text-xs text-on-surface-muted tabular-nums">
+              <Numeric value={selectedExitSteps.length} /> /{' '}
+              <Numeric value={6} />
+            </span>
           </div>
 
-          {exitPreviewError && (
-            <p role="alert" className="font-medium text-error">
-              {exitPreviewError}
-            </p>
-          )}
-          {exitPreviewLoading && !exitPreview && (
-            <p className="text-on-surface-muted">
-              {locale === 'en'
-                ? 'Loading exit impact preview…'
-                : '正在加载退出影响评估…'}
-            </p>
-          )}
-          {exitPreview && (
-            <div className="flex flex-wrap gap-3 text-[11px] text-on-surface-muted tabular-nums">
-              <span>
-                {locale === 'en' ? 'In-flight runs' : '在途运行'}:{' '}
-                <Numeric value={exitPreview.inflightRunsCount} />
-              </span>
-              <span>
-                {locale === 'en' ? 'Open appeals' : '未结申诉'}:{' '}
-                <Numeric value={exitPreview.openAppealsCount} />
-              </span>
-              <span>
-                {locale === 'en' ? 'Unsettled reconciliations' : '未结清对账'}:{' '}
-                <Numeric value={exitPreview.unsettledReconciliationsCount} />
-              </span>
-            </div>
-          )}
-          {exitPreview?.blockedBySharedLock && (
-            <p role="alert" className="font-medium text-warning">
-              {locale === 'en'
-                ? 'Blocked by active shared dependency locks (409 SHARED_DEPENDENCY_LOCKED on unmount).'
-                : '存在活跃共享依赖锁，工作区卸载步骤将被服务端 409 SHARED_DEPENDENCY_LOCKED 阻断。'}
-            </p>
-          )}
-
-          {!exitPreview && !exitPreviewLoading && !exitPreviewError ? (
-            <p className="text-on-surface-muted">
-              {locale === 'en'
-                ? 'No impact preview loaded yet.'
-                : '尚未加载退出影响评估。'}
-            </p>
-          ) : allRealLocks.length === 0 && exitPreview ? (
-            <p className="text-on-surface-muted">{dict.sharedLockNone}</p>
-          ) : (
-            <ul className="space-y-2.5">
-              {allRealLocks.map((lock, idx) => (
-                <li
-                  key={`${lock.componentSlug}-${lock.lockedByWorkOrderRef}-${idx}`}
-                  data-shared-lock-item={lock.componentSlug}
-                  className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-primary/35 bg-surface px-3.5 py-2.5"
+          <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+            {ORDERED_EXIT_STEP_KEYS.map((stepKey) => {
+              const checked = selectedExitSteps.includes(stepKey);
+              const meta = dict.steps[stepKey];
+              return (
+                <label
+                  key={stepKey}
+                  className={`flex cursor-pointer items-start gap-3 rounded-md border p-3.5 text-xs spring-transition ${
+                    checked
+                      ? 'border-primary bg-surface-tint/60'
+                      : 'border-border bg-surface-soft'
+                  }`}
                 >
-                  <div className="flex items-start gap-2.5">
-                    <input
-                      type="checkbox"
-                      disabled
-                      checked={false}
-                      aria-label={`Locked ${lock.componentSlug}`}
-                      className="mt-0.5 h-4 w-4 cursor-not-allowed opacity-40"
-                    />
-                    <div>
-                      <div className="font-semibold text-on-surface">
-                        {locale === 'en'
-                          ? lock.componentNameEn
-                          : lock.componentNameZh}{' '}
-                        <code className="ml-1 rounded bg-surface-tint px-1.5 py-0.5 font-mono text-[11px] text-primary-text tabular-nums">
-                          {lock.lockedByWorkOrderRef}
-                        </code>
-                      </div>
-                      <div className="mt-0.5 text-[11px] text-on-surface-muted">
-                        {locale === 'en'
-                          ? lock.lockedByConsumerEn
-                          : lock.lockedByConsumerZh}
+                  <input
+                    type="checkbox"
+                    disabled={isLockedUnknown || isSubmitting}
+                    checked={checked}
+                    onChange={() => toggleExitStep(stepKey)}
+                    className="mt-0.5 h-4 w-4 accent-primary"
+                  />
+                  <div>
+                    <div className="font-semibold text-on-surface">
+                      {meta.title}
+                    </div>
+                    <p className="mt-1 leading-relaxed text-on-surface-muted">
+                      {meta.desc}
+                    </p>
+                  </div>
+                </label>
+              );
+            })}
+          </div>
+
+          {/* Server Side-Effect-Free Impact Preview & Shared Dependency Locks */}
+          <div className="space-y-3 rounded-md bg-surface-soft p-4 text-xs">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h3 className="font-semibold text-on-surface">
+                {dict.sharedLockHeading}
+              </h3>
+              <button
+                type="button"
+                disabled={exitPreviewLoading}
+                onClick={() => void loadExitPreview(activeExitRecord.slug)}
+                className="min-h-[32px] rounded-full border border-border bg-surface px-3 text-[11px] font-medium text-on-surface disabled:cursor-not-allowed disabled:text-on-surface-muted"
+              >
+                {locale === 'en' ? 'Refresh impact preview' : '刷新影响评估'}
+              </button>
+            </div>
+
+            {exitPreviewError && (
+              <p role="alert" className="font-medium text-error">
+                {exitPreviewError}
+              </p>
+            )}
+            {exitPreviewLoading && !exitPreview && (
+              <p className="text-on-surface-muted">
+                {locale === 'en'
+                  ? 'Loading exit impact preview…'
+                  : '正在加载退出影响评估…'}
+              </p>
+            )}
+            {exitPreview && (
+              <div className="flex flex-wrap gap-3 text-[11px] text-on-surface-muted tabular-nums">
+                <span>
+                  {locale === 'en' ? 'In-flight runs' : '在途运行'}:{' '}
+                  <Numeric value={exitPreview.inflightRunsCount} />
+                </span>
+                <span>
+                  {locale === 'en' ? 'Open appeals' : '未结申诉'}:{' '}
+                  <Numeric value={exitPreview.openAppealsCount} />
+                </span>
+                <span>
+                  {locale === 'en' ? 'Unsettled reconciliations' : '未结清对账'}:{' '}
+                  <Numeric value={exitPreview.unsettledReconciliationsCount} />
+                </span>
+              </div>
+            )}
+            {exitPreview?.blockedBySharedLock && (
+              <p role="alert" className="font-medium text-warning">
+                {locale === 'en'
+                  ? 'Blocked by active shared dependency locks (409 SHARED_DEPENDENCY_LOCKED on unmount).'
+                  : '存在活跃共享依赖锁，工作区卸载步骤将被服务端共享依赖保护锁阻断。'}
+              </p>
+            )}
+
+            {!exitPreview && !exitPreviewLoading && !exitPreviewError ? (
+              <p className="text-on-surface-muted">
+                {locale === 'en'
+                  ? 'No impact preview loaded yet.'
+                  : '尚未加载退出影响评估。'}
+              </p>
+            ) : allRealLocks.length === 0 && exitPreview ? (
+              <p className="text-on-surface-muted">{dict.sharedLockNone}</p>
+            ) : (
+              <ul className="space-y-2.5">
+                {allRealLocks.map((lock, idx) => (
+                  <li
+                    key={`${lock.componentSlug}-${lock.lockedByWorkOrderRef}-${idx}`}
+                    data-shared-lock-item={lock.componentSlug}
+                    className="flex flex-wrap items-center justify-between gap-3 rounded-md bg-surface px-3.5 py-2.5"
+                  >
+                    <div className="flex items-start gap-2.5">
+                      <input
+                        type="checkbox"
+                        disabled
+                        checked={false}
+                        aria-label={`Locked ${lock.componentSlug}`}
+                        className="mt-0.5 h-4 w-4 cursor-not-allowed"
+                      />
+                      <div>
+                        <div className="font-semibold text-on-surface">
+                          {locale === 'en'
+                            ? lock.componentNameEn
+                            : lock.componentNameZh}{' '}
+                          <code className="ml-1 rounded bg-surface-tint px-1.5 py-0.5 font-mono text-[11px] text-primary-text tabular-nums">
+                            {lock.lockedByWorkOrderRef}
+                          </code>
+                        </div>
+                        <div className="mt-0.5 text-[11px] text-on-surface-muted">
+                          {locale === 'en'
+                            ? lock.lockedByConsumerEn
+                            : lock.lockedByConsumerZh}
+                        </div>
                       </div>
                     </div>
-                  </div>
-                  <StatusBadge tone="primary">
-                    {dict.sharedLockBadge}
-                  </StatusBadge>
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
+                    <StatusBadge tone="primary">
+                      {dict.sharedLockBadge}
+                    </StatusBadge>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
 
-        {/* Mandatory Handover Assignee Field (active account members only) */}
-        <div className="space-y-2 rounded-md border border-border bg-surface-soft p-4 text-xs">
-          <label className="block space-y-1.5">
-            <span className="font-semibold text-on-surface">
-              {dict.handoverLabel}
-            </span>
-            <input
-              type="text"
-              disabled={isLockedUnknown || isSubmitting}
-              value={handoverAssignee}
-              onChange={(e) => setHandoverAssignee(e.target.value)}
-              placeholder={
-                locale === 'en'
-                  ? 'Select an active member below (or enter member ID / username)'
-                  : '请选择下方活跃成员（或输入成员 ID / 用户名）'
-              }
-              className="min-h-[40px] w-full rounded border border-border bg-surface px-3 text-xs text-on-surface"
-            />
-          </label>
-          {handoverLoading && (
-            <p className="text-[11px] text-on-surface-muted">
-              {locale === 'en' ? 'Loading active members…' : '正在加载活跃成员…'}
-            </p>
-          )}
-          {handoverError && (
-            <p role="alert" className="text-[11px] font-medium text-error">
-              {handoverError}
-            </p>
-          )}
-          <div className="flex flex-wrap gap-1.5 pt-1">
-            {handoverCandidates.map((cand) => (
-              <button
-                key={cand.token}
-                type="button"
+          {/* Mandatory Handover Assignee Field (active account members only) */}
+          <div className="space-y-2 rounded-md bg-surface-soft p-4 text-xs">
+            <label className="block space-y-1.5">
+              <span className="font-semibold text-on-surface">
+                {dict.handoverLabel}
+              </span>
+              <input
+                type="text"
                 disabled={isLockedUnknown || isSubmitting}
-                onClick={() => setHandoverAssignee(cand.token)}
-                className="rounded-full border border-border bg-surface px-3 py-1 text-[11px] text-on-surface-muted hover:bg-surface-tint hover:text-primary-text"
-              >
-                + {locale === 'en' ? cand.labelEn : cand.labelZh}
-              </button>
-            ))}
+                value={handoverAssignee}
+                onChange={(e) => setHandoverAssignee(e.target.value)}
+                placeholder={
+                  locale === 'en'
+                    ? 'Select an active member below (or enter member ID / username)'
+                    : '请选择下方活跃成员（或输入成员 ID / 用户名）'
+                }
+                className="min-h-[40px] w-full rounded border border-border bg-surface px-3 text-xs text-on-surface"
+              />
+            </label>
+            {handoverLoading && (
+              <p className="text-[11px] text-on-surface-muted">
+                {locale === 'en'
+                  ? 'Loading active members…'
+                  : '正在加载活跃成员…'}
+              </p>
+            )}
+            {handoverError && (
+              <p role="alert" className="text-[11px] font-medium text-error">
+                {handoverError}
+              </p>
+            )}
+            <div className="flex flex-wrap gap-1.5 pt-1">
+              {handoverCandidates.map((cand) => (
+                <button
+                  key={cand.token}
+                  type="button"
+                  disabled={isLockedUnknown || isSubmitting}
+                  onClick={() => setHandoverAssignee(cand.token)}
+                  className="rounded-full border border-border bg-surface px-3 py-1 text-[11px] text-on-surface-muted hover:bg-surface-tint hover:text-primary-text disabled:cursor-not-allowed"
+                >
+                  + {locale === 'en' ? cand.labelEn : cand.labelZh}
+                </button>
+              ))}
+            </div>
           </div>
-        </div>
 
-        {exitValidationError && (
-          <div
-            role="alert"
-            className="rounded-md border border-error/40 bg-error-soft px-4 py-2.5 text-xs font-medium text-error"
-          >
-            {exitValidationError}
-          </div>
-        )}
-
-        {exitPhase === 'COMPLETED' && issuedExitCode && (
-          <div
-            data-exit-order-completed="true"
-            className="rounded-md border border-success/40 bg-success-soft px-4 py-3 text-xs font-medium text-success"
-          >
-            {dict.completedExitPrefix}{' '}
-            <code className="font-mono font-semibold tabular-nums">
-              {issuedExitCode}
-            </code>
-          </div>
-        )}
-
-        <div className="flex justify-end gap-3">
-          {isLockedUnknown ? (
-            <button
-              type="button"
-              onClick={() => void verifyPendingExitOrder()}
-              className="inline-flex min-h-[44px] items-center rounded-full bg-warning px-5 text-xs font-medium text-on-primary"
+          {exitValidationError && (
+            <div
+              role="alert"
+              className="rounded-md border border-error/40 bg-error-soft px-4 py-2.5 text-xs font-medium text-error"
             >
-              {dict.unknownVerifyBtn}
-            </button>
-          ) : (
-            <button
-              type="button"
-              data-exit-submit-btn="true"
-              disabled={!canSubmit}
-              onClick={() => void submitExitOrder(allRealLocks)}
-              className="inline-flex min-h-[44px] items-center rounded-full bg-primary px-6 text-xs font-medium text-on-primary hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-45 sm:text-sm"
-            >
-              {isSubmitting ? dict.submittingExitBtn : dict.submitExitBtn}
-            </button>
+              {exitValidationError}
+            </div>
           )}
-        </div>
-      </HairlineCard>
+
+          {exitPhase === 'COMPLETED' && issuedExitCode && (
+            <div
+              data-exit-order-completed="true"
+              className="rounded-md border border-success/40 bg-success-soft px-4 py-3 text-xs font-medium text-success"
+            >
+              {dict.completedExitPrefix}{' '}
+              <code className="font-mono font-semibold tabular-nums">
+                {issuedExitCode}
+              </code>
+            </div>
+          )}
+
+          <div className="flex justify-end gap-3">
+            {isLockedUnknown ? (
+              <button
+                type="button"
+                onClick={() => void verifyPendingExitOrder()}
+                className="inline-flex min-h-[44px] items-center rounded-full bg-warning px-5 text-xs font-medium text-on-primary"
+              >
+                {dict.unknownVerifyBtn}
+              </button>
+            ) : (
+              <button
+                type="button"
+                data-exit-submit-btn="true"
+                disabled={!canSubmit}
+                onClick={() => void submitExitOrder(allRealLocks)}
+                className="inline-flex min-h-[44px] items-center rounded-full bg-primary px-6 text-xs font-medium text-on-primary hover:bg-primary-hover disabled:cursor-not-allowed disabled:bg-surface-soft disabled:text-on-surface-muted sm:text-sm"
+              >
+                {isSubmitting ? dict.submittingExitBtn : dict.submitExitBtn}
+              </button>
+            )}
+          </div>
+        </HairlineCard>
+      )}
     </div>
   );
 }

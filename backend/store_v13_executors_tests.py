@@ -14,7 +14,7 @@ from unittest.mock import patch
 from django.test import override_settings
 from django.utils import timezone
 
-from . import store_runs, store_v13_executors
+from . import store_catalog, store_runs, store_v13_executors
 from .commerce.billing import grant_credits
 from .models import ExecutionLedger, StoreRun, StoreWorkflow
 from .store_key_tests import StoreKeyBase
@@ -171,7 +171,7 @@ class V13ExecutorsTests(StoreKeyBase):
         self.assertEqual((final_ad['state'], final_ad['charged']), ('delivered', 200))
         self.assertEqual(len(final_ad['deliverables']), 3)
 
-        # Data collection: empty match -> 0 charge, then valid deduped corpus -> charge exact valid count
+        # Data collection: empty match -> 0 charge, then valid deduped corpus -> fixed per-run charge (20 credits)
         with override_settings(STORE_V13_DATA_COLLECT_CORPUS=[
             {'platform': 'TikTok', 'title': 'missing url only'},
         ]):
@@ -197,12 +197,16 @@ class V13ExecutorsTests(StoreKeyBase):
             'workflow': 'external-data-collection',
             'inputs': {'platform': 'TikTok', 'query': 'pump', 'max_records': 10},
         })['structuredContent']
-        self.assertEqual((dc_quote['workflow'], dc_quote['max_credits']), ('data-collect', 10))
+        self.assertEqual(
+            (dc_quote['workflow'], dc_quote['units'], dc_quote['max_credits'], dc_quote['price_placeholder']),
+            ('data-collect', 1, 20, False),
+        )
         with override_settings(STORE_V13_DATA_COLLECT_CORPUS=collect_corpus):
             dc_started = self.call(key, 'sage_run', {'quote_id': dc_quote['quote_id'], 'idempotency_key': 'v13-dc-run-1'})
             dc_final = self.call(key, 'sage_get_run', {'run_id': dc_started['structuredContent']['run_id']})['structuredContent']
-        self.assertEqual((dc_final['state'], dc_final['billable_units'], dc_final['charged']), ('delivered', 2, 2))
+        self.assertEqual((dc_final['state'], dc_final['billable_units'], dc_final['charged']), ('delivered', 1, 20))
         dc_run = StoreRun.objects.get(number=dc_final['run_id'])
+        self.assertEqual(dc_run.sample_size, 2)
         dc_bytes = store_runs.read_file(dc_run.deliverables.get(kind='reviews').storage_name)
         self.assertIn(b"'+FORMULA nursing pump review", dc_bytes)
 
@@ -276,9 +280,20 @@ class V13ExecutorsTests(StoreKeyBase):
             run = self._quote_and_run_web({
                 'workflow': 'external-data-collection', 'platform': 'TikTok',
                 'query': 'pump', 'max_records': 500})
-        self.assertEqual((run.state, run.charged, run.billable_units), ('delivered', 500, 500))
+        self.assertEqual((run.state, run.charged, run.billable_units, run.sample_size), ('delivered', 20, 1, 500))
         self.assertEqual(store_runs.daily_used(self.account), 0)
-        self.assertEqual(store_runs.daily_used(self.account, workflow='data-collect'), 500)
+        self.assertEqual(store_runs.daily_used(self.account, workflow='data-collect'), 1)
+
+    def test_placeholder_workflows_remain_flagged(self):
+        for slug in ('storyboard', 'viral-remake'):
+            self.assertEqual(store_catalog.PRICES[slug], (300, True))
+            self.assertIn('占位价', store_catalog.describe(slug, 'zh')['price'])
+            self.assertIn('placeholder price', store_catalog.describe(slug, 'en')['price'])
+            funding = self.client.get(
+                f'/api/store/funding?workflow={slug}',
+                HTTP_X_BILLING_ACCOUNT=self.client.active,
+            ).json()
+            self.assertEqual((funding['unit_price'], funding['price_placeholder']), (300, True))
 
     def test_missing_corpus_file_fails_fast_zero_charge(self):
         with override_settings(

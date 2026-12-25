@@ -253,7 +253,7 @@ ASSET_REGISTRY: tuple[dict[str, Any], ...] = (
         ),
         deps_opt=(_dep('extension_package', 'category-rubric-maternity-baby', min_version='1.0.0'),),
         benchmarks=_CONTENT_REVIEW_BENCHMARKS,
-        trace_meta=_trace('ST-001', 'D02-PRODUCT', 'SCN-001', 'BVS-02', 'SSL-01', 'K2', 'WP-ST-001', ('D04-06', 'D04-07')),
+        trace_meta=_trace('ST-001', 'D02-PRODUCT', 'SCN-001', 'BVS-02', 'SSL-01', 'K2', 'WP-ST-001', ('D04-09',)),
     ),
     _wf_entry(
         'storyboard', biz_domain_id=5, problem_family='video_creative', interface_l4='declarative_preview',
@@ -285,7 +285,7 @@ ASSET_REGISTRY: tuple[dict[str, Any], ...] = (
             _dep('tool_service', 'web-direct-upload-channel', label='网页端条件任务发起'),
         ),
         fixture_ref='SYN0000103', clause_prefix='PUB-DATA',
-        trace_meta=_trace('ST-003', 'D04-CHANNEL', 'SCN-002', 'BVS-01', 'SSL-03', 'K1', 'WP-ST-003', ('D04-03', 'D07-02')),
+        trace_meta=_trace('ST-003', 'D04-CHANNEL', 'SCN-002', 'BVS-01', 'SSL-03', 'K1', 'WP-ST-003', ('D06-11',)),
     ),
     _wf_entry(
         'ad-diagnosis', biz_domain_id=5, problem_family='ad_attribution', interface_l4='web_and_mcp',
@@ -302,7 +302,7 @@ ASSET_REGISTRY: tuple[dict[str, Any], ...] = (
             _dep('tool_service', 'store-remote-mcp-gateway', label='远程 MCP 传入结构化报表行'),
         ),
         fixture_ref='SYN0000102', clause_prefix='AD-DIAG',
-        trace_meta=_trace('ST-004', 'D05-GROWTH', 'SCN-005', 'BVS-01', 'SSL-04', 'K2', 'WP-ST-004', ('D04-04', 'D01-03')),
+        trace_meta=_trace('ST-004', 'D05-GROWTH', 'SCN-005', 'BVS-01', 'SSL-04', 'K2', 'WP-ST-004', ('D04-12',)),
     ),
     _wf_entry(
         'viral-remake', biz_domain_id=5, problem_family='video_creative', interface_l4='declarative_preview',
@@ -338,7 +338,7 @@ ASSET_REGISTRY: tuple[dict[str, Any], ...] = (
         ),
         deps_opt=(_dep('workbench', 'voc-evidence-workbench', min_version='1.0.0'),),
         clause_prefix='VOC-SENT',
-        trace_meta=_trace('ST-006', 'D06-SERVICE', 'SCN-003', 'BVS-02', 'SSL-06', 'K2', 'WP-ST-006', ('D04-02', 'D01-05')),
+        trace_meta=_trace('ST-006', 'D06-SERVICE', 'SCN-003', 'BVS-02', 'SSL-06', 'K2', 'WP-ST-006', ('D02-01',)),
     ),
     _wf_entry(
         'voc-opportunity-insight', biz_domain_id=2, problem_family='opportunity_discovery', interface_l4='web_and_mcp',
@@ -359,7 +359,7 @@ ASSET_REGISTRY: tuple[dict[str, Any], ...] = (
         ),
         deps_opt=(_dep('extension_package', 'multi-market-locale-glossary', min_version='1.0.0'),),
         clause_prefix='VOC-OPP',
-        trace_meta=_trace('ST-007', 'D02-PRODUCT', 'SCN-003', 'BVS-02', 'SSL-07', 'K2', 'WP-ST-007', ('D04-02', 'D01-01')),
+        trace_meta=_trace('ST-007', 'D02-PRODUCT', 'SCN-003', 'BVS-02', 'SSL-07', 'K2', 'WP-ST-007', ('D04-06',)),
     ),
     _wf_entry(
         'voc-nps-estimation', biz_domain_id=6, problem_family='satisfaction_baseline', interface_l4='web_and_mcp',
@@ -376,7 +376,7 @@ ASSET_REGISTRY: tuple[dict[str, Any], ...] = (
             _dep('tool_service', 'store-remote-mcp-gateway', label='远程 MCP 调用'),
         ),
         fixture_ref='SYN0000103', clause_prefix='VOC-NPS',
-        trace_meta=_trace('ST-008', 'D06-SERVICE', 'SCN-006', 'BVS-03', 'SSL-08', 'K2', 'WP-ST-008', ('D04-02', 'D01-05')),
+        trace_meta=_trace('ST-008', 'D06-SERVICE', 'SCN-006', 'BVS-03', 'SSL-08', 'K2', 'WP-ST-008', ('D04-06',)),
     ),
     _declarative_entry(
         'cross-site-pricing-retrospective', asset_kind='workflow', biz_domain_id=4,

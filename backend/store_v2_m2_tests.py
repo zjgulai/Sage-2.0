@@ -33,7 +33,7 @@ from unittest.mock import patch
 import uuid
 
 from django.contrib.auth import get_user_model
-from django.test import Client, TestCase
+from django.test import Client, TestCase, override_settings
 
 from .desktop_governance.models import (
     CapabilityCandidateRecord,
@@ -773,17 +773,30 @@ class StoreV2InternalOfficialReviewTests(TestCase):
 
         # While PRICES still has placeholder=True, workflow listing is safely blocked (409)
         csrf_c = self._login_with_csrf(self.staff_publisher)
-        placeholder_blocked = self._post_json(
-            f'/api/store/internal/official/reviews/{rev_pub_no}/decide',
-            {'verdict': 'publish', 'decision_reason': '占位价未解除前探测'},
-            csrf_c,
-        )
+        with patch.dict('backend.store_catalog.PRICES', {'content-review': (10, True)}), \
+                override_settings(STORE_SUPPLY_ACTIVATION_ENABLED=True):
+            placeholder_blocked = self._post_json(
+                f'/api/store/internal/official/reviews/{rev_pub_no}/decide',
+                {'verdict': 'publish', 'decision_reason': '占位价未解除前探测'},
+                csrf_c,
+            )
         self.assertEqual(placeholder_blocked.status_code, 409)
         self.assertEqual(placeholder_blocked.json()['error']['code'], 'GATE_PRICING_PLACEHOLDER_BLOCKED')
         self.assertEqual(StoreWorkflow.objects.get(pk='content-review').status, 'preparing')
 
-        # Once real price is finalized (placeholder=False), publish succeeds atomically
-        with patch.dict('backend.store_catalog.PRICES', {'content-review': (10, False)}):
+        # With real price finalized (10, False) and default STORE_SUPPLY_ACTIVATION_ENABLED=False,
+        # publish is fail-closed with 409 STORE_SUPPLY_ACTIVATION_DISABLED.
+        disabled_blocked = self._post_json(
+            f'/api/store/internal/official/reviews/{rev_pub_no}/decide',
+            {'verdict': 'publish', 'decision_reason': '总闸关闭态探测'},
+            csrf_c,
+        )
+        self.assertEqual(disabled_blocked.status_code, 409)
+        self.assertEqual(disabled_blocked.json()['error']['code'], 'STORE_SUPPLY_ACTIVATION_DISABLED')
+        self.assertEqual(StoreWorkflow.objects.get(pk='content-review').status, 'preparing')
+
+        # With real price finalized and activation switch explicitly enabled, publish succeeds atomically
+        with override_settings(STORE_SUPPLY_ACTIVATION_ENABLED=True):
             pub_res = self._post_json(
                 f'/api/store/internal/official/reviews/{rev_pub_no}/decide',
                 {'verdict': 'publish', 'decision_reason': '五道准入硬门全过且正式定价已锁定，准予发布'},

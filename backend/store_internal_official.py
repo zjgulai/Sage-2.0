@@ -833,6 +833,21 @@ def review_decide(request: HttpRequest, review_number: str) -> JsonResponse:
                     '关联工作流仍处于占位价（price_placeholder=True），解除占位价前禁止签发上架。',
                 )
 
+        from .store_v2_supply_admission import (
+            OfficialReviewPublishRequiredError,
+            assert_supply_activation_enabled,
+        )
+
+        try:
+            assert_supply_activation_enabled()
+        except OfficialReviewPublishRequiredError:
+            return _internal_error(
+                request,
+                'STORE_SUPPLY_ACTIVATION_DISABLED',
+                409,
+                '当前环境未开启供给上架激活总闸（STORE_SUPPLY_ACTIVATION_ENABLED=False），禁止签发激活上架。',
+            )
+
         record.decided_by = request.user
         record.decided_at = now
         record.verdict = 'publish'

@@ -174,7 +174,7 @@ class TrialAndSettlementTests(WebRunBase):
         quote = self.quote(7)
         self.assertEqual((quote['units'], quote['trial_units'], quote['paid_units'], quote['max_credits']),
                          (7, 5, 2, 20))
-        self.assertEqual(quote['summary'], '首次免费试用 5 张 + 2 张按价：最多 20 credits（10 credits / 图 · 占位价）')
+        self.assertEqual(quote['summary'], '首次免费试用 5 张 + 2 张按价：最多 20 credits（10 credits / 图）')
         self.assertEqual((quote['funding']['available'], quote['blocked'], quote['needs_confirm']), ('100', None, False))
         self.bench.coverage['u6'] = {'coverage_state': 'missing'}
         self.bench.annotated.add('u1')
@@ -219,7 +219,7 @@ class TrialAndSettlementTests(WebRunBase):
 
         again = self.quote(1)
         self.assertEqual((again['trial_units'], again['max_credits']), (0, 10))
-        self.assertEqual(again['summary'], '预计消耗 10 credits，最多 10 credits（10 credits / 图 × 1 张 · 占位价）')
+        self.assertEqual(again['summary'], '预计消耗 10 credits，最多 10 credits（10 credits / 图 × 1 张）')
         used = [unit['position'] for unit in data['unit_rows']][:1]
         reused = self.post('/api/store/quotes', {'workflow': 'content-review', 'category': '吸奶器',
                                                  'file_ids': [str(run.unit_rows.get(position=used[0]).file_id)]})
@@ -230,7 +230,7 @@ class TrialAndSettlementTests(WebRunBase):
         data = self.client.get('/api/store/funding?workflow=content-review',
                                HTTP_X_BILLING_ACCOUNT=self.client.active).json()
         self.assertEqual((data['runnable'], data['beta'], data['unit_price'], data['price_placeholder']),
-                         (True, False, 10, True))
+                         (True, False, 10, False))
         self.assertEqual((data['trial_units'], data['trial_available'], data['funding']['available']), (5, True, '30'))
         self.assertEqual((data['account']['id'], data['role']), (str(self.account.pk), 'owner'))
         self.run_once(1)
@@ -286,7 +286,7 @@ class BetaTests(WebRunBase):
 
         quote = self.quote(7)
         self.assertEqual((quote['beta'], quote['trial_units'], quote['list_max'], quote['max_credits']), (True, 5, 20, 0))
-        self.assertEqual(quote['summary'], '预计消耗 0 credit（内测期间不收费，原价 10 credits / 图，共 20 credits · 占位价）')
+        self.assertEqual(quote['summary'], '预计消耗 0 credit（内测期间不收费，原价 10 credits / 图，共 20 credits）')
         run = self.drive(self.start(quote['quote_id'])['run_id'])
         self.assertEqual((run.state, run.reservation_id, run.charged, run.list_charge), ('delivered', '', 0, 20))
         text = self.fetch(self.detail(run.number)['summary_csv']['zh']).content.decode('utf-8')

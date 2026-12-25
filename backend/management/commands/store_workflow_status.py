@@ -10,6 +10,7 @@ from backend.models import StoreWorkflow, StoreWorkflowAudit
 from backend.store_v2_supply_admission import (
     OfficialReviewPublishRequiredError,
     _append_candidate_state,
+    assert_supply_activation_enabled,
     get_active_published_candidate,
     verify_published_review_gate,
 )
@@ -42,6 +43,7 @@ class Command(BaseCommand):
             if store_catalog.PRICES.get(workflow.slug, (None, True))[1]:
                 raise CommandError('PRICE_PLACEHOLDER: set the real price before listing this workflow')
             try:
+                assert_supply_activation_enabled()
                 verify_published_review_gate(
                     workflow.slug,
                     solution_version=options.get('solution_version'),
@@ -67,6 +69,7 @@ class Command(BaseCommand):
             review = None
             if options['status'] == 'listed':
                 try:
+                    assert_supply_activation_enabled()
                     review = verify_published_review_gate(
                         row.slug,
                         solution_version=options.get('solution_version'),

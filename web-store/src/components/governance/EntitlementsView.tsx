@@ -1,7 +1,12 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
+import {
+  normalizeEntitlementsLivePayload,
+  type LiveBillingEntityOption,
+} from '@/lib/access-plan-live';
 import { storeFetchJson } from '@/lib/api-client';
+import { fetchCatalogWithFallback } from '@/lib/catalog-data';
 import {
   SYNTHETIC_BILLING_ENTITIES,
   SYNTHETIC_ENTITLEMENT_RECORDS,
@@ -17,6 +22,9 @@ import {
 import { CreditsAmount, Numeric } from '@/components/ui/Numeric';
 import { HairlineCard, StatusBadge } from '@/components/ui/Primitives';
 import { useGovernanceCenterStore } from '@/stores/useGovernanceCenterStore';
+
+const INITIAL_ENTITIES: readonly LiveBillingEntityOption[] =
+  SYNTHETIC_BILLING_ENTITIES.map((ent) => ({ ...ent, apiKeysLimit: 20 }));
 
 export function EntitlementsView({
   locale,
@@ -38,36 +46,74 @@ export function EntitlementsView({
     (s) => s.confirmActivateSelectedEntity,
   );
 
+  const [entities, setEntities] =
+    useState<readonly LiveBillingEntityOption[]>(INITIAL_ENTITIES);
   const [records, setRecords] = useState<readonly EntitlementLicenseRecord[]>(
     SYNTHETIC_ENTITLEMENT_RECORDS,
+  );
+  const [liveActivatedIds, setLiveActivatedIds] = useState<readonly string[]>(
+    [],
   );
 
   useEffect(() => {
     let active = true;
-    void storeFetchJson<{
-      readonly items?: readonly EntitlementLicenseRecord[];
-    }>(`/api/store/v1/governance/entitlements?lang=${locale}`, {
-      method: 'GET',
-      timeoutMs: 4_000,
-    })
-      .then((res) => {
-        if (active && Array.isArray(res?.items) && res.items.length > 0) {
-          setRecords(res.items);
+    const load = async (): Promise<void> => {
+      const [entResult, catResult] = await Promise.allSettled([
+        storeFetchJson<unknown>('/api/store/v1/governance/entitlements', {
+          method: 'GET',
+          timeoutMs: 4_000,
+        }),
+        fetchCatalogWithFallback(locale),
+      ]);
+      if (!active) return;
+
+      const catalogItems =
+        catResult.status === 'fulfilled' ? catResult.value.items : [];
+      const rawEntitlements =
+        entResult.status === 'fulfilled' ? entResult.value : null;
+
+      if (!rawEntitlements) {
+        return;
+      }
+
+      const normalized = normalizeEntitlementsLivePayload(
+        rawEntitlements,
+        catalogItems,
+        SYNTHETIC_BILLING_ENTITIES,
+        SYNTHETIC_ENTITLEMENT_RECORDS,
+      );
+      if (normalized.isLiveResponse) {
+        setEntities(normalized.entities);
+        setRecords(normalized.records);
+        if (normalized.activeEntityId) {
+          setSelectedEntityId(normalized.activeEntityId);
         }
-      })
-      .catch(() => {
-        // Offline / static export mode retains synthetic baseline records.
-      });
+      }
+    };
+    void load();
     return () => {
       active = false;
     };
-  }, [locale]);
+  }, [locale, setSelectedEntityId]);
 
   const activeEntity =
-    SYNTHETIC_BILLING_ENTITIES.find((e) => e.entityId === selectedEntityId) ??
-    SYNTHETIC_BILLING_ENTITIES[0]!;
+    entities.find((e) => e.entityId === selectedEntityId) ?? entities[0]!;
   const isEntityVerified = activeEntity.verificationState === 'verified';
-  const isActivated = activatedEntityIds.includes(activeEntity.entityId);
+  const isActivated =
+    activatedEntityIds.includes(activeEntity.entityId) ||
+    liveActivatedIds.includes(activeEntity.entityId);
+
+  const handleConfirmActivate = (): void => {
+    if (!isEntityVerified) return;
+    const storeOk = confirmActivateSelectedEntity();
+    if (!storeOk) {
+      setLiveActivatedIds((prev) =>
+        prev.includes(activeEntity.entityId)
+          ? prev
+          : [...prev, activeEntity.entityId],
+      );
+    }
+  };
 
   const fp = useGovernanceFilteredPagination(records);
 
@@ -99,7 +145,7 @@ export function EntitlementsView({
         </div>
 
         <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
-          {SYNTHETIC_BILLING_ENTITIES.map((ent) => {
+          {entities.map((ent) => {
             const selected = ent.entityId === activeEntity.entityId;
             return (
               <button
@@ -144,32 +190,32 @@ export function EntitlementsView({
 
         {/* 4 Transparent Quota Metrics */}
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-          <div className="rounded-md border border-border bg-surface-soft px-3.5 py-3 text-xs">
+          <div className="rounded-md bg-surface-soft px-3.5 py-3 text-xs">
             <div className="text-on-surface-muted">{dict.metricsPool}</div>
             <div className="mt-1 text-base font-semibold text-primary-text">
               <CreditsAmount amount={activeEntity.sharedPoolAvailableCredits} />
             </div>
           </div>
 
-          <div className="rounded-md border border-border bg-surface-soft px-3.5 py-3 text-xs">
+          <div className="rounded-md bg-surface-soft px-3.5 py-3 text-xs">
             <div className="text-on-surface-muted">{dict.metricsFrozen}</div>
             <div className="mt-1 text-base font-semibold text-on-surface">
               <CreditsAmount amount={activeEntity.reservedFrozenCredits} />
             </div>
           </div>
 
-          <div className="rounded-md border border-border bg-surface-soft px-3.5 py-3 text-xs">
+          <div className="rounded-md bg-surface-soft px-3.5 py-3 text-xs">
             <div className="text-on-surface-muted">{dict.metricsCap}</div>
             <div className="mt-1 text-base font-semibold text-on-surface">
               <CreditsAmount amount={activeEntity.monthlyCapCredits} />
             </div>
           </div>
 
-          <div className="rounded-md border border-border bg-surface-soft px-3.5 py-3 text-xs">
+          <div className="rounded-md bg-surface-soft px-3.5 py-3 text-xs">
             <div className="text-on-surface-muted">{dict.metricsKeys}</div>
             <div className="mt-1 text-base font-semibold text-on-surface tabular-nums">
               <Numeric value={activeEntity.activeApiKeysCount} /> /{' '}
-              <Numeric value={20} />
+              <Numeric value={activeEntity.apiKeysLimit} />
             </div>
           </div>
         </div>
@@ -186,8 +232,8 @@ export function EntitlementsView({
           <button
             type="button"
             disabled={!isEntityVerified}
-            onClick={() => confirmActivateSelectedEntity()}
-            className="inline-flex min-h-[42px] items-center rounded-full bg-primary px-5 text-xs font-medium text-on-primary hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-45"
+            onClick={handleConfirmActivate}
+            className="inline-flex min-h-[42px] items-center rounded-full bg-primary px-5 text-xs font-medium text-on-primary hover:bg-primary-hover disabled:cursor-not-allowed disabled:bg-surface-soft disabled:text-on-surface-muted"
           >
             {isEntityVerified ? dict.confirmActivateBtn : dict.lockedActivateBtn}
           </button>

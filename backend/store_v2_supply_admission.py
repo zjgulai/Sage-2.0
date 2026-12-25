@@ -246,6 +246,7 @@ def execute_supply_state_transition(
 
     review: StoreOfficialReviewRecord | None = None
     if is_activating:
+        assert_supply_activation_enabled()
         review = verify_published_review_gate(
             canonical,
             solution_version=solution_version,

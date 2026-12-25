@@ -11,6 +11,7 @@ from django.contrib.auth import get_user_model
 from django.test import Client, TestCase, override_settings
 from django.utils import timezone
 
+from . import store_catalog
 from .models import (AuditEvent, BillingAccount, Membership, StoreApiKey, StoreDemandSignup,
                      StoreDeviceAuth, StoreKeyCall, StoreWorkflow)
 from .store_keys import DEVICE_GRANT, KEY_LIMIT, install_url, mcp_url, site
@@ -449,7 +450,10 @@ class RemoteMcpTests(StoreKeyBase):
                          ['content-review', 'storyboard', 'data-collect', 'ad-diagnosis', 'viral-remake',
                           'user-sentiment-analysis', 'voc-opportunity-insight', 'voc-nps-estimation'])
         self.assertEqual((market[0]['status'], market[0]['available'], market[0]['price']),
-                         ('preparing', False, '10 credits / 图（占位价）'))
+                         ('preparing', False, '10 credits / 图'))
+        self.assertEqual((market[1]['status'], market[1]['available'], market[1]['price']),
+                         ('preparing', False, '300 credits / 套（占位价）'))
+        self.assertEqual(store_catalog.PRICES['storyboard'], (300, True))
         filtered = self.call(self.key, 'sage_search', {'include_market': True, 'query': '分镜'})['structuredContent']
         self.assertEqual([item['workflow'] for item in filtered['items']], ['storyboard'])
         english = self.call(self.key, 'sage_describe', {'workflow': 'content-review', 'lang': 'en'})['structuredContent']

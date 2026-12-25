@@ -133,16 +133,17 @@ def quote_summary(quote, lang: str = 'zh') -> str:
     price = quote.unit_price
     placeholder = (' · 占位价' if lang != 'en' else ' · placeholder price') if quote.price_placeholder else ''
     if quote.workflow_id == DATA_COLLECT_SLUG:
+        max_records = (quote.input_json or {}).get('max_records', MAX_COLLECT_RECORDS)
         if quote.beta:
             return (
-                f'预计消耗 0 credit（内测期间不收费；原价 {price} credit / 条，上限 {quote.units} 条 / {quote.list_max} credits{placeholder}）'
+                f'预计消耗 0 credit（内测期间不收费；原价 {price} credits / 次，本次上限 {max_records} 条；0 条有效记录不收费{placeholder}）'
                 if lang != 'en'
-                else f'Estimated 0 credits (free during beta; list price {price} credit / record, up to {quote.units} records{placeholder})'
+                else f'Estimated 0 credits (free during beta; list price {price} credits / run, up to {max_records} records; 0 valid records = no charge{placeholder})'
             )
         return (
-            f'预计最多消耗 {quote.max_credits} credits（上限 {quote.units} 条 × {price} credit / 条，按实际有效条数结算；0 条不收费{placeholder}）'
+            f'预计消耗 {quote.max_credits} credits（{price} credits / 次，本次上限 {max_records} 条；0 条有效记录不收费{placeholder}）'
             if lang != 'en'
-            else f'Estimated up to {quote.max_credits} credits (up to {quote.units} records at {price} credit / record; 0 valid records = no charge{placeholder})'
+            else f'Estimated {quote.max_credits} credits ({price} credits / run, up to {max_records} records; 0 valid records = no charge{placeholder})'
         )
     if quote.beta:
         return (
@@ -254,7 +255,7 @@ def normalize_v13_input(
             'max_records': max_records,
             'days': days,
             'fields': clean_fields,
-        }, max_records, ''
+        }, 1, ''
 
     raise StoreError('WORKFLOW_NOT_READY', 409, '这个工作流暂时不能运行。')
 
@@ -646,7 +647,7 @@ def _execute_data_collect(run: StoreRun, input_json: dict) -> dict:
     platform = str(input_json.get('platform') or '').strip()
     query = str(input_json.get('query') or '').strip().lower()
     days = int(input_json.get('days') or 30)
-    max_records = min(int(input_json.get('max_records') or 20), run.units or 20)
+    max_records = max(1, min(int(input_json.get('max_records') or 20), MAX_COLLECT_RECORDS))
     cutoff = datetime.now(dt_timezone.utc) - timedelta(days=days)
 
     valid_rows: list[dict] = []
@@ -737,7 +738,7 @@ def _execute_data_collect(run: StoreRun, input_json: dict) -> dict:
         'status': 'succeeded',
         'result_state': 'succeeded',
         'valid_sample_count': valid_count,
-        'billable_count': valid_count,
+        'billable_count': 1,
         'cost_micros': cost_micros,
         'insights': [],
         'deliverables': {'report': '\n'.join(lines) + '\n', 'reviews': records_csv, 'topics': audit_csv},

@@ -1,6 +1,6 @@
 # Sage 2.0
 
-面向出海品牌的独立官网与能力市场平台（`sagegogo.com`），包含静态官网、Sage Store V2 能力市场（`/store/`）、Django 5.2 + PostgreSQL 16 商业账务与账户后端、`egress` 白名单出站代理、macOS `Sage.app`（Apple Silicon）分发与自动更新源，以及对齐 `Sage-Native-soul` Contract Epoch 1.3 的契约门禁。仓库保留 WorldPilot 数字员工素材与历史记录，不替代已有 Sage 资产。
+面向出海品牌的独立官网与能力市场平台（`sagegogo.com`），包含静态官网、Sage Store V2 能力市场（`/store/`）、Django 5.2 + PostgreSQL 16 商业账务与账户后端、`egress` 白名单出站代理、macOS `Sage.app`（Apple Silicon）分发与自动更新源，以及对齐 `Sage-Native-soul` Contract Epoch 1.4 的契约门禁。仓库保留 WorldPilot 数字员工素材与历史记录，不替代已有 Sage 资产。
 
 线上主站：`https://sagegogo.com/`（中文首页 `/`，英文首页 `/index-en.html`）；Sage Store：`https://sagegogo.com/store/`。`store.sagegogo.com` 仅承接 AI 工具与 MCP 接入所需的四条路径（`/install/market.md`、`/oauth/device`、`/oauth/token`、`/mcp/v1`），其余路径 `301` 回到主站对应网页。
 运营主体与备案信息（由 `build.py` 自动注入全站静态页脚）：深圳市众妙之门科技有限公司 · 粤ICP备2026173751号。
@@ -49,10 +49,19 @@
   - `/releases/` 目录索引返回 `404`；
   - 其余文件按静态资源提供已公证 DMG（`Sage-0.3.2-arm64.dmg`）与 ZIP（`Sage-0.3.2-mac.zip`），支持 HTTP `Range`（`206 Partial Content`）分段与断点续传，供 Squirrel.Mac 自动更新及手动下载使用。
 
-### 6. 契约对齐（Contract Epoch 1.3）
+### 6. 契约对齐（Contract Epoch 1.4）
 
-- `contracts-pin.json` 锁定来自 `Sage-Native-soul` 提交 `049ea001141b409ede03a11242c32ca57ab09bc6`（`049ea001`）的 Contract Epoch `1.3`，消费方为 `Store`，共 **36 份契约（36/36）**，覆盖 `schema`、`fixture`、`validation`、`ruleset`、`binding`、`prose`、`registry`、`catalog` 八类（注册接入、桌面 Bearer、能力绑定与 trace、AccessPlan / Receipt、确定性计算器、D04-05 脱敏、商业目录 `purchase-2026-12`、兼容矩阵、错误码、治理签核、验收账本、经营范围、53 专家与 117 卖家分类及 138 工作包目录等）。
-- 门禁通过 `Sage-Native-soul/scripts/dev/verify-pin.mjs` 校验 `contracts-pin.json` 及全部 36 份契约哈希；当 `CI=true` 或 `SAGE_REQUIRE_CONTRACTS=1` 时由 `scripts/gate.sh` 自动执行（契约目录默认 `../Sage-Native-soul/docs/contracts`，可用 `SAGE_CONTRACTS_DIR` 覆盖）。
+- `contracts-pin.json` 锁定来自 `Sage-Native-soul` 提交 `c2233e45eb30f9ef6b41bb80fa38682ffac521c7`（`c2233e45`、`soul_pin_sha256=ea160fd2f01018bff0dd93427e8aecd073d62dc0d8270598b2524e65d5ed9f4c`）的 Contract Epoch `1.4`，消费方为 `Store`，共 **44 份受锁跨端契约（44/44 pinned）**，覆盖 `schema`、`fixture`、`validation`、`ruleset`、`binding`、`prose`、`registry`、`catalog` 八类（注册接入、桌面 Bearer、能力绑定与 trace、AccessPlan / Receipt、确定性计算器、D04-05 脱敏、商业目录 `purchase-2026-12`、兼容矩阵、错误码、治理签核、验收账本、经营范围、53 专家与 117 卖家分类及 138 工作包目录等）。
+- Epoch 1.4 新增 8 份受锁跨界契约：
+  - `docs/contracts/registries/sage-error-codes-v1.schema.json`：全域错误码注册表 Schema（约束 131 条 HTTP 拒绝码闭表、4 个非 HTTP 核算结果码与卖家安全文案字段）。
+  - `docs/contracts/registries/sage-mcp-tools-v1.json`：`/mcp/v1` 远程 MCP 工具注册表（单源锁定 11 个真实工具名、入参摘要、错误信封与长任务/幂等语义）。
+  - `docs/contracts/schemas/sage-mcp-tools-v1.schema.json`：`sage-mcp-tools-v1.json` 的 Draft 2020-12 Schema 校验规范。
+  - `docs/contracts/schemas/sage-artifact-bundle-v1.schema.json`：`.sagepack` 制品容器与信任链契约（Ed25519 官方公钥环 `kid` 钉扎、canonical digest 与 fail-closed 验签，严禁带内公钥）。
+  - `docs/contracts/schemas/sage-capability-binding-v2.schema.json`：`capability-binding.v2.json` 六类扩展资产绑定的 Draft 2020-12 Schema。
+  - `docs/contracts/schemas/sage-deeplink-uri-v1.schema.json`：桌面深链 URI 契约（仅放行 `sage://store/access-plan?code=<plan_code>`，限制编码与长度且未知路由零副作用拒绝）。
+  - `docs/contracts/schemas/sage-desktop-update-feed-v1.schema.json`：`latest-mac.json` 双制品（zip + dmg）更新源、SHA-256、缓存头与最多 3 跳安全重定向契约。
+  - `docs/contracts/schemas/sage-ingress-routing-contract-v1.schema.json`：部署无关入站路由契约（主机类与路径/方法、`Authorization` 透传/剥离边界、去 query 访问日志与缓存策略）。
+- 门禁通过 `Sage-Native-soul/scripts/dev/verify-pin.mjs` 校验 `contracts-pin.json` 及全部 44 份契约哈希；当 `CI=true` 或 `SAGE_REQUIRE_CONTRACTS=1` 时由 `scripts/gate.sh` 自动执行（契约目录默认 `../Sage-Native-soul/docs/contracts`，可用 `SAGE_CONTRACTS_DIR` 覆盖）。
 
 ### 7. 容器与部署结构
 
@@ -127,7 +136,7 @@ export SAGE_DB_NAME=sage_local SAGE_DB_USER=sage_local SAGE_DB_PASSWORD="<local-
 # 全量门禁（全部 backend *_tests.py + 契约/静态/egress 审计 + web-store 全构建校验 + build.py --release）
 ./scripts/gate.sh full
 
-# 同时校验 Contract Epoch 1.3 的 36 份契约 pin（CI 下自动开启）
+# 同时校验 Contract Epoch 1.4 的 44 份契约 pin（CI 下自动开启）
 SAGE_REQUIRE_CONTRACTS=1 SAGE_CONTRACTS_DIR=../Sage-Native-soul/docs/contracts ./scripts/gate.sh quick
 ```
 
@@ -158,7 +167,7 @@ PLAYWRIGHT_MODULE=<playwright-module-path> node tests/postgres-audit.cjs
 | `assets/people/`、`assets/brand/`、`assets/video/`、`assets/app/` | 当前官网头像（53 位）、品牌 SVG、演示视频与应用展示资源 |
 | `digital-employees/` | 历史 102 位数字员工素材与溯源 |
 | `install/market.md` | 外部 AI 工具 / MCP 接入说明 |
-| `contracts-pin.json` | Contract Epoch 1.3 契约 pin（`Sage-Native-soul` 36 份契约） |
+| `contracts-pin.json` | Contract Epoch 1.4 契约 pin（`Sage-Native-soul` 44 份受锁跨端契约） |
 | `drafts/restricted-deploy/` | 容器编排、Nginx 网关、egress 代理与受限部署文档 |
 | `scripts/gate.sh`、`tests/`、`.github/workflows/gate.yml` | 自动化门禁、静态/契约审计与浏览器回归 |
 | [docs/WEBSITE_IMPLEMENTATION_AUDIT.md](docs/WEBSITE_IMPLEMENTATION_AUDIT.md) | 官网前后端实现审计与生产发布台账 |

@@ -330,6 +330,7 @@ class StoreWave2AdmissionIronGateTests(TestCase):
     @override_settings(
         STORE_REVIEW_MCP_URL='https://audit-sandbox.example.test/mcp',
         STORE_REVIEW_KEY='sandbox_kid.sandbox_secret_token_12345',
+        STORE_SUPPLY_ACTIVATION_ENABLED=True,
     )
     def test_three_staff_five_gate_publish_turns_catalog_ready_and_emergency_rollback_reverts(self):
         seller_client = Client()
@@ -521,6 +522,7 @@ class StoreWave2BundleAndAccessPlanContractTests(TestCase):
                 continue
             self.assertIsNone(regex.search(serialized), f'D04-05 rule {rule_id} matched in {serialized[:300]}')
 
+    @override_settings(STORE_SUPPLY_ACTIVATION_ENABLED=True)
     def test_wave2_sagepack_and_skill_e2e_access_plan_schema_and_signature_verification(self):
         web, web_headers = self._seller_web_client()
 

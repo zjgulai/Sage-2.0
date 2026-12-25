@@ -137,6 +137,7 @@ class StoreWorkflowStatusCommandTests(TestCase):
         self.assertEqual(StoreWorkflow.objects.get(pk='storyboard').status, 'preparing')
         self.assertEqual(StoreWorkflowAudit.objects.count(), 0)
 
+    @override_settings(STORE_SUPPLY_ACTIVATION_ENABLED=True)
     @patch.dict('backend.store_catalog.PRICES', {'storyboard': (300, False)})
     def test_dry_run_confirm_and_audit(self):
         with self.assertRaisesMessage(CommandError, 'OFFICIAL_REVIEW_PUBLISH_REQUIRED'):
@@ -187,6 +188,21 @@ class StoreWorkflowStatusCommandTests(TestCase):
         self.assertEqual(StoreWorkflowAudit.objects.count(), 1)
         rollback = self.run_command('storyboard', 'preparing', operator='ops fixture',
                                     reason='emergency circuit breaker', confirm=True)
+        self.assertEqual(rollback, {'workflow': 'storyboard', 'from_status': 'listed',
+                                    'to_status': 'preparing', 'changed': True})
+        self.assertEqual(StoreWorkflow.objects.get(pk='storyboard').status, 'preparing')
+
+    @override_settings(STORE_SUPPLY_ACTIVATION_ENABLED=False)
+    @patch.dict('backend.store_catalog.PRICES', {'storyboard': (300, False)})
+    def test_activation_disabled_blocks_listing_but_allows_emergency_rollback(self):
+        with self.assertRaisesMessage(CommandError, 'STORE_SUPPLY_ACTIVATION_DISABLED'):
+            self.run_command('storyboard', 'listed', operator='ops fixture',
+                             reason='master switch off probe', confirm=True)
+        self.assertEqual(StoreWorkflow.objects.get(pk='storyboard').status, 'preparing')
+
+        StoreWorkflow.objects.filter(pk='storyboard').update(status='listed')
+        rollback = self.run_command('storyboard', 'preparing', operator='ops fixture',
+                                    reason='emergency rollback while switch off', confirm=True)
         self.assertEqual(rollback, {'workflow': 'storyboard', 'from_status': 'listed',
                                     'to_status': 'preparing', 'changed': True})
         self.assertEqual(StoreWorkflow.objects.get(pk='storyboard').status, 'preparing')
