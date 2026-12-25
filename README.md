@@ -43,11 +43,11 @@
 
 ### 5. `Sage.app` macOS Apple Silicon（`arm64`）分发与自动更新源 `/releases/`
 
-- 当前版本 `0.3.1`（macOS 13 及以上，仅 Apple Silicon `arm64`，已通过 Apple 公证，Developer ID: `KUCMBTLGS8`）；下载页为 `pages/download.html` / `pages/download-en.html`（源码 `src/pages/download.html`）。
+- 当前版本 `0.3.2`（macOS 13 及以上，仅 Apple Silicon `arm64`，已通过 Apple 公证，Developer ID: `KUCMBTLGS8`）；下载页为 `pages/download.html` / `pages/download-en.html`（源码 `src/pages/download.html`）。
 - 分发与自动更新源挂载于 `/releases/`（网关配置见 `drafts/restricted-deploy/docker-nginx.conf`）：
   - `GET /releases` 返回 `302` 跳转至 `/releases/latest-mac.json`（响应头 `Cache-Control: no-cache`）；
   - `/releases/` 目录索引返回 `404`；
-  - 其余文件按静态资源提供已公证 DMG（`Sage-0.3.1-arm64.dmg`）与 ZIP（`Sage-0.3.1-mac.zip`），支持 HTTP `Range`（`206 Partial Content`）分段与断点续传，供 Squirrel.Mac 自动更新及手动下载使用。
+  - 其余文件按静态资源提供已公证 DMG（`Sage-0.3.2-arm64.dmg`）与 ZIP（`Sage-0.3.2-mac.zip`），支持 HTTP `Range`（`206 Partial Content`）分段与断点续传，供 Squirrel.Mac 自动更新及手动下载使用。
 
 ### 6. 契约对齐（Contract Epoch 1.3）
 
