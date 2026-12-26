@@ -754,3 +754,257 @@ class DesktopBearerTests(TestCase):
         for claims in ({'jti': 'x' * 129}, {'jti': 123}, {'iat': 'yesterday'}, {'iat': 1e100}):
             with self.subTest(claims=claims):
                 self.assertRefused(self.get(f'Bearer {self.token(**claims)}'), 401, 'desktop-token-malformed')
+
+
+LOGTO_DESKTOP_CLIENT_ID = '4vbx77q3uad757gpcl9oj'
+
+
+class DesktopOidcIdTokenFirstLoginTests(TestCase):
+    """L2-DEFECT-03: first-login silent provisioning via companion `X-Sage-Oidc-Id-Token`."""
+
+    @classmethod
+    def setUpTestData(cls):
+        cls.es384_key = ec.generate_private_key(ec.SECP384R1())
+        cls.es256_key = ec.generate_private_key(ec.SECP256R1())
+        cls.rsa_key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
+
+    def setUp(self):
+        desktop_auth.reset_jwks_cache()
+        self.keys = [
+            public_jwk(self.es384_key, 'es384-1', 'ES384'),
+            public_jwk(self.es256_key, 'es256-1', 'ES256'),
+            public_jwk(self.rsa_key, 'rsa-1', 'RS256'),
+        ]
+        self.fetch = mock.patch.object(desktop_auth, '_fetch_jwks', side_effect=lambda uri: self.keys)
+        self.fetch_mock = self.fetch.start()
+        self.addCleanup(self.fetch.stop)
+        self.env = mock.patch.dict(os.environ, {
+            'SAGE_DESKTOP_OIDC_ISSUER': ISSUER,
+            'SAGE_DESKTOP_OIDC_JWKS_URI': JWKS_URI,
+            'SAGE_DESKTOP_OIDC_AUDIENCE': AUDIENCE,
+            'SAGE_DESKTOP_OIDC_CLIENT_ID': LOGTO_DESKTOP_CLIENT_ID,
+            'SAGE_DESKTOP_OIDC_SCOPE': SCOPE,
+        })
+        self.env.start()
+        self.addCleanup(self.env.stop)
+
+    def _access_claims(self, **overrides):
+        now = int(time.time())
+        claims = {
+            'iss': ISSUER,
+            'aud': [AUDIENCE],
+            'sub': 'logto-sub-es384-01',
+            'client_id': LOGTO_DESKTOP_CLIENT_ID,
+            'scope': f'{SCOPE} desktop.store',
+            'exp': now + 300,
+            'nbf': now - 10,
+        }
+        claims.update(overrides)
+        return claims
+
+    def _id_claims(self, **overrides):
+        now = int(time.time())
+        claims = {
+            'iss': ISSUER,
+            'aud': LOGTO_DESKTOP_CLIENT_ID,
+            'azp': LOGTO_DESKTOP_CLIENT_ID,
+            'sub': 'logto-sub-es384-01',
+            'email': 'seller.first@example.test',
+            'email_verified': True,
+            'phone_number': '8613800138000',
+            'phone_number_verified': True,
+            'name': 'Logto Seller',
+            'exp': now + 300,
+            'nbf': now - 10,
+        }
+        claims.update(overrides)
+        return claims
+
+    def _access_token(self, **overrides):
+        return sign(self._access_claims(**overrides), self.es384_key, 'es384-1', 'ES384')
+
+    def _id_token(self, claims=None, *, key=None, kid='es384-1', alg='ES384', **overrides):
+        payload = claims if claims is not None else self._id_claims(**overrides)
+        signing_key = self.es384_key if key is None else key
+        return sign(payload, signing_key, kid, alg)
+
+    def test_es384_first_login_provisions_and_subsequent_bare_access_token_succeeds(self):
+        from .models import Membership
+
+        users_before = get_user_model().objects.count()
+        access = self._access_token(sub='logto-es384-first')
+        id_tok = self._id_token(sub='logto-es384-first', email='es384.first@example.test')
+        res = self.client.get(
+            '/api/desktop/account',
+            HTTP_AUTHORIZATION=f'Bearer {access}',
+            HTTP_X_SAGE_OIDC_ID_TOKEN=id_tok,
+            REMOTE_ADDR='10.88.1.1',
+        )
+        self.assertEqual(res.status_code, 200, res.content)
+        body = res.json()
+        self.assertEqual(body['state'], 'read')
+        self.assertEqual(body['account']['displayName'], 'Logto Seller')
+        self.assertEqual(get_user_model().objects.count(), users_before + 1)
+
+        mapping = ExternalIdentity.objects.select_related('user').get(
+            issuer=ISSUER, subject='logto-es384-first',
+        )
+        self.assertEqual(body['account']['id'], str(mapping.user.pk))
+        account = BillingAccount.objects.get(personal_owner=mapping.user, kind='personal')
+        self.assertTrue(
+            Membership.objects.filter(
+                account=account, user=mapping.user, role='owner', is_active=True,
+            ).exists()
+        )
+
+        # Follow-up bare ES384 access_token without X-Sage-Oidc-Id-Token succeeds directly.
+        followup = self.client.get(
+            '/api/desktop/account',
+            HTTP_AUTHORIZATION=f'Bearer {access}',
+            REMOTE_ADDR='10.88.1.2',
+        )
+        self.assertEqual(followup.status_code, 200, followup.content)
+        self.assertEqual(followup.json()['account']['id'], str(mapping.user.pk))
+
+    def test_es384_id_token_links_existing_phone_user_without_duplicate(self):
+        from .models import LoginIdentity
+
+        existing = get_user_model().objects.create_user(
+            username='existing-phone-seller', first_name='Existing Phone', email='existing@example.test',
+        )
+        LoginIdentity.objects.create(user=existing, method='phone', identifier='+8613800138000')
+        users_before = get_user_model().objects.count()
+
+        access = self._access_token(sub='logto-es384-phone-link')
+        id_tok = self._id_token(
+            sub='logto-es384-phone-link',
+            email='new.alias@example.test',
+            email_verified=True,
+            phone_number='8613800138000',
+            phone_number_verified=True,
+        )
+        res = self.client.get(
+            '/api/desktop/account',
+            HTTP_AUTHORIZATION=f'Bearer {access}',
+            HTTP_X_SAGE_OIDC_ID_TOKEN=id_tok,
+            REMOTE_ADDR='10.88.1.3',
+        )
+        self.assertEqual(res.status_code, 200, res.content)
+        self.assertEqual(get_user_model().objects.count(), users_before)
+        mapping = ExternalIdentity.objects.get(issuer=ISSUER, subject='logto-es384-phone-link')
+        self.assertEqual(mapping.user_id, existing.pk)
+
+    def test_rs256_and_es256_id_tokens_also_provision_on_first_login(self):
+        cases = [
+            ('logto-rs256-first', 'rs256.first@example.test', self.rsa_key, 'rsa-1', 'RS256', '10.88.1.4'),
+            ('logto-es256-first', 'es256.first@example.test', self.es256_key, 'es256-1', 'ES256', '10.88.1.5'),
+        ]
+        for sub, email, key, kid, alg, ip in cases:
+            with self.subTest(alg=alg):
+                access = self._access_token(sub=sub)
+                claims = self._id_claims(sub=sub, email=email, aud=[LOGTO_DESKTOP_CLIENT_ID, 'other-aud'])
+                claims.pop('phone_number', None)
+                claims.pop('phone_number_verified', None)
+                id_tok = self._id_token(claims, key=key, kid=kid, alg=alg)
+                res = self.client.get(
+                    '/api/desktop/account',
+                    HTTP_AUTHORIZATION=f'Bearer {access}',
+                    HTTP_X_SAGE_OIDC_ID_TOKEN=id_tok,
+                    REMOTE_ADDR=ip,
+                )
+                self.assertEqual(res.status_code, 200, res.content)
+                self.assertTrue(ExternalIdentity.objects.filter(issuer=ISSUER, subject=sub).exists())
+
+    def test_invalid_id_tokens_hard_refuse_401_without_db_writes_or_rate_limit_burn(self):
+        now = int(time.time())
+        valid_es384 = self._id_token(sub='logto-bad-id-sub')
+        tampered = valid_es384[:-4] + ('AAAA' if not valid_es384.endswith('AAAA') else 'BBBB')
+        wrong_key = ec.generate_private_key(ec.SECP384R1())
+        forged_es384 = sign(self._id_claims(sub='logto-bad-id-sub'), wrong_key, 'es384-1', 'ES384')
+        unknown_kid = sign(self._id_claims(sub='logto-bad-id-sub'), self.es384_key, 'missing-kid', 'ES384')
+
+        bad_tokens = [
+            ('sub_mismatch', self._id_token(sub='different-subject')),
+            ('iss_mismatch', self._id_token(sub='logto-bad-id-sub', iss='https://evil.example/oidc')),
+            ('aud_missing_client', self._id_token(sub='logto-bad-id-sub', aud=['other-client'])),
+            ('azp_mismatch', self._id_token(sub='logto-bad-id-sub', azp='wrong-client')),
+            ('expired_3600', self._id_token(sub='logto-bad-id-sub', exp=now - 3600)),
+            ('expired_61', self._id_token(sub='logto-bad-id-sub', exp=now - 61)),
+            ('future_nbf', self._id_token(sub='logto-bad-id-sub', nbf=now + 300)),
+            ('tampered_es384', tampered),
+            ('forged_es384', forged_es384),
+            ('unknown_kid', unknown_kid),
+            ('malformed_not_jwt', 'not-a-jwt'),
+            ('malformed_whitespace', f'{valid_es384[:10]} {valid_es384[10:]}'),
+            ('malformed_too_large', 'a.' + ('b' * desktop_auth.MAX_TOKEN_BYTES) + '.c'),
+        ]
+        users_before = get_user_model().objects.count()
+        identities_before = ExternalIdentity.objects.count()
+        accounts_before = BillingAccount.objects.count()
+        access = self._access_token(sub='logto-bad-id-sub')
+
+        for label, bad_id_token in bad_tokens:
+            with self.subTest(case=label):
+                res = self.client.get(
+                    '/api/desktop/account',
+                    HTTP_AUTHORIZATION=f'Bearer {access}',
+                    HTTP_X_SAGE_OIDC_ID_TOKEN=bad_id_token,
+                    REMOTE_ADDR='10.88.2.1',
+                )
+                self.assertEqual(res.status_code, 401, res.content)
+                self.assertEqual(res.json(), {'state': 'refused', 'code': 'invalid-id-token'})
+
+        self.assertEqual(get_user_model().objects.count(), users_before)
+        self.assertEqual(ExternalIdentity.objects.count(), identities_before)
+        self.assertEqual(BillingAccount.objects.count(), accounts_before)
+
+        # Invalid ID tokens must not consume D-69 provisioning rate limits for the same IP.
+        good_res = self.client.get(
+            '/api/desktop/account',
+            HTTP_AUTHORIZATION=f'Bearer {access}',
+            HTTP_X_SAGE_OIDC_ID_TOKEN=valid_es384,
+            REMOTE_ADDR='10.88.2.1',
+        )
+        self.assertEqual(good_res.status_code, 200, good_res.content)
+
+    def test_pure_phone_id_token_without_verified_email_refuses_403_with_activation_url(self):
+        users_before = get_user_model().objects.count()
+        identities_before = ExternalIdentity.objects.count()
+        accounts_before = BillingAccount.objects.count()
+
+        no_email_claims = self._id_claims(sub='logto-phone-only-no-email')
+        no_email_claims.pop('email', None)
+        no_email_claims.pop('email_verified', None)
+        unverified_email_claims = self._id_claims(
+            sub='logto-phone-only-unverified',
+            email='unverified@example.test',
+            email_verified=False,
+        )
+
+        cases = [
+            ('no_email_account', '/api/desktop/account', 'logto-phone-only-no-email', no_email_claims, '10.88.3.1'),
+            ('unverified_email_account', '/api/desktop/account', 'logto-phone-only-unverified', unverified_email_claims, '10.88.3.2'),
+            ('no_email_store_accounts', '/api/desktop/store/accounts', 'logto-phone-only-no-email', no_email_claims, '10.88.3.3'),
+            ('unverified_email_store_accounts', '/api/desktop/store/accounts', 'logto-phone-only-unverified', unverified_email_claims, '10.88.3.4'),
+            ('no_email_billing', '/api/desktop/billing', 'logto-phone-only-no-email', no_email_claims, '10.88.3.5'),
+        ]
+        for label, path, sub, claims, ip in cases:
+            with self.subTest(case=label):
+                access = self._access_token(sub=sub)
+                id_tok = self._id_token(claims)
+                res = self.client.get(
+                    path,
+                    HTTP_AUTHORIZATION=f'Bearer {access}',
+                    HTTP_X_SAGE_OIDC_ID_TOKEN=id_tok,
+                    REMOTE_ADDR=ip,
+                )
+                self.assertEqual(res.status_code, 403, res.content)
+                self.assertEqual(res.json(), {
+                    'state': 'refused',
+                    'code': 'desktop-account-not-linked',
+                    'activation_url': desktop_auth.DESKTOP_ACTIVATION_URL,
+                })
+
+        self.assertEqual(get_user_model().objects.count(), users_before)
+        self.assertEqual(ExternalIdentity.objects.count(), identities_before)
+        self.assertEqual(BillingAccount.objects.count(), accounts_before)

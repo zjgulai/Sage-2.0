@@ -29,7 +29,7 @@ from django.http import JsonResponse
 from django.utils import timezone
 from django.views.decorators.csrf import csrf_exempt
 
-from ..desktop_auth import DesktopAuthError, authenticate_desktop_request
+from ..desktop_auth import DesktopAuthError, authenticate_desktop_request, desktop_auth_error_response
 from ..models import AuditEvent, Membership
 from .models import (
     ACCESS_TIERS,
@@ -137,10 +137,7 @@ def _guarded(handler):
         try:
             response = handler(request, *args, **kwargs)
         except DesktopAuthError as error:
-            resp = _refused(error.code, error.status, error.reason)
-            if error.retry_after is not None:
-                resp['Retry-After'] = str(error.retry_after)
-            return resp
+            return desktop_auth_error_response(error)
         deprecation = getattr(request, '_sage_deprecation_warning', None)
         if deprecation:
             response['X-Sage-Deprecation-Warning'] = deprecation

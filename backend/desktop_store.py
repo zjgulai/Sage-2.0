@@ -21,7 +21,7 @@ from django.http import JsonResponse
 from django.views.decorators.csrf import csrf_exempt
 
 from . import store, store_web
-from .desktop_auth import DesktopAuthError, authenticate_desktop_request
+from .desktop_auth import DesktopAuthError, authenticate_desktop_request, desktop_auth_error_response
 from .http import error
 from .models import Membership
 
@@ -126,13 +126,7 @@ def store_api(request, path):
     try:
         user = authenticate_desktop_request(request, scope=store_scope())
     except DesktopAuthError as refusal:
-        body = {'state': 'refused', 'code': refusal.code}
-        if refusal.reason:
-            body['reason'] = refusal.reason
-        resp = JsonResponse(body, status=refusal.status)
-        if refusal.retry_after is not None:
-            resp['Retry-After'] = str(refusal.retry_after)
-        return resp
+        return desktop_auth_error_response(refusal)
     # The Store handlers read the actor from request.user; never let a session supply it.
     request.user = user
     from .views import value_error_response

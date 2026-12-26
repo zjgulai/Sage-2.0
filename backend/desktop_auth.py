@@ -10,6 +10,7 @@ from datetime import datetime, timezone as dt_timezone
 import base64
 import json
 import logging
+import math
 import os
 import re
 import threading
@@ -25,6 +26,7 @@ from django.conf import settings
 from django.db import transaction
 from django.http import JsonResponse
 from django.utils import timezone
+from django.utils.crypto import constant_time_compare
 from django.views.decorators.csrf import csrf_exempt
 
 from .identity_link import IdentityLinkError, resolve_or_link, verified_phone_from_claims
@@ -35,6 +37,7 @@ logger = logging.getLogger('sage')
 DEFAULT_AUDIENCE = 'https://api.sagegogo.com'
 DEFAULT_CLIENT_ID = 'sage-desktop'
 DEFAULT_SCOPE = 'desktop.commerce.read'
+DESKTOP_ACTIVATION_URL = '/pages/auth.html?return=%2Fstore%2F'
 JWKS_TTL_SECONDS = 300
 JWKS_TIMEOUT_SECONDS = 5
 MAX_JWKS_BYTES = 65536
@@ -57,12 +60,25 @@ _jwks_cache = {}
 class DesktopAuthError(Exception):
     """Named, fail-closed refusal; the code is safe to return and audit."""
 
-    def __init__(self, code, status, *, retry_after=None, reason=None):
+    def __init__(self, code, status, *, retry_after=None, reason=None, activation_url=None):
         self.code = code
         self.status = status
         self.retry_after = retry_after
         self.reason = reason
+        self.activation_url = activation_url
         super().__init__(code)
+
+
+def desktop_auth_error_response(error: DesktopAuthError) -> JsonResponse:
+    body = {'state': 'refused', 'code': error.code}
+    if error.reason:
+        body['reason'] = error.reason
+    if error.activation_url:
+        body['activation_url'] = error.activation_url
+    response = JsonResponse(body, status=error.status)
+    if error.retry_after is not None:
+        response['Retry-After'] = str(error.retry_after)
+    return response
 
 
 # STORE-24: version/epoch negotiation compatibility transition window ends 2027-01-31.
@@ -325,6 +341,84 @@ def _validate_claims(payload, config, now):
     return subject, scopes
 
 
+def _verify_desktop_id_token(raw_id_token, access_claims, config, now, *, allow_force_refresh=True):
+    """Verify a companion OIDC ID token sent in `X-Sage-Oidc-Id-Token` against the same JWKS cache."""
+    if (not isinstance(raw_id_token, str) or raw_id_token == ''
+            or len(raw_id_token) > MAX_TOKEN_BYTES
+            or any(char.isspace() for char in raw_id_token)):
+        raise DesktopAuthError('invalid-id-token', 401)
+    parts = raw_id_token.split('.')
+    if len(parts) != 3:
+        raise DesktopAuthError('invalid-id-token', 401)
+    try:
+        header = _json_object(_b64url(parts[0]))
+    except DesktopAuthError as error:
+        raise DesktopAuthError('invalid-id-token', 401) from error
+    alg = header.get('alg')
+    kid = header.get('kid')
+    if alg not in ALLOWED_ALGORITHMS or not isinstance(kid, str) or kid == '':
+        raise DesktopAuthError('invalid-id-token', 401)
+    keys = _load_jwks(config['jwks_uri'])
+    key = next((candidate for candidate in keys if candidate.get('kid') == kid), None)
+    if key is None and allow_force_refresh:
+        keys = _load_jwks(config['jwks_uri'], force=True)
+        key = next((candidate for candidate in keys if candidate.get('kid') == kid), None)
+    if key is None or key.get('alg', alg) != alg:
+        raise DesktopAuthError('invalid-id-token', 401)
+    if ALLOWED_ALGORITHMS[alg][1] == 'RSA' and key['kty'] != 'RSA':
+        raise DesktopAuthError('invalid-id-token', 401)
+    if ALLOWED_ALGORITHMS[alg][1] != 'RSA' and key.get('crv') != ALLOWED_ALGORITHMS[alg][1]:
+        raise DesktopAuthError('invalid-id-token', 401)
+    try:
+        signing_input = f'{parts[0]}.{parts[1]}'.encode('ascii')
+        public_key = _public_key(key)
+        _verify(alg, public_key, signing_input, _b64url(parts[2]))
+    except (DesktopAuthError, InvalidSignature, ValueError, TypeError, UnicodeEncodeError) as error:
+        raise DesktopAuthError('invalid-id-token', 401) from error
+    try:
+        id_claims = _json_object(_b64url(parts[1]))
+    except DesktopAuthError as error:
+        raise DesktopAuthError('invalid-id-token', 401) from error
+    id_iss = id_claims.get('iss')
+    access_iss = access_claims.get('iss')
+    if (not isinstance(id_iss, str) or not id_iss
+            or not isinstance(access_iss, str) or not access_iss
+            or not constant_time_compare(id_iss, access_iss)):
+        raise DesktopAuthError('invalid-id-token', 401)
+    id_sub = id_claims.get('sub')
+    access_sub = access_claims.get('sub')
+    if (not isinstance(id_sub, str) or not id_sub
+            or not isinstance(access_sub, str) or not access_sub
+            or not constant_time_compare(id_sub, access_sub)):
+        raise DesktopAuthError('invalid-id-token', 401)
+    client_id = config['client_id']
+    aud = id_claims.get('aud')
+    if isinstance(aud, str):
+        aud_ok = constant_time_compare(aud, client_id)
+    elif isinstance(aud, list):
+        aud_ok = any(isinstance(item, str) and constant_time_compare(item, client_id) for item in aud)
+    else:
+        aud_ok = False
+    if not aud_ok:
+        raise DesktopAuthError('invalid-id-token', 401)
+    if 'azp' in id_claims:
+        azp = id_claims['azp']
+        if not isinstance(azp, str) or not constant_time_compare(azp, client_id):
+            raise DesktopAuthError('invalid-id-token', 401)
+    expires = id_claims.get('exp')
+    if (not isinstance(expires, (int, float)) or isinstance(expires, bool)
+            or (isinstance(expires, float) and not math.isfinite(expires))
+            or expires <= now - CLOCK_SKEW_SECONDS):
+        raise DesktopAuthError('invalid-id-token', 401)
+    not_before = id_claims.get('nbf')
+    if not_before is not None:
+        if (not isinstance(not_before, (int, float)) or isinstance(not_before, bool)
+                or (isinstance(not_before, float) and not math.isfinite(not_before))
+                or not_before > now + CLOCK_SKEW_SECONDS):
+            raise DesktopAuthError('invalid-id-token', 401)
+    return id_claims
+
+
 def authenticate_desktop_request(request, scope=None):
     """Return the mapped Django user or raise DesktopAuthError.
 
@@ -349,8 +443,10 @@ def authenticate_desktop_request(request, scope=None):
     if alg not in ALLOWED_ALGORITHMS or not isinstance(kid, str) or kid == '':
         raise DesktopAuthError('desktop-token-unsupported-algorithm', 401)
     keys = _load_jwks(config['jwks_uri'])
+    jwks_force_refreshed = False
     key = next((candidate for candidate in keys if candidate.get('kid') == kid), None)
     if key is None:
+        jwks_force_refreshed = True
         keys = _load_jwks(config['jwks_uri'], force=True)
         key = next((candidate for candidate in keys if candidate.get('kid') == kid), None)
     if key is None or key.get('alg', alg) != alg:
@@ -369,7 +465,8 @@ def authenticate_desktop_request(request, scope=None):
     except InvalidSignature as error:
         raise DesktopAuthError('desktop-token-signature-invalid', 401) from error
     payload = _json_object(_b64url(parts[1]))
-    subject, scopes = _validate_claims(payload, config, time.time())
+    now = time.time()
+    subject, scopes = _validate_claims(payload, config, now)
     _check_token_revocation(config['issuer'], subject, payload)
     request.desktop_token_scopes = set(scopes)
     try:
@@ -378,18 +475,52 @@ def authenticate_desktop_request(request, scope=None):
     except ExternalIdentity.DoesNotExist as error:
         if _account_deleted_tombstone(config['issuer'], subject):
             raise DesktopAuthError('desktop-token-revoked', 401, reason='account_deleted') from error
-        enforce_desktop_provisioning_rate_limit(request)
-        raw_email = payload.get('email') if payload.get('email_verified') is True else None
-        verified_email = raw_email if isinstance(raw_email, str) and raw_email else None
-        verified_phone = None
-        if payload.get('phone_number_verified') is True:
-            if not isinstance(payload.get('phone_number'), str):
+        access_has_email = isinstance(payload.get('email'), str) and bool(payload.get('email').strip())
+        raw_id_token = (request.headers.get('X-Sage-Oidc-Id-Token') or '').strip()
+        not_linked_activation_url = None
+        if not access_has_email and raw_id_token:
+            id_claims = _verify_desktop_id_token(
+                raw_id_token,
+                payload,
+                config,
+                now,
+                allow_force_refresh=not jwks_force_refreshed,
+            )
+            enforce_desktop_provisioning_rate_limit(request)
+            if id_claims.get('email_verified') is True:
+                raw_id_email = id_claims.get('email')
+                if raw_id_email is not None and not isinstance(raw_id_email, str):
+                    raise DesktopAuthError('invalid-id-token', 401)
+                verified_email = (raw_id_email or '').strip() or None
+            else:
+                verified_email = None
+            from .oidc_rp import OidcFailure, _display_name, _verified_oidc_phone
+            try:
+                verified_phone = _verified_oidc_phone(id_claims)
+            except OidcFailure as phone_err:
+                raise DesktopAuthError(
+                    'desktop-account-not-linked', 403, activation_url=DESKTOP_ACTIVATION_URL,
+                ) from phone_err
+            if not verified_email:
+                raise DesktopAuthError(
+                    'desktop-account-not-linked', 403, activation_url=DESKTOP_ACTIVATION_URL,
+                ) from error
+            display_name = _display_name(id_claims)
+            not_linked_activation_url = DESKTOP_ACTIVATION_URL
+        else:
+            enforce_desktop_provisioning_rate_limit(request)
+            raw_email = payload.get('email') if payload.get('email_verified') is True else None
+            verified_email = raw_email if isinstance(raw_email, str) and raw_email else None
+            verified_phone = None
+            if payload.get('phone_number_verified') is True:
+                if not isinstance(payload.get('phone_number'), str):
+                    raise DesktopAuthError('desktop-account-not-linked', 403) from error
+                verified_phone = verified_phone_from_claims(payload)
+                if verified_phone is None:
+                    raise DesktopAuthError('desktop-account-not-linked', 403) from error
+            if not verified_email:
                 raise DesktopAuthError('desktop-account-not-linked', 403) from error
-            verified_phone = verified_phone_from_claims(payload)
-            if verified_phone is None:
-                raise DesktopAuthError('desktop-account-not-linked', 403) from error
-        if not verified_email:
-            raise DesktopAuthError('desktop-account-not-linked', 403) from error
+            display_name = payload.get('name') or payload.get('preferred_username')
         agreement_version = None
         if getattr(settings, 'AUTH_REGISTRATION_TERMS_READY', False):
             version = getattr(settings, 'AUTH_REGISTRATION_TERMS_VERSION', '')
@@ -401,7 +532,7 @@ def authenticate_desktop_request(request, scope=None):
                 subject=subject,
                 verified_email=verified_email,
                 verified_phone=verified_phone,
-                display_name=payload.get('name') or payload.get('preferred_username'),
+                display_name=display_name,
                 agreement_version=agreement_version,
             )
         except IdentityLinkError as link_err:
@@ -409,7 +540,9 @@ def authenticate_desktop_request(request, scope=None):
                 raise DesktopAuthError('desktop-account-ambiguous', 403) from link_err
             if link_err.code == 'account-disabled':
                 raise DesktopAuthError('desktop-account-disabled', 403) from link_err
-            raise DesktopAuthError('desktop-account-not-linked', 403) from link_err
+            raise DesktopAuthError(
+                'desktop-account-not-linked', 403, activation_url=not_linked_activation_url,
+            ) from link_err
         user = linked.user
     except ExternalIdentity.MultipleObjectsReturned as error:
         raise DesktopAuthError('desktop-account-ambiguous', 403) from error
@@ -459,13 +592,7 @@ def desktop_account(request):
         # `authenticate_desktop_request`, never on normal linked account reads (W0-05 / F5).
         user = authenticate_desktop_request(request)
     except DesktopAuthError as error:
-        body = {'state': 'refused', 'code': error.code}
-        if error.reason:
-            body['reason'] = error.reason
-        resp = JsonResponse(body, status=error.status)
-        if error.retry_after is not None:
-            resp['Retry-After'] = str(error.retry_after)
-        return resp
+        return desktop_auth_error_response(error)
     return JsonResponse({
         'state': 'read',
         'account': {
@@ -511,11 +638,5 @@ def desktop_token_revoke(request):
             AuditEvent.objects.create(actor=user, account=account, action='desktop.token_revoked',
                                       request_id=uuid.uuid4())
     except DesktopAuthError as error:
-        body = {'state': 'refused', 'code': error.code}
-        if error.reason:
-            body['reason'] = error.reason
-        response = JsonResponse(body, status=error.status)
-        if error.retry_after is not None:
-            response['Retry-After'] = str(error.retry_after)
-        return response
+        return desktop_auth_error_response(error)
     return JsonResponse({'state': 'revoked', 'revoked': True, 'jti': bool(request.desktop_token_jti)})

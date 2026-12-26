@@ -12,7 +12,7 @@ from django.views.decorators.csrf import csrf_exempt
 
 from .commerce.billing import account_summary, credit_transactions_page, order_detail, orders_page
 from .commerce.subscriptions import list_subscriptions
-from .desktop_auth import DesktopAuthError, authenticate_desktop_request
+from .desktop_auth import DesktopAuthError, authenticate_desktop_request, desktop_auth_error_response
 from .models import BillingAccount, InvoiceRequest, Membership
 
 SOURCE = 'django-commerce'
@@ -84,12 +84,12 @@ def _read(request, handler):
     try:
         user = authenticate_desktop_request(request)
     except DesktopAuthError as error:
-        return _refused(error.code, error.status, error.reason)
+        return desktop_auth_error_response(error)
     try:
         account, account_ctx = resolve_account_context(request, user)
         payload = handler(user, account, account_ctx, request)
     except DesktopAuthError as error:
-        return _refused(error.code, error.status, error.reason)
+        return desktop_auth_error_response(error)
     except ValueError as error:
         if str(error) == 'NOT_FOUND':
             return _refused('desktop-order-not-found', 404)

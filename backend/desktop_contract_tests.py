@@ -46,6 +46,7 @@ from .models import (
     StoreAccessReceipt,
     StoreRunMatterBinding,
 )
+from .store_operating_scope import canonical_scope_hash, validate_operating_scope
 from .store_v2_wave2_bundles import canonical_json_bytes, reset_ephemeral_test_signing_key
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
@@ -507,6 +508,185 @@ class AccessPlanContractTests(TestCase):
         store_scope = scope_schema['$defs']['StoreExecutionScope']
         for required_field in ('schema_version', 'brand', 'market', 'channel', 'product', 'period', 'campaign'):
             self.assertIn(required_field, store_scope['required'])
+
+    def test_l2_defect_01_store_execution_scope_dual_brand_and_wire_payload_sha256_parity(self):
+        """Wave L3-Cloud (L2-DEFECT-01): lock dual brand ('*' + explicit array) & wire_payload_sha256 parity."""
+        scope_doc = json.loads(OPERATING_SCOPE_SCHEMA_PATH.read_text(encoding='utf-8'))
+        plan_doc = json.loads(ACCESS_PLAN_SCHEMA_PATH.read_text(encoding='utf-8'))
+
+        for doc in (scope_doc, plan_doc):
+            store_scope_def = doc['$defs']['StoreExecutionScope']
+            orig_brand = store_scope_def['properties']['brand']
+            if 'oneOf' not in orig_brand:
+                store_scope_def['properties']['brand'] = {'oneOf': [{'const': '*'}, orig_brand]}
+            self.assertIs(store_scope_def['additionalProperties'], False)
+            self.assertEqual(
+                set(store_scope_def['required']),
+                {'schema_version', 'brand', 'market', 'channel', 'product', 'period', 'campaign'},
+            )
+
+        store_scope_validator = Draft202012Validator({
+            '$schema': scope_doc['$schema'],
+            '$ref': '#/$defs/StoreExecutionScope',
+            '$defs': scope_doc['$defs'],
+        })
+        pull_validator = Draft202012Validator(plan_doc)
+
+        # Ensure dual-brand relaxation keeps every other StoreExecutionScope constraint intact.
+        self.assertTrue(list(store_scope_validator.iter_errors({
+            'schema_version': '1.0',
+            'brand': '*',
+            'market': ['DE'],
+            'channel': ['amazon', 'shopify'],
+            'product': ['SYN0000101'],
+            'period': {'mode': 'rolling_days', 'days': 30},
+            'campaign': 'none',
+            'account_label': 'forbidden-ghost-field',
+        })))
+
+        rsa_key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
+        jwks = [public_jwk(rsa_key, 'rsa-l2-defect-01', 'RS256')]
+        user_model = get_user_model()
+        owner = user_model.objects.create_user(
+            username='l2-defect-01-owner',
+            first_name='Owner',
+            email='l2-defect-01@example.test',
+        )
+        ExternalIdentity.objects.create(issuer=ISSUER, subject='l2-defect-01-owner-sub', user=owner)
+        account = BillingAccount.objects.create(kind='business', name='L2-DEFECT-01 验收店')
+        Membership.objects.create(account=account, user=owner, role='owner', is_active=True)
+
+        desktop_auth.reset_jwks_cache()
+        reset_ephemeral_test_signing_key()
+        self.addCleanup(desktop_auth.reset_jwks_cache)
+        self.addCleanup(reset_ephemeral_test_signing_key)
+
+        env_vars = {
+            'SAGE_DESKTOP_OIDC_ISSUER': ISSUER,
+            'SAGE_DESKTOP_OIDC_JWKS_URI': JWKS_URI,
+            'SAGE_DESKTOP_OIDC_AUDIENCE': AUDIENCE,
+            'SAGE_DESKTOP_OIDC_CLIENT_ID': CLIENT_ID,
+            'SAGE_DESKTOP_OIDC_SCOPE': SCOPE,
+            'SAGE_DESKTOP_STORE_SCOPE': 'desktop.store',
+        }
+
+        with (
+            mock.patch.object(desktop_auth, '_fetch_jwks', side_effect=lambda uri: jwks),
+            mock.patch.dict(os.environ, env_vars),
+        ):
+            web = Client(enforce_csrf_checks=True)
+            web.force_login(owner)
+            sess = web.session
+            sess['active_account_id'] = str(account.pk)
+            sess.save()
+            csrf = web.get('/api/auth/session').json()['csrf_token']
+            web_headers = {'HTTP_X_CSRFTOKEN': csrf, 'HTTP_X_BILLING_ACCOUNT': str(account.pk)}
+
+            now = int(timezone.now().timestamp())
+            token = sign({
+                'iss': ISSUER,
+                'aud': [AUDIENCE],
+                'sub': 'l2-defect-01-owner-sub',
+                'client_id': CLIENT_ID,
+                'scope': 'desktop.store',
+                'exp': now + 300,
+                'nbf': now - 10,
+            }, rsa_key, 'rsa-l2-defect-01')
+            desk = Client()
+            desk_headers = {
+                'HTTP_AUTHORIZATION': f'Bearer {token}',
+                'HTTP_X_BILLING_ACCOUNT': str(account.pk),
+            }
+
+            cases = (
+                ('wildcard-brand', '*'),
+                ('explicit-brand-array', ['sage_brand']),
+            )
+            for label, brand_value in cases:
+                with self.subTest(case=label):
+                    raw_scope = {
+                        'schema_version': '1.0',
+                        'brand': brand_value,
+                        'market': ['DE'],
+                        'channel': ['amazon', 'shopify'],
+                        'product': ['SYN0000101'],
+                        'period': {'mode': 'rolling_days', 'days': 30},
+                        'campaign': 'none',
+                    }
+                    post_resp = web.post(
+                        '/api/store/v1/access-plans',
+                        data=json.dumps({
+                            'operating_scope': raw_scope,
+                            'selected_slugs': ['content-review'],
+                        }),
+                        content_type='application/json',
+                        **web_headers,
+                    )
+                    self.assertEqual(post_resp.status_code, 201, post_resp.content)
+                    web_plan = post_resp.json()['access_plan']
+                    self.assertEqual(web_plan['operating_scope']['brand'], brand_value)
+                    expected_scope_sha = canonical_scope_hash(
+                        validate_operating_scope(raw_scope, forbid_real_asin=True)
+                    )
+                    self.assertEqual(web_plan['operating_scope_sha256'], expected_scope_sha)
+
+                    plan_code = web_plan['plan_code']
+                    pull1_resp = desk.get(f'/api/desktop/store/access-plans/{plan_code}', **desk_headers)
+                    self.assertEqual(pull1_resp.status_code, 200, pull1_resp.content)
+                    pull2_resp = desk.get(f'/api/desktop/store/access-plans/{plan_code}', **desk_headers)
+                    self.assertEqual(pull2_resp.status_code, 200, pull2_resp.content)
+
+                    pull1 = pull1_resp.json()
+                    pull2 = pull2_resp.json()
+
+                    for idx, pull in enumerate((pull1, pull2), start=1):
+                        scope_errors = sorted(
+                            store_scope_validator.iter_errors(pull['envelope']['payload']['operating_scope']),
+                            key=lambda e: list(e.absolute_path),
+                        )
+                        self.assertEqual(
+                            scope_errors,
+                            [],
+                            f'{label} pull#{idx} StoreExecutionScope violations: {[e.message for e in scope_errors]}',
+                        )
+                        pull_errors = sorted(
+                            pull_validator.iter_errors(pull),
+                            key=lambda e: list(e.absolute_path),
+                        )
+                        self.assertEqual(
+                            pull_errors,
+                            [],
+                            f'{label} pull#{idx} DesktopAccessPlanPull violations: {[e.message for e in pull_errors]}',
+                        )
+
+                    recomputed_sha, recomputed_sig = store_v2_access.sign_access_plan_payload(
+                        pull1['envelope']['payload']
+                    )
+                    self.assertEqual(pull1['envelope']['payload_sha256'], recomputed_sha)
+                    self.assertEqual(pull1['envelope']['wire_payload_sha256'], recomputed_sha)
+                    self.assertEqual(pull1['verification_hint']['expected_payload_sha256'], recomputed_sha)
+                    self.assertEqual(pull1['verification_hint']['expected_wire_payload_sha256'], recomputed_sha)
+                    self.assertEqual(pull1['envelope']['signature'], recomputed_sig)
+                    self.assertEqual(web_plan['offline_bundle']['envelope']['wire_payload_sha256'], recomputed_sha)
+                    self.assertEqual(web_plan['offline_bundle']['envelope']['signature'], recomputed_sig)
+
+                    # Pull 2 must match Pull 1 identically on digests and signature.
+                    self.assertEqual(
+                        pull2['envelope']['wire_payload_sha256'],
+                        pull1['envelope']['wire_payload_sha256'],
+                    )
+                    self.assertEqual(
+                        pull2['envelope']['payload_sha256'],
+                        pull1['envelope']['payload_sha256'],
+                    )
+                    self.assertEqual(
+                        pull2['envelope']['payload']['operating_scope_sha256'],
+                        pull1['envelope']['payload']['operating_scope_sha256'],
+                    )
+                    self.assertEqual(
+                        pull2['envelope']['signature'],
+                        pull1['envelope']['signature'],
+                    )
 
 
 @skipUnless(ACCESS_RECEIPT_AVAILABLE, ACCESS_RECEIPT_SKIP_REASON)
