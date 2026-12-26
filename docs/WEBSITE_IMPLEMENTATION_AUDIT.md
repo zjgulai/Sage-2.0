@@ -2,11 +2,27 @@
 title: 官网前后端实现审计与开发计划
 date: 2026-10-06
 updated: 2026-12-26
-status: Wave V2-B1 已就绪（待基于本提交 SHA 执行全量 PG16 门禁与生产双容器切流）：官网桌面单一版本源已切至 v0.3.4 GA（433.1 MB，商业真账本闭环版，含 G-02 退费账本/部分交付/裁决后端 + G-05/G-06 网关响应头收口，Contract Epoch 1.4 44/44 锁定，收费开关默认保持 False）
+status: Wave L3-Finish-Web 已就绪（待基于本提交 SHA 执行 :55432 隔离 PG16 全量 22/22 门禁与生产 web 单容器滚动切流）：官网桌面单一版本源已切至 v0.3.5 GA（435.6 MB，L2 P0 三项缺陷闭环，Contract Epoch 1.4 44/44 锁定，STORE_WORKFLOW_LIVE_CHARGE_ENABLED=False 保持不变；生产 app 保持 4d9a32b6d0fa1c209f8f0414d1f42bbd5a196530 重打标签不重建，仅 web 滚动）
 scope: 全官网、账户与 Sage Store V2 的商业上线演进；早期排除支付与录屏的范围仅为历史
 ---
 
 # 结论与审计边界
+
+## Wave L3-Finish-Web · Sage Cloud & Website v0.3.5 GA 发布台账（L2 P0 三项缺陷闭环 + Ego Lite 零 Chrome 门禁 + Contract Epoch 1.4 44/44） · 2026-12-26
+
+- **切版范围与锚点**：将官网桌面单一版本源 `src/desktop-release.json` 切换至 `0.3.5`（`435.6 MB`、`KUCMBTLGS8`），同步更新 `README.md` 第 5 节并重新渲染 `pages/download.html` / `pages/download-en.html`。本次波次零改动后端代码、`contracts-pin.json`（保持 Contract Epoch `1.4` **44/44**、`soul_commit` `c2233e45`）、`backend/settings.py`（`STORE_WORKFLOW_LIVE_CHARGE_ENABLED=False` 及全部收费/实扣开关默认值保持 `False` 不变）、compose 编排与 `web-store` 源码；生产 `app` 保持 `4d9a32b6d0fa1c209f8f0414d1f42bbd5a196530` 重打标签不重建，仅做 `web` 单容器滚动与 `/releases/` 切流。
+- **已核验 0.3.5 交付物（4/4）**：
+  - `Sage-0.3.5-arm64.dmg`：`456747447` bytes，SHA-256 `fdbebb751ee30e7e9e01cea9273a5f70051f5d56643c653f9e71113f9efa836f`
+  - `Sage-0.3.5-mac.zip`：`324724366` bytes，SHA-256 `1699798201aacb3eedd269041e097bb49a442b780f5edc730167122501bd8eb1`
+  - `latest-mac.json`：`829` bytes，SHA-256 `49f149266d1234044d58d9108ee3070a0735dafb8803421a01dfb20895d8a4d3`
+  - `sanbao-v2-crowdtest-0.3.5.tar.gz`：`3880773` bytes，SHA-256 `6eb18280801ae212e322c50d3da5393250e56d9a294b90078eafcd48046a54e1`
+- **构建与 Apple 公证凭证**：
+  - `buildCommitSha`：`ea0c3406a15a8a5451b986eef413a703eca44771`
+  - `promotionCommitSha`：`1d6447655f002e444dfa4670a4b6dfc213ad10b5`
+  - `appNotarySubmissionId`：`4f1f1791-2480-425f-a861-b69b18908ffd`
+  - `dmgNotarySubmissionId`：`f2925888-4e7c-4e94-90e2-f4a1239e12bc`
+- **质量与契约口径**：`Contract Epoch 1.4 44/44` 锁定不变；`STORE-09` 验签文案严格保留：`src/desktop-release.json` 的 `notes.zh` / `notes.en` 及渲染后的 `pages/download.html` / `pages/download-en.html` 均包含 `AccessPlan HMAC-SHA256` 与 `.sagepack Ed25519`，且不含 `AccessPlan Ed25519` 或 `Ed25519-verified Store AccessPlan`。
+- **发布锚点纪律**：严守 `headCommit === HEAD` 铁律——先完成全部构建与静态页渲染并提交唯一发布提交，再基于该提交 SHA 在 `:55432` 隔离 PG16 上以 `SAGE_BROWSER_APP=ego-lite`（零 Google Chrome）执行全量 `22/22` 零跳过门禁；门禁通过后绝不追加提交或 `--amend`，生产 `web` 单容器滚动严格基于该提交 SHA 执行。
 
 ## Wave V2-B1 · Sage Cloud & Website v0.3.4 GA 发布台账（G-02 商业闭环 + G-05/G-06 网关收口 + Contract Epoch 1.4 44/44） · 2026-12-26
 

@@ -1,10 +1,10 @@
 {
-  "version": "0.3.4",
-  "size_mb": 433.1,
-  "sha256": "57caa54aad7efafc55aaac9dc5f41788404833e3a974f254813f72056e4cc48c",
+  "version": "0.3.5",
+  "size_mb": 435.6,
+  "sha256": "fdbebb751ee30e7e9e01cea9273a5f70051f5d56643c653f9e71113f9efa836f",
   "developer_id": "KUCMBTLGS8",
   "notes": {
-    "zh": "0.3.4 正式版（2026-12-26）：打通计费总览、用量与退款分页账本、免重传重算与续跑、部分交付结算及申诉图片举证裁决全链路云端真账本闭环，支持公开工作流实时计价同步与全量 155 个桌面界面 0.3.4 对齐；延续 Contract Epoch 1.4、53 位跨境专家与 94 份 SKILL.md、四大定点十进制核算器、多计费主体云端账本、Store AccessPlan HMAC-SHA256 计划验签 · .sagepack Ed25519 制品签名、六层知识权限真交集与 .xlsx 字节级回滚，并支持 SHA-256 校验自更新。",
-    "en": "0.3.4 GA (2026-12-26): completes end-to-end live cloud ledger wiring across billing overview, auto-paginated usage & refund ledgers, re-upload-free requote & resume, partial-delivery settlement, multipart image appeal evidence, live public workflow pricing sync, and full 155-view 0.3.4 alignment; preserves Contract Epoch 1.4, 53 trade specialists and 94 built-in SKILL.md files, four fixed-decimal calculators, multi-account cloud ledgers, Store AccessPlan HMAC-SHA256 plan verification · .sagepack Ed25519 artifact signing, six-layer knowledge access intersection, byte-level .xlsx rollback, and SHA-256 verified auto-updates."
+    "zh": "0.3.5 正式版（2026-12-26）：修复云端接入计划全品牌通配范围校验与摘要一致性、全新桌面数据根首次云端登录及冷启工作区策略自动初始化，以及桌面端直接首登身份同步与官网首次账号激活引导闭环，全量桌面界面同步升级至 0.3.5；延续 Contract Epoch 1.4、53 位跨境专家与 94 份 SKILL.md、四大定点十进制核算器、多计费主体云端账本、Store AccessPlan HMAC-SHA256 计划验签 · .sagepack Ed25519 制品签名、六层知识权限真交集与 .xlsx 字节级回滚，并支持 SHA-256 校验自更新。",
+    "en": "0.3.5 GA (2026-12-26): fixes Store AccessPlan wildcard brand scope validation with digest parity, automatic default organization policy provisioning on fresh Cloud OIDC desktop roots and cold-boot hydration, and desktop-first OIDC email/phone identity sync with website activation guidance, aligning all desktop views to 0.3.5; preserves Contract Epoch 1.4, 53 trade specialists and 94 built-in SKILL.md files, four fixed-decimal calculators, multi-account cloud ledgers, Store AccessPlan HMAC-SHA256 plan verification · .sagepack Ed25519 artifact signing, six-layer knowledge access intersection, byte-level .xlsx rollback, and SHA-256 verified auto-updates."
   }
 }
