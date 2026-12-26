@@ -1,7 +1,7 @@
 // Browser response fixtures only: no real customer data, email or database write.
 // Adapted for TKT-12 cutover: legacy /pages/store*.html bridges redirect seamlessly to /store/*.
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
-const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
+const {launchBrowser}=require('./playwright-browser.cjs');
 const dist=path.join(__dirname,'../dist');
 const SHOTS='/tmp/dsgn/r30/shots';fs.mkdirSync(SHOTS,{recursive:true});
 const SLUGS=[
@@ -26,7 +26,7 @@ const MIME={
  '.json':'application/json; charset=utf-8',
 };
 (async()=>{
- const browser=await chromium.launch({channel:'chrome'});
+ const browser=await launchBrowser();
  const context=await browser.newContext({permissions:['clipboard-read','clipboard-write']});
  const page=await context.newPage();page.setDefaultTimeout(8000);
  const errors=[];page.on('pageerror',error=>errors.push(error.message));

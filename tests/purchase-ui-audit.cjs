@@ -2,7 +2,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const {spawnSync} = require('node:child_process');
-const {chromium} = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
+const {launchBrowser} = require('./playwright-browser.cjs');
 const base = process.env.SAGE_URL || 'http://127.0.0.1:8914';
 const account = '11111111-1111-4111-8111-111111111111';
 const product = '22222222-2222-4222-8222-222222222222';
@@ -616,7 +616,7 @@ async function alipaySandboxAudit(browser) {
   console.log(JSON.stringify({layer:'Alipay sandbox and LIVE checkout DOM fixtures with intercepted navigation; no real gateway request',checks}));
 }
 (async()=>{
-  const browser = await chromium.launch({channel:'chrome',headless:true});
+  const browser = await launchBrowser({headless:true});
   const checks = [];
   try {
     if(process.env.SAGE_WALLET_ONLY==='1'){await walletTestAudit(browser);return;}

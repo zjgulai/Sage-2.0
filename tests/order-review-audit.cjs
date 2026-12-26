@@ -2,7 +2,7 @@
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const {chromium} = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
+const {launchBrowser} = require('./playwright-browser.cjs');
 const base = process.env.SAGE_URL || 'http://127.0.0.1:8914';
 assert.ok(['127.0.0.1','localhost'].includes(new URL(base).hostname));
 const accountId = '11111111-1111-4111-8111-111111111111';
@@ -17,7 +17,7 @@ const annualAssessment = () => ({order_id:orderId,account_id:accountId,can_submi
   future_service_months:[{starts_at:'2026-11-30T09:30:00.123456+08:00',ends_at:'2026-12-31T09:30:00.123456+08:00'},
     {starts_at:'2026-12-31T09:30:00.123456+08:00',ends_at:'2027-01-31T09:30:00.123456+08:00'}]});
 (async () => {
-  const browser = await chromium.launch({channel:'chrome'});
+  const browser = await launchBrowser();
   try {
     const page = await browser.newPage();
     page.setDefaultTimeout(7000);

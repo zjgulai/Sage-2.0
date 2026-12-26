@@ -27,6 +27,7 @@ from django.http import HttpResponse, JsonResponse
 from django.utils.crypto import constant_time_compare
 
 from .account import register_session, revoke_current_session
+from .authentication import legal_terms_published
 from .http import error
 from .identity_link import IdentityLinkError, resolve_or_link, verified_phone_from_claims
 from .models import AuditEvent
@@ -42,6 +43,7 @@ MAX_DOCUMENT_BYTES = 65536
 MAX_ID_TOKEN_BYTES = 16384
 MAX_JWKS_KEYS = 20
 SUBJECT_PATTERN = re.compile(r'^[\x21-\x7e]{1,255}$')
+_LOGTO_DIGITS_PHONE_PATTERN = re.compile(r'^[1-9][0-9]{6,19}$')
 NAME_MAX_LENGTH = 150
 CACHE_TTL_SECONDS = 300
 JWKS_FORCE_REFRESH_SECONDS = 5
@@ -359,12 +361,12 @@ def _safe_return_to(value, language):
 
 
 def _agreement_version(value):
-    if value is True and settings.AUTH_REGISTRATION_TERMS_READY:
-        version = settings.AUTH_REGISTRATION_TERMS_VERSION
-        return version if isinstance(version, str) and 1 <= len(version) <= 128 else None
-    if (isinstance(value, str) and settings.AUTH_REGISTRATION_TERMS_READY and
-            value == settings.AUTH_REGISTRATION_TERMS_VERSION and value == value.strip() and
-            1 <= len(value) <= 128):
+    if not legal_terms_published():
+        return None
+    if value is True:
+        return settings.AUTH_REGISTRATION_TERMS_VERSION
+    if (isinstance(value, str) and value == settings.AUTH_REGISTRATION_TERMS_VERSION and
+            value == value.strip() and 1 <= len(value) <= 128):
         return value
     return None
 
@@ -407,7 +409,7 @@ def start(request):
     if intent not in ('login', 'register'):
         return error(request, 'INVALID_REQUEST', 400)
     raw_acceptance = data.get('agreement_acceptance')
-    if raw_acceptance is None and settings.AUTH_REGISTRATION_TERMS_READY:
+    if raw_acceptance is None and legal_terms_published():
         agreement_version = settings.AUTH_REGISTRATION_TERMS_VERSION
     else:
         agreement_version = _agreement_version(raw_acceptance)
@@ -561,6 +563,21 @@ def _display_name(claims):
     return name
 
 
+def _verified_oidc_phone(claims):
+    if claims.get('phone_number_verified') is not True:
+        return None
+    raw = claims.get('phone_number')
+    if not isinstance(raw, str) or not raw:
+        raise OidcFailure('OIDC_REJECTED', 'phone_claim')
+    cleaned = re.sub(r'[\s()\-]', '', raw)
+    if _LOGTO_DIGITS_PHONE_PATTERN.fullmatch(cleaned):
+        cleaned = '+' + cleaned
+    phone = verified_phone_from_claims({'phone_number_verified': True, 'phone_number': cleaned})
+    if phone is None:
+        raise OidcFailure('OIDC_REJECTED', 'phone_claim')
+    return phone
+
+
 def _link_error_code(code):
     if code == 'ambiguous-identity':
         return 'OIDC_IDENTITY_AMBIGUOUS'
@@ -606,14 +623,15 @@ def callback(request):
 
     verified_email = claims.get('email') if claims.get('email_verified') is True else None
     if verified_email is not None and not isinstance(verified_email, str):
+        logger.warning('oidc_callback_rejected stage=email_claim code=OIDC_REJECTED request_id=%s',
+                       request.request_id)
         return _flow_error(request, 'rejected', language)
-    verified_phone = None
-    if claims.get('phone_number_verified') is True:
-        if not isinstance(claims.get('phone_number'), str):
-            return _flow_error(request, 'rejected', language)
-        verified_phone = verified_phone_from_claims(claims)
-        if verified_phone is None:
-            return _flow_error(request, 'rejected', language)
+    try:
+        verified_phone = _verified_oidc_phone(claims)
+    except OidcFailure as exc:
+        logger.warning('oidc_callback_rejected stage=%s code=%s request_id=%s',
+                       exc.stage or 'phone_claim', exc.code, request.request_id)
+        return _flow_error(request, 'rejected', language)
     try:
         with transaction.atomic():
             account = resolve_or_link(
@@ -622,7 +640,7 @@ def callback(request):
                 verified_email=verified_email,
                 verified_phone=verified_phone,
                 display_name=_display_name(claims),
-                agreement_version=flow.get('agreement_version') or (settings.AUTH_REGISTRATION_TERMS_VERSION if settings.AUTH_REGISTRATION_TERMS_READY else None),
+                agreement_version=flow.get('agreement_version') or (settings.AUTH_REGISTRATION_TERMS_VERSION if legal_terms_published() else None),
             )
             login(request, account.user, backend='django.contrib.auth.backends.ModelBackend')
             register_session(request)

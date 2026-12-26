@@ -1,6 +1,6 @@
 // Browser response fixtures only: no real customer data, key material or database write.
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
-const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
+const {launchBrowser}=require('./playwright-browser.cjs');
 const root=path.join(__dirname,'..');
 const SHOTS=process.env.SHOTS||'/tmp/dsgn/r32/shots/m4';fs.mkdirSync(SHOTS,{recursive:true});
 const MIME={'.html':'text/html; charset=utf-8','.js':'text/javascript','.css':'text/css','.svg':'image/svg+xml','.png':'image/png','.webp':'image/webp','.json':'application/json'};
@@ -11,7 +11,7 @@ let seq=0;
 function makeKey(name,extra={}){seq++;const last4=String(seq).padStart(4,'0').slice(-4),now=Date.now();return {id:`00000000-0000-4000-8000-${String(seq).padStart(12,'0')}`,name,display:`sk-sage-1111-ab${String(seq).padStart(2,'0')}…${last4}`,prefix:`sk-sage-1111-ab${String(seq).padStart(2,'0')}`,last4,workflows:[],monthly_budget:500,per_run_cap:100,month_used:'0',reserved:'0',validity_days:90,expires_at:iso(now+90*day),rotation_ends_at:null,last_used_at:iso(now-seq*hour),created_at:iso(now-10*day),created_by:'李琳',source:'manual',client_name:'',status:'active',...extra};}
 function sampleKeys(){seq=0;return [makeKey('Claude',{month_used:'320',reserved:'150'}),makeKey('Cursor',{month_used:'410'}),makeKey('扣子',{monthly_budget:200,per_run_cap:50,month_used:'40',expires_at:iso(Date.now()+6.5*day),status:'expiring'}),makeKey('ChatGPT',{monthly_budget:300,last_used_at:null}),makeKey('ChatGPT',{monthly_budget:300,month_used:'120',rotation_ends_at:iso(Date.now()+22.5*hour),status:'rotating'})];}
 (async()=>{
- const browser=await chromium.launch({channel:'chrome'});
+ const browser=await launchBrowser();
  const context=await browser.newContext({permissions:['clipboard-read','clipboard-write']});
  const page=await context.newPage();page.setDefaultTimeout(5000);
  const errors=[],writes=[],shots=[];page.on('pageerror',error=>errors.push(error.message));

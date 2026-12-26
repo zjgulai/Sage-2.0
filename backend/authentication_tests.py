@@ -929,6 +929,37 @@ class EmailAuthenticationTests(AuthenticationBypassTests):
             self.assertIsNone(capabilities['registration_terms_url'])
             self.assertIsNone(capabilities['registration_privacy_url'])
 
+    def test_oidc_registration_exposes_legal_terms_when_legacy_registration_disabled(self):
+        oidc_settings = dict(
+            AUTH_OIDC_ENABLED=True,
+            OIDC_ISSUER='https://idp.example.invalid/oidc',
+            OIDC_CLIENT_ID='fixture-client',
+            OIDC_CLIENT_SECRET='fixture-secret',
+            OIDC_REDIRECT_URI='https://sage.example.invalid/api/auth/oidc/callback',
+            OIDC_POST_LOGOUT_REDIRECT_URI='https://sage.example.invalid/',
+            OIDC_SCOPE='openid profile email phone',
+            ALLOWED_HOSTS=['sage.example.invalid', 'testserver'],
+            AUTH_REGISTRATION_ENABLED=False,
+            AUTH_REGISTRATION_TERMS_READY=True,
+            AUTH_REGISTRATION_TERMS_VERSION='2026-11-05',
+            AUTH_REGISTRATION_TERMS_URL='https://sage.example.invalid/pages/terms.html',
+            AUTH_REGISTRATION_PRIVACY_URL='https://sage.example.invalid/pages/privacy.html',
+        )
+        with override_settings(**oidc_settings):
+            capabilities = self.client.get('/api/auth/session').json()['capabilities']
+            self.assertTrue(capabilities['oidc_login'])
+            self.assertTrue(capabilities['oidc_registration'])
+            self.assertFalse(capabilities['email_registration'])
+            self.assertEqual(capabilities['registration_terms_version'], '2026-11-05')
+            self.assertEqual(capabilities['registration_terms_url'], 'https://sage.example.invalid/pages/terms.html')
+            self.assertEqual(capabilities['registration_privacy_url'], 'https://sage.example.invalid/pages/privacy.html')
+        with override_settings(**dict(oidc_settings, AUTH_REGISTRATION_PRIVACY_URL='http://insecure.invalid/privacy')):
+            capabilities = self.client.get('/api/auth/session').json()['capabilities']
+            self.assertFalse(capabilities['oidc_registration'])
+            self.assertIsNone(capabilities['registration_terms_version'])
+            self.assertIsNone(capabilities['registration_terms_url'])
+            self.assertIsNone(capabilities['registration_privacy_url'])
+
     def test_r1_final_login_write_deadline_rolls_back_session_grant(self):
         from backend.models import AuditEvent
         self.account(password='Silver!864')

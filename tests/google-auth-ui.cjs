@@ -1,9 +1,9 @@
 /* Sage-card browser fixtures only. No Google page imitation or OAuth network. */
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
-const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
+const {launchBrowser}=require('./playwright-browser.cjs');
 const root=path.resolve(__dirname,'..'),source=name=>fs.readFileSync(path.join(root,'src/pages',name));
 (async()=>{
- const browser=await chromium.launch({channel:'chrome'}),page=await browser.newPage();page.setDefaultTimeout(5000);
+ const browser=await launchBrowser(),page=await browser.newPage();page.setDefaultTimeout(5000);
  let stage='register',en=false,rejectInvite=false,cancelled=false,cancelFailure=false,authed=false,returnTo='/pages/profile.html',resumeReads=0,sessionReads=0,ttl=300,failResume=0,failSession=0,resumeTerminal='',csrf='fixture-csrf',googleManaged=false,resumeFailureMode='service';
  const errors=[],writes=[],providerRequests=[],screenshots=path.join(root,'tmp/auth-implementation/google-ui');fs.mkdirSync(screenshots,{recursive:true});page.on('pageerror',e=>errors.push(e.message));
  const session=()=>({authenticated:authed,user:authed?{id:'original-fixture',display_name:'Original'}:null,accounts:[],csrf_token:csrf,capabilities:{google_login:true,google_registration:true,captcha:false,password_login:false,email_registration:false,password_reset:false,password_managed_by_google:googleManaged,registration_terms_version:'NONPRODUCTION-FIXTURE-ONLY',registration_terms_url:'/legal/nonproduction-terms',registration_privacy_url:'/legal/nonproduction-privacy'}});

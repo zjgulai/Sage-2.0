@@ -1,9 +1,9 @@
 // Real Chrome DOM with isolated responses. No email, SMS, payment or external requests.
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
-const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright'),root=path.resolve(__dirname,'..');
+const {launchBrowser}=require('./playwright-browser.cjs'),root=path.resolve(__dirname,'..');
 const base='http://127.0.0.1',business='11111111-1111-4111-8111-111111111111',personal='22222222-2222-4222-8222-222222222222';
 (async()=>{
- const browser=await chromium.launch({channel:'chrome'}),results=[];
+ const browser=await launchBrowser(),results=[];
  try{for(const language of ['', '-en']){
   const page=await browser.newPage({viewport:{width:320,height:900}}),errors=[],writes=[],createdKeys=[];let sequence=0,sent=[],received=[],receivedRequests=[],owner=true,manager=true,verified=false,acceptError=null,createError=null,failList=false,malformed=false,failSession=false,holdList=null,holdCreate=null,abortCreate=false;
   const session={authenticated:true,user:{id:'fixture-recipient',display_name:'Fixture'},csrf_token:'fixture-csrf',accounts:[{id:business,kind:'business',name:'Fixture business',role:'owner'}],active_account_id:business,capabilities:{}};

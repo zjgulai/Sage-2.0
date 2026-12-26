@@ -63,12 +63,16 @@ def recovery_ready(method='email'):
     return password_reset_ready()
 
 
-def registration_terms_ready():
-    return bool(settings.AUTH_REGISTRATION_ENABLED and settings.AUTH_REGISTRATION_TERMS_READY and
+def legal_terms_published():
+    return bool(settings.AUTH_REGISTRATION_TERMS_READY and
         isinstance(settings.AUTH_REGISTRATION_TERMS_VERSION, str) and
         1 <= len(settings.AUTH_REGISTRATION_TERMS_VERSION) <= 128 and
         _legal_url(settings.AUTH_REGISTRATION_TERMS_URL) and
         _legal_url(settings.AUTH_REGISTRATION_PRIVACY_URL))
+
+
+def registration_terms_ready():
+    return bool(settings.AUTH_REGISTRATION_ENABLED and legal_terms_published())
 
 
 def _legal_url(value):

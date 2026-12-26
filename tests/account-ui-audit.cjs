@@ -2,7 +2,7 @@
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const {chromium} = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
+const {launchBrowser} = require('./playwright-browser.cjs');
 const base = process.env.SAGE_URL || 'http://127.0.0.1:8914';
 assert.ok(['127.0.0.1','localhost'].includes(new URL(base).hostname));
 const one = '11111111-1111-4111-8111-111111111111';
@@ -15,7 +15,7 @@ const accounts = [{id:one,kind:'personal',name:'Fixture personal',role:'owner'},
 const makeSession = (authenticated = true, active = one) => ({authenticated,user:authenticated ? {id:'fixture-user',display_name:'Fixture user',masked_identifier:'f***@example.test'} : null,accounts:authenticated ? accounts : [],active_account_id:authenticated ? active : null,csrf_token:'fixture-only-csrf',capabilities:{email_login:true,phone_login:false,password_login:true,password_reset:false,email_registration:false,captcha:true,captcha_app_id:'123',google_login:false,google_registration:false,registration_terms_version:null,registration_terms_url:null,registration_privacy_url:null,procurement:true}});
 const makeAccount = (id = one) => ({account:accounts.find(item => item.id === id),subscription:null,credits:{available:id === one ? '0.00' : '27.25',reserved:'0.00',frozen:'0.00',consumed:'0.00',expired:'0.00',refunded:'0.00',batches:[]},orders:[],invoice_requests:[],payment_methods:[],capabilities:{subscription:false,invoices:false,payment_methods:false}});
 (async () => {
-  const browser = await chromium.launch({channel:'chrome'});
+  const browser = await launchBrowser();
   const page = await browser.newPage(); page.setDefaultTimeout(7000);
   const errors = [], writes = [], checks = [], apiRequests = [];
   page.on('pageerror', error => errors.push(error.message));

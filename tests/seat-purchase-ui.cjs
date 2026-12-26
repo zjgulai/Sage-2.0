@@ -1,9 +1,9 @@
 // Chrome DOM tests with synthetic API responses. No real orders, messages or payments.
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
-const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright'),root=path.resolve(__dirname,'..');
+const {launchBrowser}=require('./playwright-browser.cjs'),root=path.resolve(__dirname,'..');
 const base='http://127.0.0.1',business='11111111-1111-4111-8111-111111111111',other='22222222-2222-4222-8222-222222222222',subscription='33333333-3333-4333-8333-333333333333',quoteId='44444444-4444-4444-8444-444444444444',orderId='55555555-5555-4555-8555-555555555555';
 (async()=>{
- const browser=await chromium.launch({channel:'chrome'}),results=[];
+ const browser=await launchBrowser(),results=[];
  try{for(const language of ['', '-en']){
   const page=await browser.newPage({viewport:{width:320,height:900}}),errors=[],quoteWrites=[],purchases=[],orderReads=[],otherWrites=[];let navigation=0,enabled=true,verified=true,currentQuote=null,quoteAbort=false,purchaseAbort=false,createBeforeAbort=true,quoteError=null,confirmError=null,holdQuote=null,holdPurchase=null,nextPaid=true,expires=600000,malformed=null,forceStatus=null;
   const session={authenticated:true,user:{id:'fixture-admin',display_name:'Fixture'},csrf_token:'fixture-csrf',accounts:[{id:business,kind:'business',name:'Fixture business',role:'owner'},{id:other,kind:'business',name:'Other business',role:'owner'}],active_account_id:business,capabilities:{}};

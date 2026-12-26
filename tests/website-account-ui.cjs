@@ -1,9 +1,9 @@
 // Browser response fixtures only: no real customer data, email or database write.
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
-const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
+const {launchBrowser}=require('./playwright-browser.cjs');
 const source=name=>fs.readFileSync(path.join(__dirname,'../src/pages',name),'utf8');
 (async()=>{
- const browser=await chromium.launch({channel:'chrome'}),page=await browser.newPage();page.setDefaultTimeout(5000);
+ const browser=await launchBrowser(),page=await browser.newPage();page.setDefaultTimeout(5000);
  const writes=[],errors=[];let sessionReads=0,sessionReadReject=false,rejectReadAfterReset=false;page.on('pageerror',error=>errors.push(error.message));
  let profile={display_name:'Fixture user',email:'fixture@example.test',avatar_url:null},prefs={product_updates:false},deletionMode='closed',deletionRequest=null,authPhase=false,loginAccepted=false,resetRejected=false;
  let authFlow=null,flowCounter=0,rejectCode=false,rejectInvite=false,captchaReject=false,cancelReject=false,cancelInvalid=false,registrationStarts=0,codeVerifications=0,captchaLoads=0;

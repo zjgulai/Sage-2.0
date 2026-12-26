@@ -43,6 +43,7 @@
 <p>When you submit the consultation form, we collect your company or brand name, <strong>phone number</strong>, work email (optional) and the business question you describe, to contact you, arrange a demo and answer your inquiry. Contact details and question content are deleted 90 days after the inquiry is completed.</p>
 <h3>2.3 Registration and sign-in</h3>
 <ul>
+<li>Unified account and OIDC sign-in: the Sage website, Sage Store and the Sage desktop workbench (<code>Sage.app</code>) share one unified account authenticated via OIDC at <code>auth.sagegogo.com</code> (using a verified email address or <strong>phone number</strong>). We collect only the minimum account information necessary for authentication and account services.</li>
 <li>Your email address or <strong>phone number</strong>, and records of verifying the codes we send you, to confirm account ownership.</li>
 <li>Your password. We store only an irreversible hash, never the password itself.</li>
 <li>Bot protection: sign-in and registration pages use the Tencent Cloud CAPTCHA service, which collects device and network information as described in Tencent Cloud’s CAPTCHA personal information protection rules.</li>
@@ -56,6 +57,7 @@
 <p>When a business admin invites members, they provide the invitee’s email or phone number. We use it to send the invitation and record member roles, seat assignments and permission changes for account management and audit.</p>
 <h3>2.7 Using AI services</h3>
 <p>Task descriptions you submit, materials you upload or authorize us to read, the analysis we generate and your task history, to provide the service you request, keep your results and handle your feedback. <strong>To generate results, this content is sent to the large-model providers that serve us (see Section 4). Please do not include unrelated personal information, keys, passwords or bank card details in a task.</strong></p>
+<p><strong>Local workspace and minimum-upload boundary:</strong> By default, the Sage desktop workbench (<code>Sage.app</code>) keeps your local workspace files, drafts and local credentials on your own device. Except for the minimum necessary inputs you explicitly submit when invoking cloud AI tasks or Sage Store workflows, <strong>we never silently scan or upload your local business files in the background.</strong></p>
 <h3>2.8 Subscriptions and payments</h3>
 <p>Once paid features open, we record orders, amounts, payment status and invoice details (invoice title, tax ID and delivery email). Payments are processed by licensed payment institutions; we do not store full card numbers. When a payment provider is connected, we will add its name and processing scope to this policy and tell you before you pay.</p>
 <h3>2.9 Free trial</h3>
@@ -114,6 +116,7 @@
 
 <section id="security"><h2>7. Security</h2>
 <p>We protect your personal information with HTTPS encryption across the site, irreversible password storage, least-privilege access control for staff and systems with access auditing, logs that exclude query parameters and other content that may contain personal information, and regular database backups with tested restores.</p>
+<p>On the client side, the Sage desktop workbench (<code>Sage.app</code>) follows a local-first architecture by default: your local workspace files, drafts and local credentials remain on your own device, and except for the minimum necessary inputs you explicitly submit when invoking cloud AI tasks or Sage Store workflows, the client never silently scans or uploads local business files in the background.</p>
 <p>No security measure on the internet is perfect. If a personal information security incident occurs, we will activate our response plan, take remedial action, and notify you by email, SMS or in-product notice of what happened, its possible impact, what we have done and what you can do, and report to the competent authorities as required.</p>
 </section>
 

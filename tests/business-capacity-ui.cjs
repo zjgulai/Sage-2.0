@@ -1,8 +1,8 @@
 // Synthetic API fixtures in real Chrome. No live purchases, refunds or messages.
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
-const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright'),root=path.resolve(__dirname,'..');
+const {launchBrowser}=require('./playwright-browser.cjs'),root=path.resolve(__dirname,'..');
 const base='http://127.0.0.1',account='11111111-1111-4111-8111-111111111111',subscription='22222222-2222-4222-8222-222222222222',seat='33333333-3333-4333-8333-333333333333',vacant='44444444-4444-4444-8444-444444444444',quoteId='55555555-5555-4555-8555-555555555555',refundId='66666666-6666-4666-8666-666666666666',orderId='77777777-7777-4777-8777-777777777777';
-(async()=>{const browser=await chromium.launch({channel:'chrome'}),results=[];try{for(const language of ['','-en']){
+(async()=>{const browser=await launchBrowser(),results=[];try{for(const language of ['','-en']){
  const page=await browser.newPage({viewport:{width:320,height:1000}}),errors=[],writes=[];let navigation=0,enabled=true,reduction=null,purchase=null,abortQuote=false,abortConfirm=false,createBeforeAbort=true,hold=null,policy='enterprise_future_months',amount='12345',expires=600000,malformed=null,confirmError=null,quoteError=null,refundState='approved';
  const choose=(zh,en)=>language?en:zh,open=()=>page.goto(`${base}/pages/profile${language}.html?fixture=${++navigation}#organization`),reduce=page.locator('[data-seat-reduction]'),next=page.locator('[data-next-seat-purchase]');
  const session={authenticated:true,user:{id:'fixture-owner',display_name:'Fixture'},csrf_token:'fixture-csrf',active_account_id:account,accounts:[{id:account,kind:'business',name:'Fixture business',role:'owner'}]};

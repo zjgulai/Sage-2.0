@@ -2,7 +2,7 @@
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const {chromium} = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
+const {launchBrowser} = require('./playwright-browser.cjs');
 const base = process.env.SAGE_URL || 'http://127.0.0.1:8914';
 assert.ok(['127.0.0.1','localhost'].includes(new URL(base).hostname));
 const accountId='11111111-1111-4111-8111-111111111111', otherId='22222222-2222-4222-8222-222222222222';
@@ -14,7 +14,7 @@ const history=Array.from({length:51},(_,i)=>i%2 ? {id:`seat:${i+1}`,type:'seat_a
    membership_id:2,quantity:i===2?'0':i===4?null:exact,previous_known:i!==4,previous_quantity:i===2?exact:null,version:i+1});
 history[7]={id:'removal:1',type:'member_removal',created_at:'2026-10-09T00:00:00Z',actor_masked_identifier:'f***@example.test',membership_id:2,handoff_pending:true,pending_task_count:1,executor_connected:false};
 (async()=>{
-  const browser=await chromium.launch({channel:'chrome'});
+  const browser=await launchBrowser();
   try {
     const page=await browser.newPage(); page.setDefaultTimeout(7000);
     let mode='normal',release=null,active=accountId,kind='business',role='owner',removed=false,removeFail=true,heldRemoval=null,allowOtherRemoval=false;

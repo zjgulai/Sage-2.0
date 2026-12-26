@@ -165,10 +165,13 @@ def membership(request, financial=False):
 
 
 def session_data(request):
-    from .authentication import captcha_ready, registration_ready, registration_terms_ready, recovery_ready
+    from .authentication import (captcha_ready, legal_terms_published, registration_ready,
+                                 registration_terms_ready, recovery_ready)
     from .google_auth import ready as google_ready
     from . import oidc_rp
     oidc_ready = oidc_rp.ready()
+    oidc_terms_ready = oidc_ready and legal_terms_published()
+    terms_exposed = registration_terms_ready() or oidc_terms_ready
     original_email = request.user.is_authenticated and LoginIdentity.objects.filter(user=request.user,method='email').exists()
     original_phone = request.user.is_authenticated and LoginIdentity.objects.filter(user=request.user,method='phone').exists()
     google_managed = request.user.is_authenticated and not original_email and not original_phone and LoginIdentity.objects.filter(user=request.user,method='google').exists()
@@ -184,12 +187,12 @@ def session_data(request):
                 'google_login': google_ready(),
                 'google_registration': google_ready() and registration_terms_ready(),
                 'oidc_login': oidc_ready,
-                'oidc_registration': oidc_ready and settings.AUTH_REGISTRATION_TERMS_READY,
+                'oidc_registration': oidc_terms_ready,
                 'legacy_login': bool(settings.AUTH_LEGACY_LOGIN_ENABLED),
                 'captcha_app_id': str(settings.CAPTCHA_APP_ID) if captcha_ready() else None,
-                'registration_terms_version': settings.AUTH_REGISTRATION_TERMS_VERSION if registration_terms_ready() else None,
-                'registration_terms_url': settings.AUTH_REGISTRATION_TERMS_URL if registration_terms_ready() else None,
-                'registration_privacy_url': settings.AUTH_REGISTRATION_PRIVACY_URL if registration_terms_ready() else None,
+                'registration_terms_version': settings.AUTH_REGISTRATION_TERMS_VERSION if terms_exposed else None,
+                'registration_terms_url': settings.AUTH_REGISTRATION_TERMS_URL if terms_exposed else None,
+                'registration_privacy_url': settings.AUTH_REGISTRATION_PRIVACY_URL if terms_exposed else None,
                 'procurement': True}}
     if not request.session.get('login_binding'):
         request.session['login_binding'] = secrets.token_urlsafe(32)

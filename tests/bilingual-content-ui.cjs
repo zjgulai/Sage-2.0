@@ -1,10 +1,10 @@
 // Actual browser rendering against generated local files; identity API is fixture-only.
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
-const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright'),root=path.resolve(__dirname,'..');
+const {launchBrowser}=require('./playwright-browser.cjs'),root=path.resolve(__dirname,'..');
 const context={window:{}};vm.runInNewContext(fs.readFileSync(path.join(root,'src/pages/docs-articles-en.js'),'utf8'),context);
 const zhLiteral=fs.readFileSync(path.join(root,'src/pages/docs-page.js'),'utf8').split('window.SAGE_DOCS_EN : ')[1].split('\n  ];')[0]+'\n  ]',zhArticles=vm.runInNewContext(zhLiteral);
 (async()=>{
- const browser=await chromium.launch({channel:'chrome'}),page=await browser.newPage({viewport:{width:1440,height:1000}}),errors=[];page.setDefaultTimeout(5000);page.on('pageerror',e=>errors.push(e.message));
+ const browser=await launchBrowser(),page=await browser.newPage({viewport:{width:1440,height:1000}}),errors=[];page.setDefaultTimeout(5000);page.on('pageerror',e=>errors.push(e.message));
  try{
  const fulfill=route=>{const url=new URL(route.request().url());if(url.pathname.startsWith('/api/'))return route.fulfill({contentType:'application/json',body:JSON.stringify({authenticated:false,csrf_token:'fixture',accounts:[]})});const file=path.resolve(root,'.'+url.pathname);if(!file.startsWith(root+path.sep)||!fs.existsSync(file)||!fs.statSync(file).isFile())return route.fulfill({status:404,body:''});const type={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.png':'image/png','.webp':'image/webp','.svg':'image/svg+xml'}[path.extname(file)]||'application/octet-stream';return route.fulfill({contentType:type,body:fs.readFileSync(file)});};
  await page.route('**/*',fulfill);

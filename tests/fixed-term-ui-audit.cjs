@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const {spawnSync} = require('node:child_process');
-const {chromium} = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
+const {launchBrowser} = require('./playwright-browser.cjs');
 const base = process.env.SAGE_URL || 'http://127.0.0.1:8914';
 const account = '11111111-1111-4111-8111-111111111111';
 const product = '22222222-2222-4222-8222-222222222222';
@@ -21,7 +21,7 @@ const attemptId = '55555555-5555-4555-8555-555555555555';
     {cwd:path.join(__dirname,'..'),encoding:'utf8',timeout:10000});
   assert.equal(rendered.status,0,'The installed backend QR renderer must create the synthetic fixture');
   const image = rendered.stdout.trim();
-  const browser = await chromium.launch({channel:'chrome'});
+  const browser = await launchBrowser();
   let checks = 0;
   try {
     for (const channel of ['alipay', 'wechat']) for (const language of ['', '-en']) {

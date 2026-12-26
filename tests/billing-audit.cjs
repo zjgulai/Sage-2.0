@@ -3,11 +3,11 @@
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
+const { launchBrowser } = require('./playwright-browser.cjs');
 const base = process.env.SAGE_URL || 'http://127.0.0.1:8900';
 assert.ok(['127.0.0.1', 'localhost'].includes(new URL(base).hostname), 'Use a local test server, never production');
 (async () => {
-  const browser = await chromium.launch({channel:'chrome'});
+  const browser = await launchBrowser();
   const page = await browser.newPage();
   page.setDefaultTimeout(10000);
   const errors = [], writes = [], quoteRequests = [];

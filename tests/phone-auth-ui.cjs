@@ -1,9 +1,9 @@
 /* Phone Sage-card fixtures: no actual CAPTCHA or SMS calls. */
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
-const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
+const {launchBrowser}=require('./playwright-browser.cjs');
 const root=path.resolve(__dirname,'..');
 (async()=>{
- const browser=await chromium.launch({channel:'chrome'}),page=await browser.newPage();page.setDefaultTimeout(5000);
+ const browser=await launchBrowser(),page=await browser.newPage();page.setDefaultTimeout(5000);
  let mode='register',authed=false,enabled=true,profilePhone=true,stage='captcha',failCompleteSession=false,reads=0;
  const errors=[],writes=[];page.on('pageerror',error=>errors.push(error.message));
  const session=()=>({authenticated:authed,user:authed?{id:'phone-user',display_name:'Phone'}:null,accounts:[],csrf_token:'fixture-csrf',capabilities:{email_login:true,phone_login:enabled,captcha:true,captcha_app_id:'123',email_registration:true,password_login:true,password_reset:false,phone_registration:enabled,phone_password_login:enabled,phone_password_reset:enabled,password_managed_by_google:false,registration_terms_version:'NONPRODUCTION-FIXTURE',registration_terms_url:'/legal/fixture',registration_privacy_url:'/legal/fixture'}});

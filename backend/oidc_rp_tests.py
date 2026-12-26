@@ -171,6 +171,18 @@ class OidcStartTests(OidcFixture):
         self.assertEqual(self.client.session['oidc_flow']['agreement_version'],
                          AUTH_FIXTURE['AUTH_REGISTRATION_TERMS_VERSION'])
 
+    def test_register_allows_disabled_legacy_registration_and_rejects_malformed_legal_url(self):
+        with override_settings(AUTH_REGISTRATION_ENABLED=False):
+            response = self.start(intent='register')
+        self.assertEqual(response.status_code, 201)
+        self.assertEqual(self.client.session['oidc_flow']['agreement_version'],
+                         AUTH_FIXTURE['AUTH_REGISTRATION_TERMS_VERSION'])
+        with override_settings(AUTH_REGISTRATION_ENABLED=False,
+                               AUTH_REGISTRATION_TERMS_URL='http://insecure.invalid/terms'):
+            bad_response = self.start(intent='register')
+        self.assertEqual(bad_response.status_code, 422)
+        self.assertEqual(bad_response.json()['error']['code'], 'TERMS_UNAVAILABLE')
+
     def test_start_rejects_unconfigured(self):
         with override_settings(OIDC_CLIENT_SECRET=''):
             response = self.start()
@@ -668,15 +680,46 @@ class OidcCallbackTests(OidcFixture):
         self.assertTrue(self.client.get('/api/auth/session').json()['authenticated'])
 
     def test_malformed_verified_phone_claim_is_rejected_not_500(self):
-        for bad in (12345, None, 'not-a-phone'):
+        for bad in (12345, None, 'not-a-phone', '123', '008613800138000'):
             with self.subTest(phone_number=bad):
                 self.client = Client(enforce_csrf_checks=True)
                 self.csrf = self.client.get('/api/auth/session').json()['csrf_token']
-                response, _, _ = self.login(phone_number_verified=True, phone_number=bad)
+                with self.assertLogs('sage', level='WARNING') as logs:
+                    response, _, _ = self.login(phone_number_verified=True, phone_number=bad)
                 self.assertEqual(response.status_code, 303)
                 self.assertIn('oidc=rejected', response['Location'])
                 self.assertFalse(self.client.get('/api/auth/session').json()['authenticated'])
                 self.assertEqual(ExternalIdentity.objects.count(), 0)
+                joined = '\n'.join(logs.output)
+                self.assertIn('oidc_callback_rejected', joined)
+                self.assertIn('stage=phone_claim', joined)
+                self.assertIn('code=OIDC_REJECTED', joined)
+                if isinstance(bad, str):
+                    self.assertNotIn(bad, joined)
+
+    def test_logto_digits_only_verified_phone_creates_account_without_email(self):
+        response, _, _ = self.login(
+            sub='subject-logto-phone-new', email=None, email_verified=False,
+            phone_number='8613800138000', phone_number_verified=True)
+        self.assertEqual(response.status_code, 303)
+        self.assertEqual(response['Location'], '/pages/pricing.html')
+        mapping = ExternalIdentity.objects.get(issuer=ISSUER, subject='subject-logto-phone-new')
+        self.assertTrue(self.client.get('/api/auth/session').json()['authenticated'])
+        self.assertEqual(AccountProfile.objects.get(user=mapping.user).agreement_version,
+                         AUTH_FIXTURE['AUTH_REGISTRATION_TERMS_VERSION'])
+
+    def test_logto_digits_only_verified_phone_links_existing_e164_identity(self):
+        existing = get_user_model().objects.create_user(username='existing-phone-user')
+        LoginIdentity.objects.create(user=existing, method='phone', identifier='+8613800138000')
+        response, _, _ = self.login(
+            sub='subject-logto-phone-link', email=None, email_verified=False,
+            phone_number='8613800138000', phone_number_verified=True)
+        self.assertEqual(response.status_code, 303)
+        self.assertEqual(response['Location'], '/pages/pricing.html')
+        mapping = ExternalIdentity.objects.get(issuer=ISSUER, subject='subject-logto-phone-link')
+        self.assertEqual(mapping.user_id, existing.pk)
+        self.assertEqual(get_user_model().objects.count(), 1)
+        self.assertTrue(self.client.get('/api/auth/session').json()['authenticated'])
 
     def test_standard_and_legacy_verified_phone_claims_link_existing_phone_account(self):
         from django.contrib.auth import get_user_model

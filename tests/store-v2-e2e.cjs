@@ -5,7 +5,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const http = require('node:http');
 const path = require('node:path');
-const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
+const { launchBrowser } = require('./playwright-browser.cjs');
 
 const ROOT = path.resolve(__dirname, '..');
 const DIST = path.join(ROOT, 'dist');
@@ -139,7 +139,7 @@ async function assertZeroOverflow(page, label) {
 (async () => {
   assert.ok(fs.existsSync(path.join(DIST, 'store', 'index.html')), 'Run python3 build.py --release before E2E');
   const { server, baseUrl } = await startLocalReleaseServer();
-  const browser = await chromium.launch({ channel: 'chrome' });
+  const browser = await launchBrowser();
 
   const pageErrors = [];
   const consoleErrors = [];

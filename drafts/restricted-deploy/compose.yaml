@@ -44,7 +44,7 @@ x-app: &app
     SAGE_OIDC_SCOPE: openid profile email phone
     # Registration terms auto-signing (TICKET-0542 STEP-3): accepted terms are recorded, never block login.
     SAGE_AUTH_REGISTRATION_TERMS_READY: "1"
-    SAGE_AUTH_REGISTRATION_TERMS_VERSION: "2026-11-01"
+    SAGE_AUTH_REGISTRATION_TERMS_VERSION: ${SAGE_AUTH_REGISTRATION_TERMS_VERSION:-2026-11-05}
     SAGE_AUTH_REGISTRATION_TERMS_URL: https://sagegogo.com/pages/terms.html
     SAGE_AUTH_REGISTRATION_PRIVACY_URL: https://sagegogo.com/pages/privacy.html
     # Desktop bearer sessions (BR-19/BR-20).

@@ -2,7 +2,7 @@
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const {chromium} = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
+const {launchBrowser} = require('./playwright-browser.cjs');
 const base = process.env.SAGE_URL || 'http://127.0.0.1:8914';
 assert.ok(['127.0.0.1','localhost'].includes(new URL(base).hostname));
 const accountId = '11111111-1111-4111-8111-111111111111';
@@ -16,7 +16,7 @@ const history = Array.from({length:51},(_,i)=>({id:String(i+1),kind:kinds[i%8],
 const longHistory = Array.from({length:120},(_,i)=>({...history[i%51],id:String(i+1),kind:kinds[i%8],quantity:i%8===7?null:exact}));
 const sleep = ms => new Promise(resolve=>setTimeout(resolve,ms));
 (async()=>{
-  const browser = await chromium.launch({channel:'chrome'});
+  const browser = await launchBrowser();
   try {
     const page = await browser.newPage(); page.setDefaultTimeout(7000);
     let mode='normal', release=null, sessionAccount=accountId, reads=0; const errors=[],requests=[],checks=[];

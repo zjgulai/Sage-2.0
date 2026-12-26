@@ -2,7 +2,7 @@
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
+const { launchBrowser } = require('./playwright-browser.cjs');
 const base = process.env.SAGE_URL || 'http://127.0.0.1:8896';
 assert.ok(['127.0.0.1','localhost'].includes(new URL(base).hostname), 'Audit must use a local origin');
 async function consultationAudit(browser) {
@@ -81,7 +81,7 @@ async function consultationAudit(browser) {
   assert.deepEqual(failures,[]);
 }
 (async () => {
-  const browser = await chromium.launch({ channel: 'chrome' });
+  const browser = await launchBrowser();
   if(process.argv.includes('--consultations')){try{await consultationAudit(browser);}finally{await browser.close();}return;}
   const errors = [];
   const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } });

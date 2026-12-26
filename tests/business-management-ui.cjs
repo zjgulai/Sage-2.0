@@ -1,8 +1,8 @@
 // Real Chrome DOM with synthetic same-origin responses; no real account or payment changes.
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
-const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright'),root=path.resolve(__dirname,'..');
+const {launchBrowser}=require('./playwright-browser.cjs'),root=path.resolve(__dirname,'..');
 const base='http://127.0.0.1',business='11111111-1111-4111-8111-111111111111',other='22222222-2222-4222-8222-222222222222',seatId='33333333-3333-4333-8333-333333333333';
-(async()=>{const browser=await chromium.launch({channel:'chrome'}),results=[];try{for(const language of ['','-en']){
+(async()=>{const browser=await launchBrowser(),results=[];try{for(const language of ['','-en']){
  const page=await browser.newPage({viewport:{width:320,height:900}}),errors=[],writes=[],operations=new Map();let sequence=0,enabled=true,verified=true,abort=false,rejection=null,hold=null,malformed=false,member;
  const session={authenticated:true,user:{id:'fixture-owner',display_name:'Fixture'},csrf_token:'fixture-csrf',accounts:[{id:business,kind:'business',name:'Business',role:'owner'},{id:other,kind:'business',name:'Other',role:'owner'}],active_account_id:business};
  const choose=(zh,en)=>language?en:zh,open=()=>page.goto(`${base}/pages/profile${language}.html?fixture=${++sequence}#organization`),dialog=page.locator('[data-member-action-dialog]');
