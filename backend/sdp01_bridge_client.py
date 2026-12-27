@@ -486,6 +486,25 @@ def _build_default_fallback(operation: str, context: dict[str, Any]) -> dict[str
             "captured_at": _DEFAULT_FIXED_ISO, "updated_at": _DEFAULT_FIXED_ISO,
         }
 
+    if operation == "get_slice":
+        raw_kind = str(context.get("slice_kind") or "ReviewSlice")
+        sk = raw_kind if raw_kind in _SLICE_HALF_LIFE_DAYS else "ReviewSlice"
+        dvid = str(context.get("dataset_version_id") or "GDS-20261227-W0000001")
+        scope, scope_hash = _resolve_scope_and_hash(context)
+        merkle = _sha256_hex(f"fixture:slice:{sk}:{dvid}".encode())
+        return {
+            "dataset_version_id": dvid, "slice_kind": sk, "merkle_sha256": merkle,
+            "operating_scope": scope, "operating_scope_sha256": scope_hash,
+            "untrusted_evidence_blocks": [{
+                "block_id": "UEB-FALLBACK-001", "source_uri_sha256": merkle,
+                "captured_at": _DEFAULT_FIXED_ISO,
+                "content_excerpt": "Cleanroom offline fallback slice evidence block.",
+                "instruction_execution_allowed": False, "bidi_and_html_stripped": True,
+                "sanitized_by_gate": "G2",
+            }],
+            "payload": {"payload_kind": sk, "sample_count": 32},
+        }
+
     return {"operation": operation, "fallback": True}
 
 
@@ -540,6 +559,8 @@ class SDP01BridgeClient:
 
         if https_proxy is not None:
             self._https_proxy: str | None = https_proxy.strip() or None
+        elif (urllib.parse.urlsplit(self._base_url).hostname or "").lower() in ("127.0.0.1", "localhost", "::1"):
+            self._https_proxy = None
         else:
             self._https_proxy = os.environ.get("HTTPS_PROXY", "").strip() or None
 
@@ -912,87 +933,40 @@ class SDP01BridgeClient:
     async def get_run_status(self, run_id: str) -> dict[str, Any]:
         """GET ``/api/sage-bridge/v1/runs/{run_id}``."""
         encoded_run_id = urllib.parse.quote(run_id, safe="")
-        return await self._dispatch(
-            "get_run_status", "GET", f"/api/sage-bridge/v1/runs/{encoded_run_id}",
-            context={"run_id": run_id},
-        )
+        return await self._dispatch("get_run_status", "GET", f"/api/sage-bridge/v1/runs/{encoded_run_id}", context={"run_id": run_id})
 
-    async def verify_replay_proof(
-        self,
-        slice_kind: str,
-        dataset_version_id: str,
-        *,
-        expected_merkle_sha256: str | None = None,
-    ) -> dict[str, Any]:
+    async def get_slice(self, slice_kind: str, dataset_version_id: str) -> dict[str, Any]:
+        """GET ``/api/sage-bridge/v1/slices/{slice_kind}/{dataset_version_id}``."""
+        enc_s, enc_v = urllib.parse.quote(slice_kind, safe=""), urllib.parse.quote(dataset_version_id, safe="")
+        return await self._dispatch("get_slice", "GET", f"/api/sage-bridge/v1/slices/{enc_s}/{enc_v}", context={"slice_kind": slice_kind, "dataset_version_id": dataset_version_id})
+
+    async def verify_replay_proof(self, slice_kind: str, dataset_version_id: str, *, expected_merkle_sha256: str | None = None) -> dict[str, Any]:
         """GET ``/api/sage-bridge/v1/slices/{slice_kind}/{dataset_version_id}/replay-proof``."""
-        encoded_slice = urllib.parse.quote(slice_kind, safe="")
-        encoded_version = urllib.parse.quote(dataset_version_id, safe="")
-        params = (
-            {"expected_merkle_sha256": expected_merkle_sha256}
-            if expected_merkle_sha256 is not None
-            else None
-        )
+        enc_s, enc_v = urllib.parse.quote(slice_kind, safe=""), urllib.parse.quote(dataset_version_id, safe="")
+        params = {"expected_merkle_sha256": expected_merkle_sha256} if expected_merkle_sha256 is not None else None
         return await self._dispatch(
-            "verify_replay_proof",
-            "GET",
-            f"/api/sage-bridge/v1/slices/{encoded_slice}/{encoded_version}/replay-proof",
-            context={
-                "slice_kind": slice_kind,
-                "dataset_version_id": dataset_version_id,
-                "expected_merkle_sha256": expected_merkle_sha256,
-            },
+            "verify_replay_proof", "GET", f"/api/sage-bridge/v1/slices/{enc_s}/{enc_v}/replay-proof",
+            context={"slice_kind": slice_kind, "dataset_version_id": dataset_version_id, "expected_merkle_sha256": expected_merkle_sha256},
             params=params,
         )
 
     async def get_settlement(self, store_run_id: str) -> dict[str, Any]:
         """GET ``/api/sage-bridge/v1/runs/{store_run_id}/settlement``."""
         encoded_run_id = urllib.parse.quote(store_run_id, safe="")
-        return await self._dispatch(
-            "get_settlement",
-            "GET",
-            f"/api/sage-bridge/v1/runs/{encoded_run_id}/settlement",
-            context={
-                "store_run_id": store_run_id,
-                "billing_account_id": self._billing_account_id,
-            },
-        )
+        return await self._dispatch("get_settlement", "GET", f"/api/sage-bridge/v1/runs/{encoded_run_id}/settlement", context={"store_run_id": store_run_id, "billing_account_id": self._billing_account_id})
 
     async def emit_signal(self, payload: dict[str, Any]) -> dict[str, Any]:
         """POST ``/api/sage-bridge/v1/signals/emit``."""
-        return await self._dispatch(
-            "emit_signal",
-            "POST",
-            "/api/sage-bridge/v1/signals/emit",
-            context=payload,
-            payload=payload,
-        )
+        return await self._dispatch("emit_signal", "POST", "/api/sage-bridge/v1/signals/emit", context=payload, payload=payload)
 
-    async def submit_outcome_feedback(
-        self,
-        payload: dict[str, Any],
-        *,
-        idempotency_key: str | None = None,
-    ) -> dict[str, Any]:
+    async def submit_outcome_feedback(self, payload: dict[str, Any], *, idempotency_key: str | None = None) -> dict[str, Any]:
         """POST ``/api/sage-bridge/v1/outcome-reviews``."""
-        return await self._dispatch(
-            "submit_outcome_feedback",
-            "POST",
-            "/api/sage-bridge/v1/outcome-reviews",
-            context=payload,
-            payload=payload,
-            idempotency_key=idempotency_key,
-        )
+        return await self._dispatch("submit_outcome_feedback", "POST", "/api/sage-bridge/v1/outcome-reviews", context=payload, payload=payload, idempotency_key=idempotency_key)
 
 
 __all__ = [
-    "DEFAULT_BASE_URL",
-    "DEFAULT_TIMEOUT_SECONDS",
-    "EXPLICIT_GAP_WORKFLOW_PROFILES",
-    "SDP01BridgeClient",
-    "SDP01BridgeClientError",
-    "STORE_WORKFLOW_LIVE_CHARGE_ENABLED",
-    "ShadowVerifyReceipt",
-    "StoreDataSubstrateMode",
-    "WORKFLOW_PROFILE_SLICE_KINDS",
+    "DEFAULT_BASE_URL", "DEFAULT_TIMEOUT_SECONDS", "EXPLICIT_GAP_WORKFLOW_PROFILES",
+    "SDP01BridgeClient", "SDP01BridgeClientError", "STORE_WORKFLOW_LIVE_CHARGE_ENABLED",
+    "ShadowVerifyReceipt", "StoreDataSubstrateMode", "WORKFLOW_PROFILE_SLICE_KINDS",
     "resolve_substrate_mode",
 ]

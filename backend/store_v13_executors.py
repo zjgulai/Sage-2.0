@@ -184,10 +184,17 @@ def normalize_v13_input(
 
     payload = extra if isinstance(extra, dict) else {}
 
+    def _with_bridge_opts(norm: dict) -> dict:
+        from . import store_sdp01_adapter
+        for opt_key in store_sdp01_adapter.BRIDGE_OPTION_KEYS:
+            if opt_key in payload and payload[opt_key] is not None:
+                norm[opt_key] = payload[opt_key]
+        return norm
+
     if slug == VOC_NPS_SLUG:
         ref = product_ref if product_ref is not None else payload.get('product_ref')
         days = review_window_days if review_window_days is not None else payload.get('review_window_days')
-        return _sentiment_input(ref, days), 1, ''
+        return _with_bridge_opts(_sentiment_input(ref, days)), 1, ''
 
     if slug == VOC_INSIGHT_SLUG:
         ref = product_ref if product_ref is not None else payload.get('product_ref')
@@ -206,12 +213,12 @@ def normalize_v13_input(
             norm['competitor_refs'] = competitors
             if scope:
                 norm['category_scope'] = scope
-            return norm, 1, ''
+            return _with_bridge_opts(norm), 1, ''
         if scope:
             win = 90 if days is None else days
             if not isinstance(win, int) or isinstance(win, bool) or win not in (30, 90):
                 raise StoreError('INPUT_INVALID', 422, '评论时间窗只能选近 30 天或近 90 天。')
-            return {'product_ref': '', 'asin': '', 'category_scope': scope, 'review_window_days': win, 'competitor_refs': competitors}, 1, ''
+            return _with_bridge_opts({'product_ref': '', 'asin': '', 'category_scope': scope, 'review_window_days': win, 'competitor_refs': competitors}), 1, ''
         raise StoreError('INPUT_INVALID', 422, '请填 Amazon 商品链接、ASIN 或品类范围。')
 
     if slug == AD_DIAGNOSIS_SLUG:
@@ -239,7 +246,7 @@ def normalize_v13_input(
             if not isinstance(rows, list) or len(rows) > 500:
                 raise StoreError('INPUT_INVALID', 422, 'report_rows 必须是最多 500 行的列表。')
             normalized['report_rows'] = [row for row in rows if isinstance(row, dict)]
-        return normalized, 1, cat
+        return _with_bridge_opts(normalized), 1, cat
 
     if slug == DATA_COLLECT_SLUG:
         raw_platform = _clean_text(payload.get('platform'), 40).lower()
@@ -261,13 +268,13 @@ def normalize_v13_input(
             if not isinstance(fields, list) or len(fields) > 12 or any(not isinstance(f, str) or not f.strip() for f in fields):
                 raise StoreError('INPUT_INVALID', 422, 'fields 最多传 12 个非空字段名。')
             clean_fields = [f.strip()[:60] for f in fields]
-        return {
+        return _with_bridge_opts({
             'platform': platform,
             'query': query,
             'max_records': max_records,
             'days': days,
             'fields': clean_fields,
-        }, 1, ''
+        }), 1, ''
 
     raise StoreError('WORKFLOW_NOT_READY', 409, '这个工作流暂时不能运行。')
 

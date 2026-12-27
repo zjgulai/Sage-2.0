@@ -479,6 +479,10 @@ def create_quote(account, slug, *, source, user=None, key=None, membership=None,
     synthetic_demo = False
     if row.slug == SENTIMENT_SLUG:
         input_json = _sentiment_input(product_ref, review_window_days)
+        if isinstance(extra, dict):
+            for opt_key in store_sdp01_adapter.BRIDGE_OPTION_KEYS:
+                if opt_key in extra and extra[opt_key] is not None:
+                    input_json[opt_key] = extra[opt_key]
         synthetic_demo = store_sentiment.is_synthetic_demo_ref(input_json['product_ref'])
         normalized = ''
         files = []

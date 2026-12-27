@@ -19,35 +19,28 @@ from django.utils import timezone as dj_timezone
 logger = logging.getLogger('sage')
 
 MODES: tuple[str, ...] = ('fixture_fallback', 'sdp01_shadow_verify', 'sdp01_live_primary')
-ACTIVE_STORE_SLUGS: tuple[str, ...] = (
-    'data-collect', 'user-sentiment-analysis', 'voc-opportunity-insight',
-    'voc-nps-estimation', 'ad-diagnosis', 'content-review',
-)
+ACTIVE_STORE_SLUGS: tuple[str, ...] = ('data-collect', 'user-sentiment-analysis', 'voc-opportunity-insight', 'voc-nps-estimation', 'ad-diagnosis', 'content-review')
 MULTISLICE_BUNDLE_SLUGS: tuple[str, ...] = ('storyboard', 'viral-remake')
-EXPLICIT_GAP_SLUG = 'cross-site-pricing-retrospective'
-EXPLICIT_GAP_CODE = 'ST-009'
-EXPLICIT_GAP_ERROR_CODE = 'EXPLICIT_GAP_NOT_MOUNTABLE'
-EXPLICIT_GAP_SUBSTRATE_CODE = 'DATA_SUBSTRATE_WORKFLOW_EXPLICIT_GAP'
+EXPLICIT_GAP_SLUG, EXPLICIT_GAP_CODE = 'cross-site-pricing-retrospective', 'ST-009'
+EXPLICIT_GAP_ERROR_CODE, EXPLICIT_GAP_SUBSTRATE_CODE = 'EXPLICIT_GAP_NOT_MOUNTABLE', 'DATA_SUBSTRATE_WORKFLOW_EXPLICIT_GAP'
 EXPLICIT_GAP_MESSAGE = '该能力属于显式供给缺口，暂不支持报价、挂载或运行。'
-
-CREDIT_UNIT_COST_CEILING_CNY = Decimal('0.025')
-LOW_SAMPLE_ZERO_CREDIT_THRESHOLD = 29
-STATISTICAL_ABSTENTION_THRESHOLD = 7
-MAX_HMAC_SKEW_SECONDS = 300
+CREDIT_UNIT_COST_CEILING_CNY, LOW_SAMPLE_ZERO_CREDIT_THRESHOLD, STATISTICAL_ABSTENTION_THRESHOLD, MAX_HMAC_SKEW_SECONDS = Decimal('0.025'), 29, 7, 300
 BRIDGE_JOB_PREFIX = 'sdp01-'
-RECONCILE_PENDING_CODES: frozenset[str] = frozenset({
-    'UNKNOWN_TIMEOUT', 'BRIDGE_TIMEOUT', 'held_pending_reconcile', 'unknown_timeout',
-})
-
+BRIDGE_OPTION_KEYS: tuple[str, ...] = ('fixture_id', 'offline_fixture_ref', 'execution_mode', 'provider_route', 'min_sample_count', 'max_staleness_hours')
+DEFAULT_DR_BY_SLICE_KIND: dict[str, tuple[str, str]] = {
+    'ReviewSlice': ('DR-01', 'SKU-SYNTH-01'), 'ViralContentSlice': ('DR-02', 'SKU-SYNTH-02'),
+    'CompetitorListingSlice': ('DR-03', 'SKU-SYNTH-03'), 'AdCreativeSignalSlice': ('DR-04', 'SKU-SYNTH-04'),
+    'TrendBenchmarkSlice': ('DR-05', 'SKU-SYNTH-05'),
+}
+_DR_DEFAULT_SKU_BY_ID: dict[str, str] = {**{fid: sku for fid, sku in DEFAULT_DR_BY_SLICE_KIND.values()}, 'DR-06': 'SKU-SYNTH-01'}
+_PRODUCT_PATH_RE = re.compile(r'(?:/dp/|/gp/product/|/product/)([A-Za-z0-9]{10})(?:[/?#]|$)', re.I)
+_REAL_ASIN_TOKEN_RE = re.compile(r'\bB' + r'0[A-Z0-9]{8}\b', re.I)
+RECONCILE_PENDING_CODES: frozenset[str] = frozenset({'UNKNOWN_TIMEOUT', 'BRIDGE_TIMEOUT', 'held_pending_reconcile', 'unknown_timeout'})
 WORKFLOW_BUNDLE_SLICES: dict[str, tuple[str, ...]] = {
-    'data-collect': ('ReviewSlice',),
-    'user-sentiment-analysis': ('ReviewSlice',),
-    'voc-opportunity-insight': ('ReviewSlice', 'TrendBenchmarkSlice'),
-    'voc-nps-estimation': ('ReviewSlice',),
-    'ad-diagnosis': ('AdCreativeSignalSlice', 'TrendBenchmarkSlice'),
-    'content-review': ('CompetitorListingSlice',),
-    'storyboard': ('ViralContentSlice', 'CompetitorListingSlice'),
-    'viral-remake': ('ViralContentSlice', 'AdCreativeSignalSlice', 'ReviewSlice'),
+    'data-collect': ('ReviewSlice',), 'user-sentiment-analysis': ('ReviewSlice',),
+    'voc-opportunity-insight': ('ReviewSlice', 'TrendBenchmarkSlice'), 'voc-nps-estimation': ('ReviewSlice',),
+    'ad-diagnosis': ('AdCreativeSignalSlice', 'TrendBenchmarkSlice'), 'content-review': ('CompetitorListingSlice',),
+    'storyboard': ('ViralContentSlice', 'CompetitorListingSlice'), 'viral-remake': ('ViralContentSlice', 'AdCreativeSignalSlice', 'ReviewSlice'),
 }
 WORKFLOW_PROFILE_BY_SLUG: dict[str, str] = {
     'storyboard': 'product_storyboard_pack', 'viral-remake': 'viral_remake_pack',
@@ -55,17 +48,9 @@ WORKFLOW_PROFILE_BY_SLUG: dict[str, str] = {
     'user-sentiment-analysis': 'user-sentiment-analysis', 'ad-diagnosis': 'ad_creative_diagnosis',
     'content-review': 'content_compliance_audit', 'data-collect': 'data-collect',
 }
-VALID_MODALITY_VALUES: frozenset[str] = frozenset({
-    'not_applicable', 'caption_only', 'transcript_grounded', 'multimodal_frames',
-})
-ALLOWED_RUN_STOP_STATES: tuple[str, ...] = (
-    'running', 'completed_ok', 'stopped_by_user_pre_dispatch', 'stopped_by_user_mid_flight',
-    'aborted_upstream_error', 'aborted_quality_gate', 'unknown_timeout',
-)
-ALLOWED_QUOTA_SETTLEMENT_STATES: tuple[str, ...] = (
-    'reserved_locked', 'held_pending_reconcile', 'settled_full', 'settled_partial',
-    'released_zero_credit', 'released_low_sample_zero_credit', 'refunded_post_appeal',
-)
+VALID_MODALITY_VALUES: frozenset[str] = frozenset({'not_applicable', 'caption_only', 'transcript_grounded', 'multimodal_frames'})
+ALLOWED_RUN_STOP_STATES: tuple[str, ...] = ('running', 'completed_ok', 'stopped_by_user_pre_dispatch', 'stopped_by_user_mid_flight', 'aborted_upstream_error', 'aborted_quality_gate', 'unknown_timeout')
+ALLOWED_QUOTA_SETTLEMENT_STATES: tuple[str, ...] = ('reserved_locked', 'held_pending_reconcile', 'settled_full', 'settled_partial', 'released_zero_credit', 'released_low_sample_zero_credit', 'refunded_post_appeal')
 VALID_7X7_TRANSITIONS: dict[str, frozenset[str]] = {
     'running': frozenset({'reserved_locked'}),
     'completed_ok': frozenset({'settled_full', 'settled_partial', 'released_low_sample_zero_credit', 'refunded_post_appeal'}),
@@ -131,12 +116,7 @@ def _is_safe_bridge_url(url: str) -> bool:
     host = (parsed.hostname or '').lower()
     if not host:
         return False
-    if parsed.scheme == 'https':
-        return True
-    return parsed.scheme == 'http' and (
-        host in ('127.0.0.1', 'localhost', 'sage-bridge.local', 'testserver')
-        or host.endswith(('.local', '.test', '.invalid'))
-    )
+    return parsed.scheme == 'https' or (parsed.scheme == 'http' and (host in ('127.0.0.1', 'localhost', 'sage-bridge.local', 'testserver') or host.endswith(('.local', '.test', '.invalid'))))
 
 
 def is_explicit_gap_workflow(slug: str | None) -> bool:
@@ -145,18 +125,13 @@ def is_explicit_gap_workflow(slug: str | None) -> bool:
 
 def assert_not_explicit_gap(slug: str | None) -> None:
     if is_explicit_gap_workflow(slug):
-        raise AdapterError(EXPLICIT_GAP_ERROR_CODE, status_code=422, detail=EXPLICIT_GAP_MESSAGE,
-                           substrate_code=EXPLICIT_GAP_SUBSTRATE_CODE)
+        raise AdapterError(EXPLICIT_GAP_ERROR_CODE, status_code=422, detail=EXPLICIT_GAP_MESSAGE, substrate_code=EXPLICIT_GAP_SUBSTRATE_CODE)
 
 
 def substrate_live_ready(slug: str | None = None) -> bool:
-    if get_substrate_mode() != 'sdp01_live_primary':
+    if get_substrate_mode() != 'sdp01_live_primary' or (slug is not None and (is_explicit_gap_workflow(slug) or (slug in MULTISLICE_BUNDLE_SLUGS and not is_multislice_bundle_enabled()))):
         return False
-    if slug is not None and (is_explicit_gap_workflow(slug) or (slug in MULTISLICE_BUNDLE_SLUGS and not is_multislice_bundle_enabled())):
-        return False
-    base_url = str(getattr(settings, 'SAGE_BRIDGE_BASE_URL', '') or '').strip()
-    api_key = str(getattr(settings, 'SAGE_BRIDGE_API_KEY', '') or '').strip()
-    return _is_safe_bridge_url(base_url) and bool(api_key)
+    return _is_safe_bridge_url(str(getattr(settings, 'SAGE_BRIDGE_BASE_URL', '') or '').strip()) and bool(str(getattr(settings, 'SAGE_BRIDGE_API_KEY', '') or '').strip())
 
 
 def build_bridge_client(*, mode: str | None = None, transport: Any = None, billing_account_id: str | None = None,
@@ -165,11 +140,9 @@ def build_bridge_client(*, mode: str | None = None, transport: Any = None, billi
         base_url=str(getattr(settings, 'SAGE_BRIDGE_BASE_URL', '') or '').strip() or None,
         bearer_token=str(getattr(settings, 'SAGE_BRIDGE_API_KEY', '') or '').strip() or None,
         hmac_secret=str(getattr(settings, 'SAGE_BRIDGE_HMAC_SECRET', '') or '').strip() or None,
-        mode=mode if mode is not None else get_substrate_mode(),
-        billing_account_id=billing_account_id,
+        mode=mode if mode is not None else get_substrate_mode(), billing_account_id=billing_account_id,
         timeout_seconds=float(getattr(settings, 'SAGE_BRIDGE_TIMEOUT_SECONDS', 15.0) or 15.0),
-        transport=transport, on_shadow_receipt=on_shadow_receipt,
-        fallback_provider=fallback_provider, time_fn=time_fn,
+        transport=transport, on_shadow_receipt=on_shadow_receipt, fallback_provider=fallback_provider, time_fn=time_fn,
     )
 
 
@@ -228,7 +201,7 @@ def sanitize_untrusted_evidence_blocks(raw_blocks: Any) -> list[dict[str, Any]]:
     if not isinstance(raw_blocks, list):
         raise AdapterError('UNTRUSTED_EVIDENCE_REJECTED', status_code=422, detail='untrusted_evidence_blocks must be a list')
     sanitized: list[dict[str, Any]] = []
-    text_keys = ('summary_text', 'text', 'excerpt', 'content', 'quote', 'evidence_quote', 'title', 'body')
+    text_keys = ('content_excerpt', 'summary_text', 'text', 'excerpt', 'content', 'quote', 'evidence_quote', 'title', 'body')
     for idx, block in enumerate(raw_blocks, start=1):
         if not isinstance(block, dict):
             raise AdapterError('UNTRUSTED_EVIDENCE_REJECTED', status_code=422, detail='Evidence block must be an object')
@@ -297,8 +270,27 @@ def _canonical_sha256(obj: Any) -> str:
     return hashlib.sha256(json.dumps(obj, sort_keys=True, separators=(',', ':'), ensure_ascii=False).encode('utf-8')).hexdigest()
 
 
+def _cleanroom_product_token(raw_value: Any) -> str | None:
+    text = str(raw_value or '').strip()
+    if not text:
+        return None
+    m = _PRODUCT_PATH_RE.search(text)
+    candidate = m.group(1) if m else text
+    if _REAL_ASIN_TOKEN_RE.search(candidate):
+        return f'prd-{hashlib.sha256(candidate.upper().encode("utf-8")).hexdigest()[:12]}'
+    slug = re.sub(r'[^a-z0-9_.:-]+', '-', candidate.lower()).strip('-_.:')[:64]
+    if len(slug) >= 2 and slug[0].isalnum():
+        return slug
+    return f'prd-{hashlib.sha256(candidate.encode("utf-8")).hexdigest()[:12]}'
+
+
 def build_operating_scope(slug: str, input_json: dict[str, Any] | None = None) -> tuple[dict[str, Any], str]:
     data = input_json if isinstance(input_json, dict) else {}
+    if isinstance(data.get('operating_scope'), dict):
+        scope = dict(data['operating_scope'])
+        raw_hash = data.get('operating_scope_sha256')
+        scope_hash = raw_hash if isinstance(raw_hash, str) and _HEX64_RE.fullmatch(raw_hash) else _canonical_sha256(scope)
+        return scope, scope_hash
     brand_tok = re.sub(r'[^a-z0-9_-]+', '-', str(data.get('category_scope') or data.get('account_ref') or 'sage-store').strip().lower()).strip('-_')[:64]
     if not _SAFE_SCOPE_TOKEN_RE.fullmatch(brand_tok):
         brand_tok = 'sage-store-scope'
@@ -308,8 +300,9 @@ def build_operating_scope(slug: str, input_json: dict[str, Any] | None = None) -
             'instagram': 'instagram', 'youtube': 'youtube', 'reddit': 'reddit', 'shopify': 'shopify', 'amazon': 'amazon'}
     raw_plat = str(data.get('platform') or '').strip().lower()
     channels = [cmap[raw_plat]] if raw_plat in cmap else (['meta_ads', 'tiktok_ads'] if slug == 'ad-diagnosis' else ['amazon', 'shopify'])
+    prod_tok = _cleanroom_product_token(data.get('asin') or data.get('product_ref') or data.get('query'))
     scope = {'schema_version': '1.0', 'brand': [brand_tok], 'market': ['US'], 'channel': channels,
-             'product': '*', 'period': {'mode': 'rolling_days', 'days': days}, 'campaign': '*'}
+             'product': [prod_tok] if prod_tok else '*', 'period': {'mode': 'rolling_days', 'days': days}, 'campaign': '*'}
     return scope, _canonical_sha256(scope)
 
 
@@ -344,6 +337,12 @@ def _extract_sample_count(data: dict[str, Any], evidence_blocks: list[dict[str, 
         val = data.get(key)
         if isinstance(val, int) and not isinstance(val, bool) and val >= 0:
             return val
+    payload = data.get('payload')
+    if isinstance(payload, dict):
+        for key in ('sample_count', 'active_creative_count', 'signal_sample_count'):
+            val = payload.get(key)
+            if isinstance(val, int) and not isinstance(val, bool) and val >= 0:
+                return val
     slice_refs = data.get('slice_refs')
     if isinstance(slice_refs, list) and slice_refs:
         rev_refs = [r for r in slice_refs if isinstance(r, dict) and r.get('slice_kind') == 'ReviewSlice']
@@ -359,6 +358,31 @@ def _extract_raw_evidence(data: dict[str, Any]) -> list[dict[str, Any]]:
         return sanitize_untrusted_evidence_blocks(data.get('untrusted_evidence_blocks'))
     excerpt = data.get('untrusted_evidence_excerpt')
     return sanitize_untrusted_evidence_blocks([excerpt]) if isinstance(excerpt, dict) else []
+
+
+def _hydrate_slice_evidence(live_client: Any, resp: dict[str, Any]) -> list[dict[str, Any]]:
+    if resp.get('untrusted_evidence_blocks') is not None or isinstance(resp.get('untrusted_evidence_excerpt'), dict):
+        return _extract_raw_evidence(resp)
+    if live_client is None or not hasattr(live_client, 'get_slice'):
+        return []
+    refs = resp.get('slice_refs')
+    targets = ([(str(r['slice_kind']), str(r['dataset_version_id'])) for r in refs if isinstance(r, dict) and r.get('slice_kind') and r.get('dataset_version_id')]
+               if isinstance(refs, list) and refs
+               else ([(str(resp['slice_kind']), str(resp['dataset_version_id']))] if resp.get('slice_kind') and resp.get('dataset_version_id') else []))
+    collected, sdk_err = [], _sdk().SDP01BridgeClientError
+    for sk, dvid in targets:
+        try:
+            slc = run_bridge_coro(live_client.get_slice(sk, dvid))
+        except sdk_err as exc:
+            if exc.status_code == 404:
+                continue
+            raise _map_sdk_error(exc) from None
+        if isinstance(slc, dict):
+            if not resp.get('merkle_sha256') and not resp.get('bundle_merkle_sha256') and slc.get('merkle_sha256'):
+                resp['merkle_sha256'] = slc['merkle_sha256']
+            if slc.get('untrusted_evidence_blocks') is not None:
+                collected.extend(sanitize_untrusted_evidence_blocks(slc.get('untrusted_evidence_blocks')))
+    return collected
 
 
 def _map_sdk_error(exc: Exception) -> AdapterError:
@@ -401,6 +425,35 @@ def record_shadow_ledger(run: Any, operation: str, receipt: Any) -> None:
         logger.warning('sdp01_shadow_ledger_write_failed op=%s', operation)
 
 
+def _bounded_int(raw: Any, default: int, lo: int, hi: int) -> int:
+    return raw if isinstance(raw, int) and not isinstance(raw, bool) and lo <= raw <= hi else default
+
+
+def _default_provider_route(slice_kind: str, execution_mode: str) -> str:
+    if execution_mode != 'live_controlled':
+        return 'lake_cache_only'
+    return 'upstream_actor_provider' if slice_kind in ('ReviewSlice', 'CompetitorListingSlice') else ('upstream_ad_transparency_provider' if slice_kind == 'AdCreativeSignalSlice' else 'upstream_social_provider')
+
+
+def _normalize_shadow_payload(operation: str, payload: dict[str, Any], *, run: Any = None, slug: str | None = None) -> dict[str, Any]:
+    effective_slug = slug or (getattr(run, 'workflow_id', None) if run is not None else None) or 'user-sentiment-analysis'
+    if not isinstance(payload, dict) or is_explicit_gap_workflow(effective_slug):
+        return payload
+    if operation == 'resolve' and 'record_type' not in payload:
+        norm_in = {k: payload[k] for k in ('operating_scope', 'operating_scope_sha256', *BRIDGE_OPTION_KEYS) if k in payload and payload[k] is not None}
+        if isinstance(payload.get('slice_kind'), str) and payload['slice_kind'] in DEFAULT_DR_BY_SLICE_KIND:
+            norm_in['slice_kind'] = payload['slice_kind']
+        return _build_resolve_payload(effective_slug, norm_in, run=run)
+    if operation == 'resolve_workflow_bundle' and ('tenant_id' not in payload or 'max_staleness_hours' not in payload):
+        norm_in = {k: payload[k] for k in ('operating_scope', 'operating_scope_sha256', 'modality_and_safety_guard', *BRIDGE_OPTION_KEYS) if k in payload and payload[k] is not None}
+        built = _build_bundle_payload(effective_slug, norm_in, run=run, quoted_credits=int(payload.get('quoted_credits') or getattr(run, 'unit_price', 200) or 200), max_budget_cny=payload.get('max_budget_cny'))
+        if isinstance(payload.get('workflow_profile'), str) and payload['workflow_profile'].strip():
+            prof = payload['workflow_profile'].strip()
+            built['workflow_profile'] = WORKFLOW_PROFILE_BY_SLUG.get(prof, prof)
+        return built
+    return payload
+
+
 def run_shadow_probe(operation: str, payload: dict[str, Any], *, run: Any = None,
                      slug: str | None = None, client: Any = None) -> Any:
     """Strictly fail-open shadow probe against Sage Bridge v1."""
@@ -408,9 +461,10 @@ def run_shadow_probe(operation: str, payload: dict[str, Any], *, run: Any = None
     try:
         if slug is not None and is_explicit_gap_workflow(slug):
             return None
+        wire_payload = _normalize_shadow_payload(operation, payload, run=run, slug=slug)
         shadow_client = client if client is not None else build_bridge_client(
             mode='sdp01_shadow_verify', billing_account_id=str(run.account_id) if run is not None else None)
-        run_bridge_coro(getattr(shadow_client, operation)(payload))
+        run_bridge_coro(getattr(shadow_client, operation)(wire_payload))
         receipt = getattr(shadow_client, 'last_shadow_receipt', None)
     except Exception as exc:  # noqa: BLE001 - shadow mode is 100% fail-open
         try:
@@ -431,21 +485,36 @@ def run_shadow_probe(operation: str, payload: dict[str, Any], *, run: Any = None
 def _build_resolve_payload(slug: str, input_json: dict[str, Any], *, run: Any = None) -> dict[str, Any]:
     assert_not_explicit_gap(slug)
     scope, scope_hash = build_operating_scope(slug, input_json)
-    slice_kind = WORKFLOW_BUNDLE_SLICES.get(slug, ('ReviewSlice',))[0]
+    raw_sk = input_json.get('slice_kind')
+    slice_kind = raw_sk if isinstance(raw_sk, str) and raw_sk in DEFAULT_DR_BY_SLICE_KIND else WORKFLOW_BUNDLE_SLICES.get(slug, ('ReviewSlice',))[0]
+    default_fid, default_sku = DEFAULT_DR_BY_SLICE_KIND.get(slice_kind, ('DR-01', 'SKU-SYNTH-01'))
+    execution_mode = 'live_controlled' if str(input_json.get('execution_mode') or '').strip() == 'live_controlled' else 'offline'
+    fixture_id = str(input_json.get('fixture_id') or '').strip() or default_fid
     tenant_id = _safe_uuid(getattr(run, 'account_id', None), 'sage-tenant:default')
-    idem_seed = getattr(run, 'number', None) or f'{slug}-{scope_hash[:12]}'
-    ceiling = check_bundle_budget_ceiling(int(getattr(run, 'unit_price', 20) or 20))
-    return {
-        'record_type': 'resolve_or_collect_request',
-        'request_id': _safe_uuid(getattr(run, 'id', None), f'sage-req:{slug}:{scope_hash}'),
-        'idempotency_key': f'sage-store-{idem_seed}-{slice_kind}'[:128], 'idempotency_window_hours': 24,
-        'tenant_id': tenant_id, 'billing_account_id': tenant_id, 'execution_mode': 'offline',
-        'slice_kind': slice_kind, 'operating_scope': scope, 'operating_scope_sha256': scope_hash,
-        'max_staleness_hours': 24, 'min_sample_count': 30 if slice_kind == 'ReviewSlice' else 1,
+    explicit_idem = input_json.get('idempotency_key')
+    if isinstance(explicit_idem, str) and explicit_idem.strip():
+        request_id = str(input_json.get('request_id') or (_safe_uuid(getattr(run, 'id', None), f'sage-req:{slug}:{scope_hash}') if run is not None else uuid.uuid4()))
+        idem_key = explicit_idem.strip()[:128]
+    elif run is None:
+        request_id, idem_key = str(uuid.uuid4()), f'sage-store-{slug}-{uuid.uuid4().hex[:16]}'[:128]
+    else:
+        request_id = _safe_uuid(getattr(run, 'id', None), f'sage-req:{slug}:{scope_hash}')
+        idem_key = f"sage-store-{getattr(run, 'number', None) or f'{slug}-{scope_hash[:12]}'}-{slice_kind}"[:128]
+    ceiling = check_bundle_budget_ceiling(int(input_json.get('quoted_credits') or getattr(run, 'unit_price', 20) or 20), input_json.get('max_budget_cny'))
+    default_min = 1 if fixture_id == 'DR-06' else (30 if slice_kind == 'ReviewSlice' else 1)
+    payload: dict[str, Any] = {
+        'record_type': 'resolve_or_collect_request', 'request_id': request_id, 'idempotency_key': idem_key,
+        'idempotency_window_hours': 24, 'tenant_id': tenant_id, 'billing_account_id': tenant_id,
+        'execution_mode': execution_mode, 'slice_kind': slice_kind, 'operating_scope': scope,
+        'operating_scope_sha256': scope_hash, 'max_staleness_hours': _bounded_int(input_json.get('max_staleness_hours'), 24, 1, 2160),
+        'min_sample_count': _bounded_int(input_json.get('min_sample_count'), default_min, 1, 100000),
         'max_budget_cny': str(ceiling), 'max_unit_credit_cost_cny': str(CREDIT_UNIT_COST_CEILING_CNY),
-        'provider_route': 'lake_cache_only',
-        'offline_fixture_ref': {'fixture_id': 'DR-01', 'synthetic_tenant_id': 'SYN-TENANT-01', 'synthetic_sku_refs': ['SKU-SYNTH-01']},
+        'provider_route': str(input_json.get('provider_route') or '').strip() or _default_provider_route(slice_kind, execution_mode),
     }
+    if execution_mode != 'live_controlled':
+        raw_ref = input_json.get('offline_fixture_ref')
+        payload['offline_fixture_ref'] = (dict(raw_ref) if isinstance(raw_ref, dict) else {'fixture_id': fixture_id, 'synthetic_tenant_id': 'SYN-TENANT-01', 'synthetic_sku_refs': [_DR_DEFAULT_SKU_BY_ID.get(fixture_id, default_sku)]})
+    return payload
 
 
 def _build_bundle_payload(slug: str, input_json: dict[str, Any], *, run: Any = None,
@@ -454,16 +523,12 @@ def _build_bundle_payload(slug: str, input_json: dict[str, Any], *, run: Any = N
     budget = check_bundle_budget_ceiling(quoted_credits, max_budget_cny)
     scope, scope_hash = build_operating_scope(slug, input_json)
     tenant_id = _safe_uuid(getattr(run, 'account_id', None), 'sage-tenant:default')
-    guard = validate_modality_and_safety_guard(
-        input_json.get('modality_and_safety_guard'),
-        default_modality='caption_only' if slug in MULTISLICE_BUNDLE_SLUGS else 'not_applicable',
-    )
+    validate_modality_and_safety_guard(input_json.get('modality_and_safety_guard'), default_modality='caption_only' if slug in MULTISLICE_BUNDLE_SLUGS else 'not_applicable')
     return {
-        'workflow_profile': WORKFLOW_PROFILE_BY_SLUG.get(slug, slug),
-        'tenant_id': tenant_id, 'billing_account_id': tenant_id,
-        'operating_scope': scope, 'operating_scope_sha256': scope_hash,
-        'quoted_credits': int(quoted_credits), 'max_budget_cny': str(budget),
-        'modality_and_safety_guard': guard,
+        'workflow_profile': WORKFLOW_PROFILE_BY_SLUG.get(slug, slug), 'tenant_id': tenant_id, 'billing_account_id': tenant_id,
+        'operating_scope': scope, 'operating_scope_sha256': scope_hash, 'quoted_credits': max(10, int(quoted_credits)),
+        'max_budget_cny': str(budget), 'max_staleness_hours': _bounded_int(input_json.get('max_staleness_hours'), 24, 1, 2160),
+        'execution_mode': 'live_controlled' if str(input_json.get('execution_mode') or '').strip() == 'live_controlled' else 'offline',
     }
 
 
@@ -485,7 +550,7 @@ def resolve_live_slice(slug: str, input_json: dict[str, Any] | None = None, *, r
     if is_async_accepted(resp):
         return {'status': 'accepted', 'job_id': async_job_id_from_response(resp),
                 'poll_after_seconds': int(resp.get('poll_after_seconds') or 15), 'raw': resp}
-    blocks = _extract_raw_evidence(resp)
+    blocks = _hydrate_slice_evidence(live_client, resp)
     return {'status': 'ready', 'raw': resp, 'evidence_blocks': blocks, 'sample_count': _extract_sample_count(resp, blocks)}
 
 
@@ -501,7 +566,7 @@ def _synthesize_result(slug: str, input_json: dict[str, Any], raw: dict[str, Any
              if (slug in MULTISLICE_BUNDLE_SLUGS or 'modality_and_safety_guard' in raw) else None)
     safe_quotes, ip_blocked, med_blocked = [], False, False
     for idx, blk in enumerate(evidence_blocks, start=1):
-        txt = str(blk.get('summary_text') or blk.get('text') or blk.get('excerpt') or blk.get('evidence_quote') or '')
+        txt = str(blk.get('content_excerpt') or blk.get('summary_text') or blk.get('text') or blk.get('excerpt') or blk.get('evidence_quote') or '')
         masked, ip_hit, med_hit = _mask_safety_text(txt)
         ip_blocked, med_blocked = ip_blocked or ip_hit, med_blocked or med_hit
         safe_quotes.append((str(blk.get('block_id') or f'UEB-{idx:03d}'), _sanitize_evidence_text(masked)))
@@ -579,8 +644,16 @@ def poll_bridge_job(job_id: str, *, run: Any = None, slug: str | None = None,
                     input_json: dict[str, Any] | None = None, client: Any = None) -> dict[str, Any]:
     live_client = client if client is not None else build_bridge_client(
         mode='sdp01_live_primary', billing_account_id=str(run.account_id) if run is not None else None)
+    target_id = extract_bridge_run_id(job_id)
+    effective_slug = slug or (getattr(run, 'workflow_id', None) if run is not None else None) or 'user-sentiment-analysis'
+    data_in = input_json if isinstance(input_json, dict) else {}
     try:
-        raw = run_bridge_coro(live_client.get_run_status(extract_bridge_run_id(job_id)))
+        if target_id.startswith('GDS-'):
+            effective_slice = str(data_in.get('slice_kind') or WORKFLOW_BUNDLE_SLICES.get(effective_slug, ('ReviewSlice',))[0])
+            raw = run_bridge_coro(live_client.get_slice(effective_slice, target_id))
+            blocks = _extract_raw_evidence(raw)
+            return _synthesize_result(effective_slug, data_in, raw, blocks, _extract_sample_count(raw, blocks))
+        raw = run_bridge_coro(live_client.get_run_status(target_id))
     except _sdk().SDP01BridgeClientError as exc:
         err = _map_sdk_error(exc)
         if err.code == 'UNKNOWN_TIMEOUT':
@@ -593,9 +666,8 @@ def poll_bridge_job(job_id: str, *, run: Any = None, slug: str | None = None,
         return {'status': 'running', 'raw': raw}
     if r_st in ('cancelled', 'failed'):
         return {'status': r_st, 'raw': raw}
-    blocks = _extract_raw_evidence(raw)
-    effective_slug = slug or (getattr(run, 'workflow_id', None) if run is not None else None) or 'user-sentiment-analysis'
-    return _synthesize_result(effective_slug, input_json or {}, raw, blocks, _extract_sample_count(raw, blocks))
+    blocks = _hydrate_slice_evidence(live_client, raw)
+    return _synthesize_result(effective_slug, data_in, raw, blocks, _extract_sample_count(raw, blocks))
 
 
 def call_content_review_tool(account: Any, tool: str, arguments: dict[str, Any], *, client: Any = None) -> dict[str, Any]:
@@ -710,42 +782,33 @@ def build_store_run_7x7_settlement(run: Any, *, run_stop_state: str | None = Non
     if stop_state not in VALID_7X7_TRANSITIONS:
         raise ValueError(f'Unsupported run_stop_state: {stop_state}')
 
-    if quota_settlement_state is not None:
-        quota_state = quota_settlement_state
-    elif engine.get('quota_settlement_state') in VALID_7X7_TRANSITIONS[stop_state]:
-        quota_state = str(engine['quota_settlement_state'])
-    elif stop_state == 'running':
-        quota_state = 'reserved_locked'
+    if stop_state == 'running':
+        quota_state_default = 'reserved_locked'
     elif stop_state == 'unknown_timeout':
-        quota_state = 'held_pending_reconcile'
+        quota_state_default = 'held_pending_reconcile'
     elif stop_state in ('stopped_by_user_pre_dispatch', 'aborted_upstream_error'):
-        quota_state = 'released_zero_credit'
+        quota_state_default = 'released_zero_credit'
     elif stop_state == 'stopped_by_user_mid_flight':
-        quota_state = 'released_low_sample_zero_credit' if low_sample else ('settled_partial' if 0 < charged < reserved else 'released_zero_credit')
+        quota_state_default = 'released_low_sample_zero_credit' if low_sample else ('settled_partial' if 0 < charged < reserved else 'released_zero_credit')
     elif stop_state == 'aborted_quality_gate':
-        quota_state = 'released_low_sample_zero_credit' if low_sample else 'released_zero_credit'
+        quota_state_default = 'released_low_sample_zero_credit' if low_sample else 'released_zero_credit'
     else:
-        quota_state = ('released_low_sample_zero_credit' if low_sample else
-                       ('refunded_post_appeal' if refunded > 0 and charged > 0 else
-                        ('settled_partial' if 0 < charged < reserved else 'settled_full')))
+        quota_state_default = 'released_low_sample_zero_credit' if low_sample else ('refunded_post_appeal' if refunded > 0 and charged > 0 else ('settled_partial' if 0 < charged < reserved else 'settled_full'))
+    quota_state = quota_settlement_state if quota_settlement_state is not None else (str(engine['quota_settlement_state']) if engine.get('quota_settlement_state') in VALID_7X7_TRANSITIONS[stop_state] else quota_state_default)
     if quota_state not in VALID_7X7_TRANSITIONS[stop_state]:
         raise ValueError(f'Illegal 7x7 transition: {stop_state} -> {quota_state}')
     if effective_slice == 'ReviewSlice' and sample_count <= LOW_SAMPLE_ZERO_CREDIT_THRESHOLD and quota_state in ('settled_full', 'settled_partial'):
         raise ValueError('ReviewSlice with sample_count <= 29 cannot settle full or partial credits')
-
     settled_credits = 0 if quota_state in _ZERO_CREDIT_STATES else charged
     live_charge_enabled = bool(getattr(settings, 'STORE_WORKFLOW_LIVE_CHARGE_ENABLED', False))
     scope, scope_hash = build_operating_scope(str(getattr(run, 'workflow_id', 'user-sentiment-analysis')), engine.get('input'))
     tenant_id = _safe_uuid(getattr(run, 'account_id', None), 'sage-tenant:default')
     recorded_dt = getattr(run, 'finished_at', None) or getattr(run, 'updated_at', None) or dj_timezone.now()
     return {
-        'record_type': 'store_run_data_settlement',
-        'settlement_id': _safe_uuid(f'settlement:{getattr(run, "pk", "")}', f'sage-settlement:{getattr(run, "pk", "")}'),
+        'record_type': 'store_run_data_settlement', 'settlement_id': _safe_uuid(f'settlement:{getattr(run, "pk", "")}', f'sage-settlement:{getattr(run, "pk", "")}'),
         'store_run_id': _safe_uuid(getattr(run, 'pk', None), f'sage-run:{getattr(run, "number", "default")}'),
-        'tenant_id': tenant_id, 'billing_account_id': tenant_id,
-        'operating_scope': scope, 'operating_scope_sha256': scope_hash,
-        'slice_kind': effective_slice, 'sample_count': sample_count,
-        'run_stop_state': stop_state, 'quota_settlement_state': quota_state,
+        'tenant_id': tenant_id, 'billing_account_id': tenant_id, 'operating_scope': scope, 'operating_scope_sha256': scope_hash,
+        'slice_kind': effective_slice, 'sample_count': sample_count, 'run_stop_state': stop_state, 'quota_settlement_state': quota_state,
         'reserved_credits': reserved, 'settled_credits': settled_credits, 'refunded_credits': refunded,
         'unit_credit_cost_cny': '0.000000', 'actual_provider_cost_cny': '0.000000',
         'settled_amount_cny': '0.000000' if (not live_charge_enabled or settled_credits == 0) else str((Decimal(settled_credits) * CREDIT_UNIT_COST_CEILING_CNY).quantize(Decimal('0.000001'))),
@@ -757,7 +820,8 @@ def build_store_run_7x7_settlement(run: Any, *, run_stop_state: str | None = Non
 
 __all__ = [
     'ACTIVE_STORE_SLUGS', 'ALLOWED_QUOTA_SETTLEMENT_STATES', 'ALLOWED_RUN_STOP_STATES', 'AdapterError',
-    'BRIDGE_JOB_PREFIX', 'CREDIT_UNIT_COST_CEILING_CNY', 'EXPLICIT_GAP_CODE', 'EXPLICIT_GAP_ERROR_CODE',
+    'BRIDGE_JOB_PREFIX', 'BRIDGE_OPTION_KEYS', 'CREDIT_UNIT_COST_CEILING_CNY', 'DEFAULT_DR_BY_SLICE_KIND',
+    'EXPLICIT_GAP_CODE', 'EXPLICIT_GAP_ERROR_CODE',
     'EXPLICIT_GAP_SLUG', 'EXPLICIT_GAP_SUBSTRATE_CODE', 'LOW_SAMPLE_ZERO_CREDIT_THRESHOLD',
     'MAX_HMAC_SKEW_SECONDS', 'MODES', 'MULTISLICE_BUNDLE_SLUGS', 'RECONCILE_PENDING_CODES',
     'STATISTICAL_ABSTENTION_THRESHOLD', 'VALID_7X7_TRANSITIONS', 'WORKFLOW_BUNDLE_SLICES',

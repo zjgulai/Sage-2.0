@@ -322,8 +322,11 @@ def submit(run, product_ref, days):
         scope, scope_hash = store_sdp01_adapter.build_operating_scope('user-sentiment-analysis', {'product_ref': product_ref, 'review_window_days': days})
         store_sdp01_adapter.run_shadow_probe('resolve', {'slice_kind': 'ReviewSlice', 'operating_scope': scope, 'operating_scope_sha256': scope_hash}, run=run, slug='user-sentiment-analysis')
     if not _engine_configured() and store_sdp01_adapter.substrate_live_ready('user-sentiment-analysis'):
+        raw_in = run.engine.get('input') if isinstance(getattr(run, 'engine', None), dict) and isinstance(run.engine.get('input'), dict) else {}
+        live_in = {k: raw_in[k] for k in store_sdp01_adapter.BRIDGE_OPTION_KEYS if k in raw_in and raw_in[k] is not None}
+        live_in.update({'product_ref': product_ref, 'asin': _extract_asin(product_ref), 'review_window_days': days})
         try:
-            payload = store_sdp01_adapter.execute_live_workflow('user-sentiment-analysis', run, {'product_ref': product_ref, 'asin': _extract_asin(product_ref), 'review_window_days': days})
+            payload = store_sdp01_adapter.execute_live_workflow('user-sentiment-analysis', run, live_in)
         except store_sdp01_adapter.AdapterError as exc:
             raise SentimentError(exc.code, retryable=exc.retryable, retry_after=exc.retry_after or None) from None
         return payload['job_id'] if payload.get('status') == 'accepted' else _store_llm_job(run, payload)

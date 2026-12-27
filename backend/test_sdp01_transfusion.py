@@ -277,6 +277,50 @@ class SDP01BridgeClientAndRoutingTests(StoreKeyBase):
             (False, 'DATA_SUBSTRATE_SIGNATURE_INVALID'),
         )
 
+    def test_wire_protocol_impedances_6_fixes_regression(self):
+        # 1. _build_bundle_payload strict 9 keys, clamped quoted_credits, no modality_and_safety_guard
+        bp = adapter._build_bundle_payload('storyboard', {'product_ref': 'SYN0000104', 'max_staleness_hours': 48, 'execution_mode': 'live_controlled'}, quoted_credits=5)
+        self.assertEqual(set(bp.keys()), {'workflow_profile', 'tenant_id', 'billing_account_id', 'operating_scope', 'operating_scope_sha256', 'quoted_credits', 'max_budget_cny', 'max_staleness_hours', 'execution_mode'})
+        self.assertEqual((bp['quoted_credits'], bp['max_staleness_hours'], bp['execution_mode']), (10, 48, 'live_controlled'))
+        # 2. run_shadow_probe normalizes partial 3-key dicts for resolve and resolve_workflow_bundle
+        captured: list[dict] = []
+        s_client = _make_client_factory(lambda req: (captured.append(json.loads(req.content.decode('utf-8'))), httpx.Response(200, json=_bridge_resolve_ok('CompetitorListingSlice', 12)))[1], mode='sdp01_shadow_verify')()
+        adapter.run_shadow_probe('resolve', {'slice_kind': 'CompetitorListingSlice', 'operating_scope': SYN_SCOPE, 'operating_scope_sha256': _sha256_hex('x')}, slug='content-review', client=s_client)
+        adapter.run_shadow_probe('resolve_workflow_bundle', {'workflow_profile': 'voc-opportunity-insight', 'operating_scope': SYN_SCOPE, 'operating_scope_sha256': _sha256_hex('x')}, slug='voc-opportunity-insight', client=s_client)
+        self.assertEqual((captured[0]['record_type'], captured[0]['offline_fixture_ref']['fixture_id']), ('resolve_or_collect_request', 'DR-03'))
+        self.assertEqual((captured[1]['workflow_profile'], captured[1]['max_staleness_hours'], 'modality_and_safety_guard' in captured[1]), ('voc_opportunity_chain', 24, False))
+        # 3. _build_resolve_payload DR defaults, DR-06 min_sample_count=1, live_controlled omits fixture ref, fresh idem when run=None
+        self.assertEqual(adapter._build_resolve_payload('content-review', {})['offline_fixture_ref']['fixture_id'], 'DR-03')
+        dr06 = adapter._build_resolve_payload('user-sentiment-analysis', {'fixture_id': 'DR-06'})
+        self.assertEqual((dr06['offline_fixture_ref']['synthetic_sku_refs'], dr06['min_sample_count']), (['SKU-SYNTH-01'], 1))
+        live_p = adapter._build_resolve_payload('user-sentiment-analysis', {'execution_mode': 'live_controlled'})
+        self.assertNotIn('offline_fixture_ref', live_p)
+        self.assertEqual(live_p['provider_route'], 'upstream_actor_provider')
+        self.assertNotEqual(adapter._build_resolve_payload('data-collect', {})['idempotency_key'], adapter._build_resolve_payload('data-collect', {})['idempotency_key'])
+        # 4 & 5. GDS- poll calls get_slice, hydrates content_excerpt & payload sample counts, ignores 404
+        seen_paths: list[str] = []
+        g_client = _make_client_factory(lambda req: (seen_paths.append(req.url.path), httpx.Response(200, json={'dataset_version_id': 'GDS-20261227-ABC123', 'slice_kind': 'CompetitorListingSlice', 'merkle_sha256': _sha256_hex('slc'), 'untrusted_evidence_blocks': [{'block_id': 'UEB-01', 'content_excerpt': '<b>Clean</b> excerpt', 'instruction_execution_allowed': False}], 'payload': {'payload_kind': 'CompetitorListingSlice', 'active_creative_count': 19}}))[1], mode='sdp01_live_primary')()
+        polled = adapter.poll_bridge_job('sdp01-GDS-20261227-ABC123', slug='content-review', client=g_client)
+        self.assertEqual((seen_paths, polled['status'], polled['valid_sample_count']), (['/api/sage-bridge/v1/slices/CompetitorListingSlice/GDS-20261227-ABC123'], 'succeeded', 19))
+        self.assertIn('Clean excerpt', polled['deliverables']['report'])
+        self.assertEqual(adapter._extract_sample_count({'payload': {'signal_sample_count': 21}}, []), 21)
+        nf_client = _make_client_factory(lambda req: httpx.Response(404, json={'code': 'SLICE_NOT_FOUND'}), mode='sdp01_live_primary')()
+        self.assertEqual(adapter._hydrate_slice_evidence(nf_client, {'slice_kind': 'ReviewSlice', 'dataset_version_id': 'GDS-20261227-MISS01'}), [])
+        # 6. build_operating_scope hashes B0+8alnum, honors explicit scope, passthrough & loopback HTTPS_PROXY guard
+        syn_tok = 'B' + '0' + 'SYNTH123'
+        sc, _ = adapter.build_operating_scope('user-sentiment-analysis', {'product_ref': f'https://www.amazon.com/dp/{syn_tok}'})
+        self.assertTrue(sc['product'][0].startswith('prd-') and len(sc['product'][0]) == 16)
+        self.assertEqual(adapter.build_operating_scope('data-collect', {'operating_scope': SYN_SCOPE})[0], SYN_SCOPE)
+        StoreWorkflow.objects.filter(pk='user-sentiment-analysis').update(status='listed')
+        q_opt = store_runs.create_quote(self.account, 'user-sentiment-analysis', source='web', user=self.owner, product_ref='SYN0000104', extra={'fixture_id': 'DR-06', 'execution_mode': 'live_controlled', 'provider_route': 'upstream_actor_provider'})
+        self.assertEqual((q_opt.input_json['fixture_id'], q_opt.input_json['execution_mode'], q_opt.input_json['provider_route']), ('DR-06', 'live_controlled', 'upstream_actor_provider'))
+        norm_v13, _, _ = store_v13_executors.normalize_v13_input('data-collect', extra={'platform': 'tiktok', 'query': 'mug', 'fixture_id': 'DR-06', 'max_staleness_hours': 12})
+        self.assertEqual((norm_v13['fixture_id'], norm_v13['max_staleness_hours']), ('DR-06', 12))
+        with mock.patch.dict(os.environ, {'HTTPS_PROXY': 'http://proxy.invalid:8080'}):
+            for loop in ('http://127.0.0.1:9999', 'http://localhost:9999', 'http://[::1]:9999'):
+                self.assertIsNone(SDP01BridgeClient(base_url=loop, mode='fixture_fallback').https_proxy)
+            self.assertEqual(SDP01BridgeClient(base_url=BRIDGE_URL, mode='fixture_fallback').https_proxy, 'http://proxy.invalid:8080')
+
 
 class SDP01WorkflowsBundlesAndGapTests(StoreKeyBase):
     """Group 2: 6 active workflows, ST-002/ST-005 bundles, Evidence hygiene, and ST-009 double 422."""
@@ -367,15 +411,20 @@ class SDP01WorkflowsBundlesAndGapTests(StoreKeyBase):
 
         def _bundle_handler(req: httpx.Request) -> httpx.Response:
             payload = json.loads(req.content.decode('utf-8'))
+            self.assertEqual(set(payload.keys()), {
+                'workflow_profile', 'tenant_id', 'billing_account_id', 'operating_scope',
+                'operating_scope_sha256', 'quoted_credits', 'max_budget_cny', 'max_staleness_hours', 'execution_mode',
+            })
+            self.assertNotIn('modality_and_safety_guard', payload)
             seen_profiles.append(payload['workflow_profile'])
             slices = ('ViralContentSlice', 'CompetitorListingSlice') if payload['workflow_profile'] == 'product_storyboard_pack' else ('ViralContentSlice', 'AdCreativeSignalSlice', 'ReviewSlice')
             return httpx.Response(200, json=_bridge_bundle_ok(
                 payload['workflow_profile'], slices, count=32,
                 extra={
-                    'modality_and_safety_guard': payload['modality_and_safety_guard'],
+                    'modality_and_safety_guard': {'storyboard_modality': 'caption_only', 'visual_frames_abstained': True, 'ip_risk_blocked': True, 'medical_claim_capped': True},
                     'untrusted_evidence_blocks': [{
                         'block_id': 'UEB-SAFE-01',
-                        'summary_text': '<script>alert(1)</script>Disney logo can cure disease quickly!',
+                        'content_excerpt': '<script>alert(1)</script>Disney logo can cure disease quickly!',
                         'instruction_execution_allowed': False,
                     }],
                 },
