@@ -2,6 +2,8 @@
 #    uv --system-certs pip compile --python .venv/bin/python backend/requirements.in --output-file backend/requirements.txt
 alipay-sdk-python==3.7.1411
     # via -r backend/requirements.in
+anyio==4.16.0
+    # via httpx
 asgiref==3.12.1
     # via django
 attrs==26.1.0
@@ -11,7 +13,10 @@ attrs==26.1.0
 cbor2==5.9.0
     # via webauthn
 certifi==2026.7.22
-    # via requests
+    # via
+    #   httpcore
+    #   httpx
+    #   requests
 cffi==2.1.1
     # via cryptography
 charset-normalizer==3.5.2
@@ -27,8 +32,17 @@ google-auth==2.61.0
     # via -r backend/requirements.in
 gunicorn==23.0.0
     # via -r backend/requirements.in
+h11==0.16.0
+    # via httpcore
+httpcore==1.0.9
+    # via httpx
+httpx==0.29.0
+    # via -r backend/requirements.in
 idna==3.20
-    # via requests
+    # via
+    #   anyio
+    #   httpx
+    #   requests
 jsonschema==4.26.0
     # via -r backend/requirements.in
 jsonschema-specifications==2025.9.1
@@ -84,6 +98,7 @@ tencentcloud-sdk-python-sms==3.1.153
     # via -r backend/requirements.in
 typing-extensions==4.16.0
     # via
+    #   anyio
     #   psycopg
     #   pyopenssl
     #   referencing

@@ -22,7 +22,7 @@ from django.http import HttpRequest, JsonResponse
 from django.utils import timezone
 from django.views.decorators.debug import sensitive_variables
 
-from . import store_catalog, store_runs
+from . import store_catalog, store_runs, store_sdp01_adapter
 from .http import error
 from .models import (
     AuditEvent,
@@ -191,7 +191,7 @@ def build_d08_08_stop_release_audit(run: StoreRun) -> dict[str, Any]:
     if run.state in ('queued', 'running'):
         rel_state = 'held'
         released_credits = 0
-    elif bool(run.settle_error):
+    elif bool(run.settle_error) or store_sdp01_adapter.is_run_reconciliation_pending(run):
         rel_state = 'reconciliation_pending'
         released_credits = 0
     elif run.state in ('cancelled', 'failed') and run.charged == 0:
@@ -207,6 +207,7 @@ def build_d08_08_stop_release_audit(run: StoreRun) -> dict[str, Any]:
         rel_state = 'released_zero_charge'
         released_credits = 0
 
+    settlement_7x7 = store_sdp01_adapter.build_store_run_7x7_settlement(run)
     return {
         'execution_stop_state': exec_state,
         'execution_stop_detail': exec_detail,
@@ -215,7 +216,9 @@ def build_d08_08_stop_release_audit(run: StoreRun) -> dict[str, Any]:
         'reserved_credits': int(run.reserved),
         'settled_credits': int(run.charged),
         'released_credits': released_credits,
-        'reconciliation_pending': bool(run.settle_error),
+        'reconciliation_pending': bool(run.settle_error) or settlement_7x7['reconciliation_required'],
+        'run_stop_state': settlement_7x7['run_stop_state'],
+        'quota_settlement_state': settlement_7x7['quota_settlement_state'],
     }
 
 

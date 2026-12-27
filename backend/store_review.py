@@ -28,7 +28,7 @@ class ReviewError(Exception):
         self.code, self.retryable, self.retry_after = code, retryable, retry_after
 
 
-def configured():
+def _mcp_configured():
     key = settings.STORE_REVIEW_KEY
     try:
         parsed = urlsplit(settings.STORE_REVIEW_MCP_URL)
@@ -36,6 +36,11 @@ def configured():
         return False
     secure = parsed.scheme == 'https' or (parsed.scheme == 'http' and parsed.hostname in ('127.0.0.1', 'localhost'))
     return bool(secure and parsed.hostname and isinstance(key, str) and key.count('.') == 1 and all(key.split('.')))
+
+
+def configured():
+    from . import store_sdp01_adapter
+    return _mcp_configured() or store_sdp01_adapter.substrate_live_ready('content-review')
 
 
 def account_ref(account):
@@ -65,7 +70,20 @@ def _error_payload(text):
 def call(account, tool, arguments):
     """One stateless tools/call. Raises ReviewError; never logs URLs, keys or report text."""
     import requests
-    if not configured():
+    from . import store_sdp01_adapter
+    if store_sdp01_adapter.get_substrate_mode() == 'sdp01_shadow_verify':
+        scope, scope_hash = store_sdp01_adapter.build_operating_scope('content-review', {})
+        store_sdp01_adapter.run_shadow_probe(
+            'resolve',
+            {'slice_kind': 'CompetitorListingSlice', 'operating_scope': scope, 'operating_scope_sha256': scope_hash},
+            slug='content-review',
+        )
+    if not _mcp_configured() and store_sdp01_adapter.substrate_live_ready('content-review'):
+        try:
+            return store_sdp01_adapter.call_content_review_tool(account, tool, arguments)
+        except store_sdp01_adapter.AdapterError as exc:
+            raise ReviewError(exc.code, retryable=exc.retryable, retry_after=exc.retry_after or None) from None
+    if not _mcp_configured():
         raise ReviewError('NOT_CONFIGURED')
     body = {'jsonrpc': '2.0', 'id': 1, 'method': 'tools/call', 'params': {'name': tool, 'arguments': arguments}}
     try:

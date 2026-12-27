@@ -287,6 +287,12 @@ STORE_V13_DATA_COLLECT_JSONL = (
     os.environ.get('SAGE_STORE_V13_DATA_COLLECT_JSONL', '')
     or os.environ.get('STORE_V13_DATA_COLLECT_JSONL', '')
 )
+STORE_DATA_SUBSTRATE_MODE = os.environ.get('STORE_DATA_SUBSTRATE_MODE', 'fixture_fallback').strip() or 'fixture_fallback'
+SAGE_BRIDGE_BASE_URL = os.environ.get('SAGE_BRIDGE_BASE_URL', '').strip()
+SAGE_BRIDGE_API_KEY = os.environ.get('SAGE_BRIDGE_API_KEY', '').strip()
+SAGE_BRIDGE_HMAC_SECRET = os.environ.get('SAGE_BRIDGE_HMAC_SECRET', '').strip()
+SAGE_BRIDGE_TIMEOUT_SECONDS = float(os.environ.get('SAGE_BRIDGE_TIMEOUT_SECONDS', '15.0') or '15.0')
+STORE_SDP01_MULTISLICE_BUNDLE_ENABLED = os.environ.get('STORE_SDP01_MULTISLICE_BUNDLE_ENABLED', '').strip().lower() in ('1', 'true', 'yes')
 STORE_SENTIMENT_ENGINE_TIMEOUT = 30
 STORE_SENTIMENT_LLM_TIMEOUT = 20
 STORE_SENTIMENT_CONCURRENT_JOBS = 3

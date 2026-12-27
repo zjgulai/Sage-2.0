@@ -15,7 +15,7 @@ from typing import Any
 from django.conf import settings
 from django.http import HttpRequest, JsonResponse
 
-from . import store_catalog, store_review, store_runs, store_sentiment, store_v13_executors
+from . import store_catalog, store_review, store_runs, store_sdp01_adapter, store_sentiment, store_v13_executors
 from .desktop_governance.models import (
     CapabilityCandidateRecord,
     CompetencyEvidenceRecord,
@@ -130,6 +130,8 @@ def _executor_configured(slug: str) -> bool:
         return bool(store_sentiment.configured())
     if slug in store_v13_executors.V13_SLUGS:
         return bool(store_v13_executors.configured(slug))
+    if slug in store_sdp01_adapter.MULTISLICE_BUNDLE_SLUGS:
+        return store_sdp01_adapter.is_multislice_bundle_enabled() and store_sdp01_adapter.substrate_live_ready(slug)
     return False
 
 
@@ -298,6 +300,7 @@ def _project_catalog_item(
 ) -> dict[str, Any]:
     slug = entry['slug']
     asset_kind = entry['asset_kind']
+    runnable_slugs = store_runs.effective_runnable_slugs()
     is_en = lang == 'en'
     account = ctx['account']
     wf_row: StoreWorkflow | None = ctx['workflows_by_slug'].get(slug)
@@ -319,8 +322,8 @@ def _project_catalog_item(
         declared_supply_state = 'explicit_gap'
     elif asset_kind == 'workflow' and wf_row is not None:
         legacy_workflow_status = wf_row.status
-        if slug not in store_runs.RUNNABLE:
-            # Pure registry workflows (storyboard, viral-remake) have no wired executor
+        if slug not in runnable_slugs:
+            # Pure registry workflows (storyboard, viral-remake) stay preparing unless bundle flag is on
             declared_supply_state = 'preparing'
         else:
             is_beta_account = slug in ctx['beta_set']
@@ -380,7 +383,7 @@ def _project_catalog_item(
     # 3. Quota & daily limit check for runtime_gate_state and Gate #4
     daily_limit_exhausted = False
     funding_sufficient = True
-    if account is not None and asset_kind == 'workflow' and slug in store_runs.RUNNABLE:
+    if account is not None and asset_kind == 'workflow' and slug in runnable_slugs:
         if slug == 'content-review':
             used_acct = store_runs.daily_used(account, workflow=slug)
             used_site = store_runs.daily_used(workflow=slug)
@@ -395,14 +398,14 @@ def _project_catalog_item(
             funding_sufficient = False
 
     # 4. Orthogonal runtime_gate_state calculation (NEVER returns 'runnable'; never lies green)
-    engine_configured = _executor_configured(slug) if (asset_kind == 'workflow' and slug in store_runs.RUNNABLE) else False
+    engine_configured = _executor_configured(slug) if (asset_kind == 'workflow' and slug in runnable_slugs) else False
     if (
         declared_supply_state == 'explicit_gap'
-        or (asset_kind == 'workflow' and slug not in store_runs.RUNNABLE)
+        or (asset_kind == 'workflow' and slug not in runnable_slugs)
         or asset_kind in ('knowledge_base', 'extension_package')
     ):
         runtime_gate_state = 'not_executable'
-    elif asset_kind == 'workflow' and slug in store_runs.RUNNABLE:
+    elif asset_kind == 'workflow' and slug in runnable_slugs:
         if declared_supply_state != 'runnable' or not engine_configured:
             runtime_gate_state = 'degraded_sample_only'
         elif account is None or daily_limit_exhausted or not funding_sufficient:
@@ -575,7 +578,7 @@ def _project_catalog_item(
             ))
         else:
             gates_7d.append(_gate_na('engine_ready', 5))
-    elif slug not in store_runs.RUNNABLE:
+    elif slug not in runnable_slugs:
         gates_7d.append(_gate_unmet(
             'engine_ready',
             5,
@@ -670,7 +673,7 @@ def _project_catalog_item(
         'workspace_reuse': workspace_reuse,
         'declared_supply_state': declared_supply_state,
         'legacy_workflow_status': legacy_workflow_status,
-        'executor_wired': bool(asset_kind == 'workflow' and slug in store_runs.RUNNABLE),
+        'executor_wired': bool(asset_kind == 'workflow' and slug in runnable_slugs),
         'runtime_gate_state': runtime_gate_state,
         'gates_7d': gates_7d,
         'negative_boundaries': {

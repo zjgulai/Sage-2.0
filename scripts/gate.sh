@@ -7,11 +7,13 @@ set -uo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT"
 
-MODE="${1:-quick}"
-case "$MODE" in
-  quick|full) ;;
-  *) echo "Usage: $0 [quick|full]" >&2; exit 2 ;;
-esac
+MODE="${1:-}"
+if [[ -n "$MODE" ]]; then
+  case "$MODE" in
+    quick|full) ;;
+    *) echo "Usage: $0 [quick|full]" >&2; exit 2 ;;
+  esac
+fi
 
 RESULT_PATH="${GATE_RESULT_PATH:-$ROOT/tmp/gate-result.json}"
 PYTHON_BIN="${PYTHON_BIN:-$ROOT/.venv/bin/python}"
@@ -32,10 +34,17 @@ if [[ -z "${PLAYWRIGHT_MODULE:-}" ]]; then
   fi
 fi
 
-REQUIRE_NO_SKIP=0
-if [[ "${CI:-}" == "true" || "${SAGE_REQUIRE_CONTRACTS:-}" == "1" ]]; then
+REQUIRE_NO_SKIP="${REQUIRE_NO_SKIP:-0}"
+if [[ "${CI:-}" == "true" || "${SAGE_REQUIRE_CONTRACTS:-}" == "1" || "$REQUIRE_NO_SKIP" == "1" ]]; then
   REQUIRE_NO_SKIP=1
   export SAGE_REQUIRE_CONTRACTS=1
+fi
+if [[ -z "$MODE" ]]; then
+  if [[ "$REQUIRE_NO_SKIP" == "1" ]]; then
+    MODE="full"
+  else
+    MODE="quick"
+  fi
 fi
 
 mkdir -p "$ROOT/tmp" "$(dirname "$RESULT_PATH")"
@@ -45,6 +54,9 @@ BACKEND_MODULES=()
 while IFS= read -r mod; do
   [[ -n "$mod" ]] && BACKEND_MODULES+=("$mod")
 done < <(find backend -name '*_tests.py' -type f | LC_ALL=C sort | sed -E 's#\.py$##; s#/#.#g')
+if [[ -f backend/test_sdp01_transfusion.py ]]; then
+  BACKEND_MODULES+=("backend.test_sdp01_transfusion")
+fi
 
 if [[ "${#BACKEND_MODULES[@]}" -eq 0 ]]; then
   echo "no backend *_tests.py modules found" >&2
@@ -99,6 +111,7 @@ if [[ "$MODE" == "quick" ]]; then
     backend.store_v2_m2_tests
     backend.store_v2_m3_tests
     backend.store_v2_wave2_admission_tests
+    backend.test_sdp01_transfusion
     backend.commerce.subscription_tests
     backend.security_tests
     backend.desktop_auth_tests

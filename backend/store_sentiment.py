@@ -107,6 +107,9 @@ def _llm_configured():
 
 
 def _reviews_source_configured():
+    from . import store_sdp01_adapter
+    if store_sdp01_adapter.substrate_live_ready('user-sentiment-analysis'):
+        return True
     corpus = getattr(settings, 'STORE_SENTIMENT_REVIEWS_CORPUS', None)
     if isinstance(corpus, (list, tuple)):
         return True
@@ -115,7 +118,12 @@ def _reviews_source_configured():
 
 
 def configured():
-    return _engine_configured() or (_llm_configured() and _reviews_source_configured())
+    from . import store_sdp01_adapter
+    return (
+        _engine_configured()
+        or store_sdp01_adapter.substrate_live_ready('user-sentiment-analysis')
+        or (_llm_configured() and _reviews_source_configured())
+    )
 
 
 def synthetic_demo_asin(product_ref):
@@ -279,8 +287,19 @@ def _request(method, path, payload=None, *, timeout=None):
 
 def estimate(product_ref, days):
     """Quote-time review-count estimate; never invents a number when unknown."""
+    from . import store_sdp01_adapter
     if is_synthetic_demo_ref(product_ref):
         return {'state': 'ok', 'estimated_reviews': synthetic_demo_count(product_ref, days)}
+    mode = store_sdp01_adapter.get_substrate_mode()
+    if mode == 'sdp01_shadow_verify':
+        scope, scope_hash = store_sdp01_adapter.build_operating_scope('user-sentiment-analysis', {'product_ref': product_ref, 'review_window_days': days})
+        store_sdp01_adapter.run_shadow_probe('resolve', {'slice_kind': 'ReviewSlice', 'operating_scope': scope, 'operating_scope_sha256': scope_hash}, slug='user-sentiment-analysis')
+    if not _engine_configured() and store_sdp01_adapter.substrate_live_ready('user-sentiment-analysis'):
+        try:
+            res = store_sdp01_adapter.resolve_live_slice('user-sentiment-analysis', {'product_ref': product_ref, 'asin': _extract_asin(product_ref), 'review_window_days': days})
+        except store_sdp01_adapter.AdapterError as exc:
+            raise SentimentError(exc.code, retryable=exc.retryable, retry_after=exc.retry_after or None) from None
+        return {'state': 'unknown', 'estimated_reviews': None} if res['status'] == 'accepted' else {'state': 'ok', 'estimated_reviews': res['sample_count']}
     if not _engine_configured() and _llm_configured():
         reviews = _load_local_reviews(product_ref, days, raise_if_missing=False)
         if reviews is None:
@@ -296,8 +315,18 @@ def estimate(product_ref, days):
 
 
 def submit(run, product_ref, days):
+    from . import store_sdp01_adapter
     if is_synthetic_demo_ref(product_ref):
         return _store_llm_job(run, synthetic_demo_job(product_ref, days))
+    if store_sdp01_adapter.get_substrate_mode() == 'sdp01_shadow_verify':
+        scope, scope_hash = store_sdp01_adapter.build_operating_scope('user-sentiment-analysis', {'product_ref': product_ref, 'review_window_days': days})
+        store_sdp01_adapter.run_shadow_probe('resolve', {'slice_kind': 'ReviewSlice', 'operating_scope': scope, 'operating_scope_sha256': scope_hash}, run=run, slug='user-sentiment-analysis')
+    if not _engine_configured() and store_sdp01_adapter.substrate_live_ready('user-sentiment-analysis'):
+        try:
+            payload = store_sdp01_adapter.execute_live_workflow('user-sentiment-analysis', run, {'product_ref': product_ref, 'asin': _extract_asin(product_ref), 'review_window_days': days})
+        except store_sdp01_adapter.AdapterError as exc:
+            raise SentimentError(exc.code, retryable=exc.retryable, retry_after=exc.retry_after or None) from None
+        return payload['job_id'] if payload.get('status') == 'accepted' else _store_llm_job(run, payload)
     if not _engine_configured() and _llm_configured():
         return _llm_submit(run, product_ref, days)
     data = _request('POST', '/jobs', {'request_id': f'{run.number}:attempt-{run.submit_attempts or 1}',
@@ -310,6 +339,13 @@ def submit(run, product_ref, days):
 
 
 def get_job(job_id):
+    from . import store_sdp01_adapter
+    if store_sdp01_adapter.is_bridge_job_id(job_id):
+        try:
+            polled = store_sdp01_adapter.poll_bridge_job(job_id, slug='user-sentiment-analysis')
+        except store_sdp01_adapter.AdapterError as exc:
+            raise SentimentError(exc.code, retryable=exc.retryable, retry_after=exc.retry_after or None) from None
+        return polled
     if isinstance(job_id, str) and job_id.startswith('llm-'):
         job = _load_llm_job(job_id)
         if job is None:
@@ -323,7 +359,7 @@ def get_job(job_id):
 
 
 def cancel(job_id):
-    if isinstance(job_id, str) and job_id.startswith('llm-'):
+    if isinstance(job_id, str) and (job_id.startswith('llm-') or job_id.startswith('sdp01-')):
         return {'job_id': job_id, 'status': 'cancelled'}
     return _request('POST', '/jobs/' + job_id + '/cancel', {})
 

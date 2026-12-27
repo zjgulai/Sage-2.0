@@ -38,6 +38,8 @@ from cryptography.hazmat.primitives.serialization import (
 from django.conf import settings
 from django.views.decorators.debug import sensitive_variables
 
+from .sdp01_supply_packs import SDP01_CONNECTOR_BUNDLE_SPECS, SDP01_KNOWLEDGE_BUNDLE_SPECS
+
 SAGEPACK_SCHEMA = 'sage.sagepack.v1'
 SAGEPACK_MAX_FILES = 64
 SAGEPACK_MAX_FILE_BYTES = 5 * 1024 * 1024
@@ -108,6 +110,13 @@ DESKTOP_WIRE_SEAT_BY_SLUG: dict[str, str] = {
     'category-rubric-maternity-baby': 'AGT-044',
     'multi-market-locale-glossary': 'AGT-028',
     'store-remote-mcp-gateway': 'AGT-002',
+    'voc-review-radar': 'AGT-006',
+    'viral-content-benchmark': 'AGT-030',
+    'ad-creative-benchmark': 'AGT-023',
+    'competitor-listing-sentinel': 'AGT-030',
+    'category-trend-thermometer': 'AGT-006',
+    'viral-mechanism-saturation-benchmark': 'AGT-030',
+    'crossborder-voc-taxonomy-baseline': 'AGT-006',
 }
 
 
@@ -487,6 +496,7 @@ _CLEAN_ROOM_KNOWLEDGE_SPECS: dict[str, dict[str, Any]] = {
             ),
         ],
     },
+    **SDP01_KNOWLEDGE_BUNDLE_SPECS,
 }
 
 _CLEAN_ROOM_SKILL_SPECS: dict[str, dict[str, Any]] = {
@@ -523,11 +533,14 @@ _CLEAN_ROOM_SKILL_SPECS: dict[str, dict[str, Any]] = {
 }
 
 
-def build_wave2_knowledge_bundle_payload(slug: str, pinned_version: str) -> dict[str, Any] | None:
-    """Build knowledge_base artifact with Epoch 1.4 sagepackBundle (zero in-band trust fields)."""
-    spec = _CLEAN_ROOM_KNOWLEDGE_SPECS.get(slug)
-    if spec is None:
-        return None
+def _build_signed_pack_envelope(
+    slug: str,
+    pinned_version: str,
+    spec: dict[str, Any],
+    *,
+    artifact_kind: str,
+    toolsets: list[str],
+) -> dict[str, Any]:
     governance_doc = canonical_json_str({
         'pack_slug': slug,
         'pinned_version': pinned_version,
@@ -545,21 +558,45 @@ def build_wave2_knowledge_bundle_payload(slug: str, pinned_version: str) -> dict
         exported_at=FIXED_BUNDLE_EXPORTED_AT,
         expert=spec['expert'],
         sop=spec['sop'],
-        toolsets=['knowledge_readonly_retrieve'],
+        toolsets=toolsets,
         approval_scopes=['read_only', 'sage_pack'],
         files=files,
         bundle_id=slug,
-        artifact_kind='knowledge_base',
+        artifact_kind=artifact_kind,
     )
-    # Return artifact envelope: zero in-band trust fields (XREPO-04); pure signed sagepackBundle.
+    # Zero in-band trust fields (XREPO-04); pure signed sagepackBundle envelope.
     return {
         'slug': slug,
-        'asset_kind': 'knowledge_base',
+        'asset_kind': artifact_kind,
         'pinned_version': pinned_version,
         'name': spec['name'],
         'ownershipScope': 'sage_pack',
         'sagepackBundle': sagepack_result['sagepackBundle'],
     }
+
+
+def build_wave2_knowledge_bundle_payload(slug: str, pinned_version: str) -> dict[str, Any] | None:
+    """Build knowledge_base artifact with Epoch 1.4 sagepackBundle (zero in-band trust fields)."""
+    spec = _CLEAN_ROOM_KNOWLEDGE_SPECS.get(slug)
+    if spec is None:
+        return None
+    return _build_signed_pack_envelope(
+        slug, pinned_version, spec,
+        artifact_kind='knowledge_base',
+        toolsets=['knowledge_readonly_retrieve'],
+    )
+
+
+def build_wave2_connector_bundle_payload(slug: str, pinned_version: str) -> dict[str, Any] | None:
+    """Build SDP-01 tool_service connector artifact with Epoch 1.4 sagepackBundle."""
+    spec = SDP01_CONNECTOR_BUNDLE_SPECS.get(slug)
+    if spec is None:
+        return None
+    return _build_signed_pack_envelope(
+        slug, pinned_version, spec,
+        artifact_kind='tool_service',
+        toolsets=['connector_readonly_fetch'],
+    )
 
 
 def build_wave2_skill_bundle_payload(slug: str, pinned_version: str) -> dict[str, Any] | None:
@@ -603,6 +640,8 @@ def build_wave2_skill_bundle_payload(slug: str, pinned_version: str) -> dict[str
 def build_wave2_component_artifact(slug: str, asset_kind: str, pinned_version: str) -> dict[str, Any] | None:
     if asset_kind == 'knowledge_base':
         return build_wave2_knowledge_bundle_payload(slug, pinned_version)
+    if asset_kind == 'tool_service':
+        return build_wave2_connector_bundle_payload(slug, pinned_version)
     if asset_kind == 'skill':
         return build_wave2_skill_bundle_payload(slug, pinned_version)
     return None
@@ -665,6 +704,21 @@ def build_artifact_delivery_descriptor(
         }
 
     if asset_kind == 'tool_service':
+        if slug in SDP01_CONNECTOR_BUNDLE_SPECS:
+            conn_bundle = build_wave2_connector_bundle_payload(slug, pinned_version) if is_admitted else None
+            subpath = f'connectors/sage_pack/{slug}.sagepack'
+            assert SAFE_RELATIVE_PATH_RE.fullmatch(subpath)
+            descriptor = {
+                'delivery_mode': 'signed_sagepack_archive',
+                'signature_alg': 'ed25519',
+                'target_mount_subpath': subpath,
+                'requires_host_restart': False,
+            }
+            if conn_bundle is not None:
+                descriptor['artifact_sha256'] = hashlib.sha256(
+                    canonical_json_bytes(conn_bundle['sagepackBundle'])
+                ).hexdigest()
+            return descriptor
         return {
             'delivery_mode': 'connector_descriptor',
             'signature_alg': 'none_remote_ref',

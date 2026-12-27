@@ -85,6 +85,9 @@ def _clean_text(value, limit: int = 200) -> str:
 
 
 def _reviews_source_configured() -> bool:
+    from . import store_sdp01_adapter
+    if store_sdp01_adapter.substrate_live_ready(VOC_INSIGHT_SLUG):
+        return True
     corpus = getattr(settings, 'STORE_SENTIMENT_REVIEWS_CORPUS', None)
     if isinstance(corpus, (list, tuple)):
         return True
@@ -93,6 +96,9 @@ def _reviews_source_configured() -> bool:
 
 
 def _ad_source_configured() -> bool:
+    from . import store_sdp01_adapter
+    if store_sdp01_adapter.substrate_live_ready(AD_DIAGNOSIS_SLUG):
+        return True
     corpus = getattr(settings, 'STORE_V13_AD_REPORTS_CORPUS', None)
     if isinstance(corpus, (list, tuple)):
         return True
@@ -101,6 +107,9 @@ def _ad_source_configured() -> bool:
 
 
 def _data_collect_source_configured() -> bool:
+    from . import store_sdp01_adapter
+    if store_sdp01_adapter.substrate_live_ready(DATA_COLLECT_SLUG):
+        return True
     corpus = getattr(settings, 'STORE_V13_DATA_COLLECT_CORPUS', None)
     if isinstance(corpus, (list, tuple)):
         return True
@@ -109,7 +118,10 @@ def _data_collect_source_configured() -> bool:
 
 
 def configured(slug: str, input_json: dict | None = None) -> bool:
-    """Return True only when required local corpus and/or LLM credentials are wired."""
+    """Return True only when required local corpus/LLM credentials or SDP-01 live primary are wired."""
+    from . import store_sdp01_adapter
+    if slug in V13_SLUGS and store_sdp01_adapter.substrate_live_ready(slug):
+        return True
     if slug in (VOC_INSIGHT_SLUG, VOC_NPS_SLUG):
         return store_sentiment._llm_configured() and _reviews_source_configured()
     if slug == AD_DIAGNOSIS_SLUG:
@@ -745,13 +757,13 @@ def _execute_data_collect(run: StoreRun, input_json: dict) -> dict:
     }
 
 
-def persist_deliverables(run: StoreRun, data: dict) -> list[str]:
+def persist_deliverables(run: StoreRun, data: dict, *, filenames: dict[str, str] | None = None) -> list[str]:
     from .store_runs import _write
 
     files = data.get('deliverables')
     if not isinstance(files, dict):
         raise ExecutorError('BAD_RESPONSE', retryable=True)
-    filenames = FILENAMES_BY_WORKFLOW[run.workflow_id]
+    name_map = filenames if isinstance(filenames, dict) else FILENAMES_BY_WORKFLOW[run.workflow_id]
     stored: list[str] = []
     for kind in store_sentiment.KINDS:
         text = files.get(kind)
@@ -766,7 +778,7 @@ def persist_deliverables(run: StoreRun, data: dict) -> list[str]:
             run=run,
             kind=kind,
             defaults={
-                'filename': filenames[kind],
+                'filename': name_map[kind],
                 'content_type': store_sentiment.CONTENT_TYPES[kind],
                 'size': len(encoded),
                 'sha256': hashlib.sha256(encoded).hexdigest(),
@@ -793,15 +805,21 @@ def record_ledger(run: StoreRun, endpoint: str, *, request_ref: str = '', record
 
 
 def submit_run(run: StoreRun) -> StoreRun | None:
+    from . import store_sdp01_adapter
     from .store_runs import RETRY_DEADLINE, _later, finalize
 
     now = timezone.now()
     input_json = run.engine.get('input') if isinstance(run.engine, dict) and isinstance(run.engine.get('input'), dict) else {}
+    if store_sdp01_adapter.get_substrate_mode() == 'sdp01_shadow_verify':
+        scope, scope_hash = store_sdp01_adapter.build_operating_scope(run.workflow_id, input_json)
+        store_sdp01_adapter.run_shadow_probe('resolve_workflow_bundle', {'workflow_profile': run.workflow_id, 'operating_scope': scope, 'operating_scope_sha256': scope_hash}, run=run, slug=run.workflow_id)
     if not configured(run.workflow_id, input_json):
         return finalize(run.pk, 'failed', failure='ENGINE_UNAVAILABLE')
     attempt = run.submit_attempts or 1
     try:
-        if run.workflow_id == VOC_INSIGHT_SLUG:
+        if store_sdp01_adapter.substrate_live_ready(run.workflow_id):
+            payload = store_sdp01_adapter.execute_live_workflow(run.workflow_id, run, input_json)
+        elif run.workflow_id == VOC_INSIGHT_SLUG:
             payload = _execute_voc_opportunity(run, input_json)
         elif run.workflow_id == VOC_NPS_SLUG:
             payload = _execute_voc_nps(run, input_json)
@@ -811,6 +829,11 @@ def submit_run(run: StoreRun) -> StoreRun | None:
             payload = _execute_data_collect(run, input_json)
         else:
             return finalize(run.pk, 'failed', failure='ENGINE_UNAVAILABLE')
+    except store_sdp01_adapter.AdapterError as exc:
+        record_ledger(run, run.workflow_id, request_ref=str(attempt), status=exc.code)
+        if exc.code == 'UNKNOWN_TIMEOUT':
+            return finalize(run.pk, 'unknown_timeout', failure='UNKNOWN_TIMEOUT')
+        return finalize(run.pk, 'failed', failure='INPUT_REJECTED' if exc.status_code == 422 else 'ENGINE_UNAVAILABLE')
     except ExecutorError as exc:
         record_ledger(run, run.workflow_id, request_ref=str(attempt), status=exc.code)
         if exc.retryable and now - run.created_at < RETRY_DEADLINE:
@@ -819,6 +842,15 @@ def submit_run(run: StoreRun) -> StoreRun | None:
         failure = 'ENGINE_UNAVAILABLE' if exc.retryable or exc.code == 'NOT_CONFIGURED' else 'INPUT_REJECTED'
         return finalize(run.pk, 'failed', failure=failure)
 
+    if payload.get('status') == 'accepted':
+        with transaction.atomic():
+            locked = StoreRun.objects.select_for_update().get(pk=run.pk)
+            if locked.state == 'queued':
+                locked.state, locked.job_id, locked.submitted_at, locked.submit_attempts = 'running', payload['job_id'], now, attempt
+                locked.engine = {**{k: v for k, v in locked.engine.items() if k != 'waiting'}, 'substrate_mode': 'sdp01_live_primary', 'async_poll': True}
+                locked.next_sync_at = now + timedelta(seconds=int(payload.get('poll_after_seconds') or 15))
+                locked.save()
+        return None
     job_id = f'v13-{run.number}'
     sample_count = int(payload.get('valid_sample_count') or 0)
     billable_count = int(payload.get('billable_count') or 0)
@@ -836,35 +868,44 @@ def submit_run(run: StoreRun) -> StoreRun | None:
         persist_deliverables(run, payload)
     except ExecutorError:
         return finalize(run.pk, 'failed', failure='ENGINE_BAD_RESULT')
+    extra_meta = {k: payload[k] for k in (
+        'substrate_mode', 'slice_kind', 'dataset_version_id', 'bundle_id', 'merkle_sha256',
+        'low_sample_zero_credit_triggered', 'statistical_inference_abstained', 'run_stop_state', 'quota_settlement_state',
+    ) if k in payload}
     with transaction.atomic():
         locked = StoreRun.objects.select_for_update().get(pk=run.pk)
         if locked.state == 'queued':
             engine = {key: value for key, value in locked.engine.items() if key != 'waiting'}
-            engine.update({
-                'valid_sample_count': sample_count,
-                'billable_count': billable_count,
-                'cost_micros': cost_micros,
-                'result_state': result_state,
-                'insights': insights,
-            })
-            locked.state = 'running'
-            locked.job_id = job_id
-            locked.submitted_at = now
-            locked.submit_attempts = attempt
-            locked.engine = engine
-            locked.next_sync_at = now
+            engine.update({'valid_sample_count': sample_count, 'billable_count': billable_count, 'cost_micros': cost_micros,
+                           'result_state': result_state, 'insights': insights, **extra_meta})
+            locked.state, locked.job_id, locked.submitted_at, locked.submit_attempts = 'running', job_id, now, attempt
+            locked.engine, locked.next_sync_at = engine, now
             locked.save()
     return None
 
 
 def sync_run(run: StoreRun):
-    from .store_runs import RUN_DEADLINE, finalize
+    from . import store_sdp01_adapter
+    from .store_runs import RUN_DEADLINE, _later, finalize
 
     if run.cancel_requested:
         return finalize(run.pk, 'cancelled')
     if run.submitted_at and timezone.now() - run.submitted_at > RUN_DEADLINE:
         return finalize(run.pk, 'failed', failure='TIMEOUT')
     engine = run.engine if isinstance(run.engine, dict) else {}
+    if engine.get('async_poll') and store_sdp01_adapter.is_bridge_job_id(run.job_id):
+        try:
+            polled = store_sdp01_adapter.poll_bridge_job(run.job_id, run=run, slug=run.workflow_id, input_json=engine.get('input'))
+        except store_sdp01_adapter.AdapterError as exc:
+            return finalize(run.pk, 'unknown_timeout', failure='UNKNOWN_TIMEOUT') if exc.code == 'UNKNOWN_TIMEOUT' else finalize(run.pk, 'failed', failure='ENGINE_UNAVAILABLE')
+        if polled['status'] == 'running':
+            return _later(run, 15)
+        if polled['status'] in ('unknown_timeout', 'cancelled', 'failed'):
+            return finalize(run.pk, 'unknown_timeout', failure='UNKNOWN_TIMEOUT') if polled['status'] == 'unknown_timeout' else (finalize(run.pk, 'cancelled') if polled['status'] == 'cancelled' else finalize(run.pk, 'failed', failure='ENGINE_FAILED'))
+        persist_deliverables(run, polled)
+        engine = {**engine, **{k: v for k, v in polled.items() if k != 'deliverables'}, 'async_poll': False}
+        run.engine = engine
+        run.save(update_fields=['engine', 'updated_at'])
     if 'valid_sample_count' not in engine or 'billable_count' not in engine or 'result_state' not in engine:
         return finalize(run.pk, 'failed', failure='ENGINE_UNAVAILABLE')
     result_state = str(engine.get('result_state') or '')

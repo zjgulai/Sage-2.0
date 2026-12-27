@@ -22,6 +22,7 @@ from typing import Any
 from django.conf import settings
 
 from . import store_catalog
+from .sdp01_supply_packs import SDP01_SUPPLY_PACK_ENTRIES
 from .store import WORKFLOW_CATALOG, WORKFLOW_SLUG_ALIASES
 
 ASSET_KINDS: tuple[str, ...] = (
@@ -692,6 +693,8 @@ ASSET_REGISTRY: tuple[dict[str, Any], ...] = (
         static_supply_state='explicit_gap', fixture_ref='SYN0000102', clause_prefix='SVC-TRACK',
         trace_meta=_trace('ST-025', 'D03-SUPPLY', 'SCN-012', 'BVS-06', 'SSL-25', 'K4', 'WP-ST-025', ('D02-06', 'D07-02')),
     ),
+    # 7. SDP-01 clean-room supply packs (5 tool_service connectors + 2 knowledge_base baselines)
+    *SDP01_SUPPLY_PACK_ENTRIES,
 )
 
 REGISTRY_BY_SLUG: dict[str, dict[str, Any]] = {item['slug']: item for item in ASSET_REGISTRY}

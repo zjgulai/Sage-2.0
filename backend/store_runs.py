@@ -23,13 +23,20 @@ from .models import (BillingAccount, ExecutionLedger, LoginIdentity, StoreAccoun
                      StoreWorkflow)
 
 logger = logging.getLogger('sage')
-from . import store_v13_executors
+from . import store_v13_executors, store_sdp01_adapter
 SENTIMENT_SLUG = 'user-sentiment-analysis'
 AD_DIAGNOSIS_SLUG = 'ad-diagnosis'
 V13_SLUGS = store_v13_executors.V13_SLUGS
 RUNNABLE = ('content-review', SENTIMENT_SLUG, *V13_SLUGS)
 # All runnable workflows are quotable; remaining preparation workflows stay closed.
 QUOTABLE = (*RUNNABLE,)
+
+
+def effective_runnable_slugs():
+    """Return runnable workflow slugs, adding SDP-01 multi-slice bundles only when opted in."""
+    if store_sdp01_adapter.is_multislice_bundle_enabled():
+        return (*RUNNABLE, *store_sdp01_adapter.MULTISLICE_BUNDLE_SLUGS)
+    return RUNNABLE
 # Runs a signed-in member starts by hand, as opposed to an AI tool through a Store key.
 MEMBER_SOURCES = ('web', 'app')
 QUOTE_TTL = timedelta(minutes=30)
@@ -317,8 +324,11 @@ def key_runs(account, key=None):
 
 def month_spent(account, key=None):
     rows = key_runs(account, key).filter(finished_at__gte=month_start(timezone.now()))
-    totals = rows.aggregate(charged=Sum('charged'), refunded=Sum('refunded'))
-    return max(0, (totals['charged'] or 0) - (totals['refunded'] or 0))
+    totals = rows.aggregate(
+        total_charged=Sum('charged'),
+        total_refunded=Sum('refunded', filter=Q(charged__gt=0)),
+    )
+    return max(0, (totals['total_charged'] or 0) - (totals['total_refunded'] or 0))
 
 
 def month_reserved(account, key=None):
@@ -448,6 +458,14 @@ def _sentiment_input(product_ref, review_window_days):
 def create_quote(account, slug, *, source, user=None, key=None, membership=None, category=None, file_ids=(),
                  product_ref=None, review_window_days=None, diagnosis_input=None, extra=None):
     row = workflow_row(slug)
+    if store_sdp01_adapter.is_explicit_gap_workflow(slug) or (
+            row is not None and store_sdp01_adapter.is_explicit_gap_workflow(row.slug)):
+        raise StoreError(
+            store_sdp01_adapter.EXPLICIT_GAP_ERROR_CODE,
+            422,
+            store_sdp01_adapter.EXPLICIT_GAP_MESSAGE,
+            substrate_code=store_sdp01_adapter.EXPLICIT_GAP_SUBSTRATE_CODE,
+        )
     if row is None or row.slug not in store_catalog.DETAILS:
         raise StoreError('WORKFLOW_NOT_FOUND', 404, '没有这个工作流编号。')
     state = access(account, row)
@@ -456,7 +474,7 @@ def create_quote(account, slug, *, source, user=None, key=None, membership=None,
         raise StoreError('WORKFLOW_NOT_READY', 409, '这个工作流正在准备，暂不能报价，请到网页登记需求。')
     if key is not None and row.slug not in key.workflows:
         raise StoreError('WORKFLOW_NOT_ENABLED', 409, '这个工作流还没开通给当前 Key。')
-    if row.slug not in QUOTABLE:
+    if row.slug not in effective_runnable_slugs():
         raise StoreError('WORKFLOW_NOT_READY', 409, '这个工作流暂时不能运行。')
     synthetic_demo = False
     if row.slug == SENTIMENT_SLUG:
@@ -476,6 +494,14 @@ def create_quote(account, slug, *, source, user=None, key=None, membership=None,
             extra=extra,
         )
         files = []
+        trial = 0
+    elif row.slug in store_sdp01_adapter.MULTISLICE_BUNDLE_SLUGS:
+        input_json = dict(extra) if isinstance(extra, dict) else {}
+        if product_ref is not None:
+            input_json['product_ref'] = product_ref
+        normalized = ''
+        files = []
+        units = 1
         trial = 0
     else:
         input_json = {}
@@ -661,7 +687,7 @@ def start_run(account, code, *, user=None, key=None, membership=None, idempotenc
             raise StoreError('QUOTE_EXPIRED', 409, '工作流状态已变化，请重新报价。')
         if quote.trial_units and not trial_available(account, quote.workflow):
             raise StoreError('TRIAL_USED', 409, '首次免费试用已用过，请重新报价。')
-        if quote.workflow_id not in RUNNABLE:
+        if quote.workflow_id not in effective_runnable_slugs():
             raise StoreError('WORKFLOW_NOT_READY', 409, '这个工作流的执行器正在准备，暂不可运行。')
         if key is not None and (quote.workflow_id not in key.workflows):
             raise StoreError('WORKFLOW_NOT_ENABLED', 409, '这个工作流还没开通给当前 Key。')
@@ -670,9 +696,12 @@ def start_run(account, code, *, user=None, key=None, membership=None, idempotenc
                 raise StoreError('WORKFLOW_NOT_READY', 409, SENTIMENT_PREPARATION_MESSAGE)
             if quote.workflow_id == 'content-review' and not store_review.configured():
                 raise StoreError('WORKFLOW_NOT_READY', 409, CONTENT_REVIEW_PREPARATION_MESSAGE)
+            if quote.workflow_id in store_sdp01_adapter.MULTISLICE_BUNDLE_SLUGS and not store_sdp01_adapter.substrate_live_ready(quote.workflow_id):
+                raise StoreError('WORKFLOW_NOT_READY', 409, '这个工作流的多切片数据底座暂未就绪，暂不可运行。')
         sentiment = quote.workflow_id == SENTIMENT_SLUG
         v13 = quote.workflow_id in V13_SLUGS
-        no_upload = sentiment or v13
+        is_bundle = quote.workflow_id in store_sdp01_adapter.MULTISLICE_BUNDLE_SLUGS
+        no_upload = sentiment or v13 or is_bundle
         files = [] if no_upload else _input_files(account, quote.file_ids, user=quote.created_by, key=quote.key)
         if key is not None:
             _check_budgets(account, key, quote.max_credits)
@@ -742,6 +771,12 @@ def advance(run_id, *, force=False):
                     return finalize(run.pk, 'cancelled')
                 return store_v13_executors.submit_run(run)
             return store_v13_executors.sync_run(run)
+        if run.workflow_id in store_sdp01_adapter.MULTISLICE_BUNDLE_SLUGS:
+            if run.state == 'queued':
+                if run.cancel_requested:
+                    return finalize(run.pk, 'cancelled')
+                return store_sdp01_adapter.submit_bundle_run(run)
+            return store_sdp01_adapter.sync_bundle_run(run)
         if run.state == 'queued':
             if run.cancel_requested:
                 return finalize(run.pk, 'cancelled')
@@ -749,9 +784,13 @@ def advance(run_id, *, force=False):
         return _sync(run)
     except store_review.ReviewError as exc:
         logger.warning('store_run_step_failed run=%s code=%s', run.number, exc.code)
+        if exc.code == 'UNKNOWN_TIMEOUT':
+            return finalize(run.pk, 'unknown_timeout', failure='UNKNOWN_TIMEOUT')
         _later(run, max(30, exc.retry_after or 0))
     except store_sentiment.SentimentError as exc:
         logger.warning('store_run_step_failed run=%s code=%s', run.number, exc.code)
+        if exc.code == 'UNKNOWN_TIMEOUT':
+            return finalize(run.pk, 'unknown_timeout', failure='UNKNOWN_TIMEOUT')
         if exc.retryable and timezone.now() - (run.submitted_at or run.created_at) < RUN_DEADLINE:
             _later(run, max(30, exc.retry_after or 0))
         elif run.workflow_id == SENTIMENT_SLUG and run.state == 'running':
@@ -805,6 +844,8 @@ def _submit_sentiment(run):
         job_id = store_sentiment.submit(run, input_json.get('product_ref'), input_json.get('review_window_days'))
     except store_sentiment.SentimentError as exc:
         store_sentiment.record_ledger(run, 'submit', request_ref=str(attempt), status=exc.code)
+        if exc.code == 'UNKNOWN_TIMEOUT':
+            return finalize(run.pk, 'unknown_timeout', failure='UNKNOWN_TIMEOUT')
         if exc.code == 'RATE_LIMITED':
             run.engine = {**run.engine, 'waiting': 'BUSY'}
             return _later(run, max(10, exc.retry_after or 30), engine=run.engine, submit_attempts=attempt + 1)
@@ -850,13 +891,19 @@ def _sync_sentiment(run):
     status = job.get('status')
     if status in ('queued', 'running'):
         return _later(run, 15)
+    if status == 'unknown_timeout':
+        return finalize(run.pk, 'unknown_timeout', failure='UNKNOWN_TIMEOUT')
     count = job.get('valid_review_count')
     count = count if isinstance(count, int) and not isinstance(count, bool) and count >= 0 else 0
     cost = job.get('cost_micros')
     cost = cost if isinstance(cost, int) and not isinstance(cost, bool) and cost >= 0 else 0
     store_sentiment.record_ledger(run, 'job', request_ref=run.job_id, records_count=count, status=status,
                                   cost_micros=cost)
-    engine = {**run.engine, 'valid_review_count': count, 'cost_micros': cost}
+    extra_meta = {k: job[k] for k in (
+        'substrate_mode', 'slice_kind', 'dataset_version_id', 'bundle_id', 'merkle_sha256',
+        'low_sample_zero_credit_triggered', 'statistical_inference_abstained', 'run_stop_state', 'quota_settlement_state',
+    ) if k in job}
+    engine = {**run.engine, 'valid_review_count': count, 'cost_micros': cost, **extra_meta}
     insights = job.get('insights')
     if isinstance(insights, list):
         engine['insights'] = [{'key': item.get('key'), 'text': item.get('text')}
@@ -878,7 +925,7 @@ def _sync_sentiment(run):
     except store_sentiment.SentimentError as exc:
         logger.warning('store_run_deliverables_rejected run=%s code=%s', run.number, exc.code)
         return finalize(run.pk, 'failed', failure='ENGINE_BAD_RESULT')
-    engine['result_state'] = 'succeeded'
+    engine['result_state'] = str(job.get('result_state') or 'succeeded')
     run.engine, run.next_sync_at = engine, None
     run.save(update_fields=['engine', 'next_sync_at', 'updated_at'])
     return finalize(run.pk, 'done')
@@ -996,9 +1043,17 @@ def _sync(run):
     try:
         job = store_review.call(run.account, 'review_get_job', {'job_id': run.job_id})
     except store_review.ReviewError as exc:
+        if exc.code == 'UNKNOWN_TIMEOUT':
+            return finalize(run.pk, 'unknown_timeout', failure='UNKNOWN_TIMEOUT')
         if exc.code == 'JOB_NOT_FOUND':
             return finalize(run.pk, 'failed', failure='ENGINE_UNAVAILABLE')
         raise
+    if store_sdp01_adapter.is_bridge_job_id(run.job_id) and job.get('status') == 'succeeded' and not job.get('images'):
+        for unit in run.unit_rows.order_by('position'):
+            if unit.state == 'queued':
+                unit.state, unit.fetched, unit.coverage = 'reviewed', True, {'coverage_state': 'complete'}
+                unit.save(update_fields=['state', 'fetched', 'coverage'])
+        return finalize(run.pk, 'cancelled' if run.cancel_requested else 'done')
     states = {item.get('image_id'): item for item in job.get('images') or [] if isinstance(item, dict)}
     pending = []
     for unit in run.unit_rows.order_by('position'):
@@ -1111,12 +1166,32 @@ def finalize(run_id, outcome, *, failure=''):
             return run
         units = list(run.unit_rows.order_by('position').select_for_update())
         now = timezone.now()
+        if (outcome == 'unknown_timeout' or failure == 'UNKNOWN_TIMEOUT'
+                or (isinstance(run.engine, dict) and run.engine.get('run_stop_state') == 'unknown_timeout')):
+            for unit in units:
+                if unit.state in ('queued', 'reviewing'):
+                    unit.state, unit.billable, unit.free = 'failed', False, False
+                    unit.save(update_fields=['state', 'billable', 'free'])
+            run.state, run.failure_code, run.settle_error = 'failed', 'UNKNOWN_TIMEOUT', 'UNKNOWN_TIMEOUT'
+            run.charged, run.refunded, run.finished_at, run.next_sync_at = 0, 0, now, None
+            run.retain_until = now + RETENTION
+            run.engine = {**(run.engine if isinstance(run.engine, dict) else {}),
+                          'run_stop_state': 'unknown_timeout',
+                          'quota_settlement_state': 'held_pending_reconcile',
+                          'reconciliation_required': True}
+            run.save()
+            return run
         if run.workflow_id == SENTIMENT_SLUG:
             synthetic_demo = _synthetic_demo_run(run)
             count = run.engine.get('valid_review_count')
             count = count if isinstance(count, int) and not isinstance(count, bool) and count >= 0 else 0
             succeeded = run.engine.get('result_state') == 'succeeded'
-            delivered = outcome != 'cancelled' and succeeded and count >= 30
+            sdp01_low = bool(
+                outcome != 'cancelled'
+                and (run.engine.get('low_sample_zero_credit_triggered')
+                     or (run.engine.get('substrate_mode') == 'sdp01_live_primary' and count <= 29))
+            )
+            delivered = outcome != 'cancelled' and succeeded and count >= 30 and not sdp01_low
             unit = units[0] if units else None
             if unit is not None:
                 unit.state = 'reviewed' if delivered else ('cancelled' if outcome == 'cancelled' else 'failed')
@@ -1131,7 +1206,13 @@ def finalize(run_id, outcome, *, failure=''):
             run.sample_tier = store_sentiment.sample_tier(run.sample_size)
             run.billable_units, run.free_units, run.list_charge = count, free, list_charge
             run.state = 'cancelled' if outcome == 'cancelled' else ('delivered' if delivered else 'failed')
-            if run.state == 'delivered':
+            if sdp01_low:
+                run.failure_code = 'SAMPLE_INSUFFICIENT'
+                run.refunded = int(run.reserved) if run.reserved else 0
+                run.engine = {**run.engine, 'low_sample_zero_credit_triggered': True,
+                              'run_stop_state': 'completed_ok' if succeeded else 'aborted_quality_gate',
+                              'quota_settlement_state': 'released_low_sample_zero_credit'}
+            elif run.state == 'delivered':
                 run.failure_code = ''
             elif outcome == 'cancelled':
                 run.failure_code = ''
@@ -1150,13 +1231,20 @@ def finalize(run_id, outcome, *, failure=''):
                 from . import store_drafts
                 store_drafts.ensure_for_run(run)
             return run
-        if run.workflow_id in V13_SLUGS:
+        if run.workflow_id in (*V13_SLUGS, *store_sdp01_adapter.MULTISLICE_BUNDLE_SLUGS):
             valid_count = run.engine.get('valid_sample_count')
             valid_count = valid_count if isinstance(valid_count, int) and not isinstance(valid_count, bool) and valid_count >= 0 else 0
             billable_count = run.engine.get('billable_count')
             billable_count = billable_count if isinstance(billable_count, int) and not isinstance(billable_count, bool) and billable_count >= 0 else 0
             succeeded = run.engine.get('result_state') == 'succeeded'
-            delivered = outcome != 'cancelled' and succeeded and billable_count > 0
+            sdp01_low = bool(
+                outcome != 'cancelled'
+                and (run.engine.get('low_sample_zero_credit_triggered')
+                     or (run.engine.get('substrate_mode') == 'sdp01_live_primary'
+                         and 'ReviewSlice' in store_sdp01_adapter.WORKFLOW_BUNDLE_SLICES.get(run.workflow_id, ())
+                         and valid_count <= 29))
+            )
+            delivered = outcome != 'cancelled' and succeeded and billable_count > 0 and not sdp01_low
             charged_units = min(billable_count, run.units) if delivered else 0
             unit = units[0] if units else None
             if unit is not None:
@@ -1175,7 +1263,13 @@ def finalize(run_id, outcome, *, failure=''):
             )
             run.billable_units, run.free_units, run.list_charge = charged_units, free, list_charge
             run.state = 'cancelled' if outcome == 'cancelled' else ('delivered' if delivered else 'failed')
-            if run.state == 'delivered' or outcome == 'cancelled':
+            if sdp01_low:
+                run.failure_code = 'SAMPLE_INSUFFICIENT'
+                run.refunded = int(run.reserved) if run.reserved else 0
+                run.engine = {**run.engine, 'low_sample_zero_credit_triggered': True,
+                              'run_stop_state': 'completed_ok' if succeeded else 'aborted_quality_gate',
+                              'quota_settlement_state': 'released_low_sample_zero_credit'}
+            elif run.state == 'delivered' or outcome == 'cancelled':
                 run.failure_code = ''
             else:
                 run.failure_code = failure or run.failure_code or 'ENGINE_UNAVAILABLE'
@@ -1561,7 +1655,7 @@ def run_dict(run, *, detail=False, links=True):
     unfrozen_credits = max(0, run.reserved - run.charged) if (run.state in TERMINAL and not run.settle_error) else 0
     open_window = _window_open(run)
     deliverables = []
-    if run.workflow_id in (SENTIMENT_SLUG, *V13_SLUGS) and run.state == 'delivered' and run.purged_at is None:
+    if run.workflow_id in (SENTIMENT_SLUG, *V13_SLUGS, *store_sdp01_adapter.MULTISLICE_BUNDLE_SLUGS) and run.state == 'delivered' and run.purged_at is None:
         expires = min(now + LINK_TTL, run.retain_until)
         for row in run.deliverables.order_by('kind'):
             item = {'kind': row.kind, 'filename': row.filename, 'size': row.size, 'content_type': row.content_type}
@@ -1586,7 +1680,7 @@ def run_dict(run, *, detail=False, links=True):
         'unfrozen_credits': unfrozen_credits,
         'billable_units': run.billable_units, 'free_units': run.free_units, 'failure_code': run.failure_code,
         'sample_size': run.sample_size, 'sample_tier': run.sample_tier,
-        'input': run.engine.get('input') if detail and run.workflow_id in (SENTIMENT_SLUG, *V13_SLUGS) else None,
+        'input': run.engine.get('input') if detail and run.workflow_id in (SENTIMENT_SLUG, *V13_SLUGS, *store_sdp01_adapter.MULTISLICE_BUNDLE_SLUGS) else None,
         'deliverables': deliverables,
         'settle_pending': bool(run.settle_error), 'created_at': _when(run.created_at),
         'finished_at': _when(run.finished_at), 'appeal_deadline': _when(run.appeal_deadline),

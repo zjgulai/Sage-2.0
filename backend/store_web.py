@@ -7,7 +7,7 @@ from django.db.models import Count, Q, Sum
 from django.http import HttpResponse, JsonResponse
 from django.utils import timezone
 
-from . import store_drafts, store_runs
+from . import store_drafts, store_runs, store_sdp01_adapter
 from .http import error
 from .models import StoreAppeal, StoreFile, StoreRun, StoreRunUnit
 from .store_runs import StoreError
@@ -249,7 +249,11 @@ def run_action(request, member, number, action, source='web'):
         store_runs.add_material(appeal, user=request.user, note=data.get('note', ''), file_ids=data.get('file_ids', []))
     elif action == 'retry':
         data = payload(request, (), optional=('lang',))
-        if run.state != 'failed' or run.source not in store_runs.MEMBER_SOURCES or run.started_by_id != request.user.pk:
+        if run.source not in store_runs.MEMBER_SOURCES or run.started_by_id != request.user.pk:
+            return error(request, 'RUN_NOT_RETRYABLE', 409, '只有自己发起的失败运行可以重试。')
+        if store_sdp01_adapter.is_run_reconciliation_pending(run):
+            return error(request, 'RECONCILIATION_PENDING', 409, '该运行结算对账待确认，暂不允许盲目重试。')
+        if run.state != 'failed':
             return error(request, 'RUN_NOT_RETRYABLE', 409, '只有自己发起的失败运行可以重试。')
         files = [str(unit.file_id) for unit in run.unit_rows.order_by('position') if unit.file_id]
         saved = run.engine.get('input') if isinstance(run.engine, dict) and isinstance(run.engine.get('input'), dict) else {}
@@ -278,7 +282,7 @@ def funding_view(request, member, source='web'):
         return error(request, 'WORKFLOW_NOT_FOUND', 404, '没有这个工作流编号。')
     state = store_runs.access(member.account, row)
     price, placeholder = PRICES[row.slug]
-    runnable = state != 'preparing' and row.slug in store_runs.RUNNABLE
+    runnable = state != 'preparing' and row.slug in store_runs.effective_runnable_slugs()
     trial_supported = row.slug == 'content-review'
     return JsonResponse({
         'workflow': row.slug, 'runnable': runnable, 'beta': state == 'beta', 'unit_price': price,
