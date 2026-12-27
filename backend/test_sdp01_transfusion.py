@@ -321,6 +321,20 @@ class SDP01BridgeClientAndRoutingTests(StoreKeyBase):
                 self.assertIsNone(SDP01BridgeClient(base_url=loop, mode='fixture_fallback').https_proxy)
             self.assertEqual(SDP01BridgeClient(base_url=BRIDGE_URL, mode='fixture_fallback').https_proxy, 'http://proxy.invalid:8080')
 
+    def test_base_url_idempotent_normalization_prevents_double_prefix(self):
+        b, p, sfx = 'https://host.example', '/api/sage-bridge/v1/resolve', '/api/sage-bridge/v1'
+        cases = (
+            (b, b, p), (f'{b}/', b, p), (f'{b}///', b, p), (f'{b}{sfx}', b, p), (f'{b}{sfx}/', b, p),
+            (f'{b}{sfx}///', b, p), (f'{b}{sfx}{sfx}/', b, p), (f'{b}/proxy{sfx}/', f'{b}/proxy', f'/proxy{p}'),
+            (f'{b}{sfx}/?x=1#f', f'{b}?x=1#f', p), (f'{b}/notapi/sage-bridge/v1', f'{b}/notapi/sage-bridge/v1', f'/notapi/sage-bridge/v1{p}'),
+        )
+        for raw_url, exp_base, exp_path in cases:
+            seen: list[httpx.Request] = []
+            client = SDP01BridgeClient(base_url=raw_url, bearer_token=BRIDGE_KEY, mode='sdp01_live_primary', transport=httpx.MockTransport(lambda req, s=seen: (s.append(req), httpx.Response(200, json=_bridge_resolve_ok('ReviewSlice', 32)))[1]))
+            adapter.run_bridge_coro(client.resolve({'slice_kind': 'ReviewSlice'}))
+            self.assertEqual((client.base_url, seen[0].url.path), (exp_base, exp_path), raw_url)
+            self.assertNotIn(f'{sfx}{sfx}', seen[0].url.path, raw_url)
+
 
 class SDP01WorkflowsBundlesAndGapTests(StoreKeyBase):
     """Group 2: 6 active workflows, ST-002/ST-005 bundles, Evidence hygiene, and ST-009 double 422."""

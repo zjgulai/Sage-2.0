@@ -30,14 +30,9 @@ StoreDataSubstrateMode = Literal[
 STORE_WORKFLOW_LIVE_CHARGE_ENABLED: Final[bool] = False
 DEFAULT_BASE_URL: Final[str] = "http://sage-bridge.local"
 DEFAULT_TIMEOUT_SECONDS: Final[float] = 5.0
+_BRIDGE_API_PREFIX: Final[str] = "/api/sage-bridge/v1"
 
-_VALID_MODES: Final[frozenset[str]] = frozenset(
-    {
-        "fixture_fallback",
-        "sdp01_shadow_verify",
-        "sdp01_live_primary",
-    }
-)
+_VALID_MODES: Final[frozenset[str]] = frozenset({"fixture_fallback", "sdp01_shadow_verify", "sdp01_live_primary"})
 
 _WORKFLOW_PROFILE_SLICE_KINDS: Final[dict[str, tuple[str, ...]]] = {
     "voc_opportunity_chain": ("ReviewSlice", "TrendBenchmarkSlice"),
@@ -66,22 +61,10 @@ _EXPLICIT_GAP_DETAIL: Final[str] = (
     "explicit gap and cannot resolve Golden Slices."
 )
 
-_COMPATIBLE_REPLAY_GATES: Final[tuple[str, ...]] = (
-    "RG-01",
-    "RG-02",
-    "RG-03",
-    "RG-04",
-    "RG-05",
-    "RG-06",
-    "RG-07",
-)
-
+_COMPATIBLE_REPLAY_GATES: Final[tuple[str, ...]] = ("RG-01", "RG-02", "RG-03", "RG-04", "RG-05", "RG-06", "RG-07")
 _SLICE_HALF_LIFE_DAYS: Final[dict[str, int]] = {
-    "ReviewSlice": 135,
-    "ViralContentSlice": 75,
-    "CompetitorListingSlice": 75,
-    "AdCreativeSignalSlice": 75,
-    "TrendBenchmarkSlice": 135,
+    "ReviewSlice": 135, "ViralContentSlice": 75, "CompetitorListingSlice": 75,
+    "AdCreativeSignalSlice": 75, "TrendBenchmarkSlice": 135,
 }
 
 _DEFAULT_TENANT_UUID: Final[str] = "11111111-1111-4111-8111-111111111111"
@@ -218,15 +201,12 @@ def _build_default_fallback(operation: str, context: dict[str, Any]) -> dict[str
         request_id = str(context.get("request_id") or _DEFAULT_REQUEST_UUID)
         idem_key = str(context.get("idempotency_key") or "idem-cleanroom-fallback-0001")
         merkle = _sha256_hex(f"fixture:resolve:{slice_kind}:{scope_hash}".encode())
-        suffix = merkle[:8].upper()
         return {
             "record_type": "resolve_or_collect_sync_hit", "http_status": 200,
-            "request_id": request_id, "idempotency_key": idem_key,
-            "cache_disposition": "fresh_lake_hit",
-            "dataset_version_id": f"GDS-20261227-{suffix}", "slice_kind": slice_kind,
-            "merkle_sha256": merkle, "operating_scope_sha256": scope_hash,
-            "sample_count": 32, "age_hours": 0, "resolved_at": _DEFAULT_FIXED_ISO,
-            "estimated_cost_cny": "0.000000",
+            "request_id": request_id, "idempotency_key": idem_key, "cache_disposition": "fresh_lake_hit",
+            "dataset_version_id": f"GDS-20261227-{merkle[:8].upper()}", "slice_kind": slice_kind,
+            "merkle_sha256": merkle, "operating_scope_sha256": scope_hash, "sample_count": 32,
+            "age_hours": 0, "resolved_at": _DEFAULT_FIXED_ISO, "estimated_cost_cny": "0.000000",
             "live_charge_enabled": STORE_WORKFLOW_LIVE_CHARGE_ENABLED,
         }
 
@@ -235,9 +215,7 @@ def _build_default_fallback(operation: str, context: dict[str, Any]) -> dict[str
         if isinstance(raw_val, str) and raw_val in _EXPLICIT_GAP_WORKFLOW_PROFILES:
             _raise_explicit_gap()
         raw_profile = str(raw_val or "voc_opportunity_chain")
-        profile = (
-            raw_profile if raw_profile in _WORKFLOW_PROFILE_SLICE_KINDS else "voc_opportunity_chain"
-        )
+        profile = raw_profile if raw_profile in _WORKFLOW_PROFILE_SLICE_KINDS else "voc_opportunity_chain"
         scope, scope_hash = _resolve_scope_and_hash(context)
         tenant_id = str(context.get("tenant_id") or _DEFAULT_TENANT_UUID)
         billing_account_id = str(context.get("billing_account_id") or _DEFAULT_BILLING_UUID)
@@ -251,221 +229,119 @@ def _build_default_fallback(operation: str, context: dict[str, Any]) -> dict[str
             sm = _sha256_hex(f"fixture:bundle:{profile}:{sk}:{scope_hash}".encode())
             merkle_hashes.append(sm)
             slice_refs.append({
-                "dataset_version_id": f"GDS-20261227-W{idx:02d}{sm[:5].upper()}",
-                "slice_kind": sk,
-                "merkle_sha256": sm,
-                "record_count": 32 if sk == "ReviewSlice" else 16,
+                "dataset_version_id": f"GDS-20261227-W{idx:02d}{sm[:5].upper()}", "slice_kind": sk,
+                "merkle_sha256": sm, "record_count": 32 if sk == "ReviewSlice" else 16,
                 "cache_disposition": "offline_fixture_materialized",
             })
         bundle_merkle = _sha256_hex(":".join(sorted(merkle_hashes)).encode("utf-8"))
         suffix9 = _sha256_hex(f"{profile}:{scope_hash}:{bundle_merkle}".encode())[:9].upper()
         modality = "caption_only" if "ViralContentSlice" in slice_kinds else "not_applicable"
         return {
-            "record_type": "workflow_evidence_bundle",
-            "bundle_id": f"WEB-20261227-W{suffix9}",
-            "workflow_profile": profile,
-            "tenant_id": tenant_id,
-            "billing_account_id": billing_account_id,
-            "operating_scope": scope,
-            "operating_scope_sha256": scope_hash,
-            "quoted_credits": quoted_credits,
-            "max_budget_cny": max_budget_cny,
-            "actual_total_cost_cny": "0.000000",
-            "bundle_merkle_sha256": bundle_merkle,
-            "slice_refs": slice_refs,
+            "record_type": "workflow_evidence_bundle", "bundle_id": f"WEB-20261227-W{suffix9}",
+            "workflow_profile": profile, "tenant_id": tenant_id, "billing_account_id": billing_account_id,
+            "operating_scope": scope, "operating_scope_sha256": scope_hash, "quoted_credits": quoted_credits,
+            "max_budget_cny": max_budget_cny, "actual_total_cost_cny": "0.000000",
+            "bundle_merkle_sha256": bundle_merkle, "slice_refs": slice_refs,
             "modality_and_safety_guard": {
-                "storyboard_modality": modality,
-                "visual_frames_abstained": True,
-                "ip_risk_blocked": True,
-                "medical_claim_capped": True,
+                "storyboard_modality": modality, "visual_frames_abstained": True,
+                "ip_risk_blocked": True, "medical_claim_capped": True,
             },
             "composed_at": _DEFAULT_FIXED_ISO,
         }
 
     if operation == "verify_replay_proof":
         slice_kind = str(context.get("slice_kind") or "ReviewSlice")
-        dataset_version_id = str(
-            context.get("dataset_version_id") or "GDS-20261227-W0000001"
-        )
-        scope = _default_operating_scope()
-        scope_hash = _sha256_hex(_canonical_json_bytes(scope))
-        stored_merkle = _sha256_hex(
-            f"fixture:replay:{slice_kind}:{dataset_version_id}".encode()
-        )
+        dataset_version_id = str(context.get("dataset_version_id") or "GDS-20261227-W0000001")
+        scope_hash = _sha256_hex(_canonical_json_bytes(_default_operating_scope()))
+        stored_merkle = _sha256_hex(f"fixture:replay:{slice_kind}:{dataset_version_id}".encode())
         expected_raw = context.get("expected_merkle_sha256")
-        expected_merkle = (
-            expected_raw.strip().lower()
-            if isinstance(expected_raw, str) and expected_raw.strip()
-            else stored_merkle
-        )
-        verified = hmac.compare_digest(stored_merkle, expected_merkle)
-        half_life_days = _SLICE_HALF_LIFE_DAYS.get(slice_kind, 135)
+        expected_merkle = expected_raw.strip().lower() if isinstance(expected_raw, str) and expected_raw.strip() else stored_merkle
         return {
-            "record_type": "slice_replay_proof",
-            "dataset_version_id": dataset_version_id,
-            "slice_kind": slice_kind,
-            "operating_scope_sha256": scope_hash,
-            "stored_merkle_sha256": stored_merkle,
-            "expected_merkle_sha256": expected_merkle,
-            "merkle_verified": verified,
-            "captured_at": _DEFAULT_FIXED_ISO,
-            "verified_at": _DEFAULT_FIXED_ISO,
-            "half_life_days": half_life_days,
-            "decay_weight_str": "1.000000",
-            "lifecycle_state": "fresh",
+            "record_type": "slice_replay_proof", "dataset_version_id": dataset_version_id,
+            "slice_kind": slice_kind, "operating_scope_sha256": scope_hash,
+            "stored_merkle_sha256": stored_merkle, "expected_merkle_sha256": expected_merkle,
+            "merkle_verified": hmac.compare_digest(stored_merkle, expected_merkle),
+            "captured_at": _DEFAULT_FIXED_ISO, "verified_at": _DEFAULT_FIXED_ISO,
+            "half_life_days": _SLICE_HALF_LIFE_DAYS.get(slice_kind, 135),
+            "decay_weight_str": "1.000000", "lifecycle_state": "fresh",
             "compatible_replay_gates": list(_COMPATIBLE_REPLAY_GATES),
         }
 
     if operation == "get_settlement":
-        store_run_id = str(context.get("store_run_id") or _DEFAULT_REQUEST_UUID)
         scope = _default_operating_scope()
-        scope_hash = _sha256_hex(_canonical_json_bytes(scope))
         return {
-            "record_type": "store_run_data_settlement",
-            "settlement_id": _DEFAULT_SETTLEMENT_UUID,
-            "store_run_id": store_run_id,
+            "record_type": "store_run_data_settlement", "settlement_id": _DEFAULT_SETTLEMENT_UUID,
+            "store_run_id": str(context.get("store_run_id") or _DEFAULT_REQUEST_UUID),
             "tenant_id": _DEFAULT_TENANT_UUID,
-            "billing_account_id": str(
-                context.get("billing_account_id") or _DEFAULT_BILLING_UUID
-            ),
-            "operating_scope": scope,
-            "operating_scope_sha256": scope_hash,
-            "slice_kind": "ReviewSlice",
-            "dataset_version_id": "GDS-20261227-W0000001",
-            "sample_count": 20,
-            "run_stop_state": "completed_ok",
-            "quota_settlement_state": "released_low_sample_zero_credit",
-            "reserved_credits": 20,
-            "settled_credits": 0,
-            "refunded_credits": 20,
-            "unit_credit_cost_cny": "0.000000",
-            "actual_provider_cost_cny": "0.000000",
-            "settled_amount_cny": "0.000000",
-            "ledger_authority": "sage_2_0_postgresql",
+            "billing_account_id": str(context.get("billing_account_id") or _DEFAULT_BILLING_UUID),
+            "operating_scope": scope, "operating_scope_sha256": _sha256_hex(_canonical_json_bytes(scope)),
+            "slice_kind": "ReviewSlice", "dataset_version_id": "GDS-20261227-W0000001", "sample_count": 20,
+            "run_stop_state": "completed_ok", "quota_settlement_state": "released_low_sample_zero_credit",
+            "reserved_credits": 20, "settled_credits": 0, "refunded_credits": 20,
+            "unit_credit_cost_cny": "0.000000", "actual_provider_cost_cny": "0.000000",
+            "settled_amount_cny": "0.000000", "ledger_authority": "sage_2_0_postgresql",
             "live_charge_enabled": STORE_WORKFLOW_LIVE_CHARGE_ENABLED,
-            "reconciliation_required": False,
-            "recorded_at": _DEFAULT_FIXED_ISO,
+            "reconciliation_required": False, "recorded_at": _DEFAULT_FIXED_ISO,
         }
 
     if operation == "emit_signal":
-        dataset_version_id = str(
-            context.get("dataset_version_id") or "GDS-20261227-W0000001"
-        )
+        dataset_version_id = str(context.get("dataset_version_id") or "GDS-20261227-W0000001")
         scope, scope_hash = _resolve_scope_and_hash(context)
         merkle = _sha256_hex(f"fixture:signal:{dataset_version_id}".encode())
         sig_suffix = merkle[:8].upper()
-        dedupe_key = str(
-            context.get("dedupe_key") or f"sig-cleanroom-{sig_suffix.lower()}-0001"
-        )
-        summary_text = str(
-            context.get("summary_override")
-            or "Cleanroom offline fallback signal excerpt for human triage."
-        )
-        target_vs = context.get("target_value_streams")
-        seat_ids = context.get("suggested_seat_ids")
+        dedupe_key = str(context.get("dedupe_key") or f"sig-cleanroom-{sig_suffix.lower()}-0001")
+        summary_text = str(context.get("summary_override") or "Cleanroom offline fallback signal excerpt for human triage.")
+        target_vs, seat_ids = context.get("target_value_streams"), context.get("suggested_seat_ids")
         return {
-            "signal_id": f"SIG-20261227-{sig_suffix}",
-            "emitted_at": _DEFAULT_FIXED_ISO,
-            "operating_scope": scope,
-            "operating_scope_sha256": scope_hash,
+            "signal_id": f"SIG-20261227-{sig_suffix}", "emitted_at": _DEFAULT_FIXED_ISO,
+            "operating_scope": scope, "operating_scope_sha256": scope_hash,
             "dedupe_control": {
-                "dedupe_key": dedupe_key,
-                "dedupe_window_hours": int(context.get("dedupe_window_hours") or 24),
-                "first_seen_at": _DEFAULT_FIXED_ISO,
-                "duplicate_count": 0,
+                "dedupe_key": dedupe_key, "dedupe_window_hours": int(context.get("dedupe_window_hours") or 24),
+                "first_seen_at": _DEFAULT_FIXED_ISO, "duplicate_count": 0,
             },
             "gold_slice_ref": {
-                "dataset_version_id": dataset_version_id,
-                "slice_kind": "ReviewSlice",
-                "merkle_sha256": merkle,
-                "source_evidence_grade": "L2_fixture_local",
+                "dataset_version_id": dataset_version_id, "slice_kind": "ReviewSlice",
+                "merkle_sha256": merkle, "source_evidence_grade": "L2_fixture_local",
             },
             "untrusted_evidence_excerpt": {
                 "block_id": str(context.get("evidence_block_id") or "UEB-FALLBACK-001"),
-                "summary_text": summary_text,
-                "instruction_execution_allowed": False,
-                "bidi_and_html_stripped": True,
+                "summary_text": summary_text, "instruction_execution_allowed": False, "bidi_and_html_stripped": True,
             },
             "triage_boundary": {
-                "write_risk_level": "WR-L0",
-                "target_inbox_track": "inbox_track_4_signal",
-                "auto_create_matter_allowed": False,
-                "requires_human_initiative_decision": True,
-                "target_value_streams": (
-                    list(target_vs) if isinstance(target_vs, list) and target_vs else ["BVS-01"]
-                ),
-                "suggested_seat_ids": (
-                    list(seat_ids) if isinstance(seat_ids, list) and seat_ids else ["AGT-006"]
-                ),
+                "write_risk_level": "WR-L0", "target_inbox_track": "inbox_track_4_signal",
+                "auto_create_matter_allowed": False, "requires_human_initiative_decision": True,
+                "target_value_streams": list(target_vs) if isinstance(target_vs, list) and target_vs else ["BVS-01"],
+                "suggested_seat_ids": list(seat_ids) if isinstance(seat_ids, list) and seat_ids else ["AGT-006"],
             },
         }
 
     if operation == "submit_outcome_feedback":
-        feedback_id = str(context.get("feedback_id") or "OFB-20261227-W000001")
-        matter_id = str(context.get("matter_id") or "MAT-CLEANROOM-0001")
-        recorded_at = str(context.get("recorded_at") or _DEFAULT_FIXED_ISO)
-        source_module_ref = context.get("source_module_ref")
-        review_outcome = context.get("review_outcome")
-        weight_delta = context.get("nmem_weight_delta")
-        deid = context.get("deidentification_manifest")
-        consent = context.get("telemetry_consent_gate")
+        source_module_ref, review_outcome = context.get("source_module_ref"), context.get("review_outcome")
+        weight_delta, deid, consent = context.get("nmem_weight_delta"), context.get("deidentification_manifest"), context.get("telemetry_consent_gate")
         return {
-            "feedback_id": feedback_id,
-            "matter_id": matter_id,
-            "recorded_at": recorded_at,
-            "source_module_ref": (
-                dict(source_module_ref)
-                if isinstance(source_module_ref, dict)
-                else {
-                    "review_surface": "M06_outcomes_review_tab",
-                    "consent_surface": "M13_settings_privacy_export",
-                }
-            ),
-            "review_outcome": (
-                dict(review_outcome)
-                if isinstance(review_outcome, dict)
-                else {
-                    "verdict": "met",
-                    "attribution_grade": "controlled-comparison",
-                    "observation_window_days": 30,
-                    "reviewer_kind": "human",
-                    "reviewer_role": "store_operator",
-                }
-            ),
-            "nmem_weight_delta": (
-                dict(weight_delta)
-                if isinstance(weight_delta, dict)
-                else {
-                    "target_slice_kind": "ReviewSlice",
-                    "target_dataset_version_id": "GDS-20261227-W0000001",
-                    "delta": 0.05,
-                    "ledger_authority": "sage_2_0_postgresql",
-                    "ledger_persisted_first": True,
-                    "prohibited_auto_promotion": True,
-                    "d54_target_tier": "candidate_pool_weight_only",
-                }
-            ),
-            "deidentification_manifest": (
-                dict(deid)
-                if isinstance(deid, dict)
-                else {
-                    "pii_stripped": True,
-                    "seller_internal_identifiers_stripped": True,
-                    "real_asin_stripped": True,
-                    "raw_bronze_excluded": True,
-                    "d04_05_ruleset_version": "1.4",
-                }
-            ),
-            "telemetry_consent_gate": (
-                dict(consent)
-                if isinstance(consent, dict)
-                else {
-                    "explicit_opt_in": True,
-                    "revocable_at_m13": True,
-                    "consent_recorded_at": _DEFAULT_FIXED_ISO,
-                    "zero_telemetry_default_preserved": True,
-                }
-            ),
+            "feedback_id": str(context.get("feedback_id") or "OFB-20261227-W000001"),
+            "matter_id": str(context.get("matter_id") or "MAT-CLEANROOM-0001"),
+            "recorded_at": str(context.get("recorded_at") or _DEFAULT_FIXED_ISO),
+            "source_module_ref": dict(source_module_ref) if isinstance(source_module_ref, dict) else {
+                "review_surface": "M06_outcomes_review_tab", "consent_surface": "M13_settings_privacy_export",
+            },
+            "review_outcome": dict(review_outcome) if isinstance(review_outcome, dict) else {
+                "verdict": "met", "attribution_grade": "controlled-comparison", "observation_window_days": 30,
+                "reviewer_kind": "human", "reviewer_role": "store_operator",
+            },
+            "nmem_weight_delta": dict(weight_delta) if isinstance(weight_delta, dict) else {
+                "target_slice_kind": "ReviewSlice", "target_dataset_version_id": "GDS-20261227-W0000001",
+                "delta": 0.05, "ledger_authority": "sage_2_0_postgresql", "ledger_persisted_first": True,
+                "prohibited_auto_promotion": True, "d54_target_tier": "candidate_pool_weight_only",
+            },
+            "deidentification_manifest": dict(deid) if isinstance(deid, dict) else {
+                "pii_stripped": True, "seller_internal_identifiers_stripped": True, "real_asin_stripped": True,
+                "raw_bronze_excluded": True, "d04_05_ruleset_version": "1.4",
+            },
+            "telemetry_consent_gate": dict(consent) if isinstance(consent, dict) else {
+                "explicit_opt_in": True, "revocable_at_m13": True,
+                "consent_recorded_at": _DEFAULT_FIXED_ISO, "zero_telemetry_default_preserved": True,
+            },
         }
 
     if operation == "get_run_status":
@@ -508,6 +384,17 @@ def _build_default_fallback(operation: str, context: dict[str, Any]) -> dict[str
     return {"operation": operation, "fallback": True}
 
 
+def _normalize_base_url(raw: str) -> tuple[str, str]:
+    """Strip trailing slashes and trailing ``/api/sage-bridge/v1`` segments idempotently."""
+    parts = urllib.parse.urlsplit(raw.strip() or DEFAULT_BASE_URL)
+    clean_path = parts.path.rstrip("/")
+    while clean_path.endswith(_BRIDGE_API_PREFIX):
+        clean_path = clean_path[: -len(_BRIDGE_API_PREFIX)].rstrip("/")
+    display_url = urllib.parse.urlunsplit((parts.scheme, parts.netloc, clean_path, parts.query, parts.fragment))
+    http_base_url = urllib.parse.urlunsplit((parts.scheme, parts.netloc, f"{clean_path}/", "", ""))
+    return display_url, http_base_url
+
+
 class SDP01BridgeClient:
     """Three-mode async client SDK for Sage Bridge v1.
 
@@ -539,7 +426,7 @@ class SDP01BridgeClient:
             if base_url is not None and base_url.strip()
             else os.environ.get("SDP01_BRIDGE_BASE_URL", "").strip()
         )
-        self._base_url: str = (raw_base or DEFAULT_BASE_URL).rstrip("/")
+        self._base_url, self._http_base_url = _normalize_base_url(raw_base)
 
         if bearer_token is not None:
             self._bearer_token: str | None = bearer_token.strip() or None
@@ -609,24 +496,10 @@ class SDP01BridgeClient:
     def _create_http_client(self) -> httpx.AsyncClient:
         # httpx 0.28.x rejects passing transport and proxy simultaneously.
         if self._transport is not None:
-            return httpx.AsyncClient(
-                base_url=self._base_url,
-                timeout=self._timeout_seconds,
-                transport=self._transport,
-                trust_env=False,
-            )
+            return httpx.AsyncClient(base_url=self._http_base_url, timeout=self._timeout_seconds, transport=self._transport, trust_env=False)
         if self._https_proxy is not None:
-            return httpx.AsyncClient(
-                base_url=self._base_url,
-                timeout=self._timeout_seconds,
-                proxy=self._https_proxy,
-                trust_env=False,
-            )
-        return httpx.AsyncClient(
-            base_url=self._base_url,
-            timeout=self._timeout_seconds,
-            trust_env=False,
-        )
+            return httpx.AsyncClient(base_url=self._http_base_url, timeout=self._timeout_seconds, proxy=self._https_proxy, trust_env=False)
+        return httpx.AsyncClient(base_url=self._http_base_url, timeout=self._timeout_seconds, trust_env=False)
 
     async def __aenter__(self) -> SDP01BridgeClient:
         if self._client is None:
@@ -738,19 +611,12 @@ class SDP01BridgeClient:
                 content_type_json=False,
             )
 
+        request_path = path.lstrip("/")
+
         async def _execute(client: httpx.AsyncClient) -> httpx.Response:
             if method == "POST":
-                return await client.post(
-                    path,
-                    content=body_bytes,
-                    headers=headers,
-                    params=params,
-                )
-            return await client.get(
-                path,
-                headers=headers,
-                params=params,
-            )
+                return await client.post(request_path, content=body_bytes, headers=headers, params=params)
+            return await client.get(request_path, headers=headers, params=params)
 
         try:
             if self._client is not None:
@@ -889,31 +755,13 @@ class SDP01BridgeClient:
                 await cb_result
         return primary_result
 
-    async def resolve(
-        self,
-        payload: dict[str, Any],
-        *,
-        idempotency_key: str | None = None,
-    ) -> dict[str, Any]:
+    async def resolve(self, payload: dict[str, Any], *, idempotency_key: str | None = None) -> dict[str, Any]:
         """POST ``/api/sage-bridge/v1/resolve``."""
         raw_billing = payload.get("billing_account_id")
         billing_id = raw_billing if isinstance(raw_billing, str) else None
-        return await self._dispatch(
-            "resolve",
-            "POST",
-            "/api/sage-bridge/v1/resolve",
-            context=payload,
-            payload=payload,
-            idempotency_key=idempotency_key,
-            billing_account_id=billing_id,
-        )
+        return await self._dispatch("resolve", "POST", f"{_BRIDGE_API_PREFIX}/resolve", context=payload, payload=payload, idempotency_key=idempotency_key, billing_account_id=billing_id)
 
-    async def resolve_workflow_bundle(
-        self,
-        payload: dict[str, Any],
-        *,
-        idempotency_key: str | None = None,
-    ) -> dict[str, Any]:
+    async def resolve_workflow_bundle(self, payload: dict[str, Any], *, idempotency_key: str | None = None) -> dict[str, Any]:
         """POST ``/api/sage-bridge/v1/workflows/resolve-bundle``."""
         raw_profile = payload.get("workflow_profile")
         is_gap = isinstance(raw_profile, str) and raw_profile in _EXPLICIT_GAP_WORKFLOW_PROFILES
@@ -921,11 +769,7 @@ class SDP01BridgeClient:
             _raise_explicit_gap()
         raw_billing = payload.get("billing_account_id")
         billing_id = raw_billing if isinstance(raw_billing, str) else None
-        result = await self._dispatch(
-            "resolve_workflow_bundle", "POST", "/api/sage-bridge/v1/workflows/resolve-bundle",
-            context=payload, payload=payload, idempotency_key=idempotency_key,
-            billing_account_id=billing_id,
-        )
+        result = await self._dispatch("resolve_workflow_bundle", "POST", f"{_BRIDGE_API_PREFIX}/workflows/resolve-bundle", context=payload, payload=payload, idempotency_key=idempotency_key, billing_account_id=billing_id)
         if is_gap:
             _raise_explicit_gap()
         return result
@@ -933,35 +777,31 @@ class SDP01BridgeClient:
     async def get_run_status(self, run_id: str) -> dict[str, Any]:
         """GET ``/api/sage-bridge/v1/runs/{run_id}``."""
         encoded_run_id = urllib.parse.quote(run_id, safe="")
-        return await self._dispatch("get_run_status", "GET", f"/api/sage-bridge/v1/runs/{encoded_run_id}", context={"run_id": run_id})
+        return await self._dispatch("get_run_status", "GET", f"{_BRIDGE_API_PREFIX}/runs/{encoded_run_id}", context={"run_id": run_id})
 
     async def get_slice(self, slice_kind: str, dataset_version_id: str) -> dict[str, Any]:
         """GET ``/api/sage-bridge/v1/slices/{slice_kind}/{dataset_version_id}``."""
         enc_s, enc_v = urllib.parse.quote(slice_kind, safe=""), urllib.parse.quote(dataset_version_id, safe="")
-        return await self._dispatch("get_slice", "GET", f"/api/sage-bridge/v1/slices/{enc_s}/{enc_v}", context={"slice_kind": slice_kind, "dataset_version_id": dataset_version_id})
+        return await self._dispatch("get_slice", "GET", f"{_BRIDGE_API_PREFIX}/slices/{enc_s}/{enc_v}", context={"slice_kind": slice_kind, "dataset_version_id": dataset_version_id})
 
     async def verify_replay_proof(self, slice_kind: str, dataset_version_id: str, *, expected_merkle_sha256: str | None = None) -> dict[str, Any]:
         """GET ``/api/sage-bridge/v1/slices/{slice_kind}/{dataset_version_id}/replay-proof``."""
         enc_s, enc_v = urllib.parse.quote(slice_kind, safe=""), urllib.parse.quote(dataset_version_id, safe="")
         params = {"expected_merkle_sha256": expected_merkle_sha256} if expected_merkle_sha256 is not None else None
-        return await self._dispatch(
-            "verify_replay_proof", "GET", f"/api/sage-bridge/v1/slices/{enc_s}/{enc_v}/replay-proof",
-            context={"slice_kind": slice_kind, "dataset_version_id": dataset_version_id, "expected_merkle_sha256": expected_merkle_sha256},
-            params=params,
-        )
+        return await self._dispatch("verify_replay_proof", "GET", f"{_BRIDGE_API_PREFIX}/slices/{enc_s}/{enc_v}/replay-proof", context={"slice_kind": slice_kind, "dataset_version_id": dataset_version_id, "expected_merkle_sha256": expected_merkle_sha256}, params=params)
 
     async def get_settlement(self, store_run_id: str) -> dict[str, Any]:
         """GET ``/api/sage-bridge/v1/runs/{store_run_id}/settlement``."""
         encoded_run_id = urllib.parse.quote(store_run_id, safe="")
-        return await self._dispatch("get_settlement", "GET", f"/api/sage-bridge/v1/runs/{encoded_run_id}/settlement", context={"store_run_id": store_run_id, "billing_account_id": self._billing_account_id})
+        return await self._dispatch("get_settlement", "GET", f"{_BRIDGE_API_PREFIX}/runs/{encoded_run_id}/settlement", context={"store_run_id": store_run_id, "billing_account_id": self._billing_account_id})
 
     async def emit_signal(self, payload: dict[str, Any]) -> dict[str, Any]:
         """POST ``/api/sage-bridge/v1/signals/emit``."""
-        return await self._dispatch("emit_signal", "POST", "/api/sage-bridge/v1/signals/emit", context=payload, payload=payload)
+        return await self._dispatch("emit_signal", "POST", f"{_BRIDGE_API_PREFIX}/signals/emit", context=payload, payload=payload)
 
     async def submit_outcome_feedback(self, payload: dict[str, Any], *, idempotency_key: str | None = None) -> dict[str, Any]:
         """POST ``/api/sage-bridge/v1/outcome-reviews``."""
-        return await self._dispatch("submit_outcome_feedback", "POST", "/api/sage-bridge/v1/outcome-reviews", context=payload, payload=payload, idempotency_key=idempotency_key)
+        return await self._dispatch("submit_outcome_feedback", "POST", f"{_BRIDGE_API_PREFIX}/outcome-reviews", context=payload, payload=payload, idempotency_key=idempotency_key)
 
 
 __all__ = [
