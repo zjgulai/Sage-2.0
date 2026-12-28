@@ -78,7 +78,7 @@ _IP_RISK_RE = re.compile(r'\b(?:disney|marvel|pokemon|nike\s+logo|gucci\s+logo|a
 _MEDICAL_CLAIM_RE = re.compile(r'\b(?:cure[sd]?|diagnose[sd]?|treat(?:s|ment)?\s+disease|fda\s+approved\s+cure)\b|治愈疾病|根治|替代药物|包治百病', re.I)
 _ZERO_CREDIT_STATES = frozenset({'reserved_locked', 'held_pending_reconcile', 'released_zero_credit', 'released_low_sample_zero_credit'})
 _META_KEYS = ('substrate_mode', 'slice_kind', 'dataset_version_id', 'bundle_id', 'merkle_sha256',
-              'source_evidence_grade', 'resolution_tier', 'cache_disposition',
+              'source_evidence_grade', 'resolution_tier', 'cache_disposition', 'estimated_cost_cny',
               'low_sample_zero_credit_triggered', 'statistical_inference_abstained', 'run_stop_state', 'quota_settlement_state')
 
 
@@ -563,7 +563,7 @@ def _synthesize_result(slug: str, input_json: dict[str, Any], raw: dict[str, Any
         'dataset_version_id': str(raw.get('dataset_version_id') or ''), 'bundle_id': str(raw.get('bundle_id') or ''),
         'merkle_sha256': str(raw.get('bundle_merkle_sha256') or raw.get('merkle_sha256') or ''),
         'source_evidence_grade': str(raw.get('source_evidence_grade') or ''),
-        'resolution_tier': str(raw.get('resolution_tier') or ''), 'cache_disposition': str(raw.get('cache_disposition') or ''),
+        'resolution_tier': str(raw.get('resolution_tier') or ''), 'cache_disposition': str(raw.get('cache_disposition') or ''), 'estimated_cost_cny': str(raw.get('estimated_cost_cny') or raw.get('actual_total_cost_cny') or '0.000000'),
         'low_sample_zero_credit_triggered': low_sample, 'statistical_inference_abstained': abstained,
         'modality_and_safety_guard': guard,
     }

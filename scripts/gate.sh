@@ -60,6 +60,9 @@ fi
 if [[ -f backend/test_sdp01_stage3_live.py ]]; then
   BACKEND_MODULES+=("backend.test_sdp01_stage3_live")
 fi
+if [[ -f backend/test_sdp01_supply_activation.py ]]; then
+  BACKEND_MODULES+=("backend.test_sdp01_supply_activation")
+fi
 
 if [[ "${#BACKEND_MODULES[@]}" -eq 0 ]]; then
   echo "no backend *_tests.py modules found" >&2
@@ -116,6 +119,7 @@ if [[ "$MODE" == "quick" ]]; then
     backend.store_v2_wave2_admission_tests
     backend.test_sdp01_transfusion
     backend.test_sdp01_stage3_live
+    backend.test_sdp01_supply_activation
     backend.commerce.subscription_tests
     backend.security_tests
     backend.desktop_auth_tests

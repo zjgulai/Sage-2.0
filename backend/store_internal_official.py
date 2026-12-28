@@ -822,9 +822,12 @@ def review_decide(request: HttpRequest, review_number: str) -> JsonResponse:
                     f'卖家脱敏快照扫描检出内部编码残留（{leaks[0][0]}），禁止签发上架。',
                 )
 
-        # Live placeholder-price safety guard for StoreWorkflow rows
-        if record.workflow_id:
-            _, is_placeholder = store_catalog.PRICES.get(record.workflow_id, (0, True))
+        # Live placeholder-price safety guard for StoreWorkflow rows (also keyed by candidate_slug)
+        wf_price_key = record.workflow_id or (
+            record.candidate_slug if record.candidate_slug in store_catalog.PRICES else None
+        )
+        if wf_price_key:
+            _, is_placeholder = store_catalog.PRICES.get(wf_price_key, (0, True))
             if is_placeholder:
                 return _internal_error(
                     request,
@@ -834,9 +837,46 @@ def review_decide(request: HttpRequest, review_number: str) -> JsonResponse:
                 )
 
         from .store_v2_supply_admission import (
+            ExplicitGapAdmissionBlockedError,
             OfficialReviewPublishRequiredError,
+            assert_not_explicit_gap_admission,
             assert_supply_activation_enabled,
+            assert_workflow_live_charge_locked,
+            verify_sdp01_pack_admission_invariants,
         )
+
+        try:
+            assert_not_explicit_gap_admission(record.candidate_slug)
+        except ExplicitGapAdmissionBlockedError:
+            return _internal_error(
+                request,
+                'EXPLICIT_GAP_WORKFLOW_BLOCKED',
+                422,
+                '该工作流属于永久显式能力缺口（explicit_gap），禁止签发上架。',
+            )
+
+        try:
+            assert_workflow_live_charge_locked()
+        except OfficialReviewPublishRequiredError:
+            return _internal_error(
+                request,
+                'STORE_WORKFLOW_LIVE_CHARGE_LOCKED',
+                409,
+                '实扣计费总闸必须保持关闭（STORE_WORKFLOW_LIVE_CHARGE_ENABLED=False），禁止在开闸态签发上架。',
+            )
+
+        try:
+            verify_sdp01_pack_admission_invariants(
+                record.candidate_slug,
+                solution_version=record.solution_release_version,
+            )
+        except OfficialReviewPublishRequiredError as exc:
+            return _internal_error(
+                request,
+                'ADMISSION_GATE_INCOMPLETE',
+                422,
+                f'SDP-01 制品只读与签名验真硬门未通过：{exc.detail}',
+            )
 
         try:
             assert_supply_activation_enabled()

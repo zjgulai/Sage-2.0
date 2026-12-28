@@ -26,13 +26,15 @@ from django.conf import settings
 from django.db import transaction
 from django.utils import timezone
 
-from . import store_catalog
+from . import store_catalog, store_sdp01_adapter
 from .desktop_governance.models import CapabilityCandidateRecord
 from .models import AuditEvent, StoreOfficialReviewRecord, StoreWorkflow, StoreWorkflowAudit
+from .sdp01_supply_packs import SDP01_SUPPLY_ROSTER_INTERNAL
 from .store import canonical_workflow_slug
 from .store_internal_official import _CANONICAL_GATE_KEYS
 from .store_v2_registry import REGISTRY_BY_SLUG, resolve_registry_slug
 from .store_v2_serializers import scan_seller_payload_leaks, strip_internal_fields
+from .store_v2_wave2_bundles import build_wave2_component_artifact, verify_sagepack_bundle
 
 # Decoupled per D-87.3 (W4-01): SaaS subscriptions/credits-pack live switches
 # (`BILLING_SALES_ENABLED` etc.) are governed by UD-29 purchase-2026-12 and must NOT
@@ -53,6 +55,89 @@ class OfficialReviewPublishRequiredError(ValueError):
         msg = self.code if not detail else f'{self.code}: {detail}'
         super().__init__(msg)
         self.detail = detail
+
+
+class ExplicitGapAdmissionBlockedError(OfficialReviewPublishRequiredError):
+    """Fail-closed exception raised when attempting to admit/activate permanent explicit_gap ST-009."""
+
+    code = 'EXPLICIT_GAP_WORKFLOW_BLOCKED'
+
+
+def assert_not_explicit_gap_admission(slug: str) -> None:
+    """Permanently block ST-009 (cross-site-pricing-retrospective) from supply admission/activation."""
+    canonical = resolve_registry_slug(slug) or canonical_workflow_slug(slug) or (slug or '').strip().lower()
+    if store_sdp01_adapter.is_explicit_gap_workflow(canonical):
+        raise ExplicitGapAdmissionBlockedError(
+            f'permanent explicit_gap workflow {canonical!r} cannot be published or activated'
+        )
+
+
+def verify_sdp01_pack_admission_invariants(
+    slug: str,
+    *,
+    solution_version: str | None = None,
+) -> dict[str, Any] | None:
+    """Enforce read-only, automation_slot=False, D04-05 zero-leak & Ed25519 .sagepack checks for ST-026..032."""
+    canonical = resolve_registry_slug(slug) or canonical_workflow_slug(slug) or (slug or '').strip().lower()
+    roster = SDP01_SUPPLY_ROSTER_INTERNAL.get(canonical)
+    if roster is None:
+        return None
+    reg_entry = REGISTRY_BY_SLUG.get(canonical)
+    if reg_entry is None:
+        raise OfficialReviewPublishRequiredError(f'SDP-01 pack {canonical!r} missing from asset registry')
+    if reg_entry.get('asset_kind') != roster.get('asset_kind'):
+        raise OfficialReviewPublishRequiredError(f'SDP-01 pack {canonical!r} asset_kind mismatch')
+    if reg_entry.get('permission_tier') != 'read_only' or roster.get('permission_tier') != 'read_only':
+        raise OfficialReviewPublishRequiredError(f'SDP-01 pack {canonical!r} violates read_only ceiling')
+    if reg_entry.get('automation_slot') is not False or roster.get('automation_slot') is not False:
+        raise OfficialReviewPublishRequiredError(f'SDP-01 pack {canonical!r} violates automation_slot=False')
+    leaks = scan_seller_payload_leaks(strip_internal_fields(reg_entry))
+    if leaks:
+        raise OfficialReviewPublishRequiredError(f'SDP-01 pack {canonical!r} failed D04-05 scan ({leaks[0][0]})')
+
+    eff_ver = (solution_version or '').strip() or reg_entry['versions']['solution_release_version']
+    bundle = build_wave2_component_artifact(canonical, reg_entry['asset_kind'], eff_ver)
+    if not isinstance(bundle, dict) or not isinstance(bundle.get('sagepackBundle'), dict):
+        raise OfficialReviewPublishRequiredError(f'SDP-01 pack {canonical!r} failed to build signed .sagepack artifact')
+    if bundle.get('ownershipScope') != 'sage_pack':
+        raise OfficialReviewPublishRequiredError(f'SDP-01 pack {canonical!r} invalid ownershipScope')
+    verified = verify_sagepack_bundle(bundle['sagepackBundle'])
+    if not verified.get('ok') or not verified.get('signatureValid'):
+        raise OfficialReviewPublishRequiredError(
+            f'SDP-01 pack {canonical!r} Ed25519 .sagepack verification failed ({verified.get("code")})'
+        )
+    files_by_path = {f['path']: f['content'] for f in verified.get('files', ())}
+    gov_raw = files_by_path.get('metadata/pack-governance.json')
+    if not gov_raw:
+        raise OfficialReviewPublishRequiredError(f'SDP-01 pack {canonical!r} missing metadata/pack-governance.json')
+    gov_doc = json.loads(gov_raw)
+    if gov_doc.get('permission_ceiling') != 'read_only' or gov_doc.get('ownershipScope') != 'sage_pack':
+        raise OfficialReviewPublishRequiredError(f'SDP-01 pack {canonical!r} governance metadata violates read_only/sage_pack')
+    primary_file = 'connector-descriptor.json' if reg_entry['asset_kind'] == 'tool_service' else 'knowledge-pack-index.json'
+    primary_raw = files_by_path.get(primary_file)
+    if not primary_raw:
+        raise OfficialReviewPublishRequiredError(f'SDP-01 pack {canonical!r} missing {primary_file}')
+    primary_doc = json.loads(primary_raw)
+    if primary_doc.get('permission_tier') != 'read_only' or primary_doc.get('automation_slot') is not False:
+        raise OfficialReviewPublishRequiredError(
+            f'SDP-01 pack {canonical!r} {primary_file} violates read_only/automation_slot=False'
+        )
+    seller_surface = {
+        'seller_display': primary_doc.get('seller_display'),
+        'curated_topics': primary_doc.get('curated_topics'),
+    }
+    primary_leaks = scan_seller_payload_leaks(seller_surface)
+    if primary_leaks:
+        raise OfficialReviewPublishRequiredError(
+            f'SDP-01 pack {canonical!r} {primary_file} failed D04-05 scan ({primary_leaks[0][0]})'
+        )
+    return {
+        'slug': canonical,
+        'asset_kind': reg_entry['asset_kind'],
+        'sanbao_bucket': roster['sanbao_bucket'],
+        'key_id': verified.get('keyId'),
+        'verified_files': sorted(files_by_path.keys()),
+    }
 
 
 def assert_workflow_live_charge_locked() -> None:
@@ -118,6 +203,7 @@ def verify_published_review_gate(
 ) -> StoreOfficialReviewRecord:
     """Fail-closed verifier requiring a 3-staff 5-gate `verdict='publish'` official review."""
     assert_workflow_live_charge_locked()
+    assert_not_explicit_gap_admission(slug)
 
     canonical = resolve_registry_slug(slug) or canonical_workflow_slug(slug) or slug.strip().lower()
     reg_entry = REGISTRY_BY_SLUG.get(canonical)
@@ -168,6 +254,11 @@ def verify_published_review_gate(
             raise OfficialReviewPublishRequiredError(
                 f'seller projection failed D04-05 scan ({leaks[0][0]})'
             )
+
+    verify_sdp01_pack_admission_invariants(
+        canonical,
+        solution_version=record.solution_release_version,
+    )
 
     return record
 
@@ -239,6 +330,9 @@ def execute_supply_state_transition(
         raise LookupError('ASSET_NOT_FOUND')
 
     is_activating = target_state in ('listed', 'active', 'runnable')
+
+    if is_activating:
+        assert_not_explicit_gap_admission(canonical)
 
     if wf_exists and is_activating:
         if store_catalog.PRICES.get(canonical, (None, True))[1]:
