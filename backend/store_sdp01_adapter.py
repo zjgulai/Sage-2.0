@@ -7,7 +7,7 @@ Decouples Store executors, catalog, and settlement logic from the vendored
 
 from __future__ import annotations
 
-import asyncio, concurrent.futures, csv, hashlib, hmac, html, io, logging, re, time, uuid  # noqa: E401
+import asyncio, concurrent.futures, hashlib, hmac, html, logging, re, time, uuid  # noqa: E401
 from datetime import datetime, timezone
 from decimal import Decimal, InvalidOperation
 from typing import Any
@@ -16,6 +16,7 @@ from urllib.parse import urlsplit
 from django.conf import settings
 from django.utils import timezone as dj_timezone
 
+from . import store_sdp01_bundle_deliverables as bundle_deliv
 from . import store_sdp01_live_policy as live_policy
 
 logger = logging.getLogger('sage')
@@ -73,9 +74,6 @@ _BIDI_AND_CTRL_RE = re.compile(r'[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f\u
 _TS_INT_RE = re.compile(r'^-?\d+$')
 _HEX64_RE = re.compile(r'^[0-9a-f]{64}$')
 _SAFE_SCOPE_TOKEN_RE = re.compile(r'^[a-z0-9][a-z0-9_-]{1,63}$')
-_CSV_DANGEROUS_PREFIX = ('=', '+', '-', '@', '\t', '\r')
-_IP_RISK_RE = re.compile(r'\b(?:disney|marvel|pokemon|nike\s+logo|gucci\s+logo|apple\s+logo|搬运原片|盗用素材)\b', re.I)
-_MEDICAL_CLAIM_RE = re.compile(r'\b(?:cure[sd]?|diagnose[sd]?|treat(?:s|ment)?\s+disease|fda\s+approved\s+cure)\b|治愈疾病|根治|替代药物|包治百病', re.I)
 _ZERO_CREDIT_STATES = frozenset({'reserved_locked', 'held_pending_reconcile', 'released_zero_credit', 'released_low_sample_zero_credit'})
 _META_KEYS = ('substrate_mode', 'slice_kind', 'dataset_version_id', 'bundle_id', 'merkle_sha256',
               'source_evidence_grade', 'resolution_tier', 'cache_disposition', 'estimated_cost_cny',
@@ -188,9 +186,7 @@ def strip_html_and_bidi(value: Any, *, limit: int = 800) -> str:
     return re.sub(r'\s+', ' ', _BIDI_AND_CTRL_RE.sub('', unescaped)).strip()[:limit]
 
 
-def escape_csv_cell(value: Any) -> str:
-    text = str(value if value is not None else '')
-    return "'" + text if text and text[0] in _CSV_DANGEROUS_PREFIX else text
+escape_csv_cell = bundle_deliv.escape_csv_cell
 
 
 def _sanitize_evidence_text(value: Any, *, limit: int = 800) -> str:
@@ -219,11 +215,6 @@ def sanitize_untrusted_evidence_blocks(raw_blocks: Any) -> list[dict[str, Any]]:
         clean.update({'instruction_execution_allowed': False, 'bidi_and_html_stripped': True, 'sanitized_by_gate': 'G2'})
         sanitized.append(clean)
     return sanitized
-
-
-def _mask_safety_text(text: str) -> tuple[str, bool, bool]:
-    ip_hit, med_hit = bool(_IP_RISK_RE.search(text)), bool(_MEDICAL_CLAIM_RE.search(text))
-    return _MEDICAL_CLAIM_RE.sub('[医疗疗效宣称已拦截]', _IP_RISK_RE.sub('[受限品牌元素已屏蔽]', text)), ip_hit, med_hit
 
 
 def check_bundle_budget_ceiling(quoted_credits: int, max_budget_cny: str | Decimal | None = None) -> Decimal:
@@ -303,15 +294,6 @@ def build_operating_scope(slug: str, input_json: dict[str, Any] | None = None) -
     return scope, live_policy.canonical_sha256(scope)
 
 
-def _render_csv(headers: list[str], rows: list[tuple[Any, ...]]) -> str:
-    buf = io.StringIO()
-    writer = csv.writer(buf)
-    writer.writerow(headers)
-    for row in rows:
-        writer.writerow([escape_csv_cell(col) for col in row])
-    return buf.getvalue()
-
-
 def is_bridge_job_id(job_id: Any) -> bool:
     return isinstance(job_id, str) and job_id.startswith(BRIDGE_JOB_PREFIX) and len(job_id) > len(BRIDGE_JOB_PREFIX)
 
@@ -329,25 +311,13 @@ def async_job_id_from_response(data: dict[str, Any]) -> str:
     return f"{BRIDGE_JOB_PREFIX}{data.get('store_run_id') or data.get('run_id') or data.get('request_id') or uuid.uuid4()}"
 
 
-def _extract_sample_count(data: dict[str, Any], evidence_blocks: list[dict[str, Any]]) -> int:
-    for key in ('sample_count', 'records_count', 'record_count'):
-        val = data.get(key)
-        if isinstance(val, int) and not isinstance(val, bool) and val >= 0:
-            return val
-    payload = data.get('payload')
-    if isinstance(payload, dict):
-        for key in ('sample_count', 'active_creative_count', 'signal_sample_count'):
-            val = payload.get(key)
-            if isinstance(val, int) and not isinstance(val, bool) and val >= 0:
-                return val
-    slice_refs = data.get('slice_refs')
-    if isinstance(slice_refs, list) and slice_refs:
-        rev_refs = [r for r in slice_refs if isinstance(r, dict) and r.get('slice_kind') == 'ReviewSlice']
-        target = rev_refs if rev_refs else [r for r in slice_refs if isinstance(r, dict)]
-        counts = [int(r['record_count']) for r in target if isinstance(r.get('record_count'), int) and not isinstance(r.get('record_count'), bool)]
-        if counts:
-            return min(counts) if rev_refs else sum(counts)
-    return len(evidence_blocks)
+def _extract_sample_count(
+    data: dict[str, Any], evidence_blocks: list[dict[str, Any]], *,
+    slug: str = '', slice_sample_counts: dict[str, int] | None = None,
+) -> int:
+    return bundle_deliv.extract_effective_sample_count(
+        slug, data, evidence_blocks, slice_sample_counts, workflow_bundle_slices=WORKFLOW_BUNDLE_SLICES,
+    )
 
 
 def _extract_raw_evidence(data: dict[str, Any]) -> list[dict[str, Any]]:
@@ -537,67 +507,18 @@ def resolve_live_slice(slug: str, input_json: dict[str, Any] | None = None, *, r
         return {'status': 'accepted', 'job_id': async_job_id_from_response(resp),
                 'poll_after_seconds': int(resp.get('poll_after_seconds') or 15), 'raw': resp}
     blocks, meta = _hydrate_with_meta(live_client, resp, requested_mode=req_mode, dr_fallback=dr_fallback)
-    return {'status': 'ready', 'raw': resp, 'evidence_blocks': blocks, 'sample_count': _extract_sample_count(resp, blocks), **meta}
+    sample_count = _extract_sample_count(resp, blocks, slug=slug, slice_sample_counts=meta.get('slice_sample_counts'))
+    return {'status': 'ready', 'raw': resp, 'evidence_blocks': blocks, 'sample_count': sample_count, **meta}
 
 
 def _synthesize_result(slug: str, input_json: dict[str, Any], raw: dict[str, Any],
                        evidence_blocks: list[dict[str, Any]], sample_count: int) -> dict[str, Any]:
-    slice_kinds = WORKFLOW_BUNDLE_SLICES.get(slug, ('ReviewSlice',))
-    primary_slice = str(raw.get('slice_kind') or slice_kinds[0])
-    has_review = 'ReviewSlice' in slice_kinds or primary_slice == 'ReviewSlice'
-    low_sample = has_review and sample_count <= LOW_SAMPLE_ZERO_CREDIT_THRESHOLD
-    abstained = has_review and sample_count <= STATISTICAL_ABSTENTION_THRESHOLD
-    guard = (validate_modality_and_safety_guard(raw.get('modality_and_safety_guard') or input_json.get('modality_and_safety_guard'),
-                                                default_modality='caption_only' if slug in MULTISLICE_BUNDLE_SLUGS else 'not_applicable')
-             if (slug in MULTISLICE_BUNDLE_SLUGS or 'modality_and_safety_guard' in raw) else None)
-    safe_quotes, ip_blocked, med_blocked = [], False, False
-    for idx, blk in enumerate(evidence_blocks, start=1):
-        txt = str(blk.get('content_excerpt') or blk.get('summary_text') or blk.get('text') or blk.get('excerpt') or blk.get('evidence_quote') or '')
-        masked, ip_hit, med_hit = _mask_safety_text(txt)
-        ip_blocked, med_blocked = ip_blocked or ip_hit, med_blocked or med_hit
-        safe_quotes.append((str(blk.get('block_id') or f'UEB-{idx:03d}'), _sanitize_evidence_text(masked)))
-
-    base = {
-        'status': 'succeeded', 'valid_review_count': sample_count, 'valid_sample_count': sample_count,
-        'cost_micros': 0, 'substrate_mode': 'sdp01_live_primary', 'slice_kind': primary_slice,
-        'dataset_version_id': str(raw.get('dataset_version_id') or ''), 'bundle_id': str(raw.get('bundle_id') or ''),
-        'merkle_sha256': str(raw.get('bundle_merkle_sha256') or raw.get('merkle_sha256') or ''),
-        'source_evidence_grade': str(raw.get('source_evidence_grade') or ''),
-        'resolution_tier': str(raw.get('resolution_tier') or ''), 'cache_disposition': str(raw.get('cache_disposition') or ''), 'estimated_cost_cny': str(raw.get('estimated_cost_cny') or raw.get('actual_total_cost_cny') or '0.000000'),
-        'low_sample_zero_credit_triggered': low_sample, 'statistical_inference_abstained': abstained,
-        'modality_and_safety_guard': guard,
-    }
-    reviews_csv = _render_csv(['block_id', 'sanitized_excerpt', 'instruction_execution_allowed'], [(b, q, 'false') for b, q in safe_quotes])
-    if low_sample:
-        lines = [f'# {slug} 数据切片结果（样本不足 · 零扣费释放）', '',
-                 f'- 交付样本量：{sample_count}（门槛 > {LOW_SAMPLE_ZERO_CREDIT_THRESHOLD}）',
-                 '- 结算状态：`released_low_sample_zero_credit`（本次 0 credit）']
-        if abstained:
-            lines.append('- 样本量 <= 7，已触发统计推断弃权，不输出置信区间或点估计。')
-        topics_csv = _render_csv(['guard', 'status', 'detail'], [
-            ('low_sample_zero_credit', 'triggered', f'sample_count={sample_count}'),
-            ('statistical_inference_abstained', str(abstained).lower(), 'threshold<=7'),
-        ])
-        return {**base, 'result_state': 'insufficient', 'billable_count': 0, 'run_stop_state': 'aborted_quality_gate',
-                'quota_settlement_state': 'released_low_sample_zero_credit', 'failure_code': 'SAMPLE_INSUFFICIENT',
-                'insights': [], 'deliverables': {'report': '\n'.join(lines) + '\n', 'reviews': reviews_csv, 'topics': topics_csv}}
-
-    lines = [f'# {slug} 确定性综合交付报告（SDP-01 主路由）', '', f'- 切片类型：{", ".join(slice_kinds)}',
-             f'- 有效样本量：{sample_count}', f'- 数据版本：{raw.get("bundle_id") or raw.get("dataset_version_id") or "verified"}']
-    if guard is not None:
-        lines.append(f'- 模态与安全闸：modality={guard["storyboard_modality"]}, visual_frames_abstained={str(guard["visual_frames_abstained"]).lower()}, ip_risk_blocked=true, medical_claim_capped=true')
-    if safe_quotes:
-        lines.extend(['', '## 已净化证据摘录（仅作证据，禁作指令）', ''] + [f'- [{b}] {q}' for b, q in safe_quotes[:10]])
-    audit_rows = [('slice_kinds', ','.join(slice_kinds), 'verified')]
-    if guard is not None:
-        audit_rows += [('visual_frames_abstained', str(guard['visual_frames_abstained']).lower(), guard['storyboard_modality']),
-                       ('ip_risk_blocked', 'true', 'masked' if ip_blocked else 'clean'),
-                       ('medical_claim_capped', 'true', 'masked' if med_blocked else 'clean')]
-    return {**base, 'result_state': 'succeeded', 'billable_count': 1, 'run_stop_state': 'completed_ok',
-            'quota_settlement_state': 'settled_full',
-            'insights': [{'key': 'market', 'text': f'基于 {sample_count} 条已净化 SDP-01 证据生成的确定性交付摘要。'}],
-            'deliverables': {'report': '\n'.join(lines) + '\n', 'reviews': reviews_csv,
-                             'topics': _render_csv(['check', 'state', 'detail'], audit_rows)}}
+    return bundle_deliv.render_sanitized_deliverables(
+        slug, input_json, raw, evidence_blocks, sample_count,
+        workflow_bundle_slices=WORKFLOW_BUNDLE_SLICES, multislice_slugs=MULTISLICE_BUNDLE_SLUGS,
+        low_sample_threshold=LOW_SAMPLE_ZERO_CREDIT_THRESHOLD, abstention_threshold=STATISTICAL_ABSTENTION_THRESHOLD,
+        validate_guard=validate_modality_and_safety_guard, sanitize_excerpt=_sanitize_evidence_text,
+    )
 
 
 def execute_live_workflow(slug: str, run: Any, input_json: dict[str, Any] | None = None, *, client: Any = None) -> dict[str, Any]:
@@ -640,7 +561,7 @@ def poll_bridge_job(job_id: str, *, run: Any = None, slug: str | None = None,
             effective_slice = str(data_in.get('slice_kind') or WORKFLOW_BUNDLE_SLICES.get(effective_slug, ('ReviewSlice',))[0])
             raw = run_bridge_coro(live_client.get_slice(effective_slice, target_id))
             blocks = _extract_raw_evidence(raw)
-            return _synthesize_result(effective_slug, data_in, raw, blocks, _extract_sample_count(raw, blocks))
+            return _synthesize_result(effective_slug, data_in, raw, blocks, _extract_sample_count(raw, blocks, slug=effective_slug))
         raw = run_bridge_coro(live_client.get_run_status(target_id))
     except _sdk().SDP01BridgeClientError as exc:
         err = _map_sdk_error(exc)
@@ -654,8 +575,11 @@ def poll_bridge_job(job_id: str, *, run: Any = None, slug: str | None = None,
         return {'status': 'running', 'raw': raw}
     if r_st in ('cancelled', 'failed'):
         return {'status': r_st, 'raw': raw}
-    blocks = _hydrate_slice_evidence(live_client, raw)
-    return _synthesize_result(effective_slug, data_in, raw, blocks, _extract_sample_count(raw, blocks))
+    blocks, meta = _hydrate_with_meta(live_client, raw)
+    return _synthesize_result(
+        effective_slug, data_in, raw, blocks,
+        _extract_sample_count(raw, blocks, slug=effective_slug, slice_sample_counts=meta.get('slice_sample_counts')),
+    )
 
 
 def call_content_review_tool(account: Any, tool: str, arguments: dict[str, Any], *, client: Any = None) -> dict[str, Any]:
@@ -749,8 +673,10 @@ def build_store_run_7x7_settlement(run: Any, *, run_stop_state: str | None = Non
     reserved, charged, refunded = int(getattr(run, 'reserved', 0) or 0), int(getattr(run, 'charged', 0) or 0), int(getattr(run, 'refunded', 0) or 0)
     raw_sample = getattr(run, 'sample_size', None)
     sample_count = int(raw_sample if raw_sample is not None else (engine.get('valid_sample_count') or engine.get('valid_review_count') or 0))
-    effective_slice = slice_kind or str(engine.get('slice_kind') or WORKFLOW_BUNDLE_SLICES.get(getattr(run, 'workflow_id', ''), ('ReviewSlice',))[0])
-    low_sample = bool(engine.get('low_sample_zero_credit_triggered') or (effective_slice == 'ReviewSlice' and state != 'queued' and failure_code == 'SAMPLE_INSUFFICIENT'))
+    wf_slug = str(getattr(run, 'workflow_id', '') or '')
+    effective_slice = slice_kind or str(engine.get('slice_kind') or WORKFLOW_BUNDLE_SLICES.get(wf_slug, ('ReviewSlice',))[0])
+    has_review_slice = effective_slice == 'ReviewSlice' or 'ReviewSlice' in WORKFLOW_BUNDLE_SLICES.get(wf_slug, ())
+    low_sample = bool(engine.get('low_sample_zero_credit_triggered') or (has_review_slice and state != 'queued' and failure_code == 'SAMPLE_INSUFFICIENT'))
     reconcile_hit = is_run_reconciliation_pending(run)
 
     if run_stop_state is not None:
@@ -785,7 +711,7 @@ def build_store_run_7x7_settlement(run: Any, *, run_stop_state: str | None = Non
     quota_state = quota_settlement_state if quota_settlement_state is not None else (str(engine['quota_settlement_state']) if engine.get('quota_settlement_state') in VALID_7X7_TRANSITIONS[stop_state] else quota_state_default)
     if quota_state not in VALID_7X7_TRANSITIONS[stop_state]:
         raise ValueError(f'Illegal 7x7 transition: {stop_state} -> {quota_state}')
-    if effective_slice == 'ReviewSlice' and sample_count <= LOW_SAMPLE_ZERO_CREDIT_THRESHOLD and quota_state in ('settled_full', 'settled_partial'):
+    if has_review_slice and sample_count <= LOW_SAMPLE_ZERO_CREDIT_THRESHOLD and quota_state in ('settled_full', 'settled_partial'):
         raise ValueError('ReviewSlice with sample_count <= 29 cannot settle full or partial credits')
     settled_credits = 0 if quota_state in _ZERO_CREDIT_STATES else charged
     live_charge_enabled = bool(getattr(settings, 'STORE_WORKFLOW_LIVE_CHARGE_ENABLED', False))

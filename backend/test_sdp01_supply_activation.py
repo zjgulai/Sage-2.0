@@ -192,14 +192,15 @@ class SDP01SupplyActivationDrillTests(TestCase):
                              content_type='application/json', **h_app)
             self.assertEqual((sig.status_code, sig.json()['error']['code']), (422, 'ADMISSION_GATE_INCOMPLETE'))
 
-        # 3. Negative placeholder lock: ST-002 (storyboard) & ST-005 (viral-remake) -> 409
+        # 3. Negative placeholder lock mechanism: patched placeholder blocks publish & CLI activate -> 409
         for locked_slug in LOCKED_PLACEHOLDER_SLUGS:
-            dec_ph = self._verify_and_decide(c_rev, h_rev, c_app, h_app, self._submit(c_sub, h_sub, locked_slug))
-            self.assertEqual((dec_ph.status_code, dec_ph.json()['error']['code']), (409, 'GATE_PRICING_PLACEHOLDER_BLOCKED'))
-            self.assertEqual(StoreWorkflow.objects.get(pk=locked_slug).status, 'preparing')
-            with self.assertRaisesMessage(CommandError, 'PRICE_PLACEHOLDER'):
-                call_command('store_supply_activate', locked_slug, 'listed',
-                             operator='c1a_approver', reason='Placeholder probe', confirm=True, stdout=StringIO())
+            with mock.patch.dict('backend.store_catalog.PRICES', {locked_slug: (300, True)}):
+                dec_ph = self._verify_and_decide(c_rev, h_rev, c_app, h_app, self._submit(c_sub, h_sub, locked_slug))
+                self.assertEqual((dec_ph.status_code, dec_ph.json()['error']['code']), (409, 'GATE_PRICING_PLACEHOLDER_BLOCKED'))
+                self.assertEqual(StoreWorkflow.objects.get(pk=locked_slug).status, 'preparing')
+                with self.assertRaisesMessage(CommandError, 'PRICE_PLACEHOLDER'):
+                    call_command('store_supply_activate', locked_slug, 'listed',
+                                 operator='c1a_approver', reason='Placeholder probe', confirm=True, stdout=StringIO())
 
         # 4. Negative permanent explicit_gap lock: ST-009 -> 422
         dec_gap = self._verify_and_decide(c_rev, h_rev, c_app, h_app, self._submit(c_sub, h_sub, EXPLICIT_GAP_SLUG))

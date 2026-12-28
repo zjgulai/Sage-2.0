@@ -7,7 +7,7 @@ from django.db.models import Count, Q, Sum
 from django.http import HttpResponse, JsonResponse
 from django.utils import timezone
 
-from . import store_drafts, store_runs, store_sdp01_adapter
+from . import store_drafts, store_runs, store_sdp01_adapter, store_sdp01_bundle_deliverables
 from .http import error
 from .models import StoreAppeal, StoreFile, StoreRun, StoreRunUnit
 from .store_runs import StoreError
@@ -136,6 +136,7 @@ def quote(request, member, source='web'):
             'diagnosis_input', 'account_ref', 'objective', 'platform', 'period_days',
             'target_metric', 'report_rows', 'query', 'keywords', 'max_records',
             'days', 'fields', 'category_scope', 'competitor_refs',
+            *store_sdp01_bundle_deliverables.MULTISLICE_WEB_OPTIONAL_KEYS,
         ),
         max_bytes=store_runs.QUOTE_MAX_BYTES,
     )

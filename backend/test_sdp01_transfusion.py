@@ -406,9 +406,9 @@ class SDP01WorkflowsBundlesAndGapTests(StoreKeyBase):
         self.assertIn('/api/sage-bridge/v1/workflows/resolve-bundle', seen_paths)
 
     def test_epoch14_defaults_for_st002_st005_and_guarded_multislice_bundle_execution(self):
-        # Default flag False: PRICES == (300, True), preparing/not_executable, excluded from effective runnable
+        # Default flag False: PRICES == (300, False), preparing/not_executable, excluded from effective runnable
         for slug in ('storyboard', 'viral-remake'):
-            self.assertEqual(store_catalog.PRICES[slug], (300, True))
+            self.assertEqual(store_catalog.PRICES[slug], (300, False))
         with override_settings(STORE_SDP01_MULTISLICE_BUNDLE_ENABLED=False):
             self.assertNotIn('storyboard', store_runs.effective_runnable_slugs())
             self.assertNotIn('viral-remake', store_runs.effective_runnable_slugs())

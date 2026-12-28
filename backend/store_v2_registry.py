@@ -257,7 +257,7 @@ ASSET_REGISTRY: tuple[dict[str, Any], ...] = (
         trace_meta=_trace('ST-001', 'D02-PRODUCT', 'SCN-001', 'BVS-02', 'SSL-01', 'K2', 'WP-ST-001', ('D04-09',)),
     ),
     _wf_entry(
-        'storyboard', biz_domain_id=5, problem_family='video_creative', interface_l4='declarative_preview',
+        'storyboard', biz_domain_id=5, problem_family='video_creative', interface_l4='web_and_mcp',
         graph=(
             ('社媒短视频创意与素材企划', 'Short-Video Creative & Asset Planning'),
             ('商品卖点分镜与视觉构图编排', 'Selling-Point Storyboarding & Visual Framing'),
@@ -266,10 +266,11 @@ ASSET_REGISTRY: tuple[dict[str, Any], ...] = (
         versions=('1.0.0', '1.1.0', 'mcp-v1'),
         channels=('tiktok_shop', 'instagram', 'youtube'),
         deps_all=(_dep('knowledge_base', 'platform-general-compliance-pack', min_version='1.0.0'),),
-        deps_one=(_dep('tool_service', 'web-direct-upload-channel', label='网页上传商品主图与卖点说明'),),
+        deps_one=(_dep('tool_service', 'web-direct-upload-channel', label='网页上传商品主图与卖点说明'),
+                  _dep('tool_service', 'store-remote-mcp-gateway', label='远程 MCP 受控调用')),
         deps_opt=(_dep('extension_package', 'multi-market-locale-glossary', min_version='1.0.0'),),
         clause_prefix='VID-STORY',
-        trace_meta=_trace('ST-002', 'D05-GROWTH', 'SCN-004', 'BVS-04', 'SSL-02', 'K3', 'WP-ST-002', ('D04-06',)),
+        trace_meta=_trace('ST-002', 'D05-GROWTH', 'SCN-004', 'BVS-04', 'SSL-02', 'K3', 'WP-ST-002', ('D04-09',)),
     ),
     _wf_entry(
         'data-collect', biz_domain_id=4, problem_family='public_data_collection', interface_l4='web_and_mcp',
@@ -306,7 +307,7 @@ ASSET_REGISTRY: tuple[dict[str, Any], ...] = (
         trace_meta=_trace('ST-004', 'D05-GROWTH', 'SCN-005', 'BVS-01', 'SSL-04', 'K2', 'WP-ST-004', ('D04-12',)),
     ),
     _wf_entry(
-        'viral-remake', biz_domain_id=5, problem_family='video_creative', interface_l4='declarative_preview',
+        'viral-remake', biz_domain_id=5, problem_family='video_creative', interface_l4='web_and_mcp',
         graph=(
             ('社媒短视频创意与素材企划', 'Short-Video Creative & Asset Planning'),
             ('高互动视频节奏拆解与原创重制', 'High-Engagement Video Pacing Teardown & Remake'),
@@ -315,10 +316,11 @@ ASSET_REGISTRY: tuple[dict[str, Any], ...] = (
         versions=('1.0.0', '1.0.0', 'mcp-v1'),
         channels=('tiktok_shop', 'instagram', 'youtube'),
         deps_all=(_dep('knowledge_base', 'platform-general-compliance-pack', min_version='1.0.0'),),
-        deps_one=(_dep('tool_service', 'web-direct-upload-channel', label='网页提交自有商品图片与参考结构'),),
+        deps_one=(_dep('tool_service', 'web-direct-upload-channel', label='网页提交自有商品图片与参考结构'),
+                  _dep('tool_service', 'store-remote-mcp-gateway', label='远程 MCP 受控调用')),
         deps_opt=(_dep('extension_package', 'multi-market-locale-glossary', min_version='1.0.0'),),
         clause_prefix='VID-REMAKE',
-        trace_meta=_trace('ST-005', 'D05-GROWTH', 'SCN-004', 'BVS-04', 'SSL-05', 'K3', 'WP-ST-005', ('D04-06',)),
+        trace_meta=_trace('ST-005', 'D05-GROWTH', 'SCN-004', 'BVS-04', 'SSL-05', 'K3', 'WP-ST-005', ('D04-09',)),
     ),
     _wf_entry(
         'user-sentiment-analysis', biz_domain_id=6, problem_family='review_sentiment', interface_l4='web_and_mcp',

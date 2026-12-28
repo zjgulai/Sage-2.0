@@ -4,7 +4,11 @@ import React, { Suspense, useCallback, useEffect, useMemo, useState } from 'reac
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { storeFetchJson } from '@/lib/api-client';
-import { WAVE1_CATALOG_ITEMS } from '@/lib/catalog-data';
+import {
+  fetchCatalogWithFallback,
+  WAVE1_CATALOG_ITEMS,
+  type CatalogAssetDto,
+} from '@/lib/catalog-data';
 import { localizeHref, pickLocale, type Locale } from '@/lib/i18n';
 import {
   MAX_INPUT_UPLOAD_BYTES,
@@ -134,11 +138,31 @@ export function WebRunWizardView({
   );
   const [detailLoadedFor, setDetailLoadedFor] = useState<string>('');
   const [draftsLoadedFor, setDraftsLoadedFor] = useState<string>('');
+  const [catalogItems, setCatalogItems] =
+    useState<readonly CatalogAssetDto[]>(WAVE1_CATALOG_ITEMS);
+
+  useEffect(() => {
+    let active = true;
+    void fetchCatalogWithFallback(locale).then((res) => {
+      if (active && res.items.length > 0) {
+        setCatalogItems(res.items);
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, [locale]);
 
   const runnableWorkflows = useMemo(
     () =>
-      WAVE1_CATALOG_ITEMS.filter((w) => w.runtime_gate_state === 'runnable'),
-    [],
+      catalogItems.filter(
+        (w) =>
+          w.asset_kind === 'workflow' &&
+          (w.runtime_gate_state === 'runnable' ||
+            (w.declared_supply_state === 'runnable' &&
+              w.runtime_gate_state !== 'not_executable')),
+      ),
+    [catalogItems],
   );
 
   useEffect(() => {

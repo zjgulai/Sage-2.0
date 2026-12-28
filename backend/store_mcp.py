@@ -11,7 +11,7 @@ from django.http import HttpResponse, JsonResponse
 from django.utils import timezone
 from django.views.decorators.csrf import csrf_exempt
 
-from . import store_catalog, store_runs, store_web
+from . import store_catalog, store_runs, store_sdp01_adapter, store_sdp01_bundle_deliverables, store_web
 from .http import client_ip
 from .models import StoreApiKey, StoreKeyCall, StoreRun, StoreWorkflow
 from .store import WORKFLOW_CATALOG, canonical_workflow_slug
@@ -57,7 +57,7 @@ ALL_TOOLS = (
              ('filename', 'content_base64')), False),
     ('sage_quote', '运行前报价：返回报价编号、预计消耗、上限和有效期；超出单次上限时返回网页确认链接。必须把费用告诉用户并得到同意。',
      _schema({'workflow': _WORKFLOW,
-              'inputs': {'type': 'object', 'description': '按 sage_describe 的输入要求填写；内容审核填 {"category": 品类}；用户情绪分析填 {"product_ref": 商品链接或ASIN, "review_window_days": 30或90}'},
+              'inputs': {'type': 'object', 'description': '按 sage_describe 的输入要求填写；内容审核填 {"category": 品类}；用户情绪分析填 {"product_ref": 商品链接或ASIN, "review_window_days": 30或90}；商品分镜/爆款复刻填 product_ref、selling_points、reference_video_url、remake_scenario 等'},
               'file_ids': {'type': 'array', 'items': {'type': 'string'}, 'description': 'sage_upload 返回的文件编号，1–20 个'}},
              ('workflow', 'inputs')), False),
     ('sage_run', '按报价发起运行。同一幂等键 24 小时内重复调用返回同一运行。',
@@ -154,7 +154,7 @@ def _summary(row, key, lang):
     return {'workflow': row.slug, 'name': row.name_en if lang == 'en' else row.name_zh,
             'scene': detail['scene'], 'summary': detail['summary'], 'result_unit': detail['unit'],
             'price': detail['price'], 'status': status,
-            'available': status == 'listed' and row.slug in key.workflows and row.slug in store_runs.RUNNABLE,
+            'available': status == 'listed' and row.slug in key.workflows and row.slug in store_runs.effective_runnable_slugs(),
             'enabled_on_key': row.slug in key.workflows, 'detail_url': _page(row.slug, lang)}
 
 
@@ -224,7 +224,7 @@ def sage_quote(key, args):
                         detail_url=_page(row.slug, 'zh'))
     if row.slug not in key.workflows:
         raise ToolError('WORKFLOW_NOT_ENABLED', '这个工作流还没开通给当前 Key。', enable_url=_keys_page('zh'))
-    if row.slug not in store_runs.RUNNABLE:
+    if row.slug not in store_runs.effective_runnable_slugs():
         _not_open('这个工作流暂时不能通过 AI 工具运行。')
     inputs = args['inputs']
     if row.slug == store_runs.SENTIMENT_SLUG:
@@ -254,6 +254,18 @@ def sage_quote(key, args):
                 review_window_days=inputs.get('review_window_days'),
                 diagnosis_input=inputs if row.slug == store_runs.AD_DIAGNOSIS_SLUG else None,
                 extra=inputs,
+            )
+        except store_runs.StoreError as exc:
+            raise _tool_error(exc) from None
+    elif row.slug in store_sdp01_adapter.MULTISLICE_BUNDLE_SLUGS:
+        allowed_keys = store_sdp01_bundle_deliverables.MULTISLICE_INPUT_KEYS_BY_SLUG[row.slug]
+        if set(inputs) - allowed_keys:
+            raise ToolError('INVALID_ARGUMENTS', f'{row.slug} inputs 仅接受 {", ".join(sorted(allowed_keys))}。')
+        try:
+            quote = store_runs.create_quote(
+                key.account, row.slug, source='agent', key=key,
+                category=inputs.get('category'), product_ref=inputs.get('product_ref'),
+                review_window_days=inputs.get('review_window_days'), extra=inputs,
             )
         except store_runs.StoreError as exc:
             raise _tool_error(exc) from None

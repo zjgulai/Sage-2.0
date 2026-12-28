@@ -154,6 +154,14 @@ def derive_cache_disposition(resp: dict[str, Any]) -> str:
     return ''
 
 
+from .store_sdp01_bundle_deliverables import extract_slice_record_count as _slice_count
+
+
+def _record_slice_count(counts: dict[str, int], slice_kind: str, val: int | None) -> None:
+    if slice_kind and val is not None:
+        counts[slice_kind] = min(counts[slice_kind], val) if slice_kind in counts else val
+
+
 def hydrate_slice_evidence_with_meta(
     live_client: Any, resp: dict[str, Any], *, run_coro: Any, extract_raw: Any, sanitize_blocks: Any,
     sdk_error_cls: type[Exception], map_sdk_error: Any, error_cls: type[Exception],
@@ -162,6 +170,7 @@ def hydrate_slice_evidence_with_meta(
     """Verify slice integrity before G2 sanitization and stamp resolution metadata."""
     collected: list[dict[str, Any]] = []
     grades: list[str] = []
+    slice_sample_counts: dict[str, int] = {}
     any_shared = False
 
     if resp.get('untrusted_evidence_blocks') is not None or isinstance(resp.get('untrusted_evidence_excerpt'), dict):
@@ -169,21 +178,24 @@ def hydrate_slice_evidence_with_meta(
         if info['source_evidence_grade']:
             grades.append(info['source_evidence_grade'])
         any_shared = any_shared or info['is_shared_catalog']
-        for ref in (resp.get('slice_refs') if isinstance(resp.get('slice_refs'), list) else ()):
-            if isinstance(ref, dict):
-                rg = _extract_grade(ref)
-                if rg:
-                    grades.append(rg)
-                any_shared = any_shared or ref.get('visibility_scope') == 'shared_sanitized_catalog'
+        refs = resp.get('slice_refs') if isinstance(resp.get('slice_refs'), list) else ()
+        for ref in (r for r in refs if isinstance(r, dict)):
+            if (rg := _extract_grade(ref)):
+                grades.append(rg)
+            any_shared = any_shared or ref.get('visibility_scope') == 'shared_sanitized_catalog'
+            _record_slice_count(slice_sample_counts, str(ref.get('slice_kind') or ''), _slice_count(ref))
         collected = extract_raw(resp)
+        if not refs and resp.get('slice_kind'):
+            _record_slice_count(slice_sample_counts, str(resp['slice_kind']), _slice_count(resp) if _slice_count(resp) is not None else len(collected))
     elif live_client is not None and hasattr(live_client, 'get_slice'):
         refs = resp.get('slice_refs')
         targets = (
-            [(str(r['slice_kind']), str(r['dataset_version_id']), r.get('merkle_sha256')) for r in refs if isinstance(r, dict) and r.get('slice_kind') and r.get('dataset_version_id')]
+            [(str(r['slice_kind']), str(r['dataset_version_id']), r.get('merkle_sha256'), _slice_count(r)) for r in refs if isinstance(r, dict) and r.get('slice_kind') and r.get('dataset_version_id')]
             if isinstance(refs, list) and refs
-            else ([(str(resp['slice_kind']), str(resp['dataset_version_id']), resp.get('merkle_sha256'))] if resp.get('slice_kind') and resp.get('dataset_version_id') else [])
+            else ([(str(resp['slice_kind']), str(resp['dataset_version_id']), resp.get('merkle_sha256'), _slice_count(resp))] if resp.get('slice_kind') and resp.get('dataset_version_id') else [])
         )
-        for sk, dvid, exp_m in targets:
+        for sk, dvid, exp_m, ref_cnt in targets:
+            _record_slice_count(slice_sample_counts, sk, ref_cnt)
             try:
                 slc = run_coro(live_client.get_slice(sk, dvid))
             except sdk_error_cls as exc:
@@ -198,8 +210,15 @@ def hydrate_slice_evidence_with_meta(
             any_shared = any_shared or info['is_shared_catalog']
             if not resp.get('merkle_sha256') and not resp.get('bundle_merkle_sha256') and slc.get('merkle_sha256'):
                 resp['merkle_sha256'] = slc['merkle_sha256']
+            slc_cnt = _slice_count(slc)
             if slc.get('untrusted_evidence_blocks') is not None:
-                collected.extend(sanitize_blocks(slc.get('untrusted_evidence_blocks')))
+                san_blks = sanitize_blocks(slc.get('untrusted_evidence_blocks'))
+                collected.extend(san_blks)
+                slc_cnt = len(san_blks) if (slc_cnt is None and ref_cnt is None) else slc_cnt
+            _record_slice_count(slice_sample_counts, sk, slc_cnt)
+    elif isinstance(resp.get('slice_refs'), list):
+        for ref in (r for r in resp['slice_refs'] if isinstance(r, dict)):
+            _record_slice_count(slice_sample_counts, str(ref.get('slice_kind') or ''), _slice_count(ref))
 
     if dr_fallback:
         grade, tier = 'L2_fixture_local', 'dr_fallback_after_lake_miss'
@@ -209,16 +228,15 @@ def hydrate_slice_evidence_with_meta(
         grade, tier = pick_conservative_grade(grades, fallback=''), ('tier2_shared_catalog_hit' if any_shared else 'live_lake_hit')
 
     meta = {
-        'source_evidence_grade': grade, 'resolution_tier': tier,
-        'cache_disposition': derive_cache_disposition(resp),
+        'source_evidence_grade': grade, 'resolution_tier': tier, 'cache_disposition': derive_cache_disposition(resp),
         'estimated_cost_cny': str(resp.get('actual_total_cost_cny') or resp.get('estimated_cost_cny') or '0.000000'),
+        'slice_sample_counts': slice_sample_counts,
     }
-    for key, val in meta.items():
-        if val:
-            resp[key] = val
+    for key in ('source_evidence_grade', 'resolution_tier', 'cache_disposition', 'estimated_cost_cny'):
+        if meta[key]:
+            resp[key] = meta[key]
     return collected, meta
 
 
 def hydrate_slice_evidence(live_client: Any, resp: dict[str, Any], **kwargs: Any) -> list[dict[str, Any]]:
-    """Return only sanitized evidence blocks from ``hydrate_slice_evidence_with_meta``."""
     return hydrate_slice_evidence_with_meta(live_client, resp, **kwargs)[0]

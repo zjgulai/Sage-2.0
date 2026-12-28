@@ -189,6 +189,7 @@ class StoreV2CatalogAndRedactionTests(TestCase):
                 with self.assertRaises(AssertionError):
                     assert_seller_payload_clean({'summary': f' polluted {sample} payload '})
 
+    @override_settings(STORE_SDP01_MULTISLICE_BUNDLE_ENABLED=False)
     def test_default_preparing_workflows_never_report_runnable_and_six_classes_complete(self):
         # Anonymous baseline: all 8 DB workflows are in default 'preparing' status
         resp = self.client.get('/api/store/v1/catalog')

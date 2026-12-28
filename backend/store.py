@@ -78,8 +78,9 @@ def workflows(request, member=_SESSION):
     rows = sorted(StoreWorkflow.objects.all(),
                   key=lambda row: (_WORKFLOW_ORDER.get(row.slug, len(_WORKFLOW_ORDER)), row.slug))
     from .store_catalog import PRICES
-    from .store_runs import RUNNABLE, beta_slugs, trial_available
+    from .store_runs import beta_slugs, effective_runnable_slugs, trial_available
     from .views import membership
+    runnable_slugs = effective_runnable_slugs()
     signups = {}
     product_updates = None
     account = None
@@ -96,7 +97,7 @@ def workflows(request, member=_SESSION):
         status = 'listed' if row.slug in beta else row.status
         item = {'slug': row.slug, 'status': status, 'name_zh': row.name_zh, 'name_en': row.name_en,
                 'signup': _signup_dict(signups[row.slug]) if row.slug in signups else None,
-                'runnable': status == 'listed' and row.slug in RUNNABLE,
+                'runnable': status == 'listed' and row.slug in runnable_slugs,
                 'unit_price': PRICES.get(row.slug, (None, True))[0]}
         if account is not None and item['runnable']:
             item['trial_available'] = trial_available(account, row)

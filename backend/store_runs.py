@@ -23,7 +23,7 @@ from .models import (BillingAccount, ExecutionLedger, LoginIdentity, StoreAccoun
                      StoreWorkflow)
 
 logger = logging.getLogger('sage')
-from . import store_v13_executors, store_sdp01_adapter
+from . import store_v13_executors, store_sdp01_adapter, store_sdp01_bundle_deliverables
 SENTIMENT_SLUG = 'user-sentiment-analysis'
 AD_DIAGNOSIS_SLUG = 'ad-diagnosis'
 V13_SLUGS = store_v13_executors.V13_SLUGS
@@ -500,12 +500,11 @@ def create_quote(account, slug, *, source, user=None, key=None, membership=None,
         files = []
         trial = 0
     elif row.slug in store_sdp01_adapter.MULTISLICE_BUNDLE_SLUGS:
-        input_json = dict(extra) if isinstance(extra, dict) else {}
-        if product_ref is not None:
-            input_json['product_ref'] = product_ref
-        normalized = ''
+        input_json, units, normalized = store_sdp01_bundle_deliverables.normalize_multislice_input(
+            row.slug, category=category, product_ref=product_ref, review_window_days=review_window_days, extra=extra,
+            validate_guard=store_sdp01_adapter.validate_modality_and_safety_guard, adapter_error_cls=store_sdp01_adapter.AdapterError,
+        )
         files = []
-        units = 1
         trial = 0
     else:
         input_json = {}
@@ -587,6 +586,8 @@ def quote_summary(quote, lang='zh'):
     placeholder = (' · 占位价' if lang != 'en' else ' · placeholder price') if quote.price_placeholder else ''
     if quote.workflow_id in V13_SLUGS:
         return store_v13_executors.quote_summary(quote, lang)
+    if quote.workflow_id in store_sdp01_adapter.MULTISLICE_BUNDLE_SLUGS:
+        return store_sdp01_bundle_deliverables.bundle_quote_summary(quote, lang)
     if quote.workflow_id == SENTIMENT_SLUG:
         if _synthetic_demo_quote(quote):
             return ('合成基准样例试跑：本次 0 credit（使用内置合成评论数据，不采集真实评论、不调用外部模型）' if lang != 'en'

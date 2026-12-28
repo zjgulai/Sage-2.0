@@ -19,6 +19,7 @@ from __future__ import annotations
 
 from io import StringIO
 import json
+from unittest import mock
 
 from django.conf import settings
 from django.contrib.auth import get_user_model
@@ -324,23 +325,24 @@ class StoreWaveEActivationTests(TestCase):
                     slug,
                 )
 
-            # 6. storyboard (ST-002) & viral-remake (ST-005) stay preparing & fail closed on publish
+            # 6. storyboard (ST-002) & viral-remake (ST-005) stay preparing by default; placeholder guard verified via patch
             for blocked_slug in NON_MVP_WORKFLOWS:
                 item = public_by_slug[blocked_slug]
                 self.assertEqual(item['legacy_workflow_status'], 'preparing', blocked_slug)
                 self.assertEqual(item['declared_supply_state'], 'preparing', blocked_slug)
-                self.assertIs(item['pricing']['price_placeholder'], True, blocked_slug)
+                self.assertIs(item['pricing']['price_placeholder'], False, blocked_slug)
 
                 blocked_orv = self._submit_and_verify(c_prod, h_prod, c_ver, h_ver, blocked_slug)
-                blocked_res = c_pub.post(
-                    f'/api/store/internal/official/reviews/{blocked_orv}/decide',
-                    data=json.dumps({
-                        'verdict': 'publish',
-                        'decision_reason': f'Placeholder price guard probe for {blocked_slug}.',
-                    }),
-                    content_type='application/json',
-                    **h_pub,
-                )
+                with mock.patch.dict('backend.store_catalog.PRICES', {blocked_slug: (300, True)}):
+                    blocked_res = c_pub.post(
+                        f'/api/store/internal/official/reviews/{blocked_orv}/decide',
+                        data=json.dumps({
+                            'verdict': 'publish',
+                            'decision_reason': f'Placeholder price guard probe for {blocked_slug}.',
+                        }),
+                        content_type='application/json',
+                        **h_pub,
+                    )
                 self.assertEqual(
                     (blocked_res.status_code, blocked_res.json()['error']['code']),
                     (409, 'GATE_PRICING_PLACEHOLDER_BLOCKED'),

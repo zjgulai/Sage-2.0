@@ -31,7 +31,7 @@ DETAILS = {
         'summary': ('只给商品资料和卖点，交付一整套商品视频素材：故事板与参考画面、产品六视图、15 秒视频。',
                     'From product details and selling points only, deliver a full video kit: storyboard with reference frames, six product views and a 15s video.'),
         'unit': ('每套', 'One set'),
-        'price': ('300 credits / 套（占位价）', '300 credits / set (placeholder price)'),
+        'price': ('300 credits / 套', '300 credits / set'),
         'inputs': (('商品图片和资料、主卖点', '投放平台、语言', '可选：品牌调性指南、禁用宣称词表（没有品牌指南时，按目标投放平台的通用风格生成）'),
                    ('Product images, details and main selling points', 'Ad platform and language',
                     "Optional: brand tone guidelines and a banned-claims list (without brand guidelines, the ad platform's general style is used)")),
@@ -85,7 +85,7 @@ DETAILS = {
         'summary': ('给一条营销平台上的爆款视频链接和自己的商品资料，按原视频的结构，复刻一条自己商品的投放视频。',
                     "Give a viral video link from a marketing platform and your product details; get an ad video for your product that follows the original video's structure."),
         'unit': ('每条视频', 'One video'),
-        'price': ('300 credits / 条视频（占位价）', '300 credits / video (placeholder price)'),
+        'price': ('300 credits / 条视频', '300 credits / video'),
         'inputs': (('参考视频链接：你对它有使用权，或只借鉴结构', '商品图片和资料、主卖点', '投放平台、语言',
                     '复刻场景（选一个）：商品直拍、品牌宣传片、网红二创、实拍素材生成、品牌 VLOG'),
                    ('A reference video link: you have the right to use it, or you only borrow its structure',
@@ -158,8 +158,8 @@ DETAILS = {
 
 
 # (credits per result unit, still a placeholder). A placeholder price blocks listing.
-PRICES = {'content-review': (10, False), 'storyboard': (300, True), 'data-collect': (20, False),
-          'ad-diagnosis': (200, False), 'viral-remake': (300, True),
+PRICES = {'content-review': (10, False), 'storyboard': (300, False), 'data-collect': (20, False),
+          'ad-diagnosis': (200, False), 'viral-remake': (300, False),
           'user-sentiment-analysis': (200, False), 'voc-opportunity-insight': (200, False),
           'voc-nps-estimation': (150, False)}
 

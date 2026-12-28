@@ -340,7 +340,7 @@ def synthetic_trial_view(request: HttpRequest) -> JsonResponse:
     account = member.account if member is not None else None
     wf_row = store_runs.workflow_row(canonical)
     access_state = store_runs.access(account, wf_row) if wf_row is not None else 'preparing'
-    runnable = access_state in ('listed', 'beta') and canonical in store_runs.RUNNABLE
+    runnable = access_state in ('listed', 'beta') and canonical in store_runs.effective_runnable_slugs()
     trial_supported = canonical == 'content-review'
     trial_avail = bool(
         account is not None

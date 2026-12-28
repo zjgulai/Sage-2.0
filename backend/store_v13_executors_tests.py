@@ -286,14 +286,14 @@ class V13ExecutorsTests(StoreKeyBase):
 
     def test_placeholder_workflows_remain_flagged(self):
         for slug in ('storyboard', 'viral-remake'):
-            self.assertEqual(store_catalog.PRICES[slug], (300, True))
-            self.assertIn('占位价', store_catalog.describe(slug, 'zh')['price'])
-            self.assertIn('placeholder price', store_catalog.describe(slug, 'en')['price'])
+            self.assertEqual(store_catalog.PRICES[slug], (300, False))
+            self.assertNotIn('占位价', store_catalog.describe(slug, 'zh')['price'])
+            self.assertNotIn('placeholder price', store_catalog.describe(slug, 'en')['price'])
             funding = self.client.get(
                 f'/api/store/funding?workflow={slug}',
                 HTTP_X_BILLING_ACCOUNT=self.client.active,
             ).json()
-            self.assertEqual((funding['unit_price'], funding['price_placeholder']), (300, True))
+            self.assertEqual((funding['unit_price'], funding['price_placeholder']), (300, False))
 
     def test_missing_corpus_file_fails_fast_zero_charge(self):
         with override_settings(

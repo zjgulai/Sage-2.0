@@ -131,6 +131,7 @@ class StoreWorkflowStatusCommandTests(TestCase):
         call_command('store_workflow_status', *args, stdout=out, **kwargs)
         return json.loads(out.getvalue())
 
+    @patch.dict('backend.store_catalog.PRICES', {'storyboard': (300, True)})
     def test_placeholder_price_blocks_listing(self):
         with self.assertRaisesMessage(CommandError, 'PRICE_PLACEHOLDER'):
             self.run_command('storyboard', 'listed', operator='ops fixture', reason='fixture review', confirm=True)

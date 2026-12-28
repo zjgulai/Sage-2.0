@@ -452,8 +452,8 @@ class RemoteMcpTests(StoreKeyBase):
         self.assertEqual((market[0]['status'], market[0]['available'], market[0]['price']),
                          ('preparing', False, '10 credits / 图'))
         self.assertEqual((market[1]['status'], market[1]['available'], market[1]['price']),
-                         ('preparing', False, '300 credits / 套（占位价）'))
-        self.assertEqual(store_catalog.PRICES['storyboard'], (300, True))
+                         ('preparing', False, '300 credits / 套'))
+        self.assertEqual(store_catalog.PRICES['storyboard'], (300, False))
         filtered = self.call(self.key, 'sage_search', {'include_market': True, 'query': '分镜'})['structuredContent']
         self.assertEqual([item['workflow'] for item in filtered['items']], ['storyboard'])
         english = self.call(self.key, 'sage_describe', {'workflow': 'content-review', 'lang': 'en'})['structuredContent']
