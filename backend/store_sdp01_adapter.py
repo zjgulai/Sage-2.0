@@ -7,7 +7,7 @@ Decouples Store executors, catalog, and settlement logic from the vendored
 
 from __future__ import annotations
 
-import asyncio, concurrent.futures, csv, hashlib, hmac, html, io, json, logging, re, time, uuid  # noqa: E401
+import asyncio, concurrent.futures, csv, hashlib, hmac, html, io, logging, re, time, uuid  # noqa: E401
 from datetime import datetime, timezone
 from decimal import Decimal, InvalidOperation
 from typing import Any
@@ -15,6 +15,8 @@ from urllib.parse import urlsplit
 
 from django.conf import settings
 from django.utils import timezone as dj_timezone
+
+from . import store_sdp01_live_policy as live_policy
 
 logger = logging.getLogger('sage')
 
@@ -76,6 +78,7 @@ _IP_RISK_RE = re.compile(r'\b(?:disney|marvel|pokemon|nike\s+logo|gucci\s+logo|a
 _MEDICAL_CLAIM_RE = re.compile(r'\b(?:cure[sd]?|diagnose[sd]?|treat(?:s|ment)?\s+disease|fda\s+approved\s+cure)\b|治愈疾病|根治|替代药物|包治百病', re.I)
 _ZERO_CREDIT_STATES = frozenset({'reserved_locked', 'held_pending_reconcile', 'released_zero_credit', 'released_low_sample_zero_credit'})
 _META_KEYS = ('substrate_mode', 'slice_kind', 'dataset_version_id', 'bundle_id', 'merkle_sha256',
+              'source_evidence_grade', 'resolution_tier', 'cache_disposition',
               'low_sample_zero_credit_triggered', 'statistical_inference_abstained', 'run_stop_state', 'quota_settlement_state')
 
 
@@ -266,10 +269,6 @@ def _safe_uuid(value: Any, seed: str) -> str:
         return str(uuid.uuid5(uuid.NAMESPACE_URL, seed))
 
 
-def _canonical_sha256(obj: Any) -> str:
-    return hashlib.sha256(json.dumps(obj, sort_keys=True, separators=(',', ':'), ensure_ascii=False).encode('utf-8')).hexdigest()
-
-
 def _cleanroom_product_token(raw_value: Any) -> str | None:
     text = str(raw_value or '').strip()
     if not text:
@@ -279,9 +278,7 @@ def _cleanroom_product_token(raw_value: Any) -> str | None:
     if _REAL_ASIN_TOKEN_RE.search(candidate):
         return f'prd-{hashlib.sha256(candidate.upper().encode("utf-8")).hexdigest()[:12]}'
     slug = re.sub(r'[^a-z0-9_.:-]+', '-', candidate.lower()).strip('-_.:')[:64]
-    if len(slug) >= 2 and slug[0].isalnum():
-        return slug
-    return f'prd-{hashlib.sha256(candidate.encode("utf-8")).hexdigest()[:12]}'
+    return slug if (len(slug) >= 2 and slug[0].isalnum()) else f'prd-{hashlib.sha256(candidate.encode("utf-8")).hexdigest()[:12]}'
 
 
 def build_operating_scope(slug: str, input_json: dict[str, Any] | None = None) -> tuple[dict[str, Any], str]:
@@ -289,7 +286,7 @@ def build_operating_scope(slug: str, input_json: dict[str, Any] | None = None) -
     if isinstance(data.get('operating_scope'), dict):
         scope = dict(data['operating_scope'])
         raw_hash = data.get('operating_scope_sha256')
-        scope_hash = raw_hash if isinstance(raw_hash, str) and _HEX64_RE.fullmatch(raw_hash) else _canonical_sha256(scope)
+        scope_hash = raw_hash if isinstance(raw_hash, str) and _HEX64_RE.fullmatch(raw_hash) else live_policy.canonical_sha256(scope)
         return scope, scope_hash
     brand_tok = re.sub(r'[^a-z0-9_-]+', '-', str(data.get('category_scope') or data.get('account_ref') or 'sage-store').strip().lower()).strip('-_')[:64]
     if not _SAFE_SCOPE_TOKEN_RE.fullmatch(brand_tok):
@@ -303,7 +300,7 @@ def build_operating_scope(slug: str, input_json: dict[str, Any] | None = None) -
     prod_tok = _cleanroom_product_token(data.get('asin') or data.get('product_ref') or data.get('query'))
     scope = {'schema_version': '1.0', 'brand': [brand_tok], 'market': ['US'], 'channel': channels,
              'product': [prod_tok] if prod_tok else '*', 'period': {'mode': 'rolling_days', 'days': days}, 'campaign': '*'}
-    return scope, _canonical_sha256(scope)
+    return scope, live_policy.canonical_sha256(scope)
 
 
 def _render_csv(headers: list[str], rows: list[tuple[Any, ...]]) -> str:
@@ -360,29 +357,12 @@ def _extract_raw_evidence(data: dict[str, Any]) -> list[dict[str, Any]]:
     return sanitize_untrusted_evidence_blocks([excerpt]) if isinstance(excerpt, dict) else []
 
 
+def _hydrate_with_meta(live_client: Any, resp: dict[str, Any], *, requested_mode: str = 'live_controlled', dr_fallback: bool = False) -> tuple[list[dict[str, Any]], dict[str, Any]]:
+    return live_policy.hydrate_slice_evidence_with_meta(live_client, resp, run_coro=run_bridge_coro, extract_raw=_extract_raw_evidence, sanitize_blocks=sanitize_untrusted_evidence_blocks, sdk_error_cls=_sdk().SDP01BridgeClientError, map_sdk_error=_map_sdk_error, error_cls=AdapterError, requested_mode=requested_mode, dr_fallback=dr_fallback)
+
+
 def _hydrate_slice_evidence(live_client: Any, resp: dict[str, Any]) -> list[dict[str, Any]]:
-    if resp.get('untrusted_evidence_blocks') is not None or isinstance(resp.get('untrusted_evidence_excerpt'), dict):
-        return _extract_raw_evidence(resp)
-    if live_client is None or not hasattr(live_client, 'get_slice'):
-        return []
-    refs = resp.get('slice_refs')
-    targets = ([(str(r['slice_kind']), str(r['dataset_version_id'])) for r in refs if isinstance(r, dict) and r.get('slice_kind') and r.get('dataset_version_id')]
-               if isinstance(refs, list) and refs
-               else ([(str(resp['slice_kind']), str(resp['dataset_version_id']))] if resp.get('slice_kind') and resp.get('dataset_version_id') else []))
-    collected, sdk_err = [], _sdk().SDP01BridgeClientError
-    for sk, dvid in targets:
-        try:
-            slc = run_bridge_coro(live_client.get_slice(sk, dvid))
-        except sdk_err as exc:
-            if exc.status_code == 404:
-                continue
-            raise _map_sdk_error(exc) from None
-        if isinstance(slc, dict):
-            if not resp.get('merkle_sha256') and not resp.get('bundle_merkle_sha256') and slc.get('merkle_sha256'):
-                resp['merkle_sha256'] = slc['merkle_sha256']
-            if slc.get('untrusted_evidence_blocks') is not None:
-                collected.extend(sanitize_untrusted_evidence_blocks(slc.get('untrusted_evidence_blocks')))
-    return collected
+    return _hydrate_with_meta(live_client, resp)[0]
 
 
 def _map_sdk_error(exc: Exception) -> AdapterError:
@@ -427,12 +407,6 @@ def record_shadow_ledger(run: Any, operation: str, receipt: Any) -> None:
 
 def _bounded_int(raw: Any, default: int, lo: int, hi: int) -> int:
     return raw if isinstance(raw, int) and not isinstance(raw, bool) and lo <= raw <= hi else default
-
-
-def _default_provider_route(slice_kind: str, execution_mode: str) -> str:
-    if execution_mode != 'live_controlled':
-        return 'lake_cache_only'
-    return 'upstream_actor_provider' if slice_kind in ('ReviewSlice', 'CompetitorListingSlice') else ('upstream_ad_transparency_provider' if slice_kind == 'AdCreativeSignalSlice' else 'upstream_social_provider')
 
 
 def _normalize_shadow_payload(operation: str, payload: dict[str, Any], *, run: Any = None, slug: str | None = None) -> dict[str, Any]:
@@ -488,8 +462,7 @@ def _build_resolve_payload(slug: str, input_json: dict[str, Any], *, run: Any = 
     raw_sk = input_json.get('slice_kind')
     slice_kind = raw_sk if isinstance(raw_sk, str) and raw_sk in DEFAULT_DR_BY_SLICE_KIND else WORKFLOW_BUNDLE_SLICES.get(slug, ('ReviewSlice',))[0]
     default_fid, default_sku = DEFAULT_DR_BY_SLICE_KIND.get(slice_kind, ('DR-01', 'SKU-SYNTH-01'))
-    execution_mode = 'live_controlled' if str(input_json.get('execution_mode') or '').strip() == 'live_controlled' else 'offline'
-    fixture_id = str(input_json.get('fixture_id') or '').strip() or default_fid
+    execution_mode, provider_route, fixture_id = live_policy.select_resolve_mode_and_route(slice_kind, input_json, substrate_mode=get_substrate_mode(), default_fid=default_fid)
     tenant_id = _safe_uuid(getattr(run, 'account_id', None), 'sage-tenant:default')
     explicit_idem = input_json.get('idempotency_key')
     if isinstance(explicit_idem, str) and explicit_idem.strip():
@@ -509,11 +482,11 @@ def _build_resolve_payload(slug: str, input_json: dict[str, Any], *, run: Any = 
         'operating_scope_sha256': scope_hash, 'max_staleness_hours': _bounded_int(input_json.get('max_staleness_hours'), 24, 1, 2160),
         'min_sample_count': _bounded_int(input_json.get('min_sample_count'), default_min, 1, 100000),
         'max_budget_cny': str(ceiling), 'max_unit_credit_cost_cny': str(CREDIT_UNIT_COST_CEILING_CNY),
-        'provider_route': str(input_json.get('provider_route') or '').strip() or _default_provider_route(slice_kind, execution_mode),
+        'provider_route': provider_route,
     }
     if execution_mode != 'live_controlled':
-        raw_ref = input_json.get('offline_fixture_ref')
-        payload['offline_fixture_ref'] = (dict(raw_ref) if isinstance(raw_ref, dict) else {'fixture_id': fixture_id, 'synthetic_tenant_id': 'SYN-TENANT-01', 'synthetic_sku_refs': [_DR_DEFAULT_SKU_BY_ID.get(fixture_id, default_sku)]})
+        raw_ref, fid = input_json.get('offline_fixture_ref'), fixture_id or default_fid
+        payload['offline_fixture_ref'] = (dict(raw_ref) if isinstance(raw_ref, dict) else {'fixture_id': fid, 'synthetic_tenant_id': 'SYN-TENANT-01', 'synthetic_sku_refs': [_DR_DEFAULT_SKU_BY_ID.get(fid, default_sku)]})
     return payload
 
 
@@ -528,7 +501,7 @@ def _build_bundle_payload(slug: str, input_json: dict[str, Any], *, run: Any = N
         'workflow_profile': WORKFLOW_PROFILE_BY_SLUG.get(slug, slug), 'tenant_id': tenant_id, 'billing_account_id': tenant_id,
         'operating_scope': scope, 'operating_scope_sha256': scope_hash, 'quoted_credits': max(10, int(quoted_credits)),
         'max_budget_cny': str(budget), 'max_staleness_hours': _bounded_int(input_json.get('max_staleness_hours'), 24, 1, 2160),
-        'execution_mode': 'live_controlled' if str(input_json.get('execution_mode') or '').strip() == 'live_controlled' else 'offline',
+        'execution_mode': live_policy.select_bundle_execution_mode(input_json, substrate_mode=get_substrate_mode()),
     }
 
 
@@ -538,20 +511,33 @@ def resolve_live_slice(slug: str, input_json: dict[str, Any] | None = None, *, r
     data_in = input_json if isinstance(input_json, dict) else {}
     live_client = client if client is not None else build_bridge_client(
         mode='sdp01_live_primary', billing_account_id=str(run.account_id) if run is not None else None)
+    is_bundle = use_bundle or len(WORKFLOW_BUNDLE_SLICES.get(slug, ())) > 1
+    qc = int(data_in.get('quoted_credits') or getattr(run, 'unit_price', 200) or 200)
+    build = (lambda d: _build_bundle_payload(slug, d, run=run, quoted_credits=qc, max_budget_cny=d.get('max_budget_cny'))) if is_bundle else (lambda d: _build_resolve_payload(slug, d, run=run))
+    call = live_client.resolve_workflow_bundle if is_bundle else live_client.resolve
+    payload, dr_fallback, sdk_err = build(data_in), False, _sdk().SDP01BridgeClientError
+    req_mode = str(payload.get('execution_mode') or 'offline')
     try:
-        if use_bundle or len(WORKFLOW_BUNDLE_SLICES.get(slug, ())) > 1:
-            qc = int(data_in.get('quoted_credits') or getattr(run, 'unit_price', 200) or 200)
-            resp = run_bridge_coro(live_client.resolve_workflow_bundle(
-                _build_bundle_payload(slug, data_in, run=run, quoted_credits=qc, max_budget_cny=data_in.get('max_budget_cny'))))
-        else:
-            resp = run_bridge_coro(live_client.resolve(_build_resolve_payload(slug, data_in, run=run)))
-    except _sdk().SDP01BridgeClientError as exc:
-        raise _map_sdk_error(exc) from None
+        resp = run_bridge_coro(call(payload))
+    except sdk_err as exc:
+        if not (req_mode == 'live_controlled' and live_policy.is_lake_cache_miss_error(exc) and live_policy.allow_lake_miss_fallback(data_in)):
+            raise _map_sdk_error(exc) from None
+        fb = build({**data_in, 'execution_mode': 'offline'})
+        if not is_bundle:
+            fb['request_id'] = str(uuid.uuid4())
+            fb['idempotency_key'] = f"{str(payload.get('idempotency_key') or slug)[:118]}:dr-fb"
+        try:
+            resp = run_bridge_coro(call(fb))
+        except sdk_err as fb_exc:
+            raise _map_sdk_error(fb_exc) from None
+        dr_fallback, req_mode = True, 'offline'
+    if dr_fallback and isinstance(resp, dict):
+        resp['lake_cache_miss_fallback'] = True
     if is_async_accepted(resp):
         return {'status': 'accepted', 'job_id': async_job_id_from_response(resp),
                 'poll_after_seconds': int(resp.get('poll_after_seconds') or 15), 'raw': resp}
-    blocks = _hydrate_slice_evidence(live_client, resp)
-    return {'status': 'ready', 'raw': resp, 'evidence_blocks': blocks, 'sample_count': _extract_sample_count(resp, blocks)}
+    blocks, meta = _hydrate_with_meta(live_client, resp, requested_mode=req_mode, dr_fallback=dr_fallback)
+    return {'status': 'ready', 'raw': resp, 'evidence_blocks': blocks, 'sample_count': _extract_sample_count(resp, blocks), **meta}
 
 
 def _synthesize_result(slug: str, input_json: dict[str, Any], raw: dict[str, Any],
@@ -576,6 +562,8 @@ def _synthesize_result(slug: str, input_json: dict[str, Any], raw: dict[str, Any
         'cost_micros': 0, 'substrate_mode': 'sdp01_live_primary', 'slice_kind': primary_slice,
         'dataset_version_id': str(raw.get('dataset_version_id') or ''), 'bundle_id': str(raw.get('bundle_id') or ''),
         'merkle_sha256': str(raw.get('bundle_merkle_sha256') or raw.get('merkle_sha256') or ''),
+        'source_evidence_grade': str(raw.get('source_evidence_grade') or ''),
+        'resolution_tier': str(raw.get('resolution_tier') or ''), 'cache_disposition': str(raw.get('cache_disposition') or ''),
         'low_sample_zero_credit_triggered': low_sample, 'statistical_inference_abstained': abstained,
         'modality_and_safety_guard': guard,
     }

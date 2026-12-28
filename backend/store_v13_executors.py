@@ -877,7 +877,7 @@ def submit_run(run: StoreRun) -> StoreRun | None:
         return finalize(run.pk, 'failed', failure='ENGINE_BAD_RESULT')
     extra_meta = {k: payload[k] for k in (
         'substrate_mode', 'slice_kind', 'dataset_version_id', 'bundle_id', 'merkle_sha256',
-        'low_sample_zero_credit_triggered', 'statistical_inference_abstained', 'run_stop_state', 'quota_settlement_state',
+        'low_sample_zero_credit_triggered', 'statistical_inference_abstained', 'run_stop_state', 'quota_settlement_state', 'source_evidence_grade', 'resolution_tier', 'cache_disposition',
     ) if k in payload}
     with transaction.atomic():
         locked = StoreRun.objects.select_for_update().get(pk=run.pk)

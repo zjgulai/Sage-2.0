@@ -905,7 +905,7 @@ def _sync_sentiment(run):
                                   cost_micros=cost)
     extra_meta = {k: job[k] for k in (
         'substrate_mode', 'slice_kind', 'dataset_version_id', 'bundle_id', 'merkle_sha256',
-        'low_sample_zero_credit_triggered', 'statistical_inference_abstained', 'run_stop_state', 'quota_settlement_state',
+        'low_sample_zero_credit_triggered', 'statistical_inference_abstained', 'run_stop_state', 'quota_settlement_state', 'source_evidence_grade', 'resolution_tier', 'cache_disposition',
     ) if k in job}
     engine = {**run.engine, 'valid_review_count': count, 'cost_micros': cost, **extra_meta}
     insights = job.get('insights')

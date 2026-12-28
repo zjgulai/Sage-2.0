@@ -57,6 +57,9 @@ done < <(find backend -name '*_tests.py' -type f | LC_ALL=C sort | sed -E 's#\.p
 if [[ -f backend/test_sdp01_transfusion.py ]]; then
   BACKEND_MODULES+=("backend.test_sdp01_transfusion")
 fi
+if [[ -f backend/test_sdp01_stage3_live.py ]]; then
+  BACKEND_MODULES+=("backend.test_sdp01_stage3_live")
+fi
 
 if [[ "${#BACKEND_MODULES[@]}" -eq 0 ]]; then
   echo "no backend *_tests.py modules found" >&2
@@ -112,6 +115,7 @@ if [[ "$MODE" == "quick" ]]; then
     backend.store_v2_m3_tests
     backend.store_v2_wave2_admission_tests
     backend.test_sdp01_transfusion
+    backend.test_sdp01_stage3_live
     backend.commerce.subscription_tests
     backend.security_tests
     backend.desktop_auth_tests
