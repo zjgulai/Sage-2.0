@@ -449,7 +449,7 @@ def _build_resolve_payload(slug: str, input_json: dict[str, Any], *, run: Any = 
         'record_type': 'resolve_or_collect_request', 'request_id': request_id, 'idempotency_key': idem_key,
         'idempotency_window_hours': 24, 'tenant_id': tenant_id, 'billing_account_id': tenant_id,
         'execution_mode': execution_mode, 'slice_kind': slice_kind, 'operating_scope': scope,
-        'operating_scope_sha256': scope_hash, 'max_staleness_hours': _bounded_int(input_json.get('max_staleness_hours'), 24, 1, 2160),
+        'operating_scope_sha256': scope_hash, 'max_staleness_hours': live_policy.resolve_max_staleness_hours(input_json.get('max_staleness_hours'), (slice_kind,)),
         'min_sample_count': _bounded_int(input_json.get('min_sample_count'), default_min, 1, 100000),
         'max_budget_cny': str(ceiling), 'max_unit_credit_cost_cny': str(CREDIT_UNIT_COST_CEILING_CNY),
         'provider_route': provider_route,
@@ -470,7 +470,7 @@ def _build_bundle_payload(slug: str, input_json: dict[str, Any], *, run: Any = N
     return {
         'workflow_profile': WORKFLOW_PROFILE_BY_SLUG.get(slug, slug), 'tenant_id': tenant_id, 'billing_account_id': tenant_id,
         'operating_scope': scope, 'operating_scope_sha256': scope_hash, 'quoted_credits': max(10, int(quoted_credits)),
-        'max_budget_cny': str(budget), 'max_staleness_hours': _bounded_int(input_json.get('max_staleness_hours'), 24, 1, 2160),
+        'max_budget_cny': str(budget), 'max_staleness_hours': live_policy.resolve_max_staleness_hours(input_json.get('max_staleness_hours'), WORKFLOW_BUNDLE_SLICES.get(slug)),
         'execution_mode': live_policy.select_bundle_execution_mode(input_json, substrate_mode=get_substrate_mode()),
     }
 

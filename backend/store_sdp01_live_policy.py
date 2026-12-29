@@ -1,13 +1,14 @@
-"""Stage 3 SDP-01 live routing, integrity verification, and DR fallback policy.
+"""Stage 3 SDP-01 live routing, staleness tiering, integrity, and DR fallback policy.
 
 Enforces ``live_controlled`` + ``lake_cache_only`` defaults in live/shadow modes
-(locked while ``STORE_WORKFLOW_LIVE_CHARGE_ENABLED`` is False), shared-catalog
-operating-scope digest and canonical 7-key binary Merkle verification, conservative
-evidence-grade selection, and bounded 409 lake-cache-miss DR fallback.
+(locked while ``STORE_WORKFLOW_LIVE_CHARGE_ENABLED`` is False), K5-K8 slice-tiered
+``max_staleness_hours`` defaults (720h/168h), shared-catalog scope/Merkle verification,
+conservative evidence-grade selection, and bounded 409 lake-cache-miss DR fallback.
 """
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 import hashlib
 import hmac
 import json
@@ -15,6 +16,16 @@ import re
 from typing import Any
 
 from django.conf import settings
+
+MAX_STALENESS_HOURS_CEILING: int = 2160
+SLICE_DEFAULT_MAX_STALENESS_HOURS: dict[str, int] = {
+    'ReviewSlice': 168,
+    'ViralContentSlice': 168,
+    'AdCreativeSignalSlice': 168,
+    'CompetitorListingSlice': 720,
+    'TrendBenchmarkSlice': 720,
+}
+_INT_STR_RE = re.compile(r'^[+-]?[0-9]+$')
 
 LIVE_SUBSTRATE_MODES: frozenset[str] = frozenset({'sdp01_live_primary', 'sdp01_shadow_verify'})
 VALID_PROVIDER_ROUTES: frozenset[str] = frozenset({
@@ -73,6 +84,27 @@ def select_bundle_execution_mode(input_json: dict[str, Any], *, substrate_mode: 
     if str(input_json.get('execution_mode') or '').strip().lower() == 'live_controlled':
         return 'live_controlled'
     return 'live_controlled' if substrate_mode in LIVE_SUBSTRATE_MODES else 'offline'
+
+
+def _parse_staleness_hours(raw: Any) -> int | None:
+    if isinstance(raw, bool):
+        return None
+    if isinstance(raw, int):
+        return raw if 1 <= raw <= MAX_STALENESS_HOURS_CEILING else None
+    if isinstance(raw, str) and _INT_STR_RE.fullmatch(s := raw.strip()):
+        val = int(s, 10)
+        return val if 1 <= val <= MAX_STALENESS_HOURS_CEILING else None
+    return None
+
+
+def resolve_max_staleness_hours(raw: Any, slice_kinds: Sequence[str] | None) -> int:
+    """Resolve ``max_staleness_hours`` via caller override -> settings env -> strictest slice tier."""
+    for candidate in (raw, getattr(settings, 'SAGE_BRIDGE_DEFAULT_MAX_STALENESS_HOURS', '')):
+        if (parsed := _parse_staleness_hours(candidate)) is not None:
+            return parsed
+    kinds = (slice_kinds,) if isinstance(slice_kinds, str) else (slice_kinds or ())
+    bound = tuple(s for s in kinds if isinstance(s, str) and s) or ('ReviewSlice',)
+    return min(SLICE_DEFAULT_MAX_STALENESS_HOURS.get(sk, 168) for sk in bound)
 
 
 def canonical_sha256(obj: Any) -> str:

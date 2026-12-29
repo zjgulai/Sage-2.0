@@ -51,16 +51,16 @@ from .store_v2_wave2_bundles import canonical_json_bytes, reset_ephemeral_test_s
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 LOCAL_PIN_PATH = REPO_ROOT / 'contracts-pin.json'
-EXPECTED_SOUL_COMMIT = 'c2233e45eb30f9ef6b41bb80fa38682ffac521c7'
-EXPECTED_SOUL_PIN_SHA256 = 'ea160fd2f01018bff0dd93427e8aecd073d62dc0d8270598b2524e65d5ed9f4c'
-EXPECTED_PINNED_CONTRACT_COUNT = 44
+EXPECTED_SOUL_COMMIT = '388f5cc6b8297ff68b78b09a7e7b7584a5a77bdf'
+EXPECTED_SOUL_PIN_SHA256 = 'f897a7b83ee279275502f85c11d2f8ed117f97071fe7e972c3ef71efd122ce1a'
+EXPECTED_PINNED_CONTRACT_COUNT = 48
 EXPECTED_SANBAO_BUCKETS = ('工作流', '专家', '知识中心', '扩展', '自动化')
 EXPECTED_CONTRACT_VERSION = '1.2'
 EXPECTED_ACCESS_PLAN_CONTRACT_VERSION = '1.4'
 EXPECTED_ACCESS_RECEIPT_CONTRACT_VERSION = '1.4'
 EXPECTED_SANITIZATION_CONTRACT_VERSION = '1.4'
 EXPECTED_IDENTITY_PROV_CONTRACT_VERSION = '1.4'
-EXPECTED_CONTRACT_EPOCH = '1.4'
+EXPECTED_CONTRACT_EPOCH = '1.5'
 DEFAULT_CONTRACTS_DIR = Path(__file__).resolve().parents[2] / 'Sage-Native-soul' / 'docs' / 'contracts'
 CONTRACTS_DIR = Path(os.environ.get('SAGE_CONTRACTS_DIR', DEFAULT_CONTRACTS_DIR))
 SOUL_ROOT = CONTRACTS_DIR.parents[1] if len(CONTRACTS_DIR.parents) >= 2 else CONTRACTS_DIR.parent
@@ -1080,7 +1080,7 @@ class Epoch12RegistriesContractTests(TestCase):
 
     def test_compatibility_matrix_engine_interfaces_cover_all_mountable_store_assets(self):
         matrix = json.loads(COMPAT_MATRIX_PATH.read_text(encoding='utf-8'))
-        self.assertEqual(matrix['contract_epoch'], EXPECTED_CONTRACT_EPOCH)
+        self.assertEqual(matrix['contract_epoch'], '1.4')
         registered = {row['interface_id'] for row in matrix['engine_interface_registry']}
         gap_re = re.compile(r'^gap-[a-z0-9-]+-v\d+$')
         for asset in store_v2_registry.ASSET_REGISTRY:

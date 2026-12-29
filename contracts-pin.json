@@ -1,12 +1,12 @@
 {
   "pin_format": "sage-contracts-pin-v1.1",
-  "contract_epoch": "1.4",
+  "contract_epoch": "1.5",
   "consumer": "Store",
   "soul_repo": "Sage-Native-soul",
-  "soul_commit": "c2233e45eb30f9ef6b41bb80fa38682ffac521c7",
-  "soul_pin_sha256": "ea160fd2f01018bff0dd93427e8aecd073d62dc0d8270598b2524e65d5ed9f4c",
+  "soul_commit": "388f5cc6b8297ff68b78b09a7e7b7584a5a77bdf",
+  "soul_pin_sha256": "f897a7b83ee279275502f85c11d2f8ed117f97071fe7e972c3ef71efd122ce1a",
   "pin_state": "pinned",
-  "updated_at": "2026-12-26",
+  "updated_at": "2026-12-29",
   "contracts": [
     {
       "file": "docs/contracts/sage-store-registration-access-v1.schema.json",
@@ -271,6 +271,30 @@
       "kind": "schema",
       "contract_version": "1.4",
       "sha256": "452ea68835c6f73c1d47133e7a6d787f7f85e17f38972fb5a80aa804e3025506"
+    },
+    {
+      "file": "docs/contracts/schemas/sage-data-resolve-or-collect-v1.schema.json",
+      "kind": "schema",
+      "contract_version": "1.5",
+      "sha256": "3120f13d2b052bd4f11656a419b05b084d970848a4ecd85a459e8166706a45e5"
+    },
+    {
+      "file": "docs/contracts/schemas/sage-gold-dataset-slice-v1.schema.json",
+      "kind": "schema",
+      "contract_version": "1.5",
+      "sha256": "c21b1c29b7a1f773c3eef47618fb4c7b700f33552d7162ec36ceaa8d39fd4288"
+    },
+    {
+      "file": "docs/contracts/schemas/sage-inbound-signal-envelope-v1.schema.json",
+      "kind": "schema",
+      "contract_version": "1.5",
+      "sha256": "30919c08ec0a05f5f0ccc0bd5e906ad289e16be8a435ce4e92c68c6f377fee5c"
+    },
+    {
+      "file": "docs/contracts/schemas/sage-outcome-feedback-v1.schema.json",
+      "kind": "schema",
+      "contract_version": "1.5",
+      "sha256": "ba8e5b7d5b2b93a3c4d1ba5d9d7aff20454648ab3419f3216b241a7143184b02"
     }
   ]
 }

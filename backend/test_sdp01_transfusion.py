@@ -288,7 +288,7 @@ class SDP01BridgeClientAndRoutingTests(StoreKeyBase):
         adapter.run_shadow_probe('resolve', {'slice_kind': 'CompetitorListingSlice', 'operating_scope': SYN_SCOPE, 'operating_scope_sha256': _sha256_hex('x')}, slug='content-review', client=s_client)
         adapter.run_shadow_probe('resolve_workflow_bundle', {'workflow_profile': 'voc-opportunity-insight', 'operating_scope': SYN_SCOPE, 'operating_scope_sha256': _sha256_hex('x')}, slug='voc-opportunity-insight', client=s_client)
         self.assertEqual((captured[0]['record_type'], captured[0]['offline_fixture_ref']['fixture_id']), ('resolve_or_collect_request', 'DR-03'))
-        self.assertEqual((captured[1]['workflow_profile'], captured[1]['max_staleness_hours'], 'modality_and_safety_guard' in captured[1]), ('voc_opportunity_chain', 24, False))
+        self.assertEqual((captured[1]['workflow_profile'], captured[1]['max_staleness_hours'], 'modality_and_safety_guard' in captured[1]), ('voc_opportunity_chain', 168, False))
         # 3. _build_resolve_payload DR defaults, DR-06 min_sample_count=1, live_controlled omits fixture ref, fresh idem when run=None
         self.assertEqual(adapter._build_resolve_payload('content-review', {})['offline_fixture_ref']['fixture_id'], 'DR-03')
         dr06 = adapter._build_resolve_payload('user-sentiment-analysis', {'fixture_id': 'DR-06'})

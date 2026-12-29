@@ -1,6 +1,7 @@
 """Stage 3 live-primary SDP-01 Store verification suite (offline via MockTransport).
 
-Covers default ``live_controlled`` + ``lake_cache_only`` routing, shared sanitized
+Covers default ``live_controlled`` + ``lake_cache_only`` routing, K5-K8 tiered
+``max_staleness_hours`` defaults and 3-tier precedence overrides, shared sanitized
 catalog (``product="*"``) L3 scope/Merkle verification + tampering checks, single-shot
 409 ``DATA_SUBSTRATE_LAKE_CACHE_MISS`` DR fallback (single & bundle + opt-out), and
 explicit ``DR-06`` low-sample zero-credit release under Stage 3.
@@ -361,3 +362,95 @@ class SDP01Stage3LivePrimaryTests(StoreKeyBase):
         self.assertEqual((run.charged, run.refunded), (0, run.reserved))
         self.assertEqual(run.engine['quota_settlement_state'], 'released_low_sample_zero_credit')
         self.assertEqual(run.engine['source_evidence_grade'], 'L2_fixture_local')
+
+    def test_tiered_max_staleness_hours_defaults_and_three_tier_precedence(self):
+        bundle_9_keys = {
+            'workflow_profile', 'tenant_id', 'billing_account_id',
+            'operating_scope', 'operating_scope_sha256', 'quoted_credits',
+            'max_budget_cny', 'max_staleness_hours', 'execution_mode',
+        }
+        self.assertEqual(live_policy.MAX_STALENESS_HOURS_CEILING, 2160)
+        self.assertEqual(
+            live_policy.SLICE_DEFAULT_MAX_STALENESS_HOURS,
+            {
+                'ReviewSlice': 168, 'ViralContentSlice': 168, 'AdCreativeSignalSlice': 168,
+                'CompetitorListingSlice': 720, 'TrendBenchmarkSlice': 720,
+            },
+        )
+
+        # (1) ST-001 (content-review) -> 720; ST-002..ST-008 -> 168 (strictest-link min)
+        with override_settings(SAGE_BRIDGE_DEFAULT_MAX_STALENESS_HOURS=''):
+            self.assertEqual(live_policy.resolve_max_staleness_hours(None, adapter.WORKFLOW_BUNDLE_SLICES['content-review']), 720)
+            self.assertEqual(live_policy.resolve_max_staleness_hours(None, ('TrendBenchmarkSlice',)), 720)
+            self.assertEqual(live_policy.resolve_max_staleness_hours(None, None), 168)
+            self.assertEqual(live_policy.resolve_max_staleness_hours(None, ()), 168)
+
+            st001_rp = adapter._build_resolve_payload('content-review', {})
+            self.assertEqual((st001_rp['max_staleness_hours'], st001_rp['idempotency_window_hours']), (720, 24))
+            self.assertEqual(adapter._build_bundle_payload('content-review', {})['max_staleness_hours'], 720)
+
+            st002_to_008 = (
+                'storyboard', 'data-collect', 'user-sentiment-analysis',
+                'viral-remake', 'voc-nps-estimation', 'voc-opportunity-insight', 'ad-diagnosis',
+            )
+            for slug in st002_to_008:
+                with self.subTest(slug=slug):
+                    slices = adapter.WORKFLOW_BUNDLE_SLICES[slug]
+                    self.assertEqual(live_policy.resolve_max_staleness_hours(None, slices), 168)
+                    if len(slices) == 1:
+                        rp = adapter._build_resolve_payload(slug, {})
+                        self.assertEqual((rp['max_staleness_hours'], rp['idempotency_window_hours']), (168, 24))
+                    else:
+                        bp = adapter._build_bundle_payload(slug, {})
+                        self.assertEqual(set(bp.keys()), bundle_9_keys)
+                        self.assertEqual(bp['max_staleness_hours'], 168)
+
+        # (2) SAGE_BRIDGE_DEFAULT_MAX_STALENESS_HOURS ("336" and int 336) globally overrides single & bundle
+        for env_val in ('336', ' 336 ', 336):
+            with self.subTest(env_val=env_val), override_settings(SAGE_BRIDGE_DEFAULT_MAX_STALENESS_HOURS=env_val):
+                self.assertEqual(adapter._build_resolve_payload('content-review', {})['max_staleness_hours'], 336)
+                self.assertEqual(adapter._build_resolve_payload('user-sentiment-analysis', {})['max_staleness_hours'], 336)
+                bp_sb = adapter._build_bundle_payload('storyboard', {})
+                bp_voc = adapter._build_bundle_payload('voc-opportunity-insight', {})
+                self.assertEqual((bp_sb['max_staleness_hours'], bp_voc['max_staleness_hours']), (336, 336))
+                self.assertEqual(set(bp_sb.keys()), bundle_9_keys)
+
+        # (3) Explicit caller max_staleness_hours=48 overrides SAGE_BRIDGE_DEFAULT_MAX_STALENESS_HOURS="336"
+        with override_settings(SAGE_BRIDGE_DEFAULT_MAX_STALENESS_HOURS='336'):
+            for explicit, expected in ((48, 48), ('48', 48), (1, 1), (2160, 2160)):
+                with self.subTest(explicit=explicit):
+                    self.assertEqual(
+                        adapter._build_resolve_payload('content-review', {'max_staleness_hours': explicit})['max_staleness_hours'],
+                        expected,
+                    )
+                    self.assertEqual(
+                        adapter._build_bundle_payload('storyboard', {'max_staleness_hours': explicit})['max_staleness_hours'],
+                        expected,
+                    )
+
+        # (4) Invalid/empty/bool/out-of-range values in caller raw or settings env safely fall back to 720 / 168
+        invalid_values = ('', '   ', 'abc', True, False, 0, -1, 2161, 9999, '0', '-1', '2161', '9999')
+        with override_settings(SAGE_BRIDGE_DEFAULT_MAX_STALENESS_HOURS=''):
+            for bad in invalid_values:
+                with self.subTest(caller_bad=bad):
+                    self.assertEqual(
+                        adapter._build_resolve_payload('content-review', {'max_staleness_hours': bad})['max_staleness_hours'],
+                        720,
+                    )
+                    self.assertEqual(
+                        adapter._build_resolve_payload('user-sentiment-analysis', {'max_staleness_hours': bad})['max_staleness_hours'],
+                        168,
+                    )
+                    self.assertEqual(
+                        adapter._build_bundle_payload('storyboard', {'max_staleness_hours': bad})['max_staleness_hours'],
+                        168,
+                    )
+        for bad in invalid_values:
+            with self.subTest(env_bad=bad), override_settings(SAGE_BRIDGE_DEFAULT_MAX_STALENESS_HOURS=bad):
+                self.assertEqual(adapter._build_resolve_payload('content-review', {})['max_staleness_hours'], 720)
+                self.assertEqual(adapter._build_resolve_payload('user-sentiment-analysis', {})['max_staleness_hours'], 168)
+                self.assertEqual(adapter._build_bundle_payload('voc-opportunity-insight', {})['max_staleness_hours'], 168)
+                self.assertEqual(
+                    adapter._build_resolve_payload('content-review', {'max_staleness_hours': bad})['max_staleness_hours'],
+                    720,
+                )
