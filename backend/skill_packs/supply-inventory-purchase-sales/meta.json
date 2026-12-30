@@ -1,0 +1,72 @@
+{
+  "slug": "supply-inventory-purchase-sales",
+  "asset_kind": "skill",
+  "pinned_version": "1.0.0",
+  "capability_standard_version": "1.2.0",
+  "engine_interface_version": "skill-cv-v1",
+  "sanbao_bucket": "扩展",
+  "permission_tier": "read_only",
+  "automation_slot": false,
+  "billing_mode": "included_with_workspace",
+  "unit_price_credits": 0,
+  "min_plan_tier": "pro_plus",
+  "static_supply_state": "preparing",
+  "biz_domain_id": 3,
+  "problem_family": "fulfillment_reverse_logistics",
+  "interface_l4": "desktop_mount",
+  "skill_layer": "atomic",
+  "channels": [
+    "amazon",
+    "shopify_dtc",
+    "tiktok_shop"
+  ],
+  "markets": "*",
+  "category": "general",
+  "fixture_ref": "SYN0000101",
+  "clause_prefix": "SKL-BR-431",
+  "name_zh": "安全库存与滞销清仓：进销存三维动态追踪与在途库存追踪与全链路可视",
+  "name_en": "Supply Inventory Purchase Sales",
+  "summary_zh": "聚焦「安全库存与滞销清仓」细分实战场景，围绕安全库存与滞销清仓：进销存三维动态追踪与在途库存追踪与全链路可视执行只读证据核查、异常指标定位与边界核算，交付可落地的分级整改建议。",
+  "summary_en": "Read-only cross-border operational review for Supply Inventory Purchase Sales, enforcing evidence verification, deterministic calculation boundaries, and actionable next steps.",
+  "graph": {
+    "l2_zh": "库存健康与生命周期",
+    "l2_en": "Inventory Health & Lifecycle",
+    "l3_zh": "安全库存与滞销清仓：进销存三维动",
+    "l3_en": "Supply Inventory Purchase Sales",
+    "l4_zh": "安全库存与滞销清仓：进销存三维动态追踪与在途库存追踪与全链路可视",
+    "l4_en": "Supply Inventory Purchase Sales"
+  },
+  "not_done_zh": "仅提供只读诊断与方案建议，不直接修改店铺、广告、ERP 或支付后台配置，缺失关键数据时返回待补数结论。",
+  "not_done_en": "Read-only assessment only; does not modify storefront, advertising, ERP, or settlement settings directly, and halts on missing required inputs.",
+  "delivery": {
+    "seat_id": "AGT-017",
+    "duty_slot_ids": [],
+    "knowledge_evidence_tier": "K2",
+    "half_life_days": 180,
+    "required_calculators": [
+      "tiered_1688_procurement_quote"
+    ]
+  },
+  "_internal_trace_meta": {
+    "store_id": "ST-431",
+    "ssl_id": "SSL-431",
+    "wp_id": "WP-ST-431",
+    "soul_capability_ids": [
+      "D03-09",
+      "D03-10",
+      "D08-05"
+    ],
+    "batch": "wave_b3_s5",
+    "blueprint_id": "B1B-431",
+    "wave": "wave_b3",
+    "sub_batch": "wave_b3_s5",
+    "source_origin": "raw_ore_vein2",
+    "jtbd_ids": [
+      "W-5.3-03"
+    ],
+    "value_stream_ids": [
+      "BVS-03"
+    ],
+    "orchestrated_seat_ids": []
+  }
+}

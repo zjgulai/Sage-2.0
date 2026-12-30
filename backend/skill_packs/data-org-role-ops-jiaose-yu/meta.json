@@ -1,0 +1,73 @@
+{
+  "slug": "data-org-role-ops-jiaose-yu",
+  "asset_kind": "skill",
+  "pinned_version": "1.0.0",
+  "capability_standard_version": "1.2.0",
+  "engine_interface_version": "skill-cv-v1",
+  "sanbao_bucket": "扩展",
+  "permission_tier": "read_only",
+  "automation_slot": false,
+  "billing_mode": "included_with_workspace",
+  "unit_price_credits": 0,
+  "min_plan_tier": "pro_plus",
+  "static_supply_state": "preparing",
+  "biz_domain_id": 1,
+  "problem_family": "experiment_data_governance",
+  "interface_l4": "desktop_mount",
+  "skill_layer": "atomic",
+  "channels": [
+    "amazon",
+    "shopify_dtc",
+    "tiktok_shop"
+  ],
+  "markets": "*",
+  "category": "general",
+  "fixture_ref": "SYN0000101",
+  "clause_prefix": "SKL-BR-357",
+  "name_zh": "角色分工与组织架构章",
+  "name_en": "Data Org Role Ops Jiaose Yu",
+  "summary_zh": "聚焦「岗位组织与外包效能治理」细分实战场景，围绕角色分工与组织架构章执行只读证据核查、异常指标定位与边界核算，交付可落地的分级整改建议。",
+  "summary_en": "Read-only cross-border operational review for Data Org Role Ops Jiaose Yu, enforcing evidence verification, deterministic calculation boundaries, and actionable next steps.",
+  "graph": {
+    "l2_zh": "组织能力与岗位治理",
+    "l2_en": "Org Capability & Role Readiness",
+    "l3_zh": "角色分工与组织架构章",
+    "l3_en": "Data Org Role Ops",
+    "l4_zh": "角色分工与组织架构章",
+    "l4_en": "Data Org Role Ops Jiaose Yu"
+  },
+  "not_done_zh": "仅提供只读诊断与方案建议，不直接修改店铺、广告、ERP 或支付后台配置，缺失关键数据时返回待补数结论。",
+  "not_done_en": "Read-only assessment only; does not modify storefront, advertising, ERP, or settlement settings directly, and halts on missing required inputs.",
+  "delivery": {
+    "seat_id": "AGT-004",
+    "duty_slot_ids": [],
+    "knowledge_evidence_tier": "K2",
+    "half_life_days": 180,
+    "required_calculators": [
+      "gross_margin_breakeven_roas"
+    ]
+  },
+  "_internal_trace_meta": {
+    "store_id": "ST-357",
+    "ssl_id": "SSL-357",
+    "wp_id": "WP-ST-357",
+    "soul_capability_ids": [
+      "D01-10",
+      "D05-05",
+      "D05-10"
+    ],
+    "batch": "wave_b3_s2",
+    "blueprint_id": "B1B-357",
+    "wave": "wave_b3",
+    "sub_batch": "wave_b3_s2",
+    "source_origin": "raw_ore_vein2",
+    "jtbd_ids": [
+      "W-6.3-01"
+    ],
+    "value_stream_ids": [
+      "CVS-01",
+      "BVS-08"
+    ],
+    "orchestrated_seat_ids": []
+  }
+}
