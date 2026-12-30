@@ -41,11 +41,16 @@ class SkillTierDeniedError(PermissionError):
 def normalize_plan_tier(raw_code: Any) -> str:
     if not isinstance(raw_code, str):
         return 'free'
-    key = raw_code.strip().lower().replace(' ', '_')
+    key = raw_code.strip().lower().replace(' ', '_').replace('-', '_')
+    if ':' in key:
+        key = key.split(':', 1)[0].strip()
+    for suffix in ('_monthly', '_annual', '_yearly'):
+        if key.endswith(suffix):
+            key = key[: -len(suffix)]
+            break
     if key in _PLAN_CODE_ALIASES:
         return _PLAN_CODE_ALIASES[key]
-    compact = key.replace('-', '_')
-    return compact if compact in PLAN_TIER_ORDER else 'free'
+    return key if key in PLAN_TIER_ORDER else 'free'
 
 
 def resolve_account_highest_plan_tier(account: Any) -> str:
@@ -55,7 +60,14 @@ def resolve_account_highest_plan_tier(account: Any) -> str:
 
     best_tier, best_rank = 'free', PLAN_TIER_ORDER['free']
     for period in active_subscription_periods(account):
-        tier = normalize_plan_tier((getattr(period, 'snapshot', None) or {}).get('code'))
+        snapshot = getattr(period, 'snapshot', None) or {}
+        if not isinstance(snapshot, dict):
+            continue
+        raw_code = snapshot.get('code')
+        if not (isinstance(raw_code, str) and raw_code.strip()):
+            entitlements = snapshot.get('entitlements')
+            raw_code = entitlements.get('tier') if isinstance(entitlements, dict) else None
+        tier = normalize_plan_tier(raw_code)
         if PLAN_TIER_ORDER[tier] > best_rank:
             best_tier, best_rank = tier, PLAN_TIER_ORDER[tier]
     return best_tier

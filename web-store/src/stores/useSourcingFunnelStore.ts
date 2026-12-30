@@ -4,6 +4,7 @@ import type {
   DeclaredSupplyState,
   MarketplacePlatformKey,
 } from '../lib/catalog-data.ts';
+import type { PlanTierFilterKey } from '../lib/skill-starter-packs.ts';
 import type { AssetKind } from '../lib/static-slugs.ts';
 import { parseStrictBizDomainId } from '../lib/taxonomy-data.ts';
 import { registerAccountScopedReset } from './useSessionAccountStore.ts';
@@ -31,6 +32,15 @@ const WHITELISTED_DISCOVER_PARAMS = new Set<string>([
   'asset_kind',
   'biz_domain',
   'problem_family',
+  'plan_tier',
+]);
+
+const ALLOWED_PLAN_TIERS = new Set<string>([
+  'all',
+  'free',
+  'pro',
+  'pro_plus',
+  'ultra',
 ]);
 
 const ALLOWED_PLATFORMS = new Set<string>([
@@ -89,6 +99,7 @@ export interface ParsedDiscoverUrlResult {
   readonly assetKind: AssetKind | null;
   readonly bizDomainId: number | null;
   readonly problemFamilyId: string | null;
+  readonly planTier: PlanTierFilterKey;
   readonly cleanedSearch: string;
   readonly didSanitize: boolean;
 }
@@ -224,6 +235,18 @@ export function parseAndSanitizeDiscoverSearch(
     cleanParams.set('problem_family', problemFamilyId);
   }
 
+  const rawPlanTier = params.get('plan_tier');
+  const normalizedPlanTier = rawPlanTier?.trim().toLowerCase() ?? '';
+  const planTier: PlanTierFilterKey =
+    normalizedPlanTier && ALLOWED_PLAN_TIERS.has(normalizedPlanTier)
+      ? (normalizedPlanTier as PlanTierFilterKey)
+      : 'all';
+  if (rawPlanTier !== null && !ALLOWED_PLAN_TIERS.has(normalizedPlanTier)) {
+    didSanitize = true;
+  } else if (planTier !== 'all') {
+    cleanParams.set('plan_tier', planTier);
+  }
+
   const serialized = cleanParams.toString();
   return {
     matterRef,
@@ -235,6 +258,7 @@ export function parseAndSanitizeDiscoverSearch(
     assetKind,
     bizDomainId,
     problemFamilyId,
+    planTier,
     cleanedSearch: serialized ? `?${serialized}` : '',
     didSanitize,
   };
@@ -256,6 +280,7 @@ export interface SourcingFunnelState {
   readonly selectedBizDomainId: number | null;
   readonly selectedTaskKeyword: string | null;
   readonly selectedAssetKinds: readonly AssetKind[];
+  readonly selectedPlanTier: PlanTierFilterKey;
   readonly page: number;
   hydrateFromUrlSearch: (rawSearch: string) => ParsedDiscoverUrlResult;
   setMatterContext: (rawRef: string | null, rawTags?: readonly string[]) => void;
@@ -270,6 +295,7 @@ export interface SourcingFunnelState {
   selectProblemFamily: (id: string | null) => void;
   selectBizDomain: (domainId: number | null, taskKeyword?: string | null) => void;
   toggleAssetKind: (kind: AssetKind) => void;
+  selectPlanTier: (tier: PlanTierFilterKey) => void;
   setPage: (nextPage: number) => void;
   resetFilters: () => void;
 }
@@ -287,6 +313,7 @@ export const useSourcingFunnelStore = create<SourcingFunnelState>((set, get) => 
   selectedBizDomainId: null,
   selectedTaskKeyword: null,
   selectedAssetKinds: [],
+  selectedPlanTier: 'all',
   page: 1,
 
   hydrateFromUrlSearch(rawSearch) {
@@ -303,6 +330,7 @@ export const useSourcingFunnelStore = create<SourcingFunnelState>((set, get) => 
       selectedBizDomainId: parsed.bizDomainId,
       selectedProblemFamilyId: parsed.problemFamilyId,
       selectedTaskKeyword: null,
+      selectedPlanTier: parsed.planTier,
       page: 1,
     });
     return parsed;
@@ -436,6 +464,10 @@ export const useSourcingFunnelStore = create<SourcingFunnelState>((set, get) => 
     });
   },
 
+  selectPlanTier(tier) {
+    set({ selectedPlanTier: tier, page: 1 });
+  },
+
   setPage(nextPage) {
     set({ page: Math.max(1, Math.trunc(nextPage)) });
   },
@@ -450,6 +482,7 @@ export const useSourcingFunnelStore = create<SourcingFunnelState>((set, get) => 
       selectedBizDomainId: null,
       selectedTaskKeyword: null,
       selectedAssetKinds: [],
+      selectedPlanTier: 'all',
       matchTags: [],
       page: 1,
     });

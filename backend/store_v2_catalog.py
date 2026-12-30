@@ -819,7 +819,7 @@ def catalog_list(request: HttpRequest) -> JsonResponse:
             raise ValueError('INVALID_REQUEST')
 
         page = _parse_positive_int(params.get('page'), default=1, minimum=1, maximum=1000)
-        page_size = _parse_positive_int(params.get('page_size'), default=100, minimum=1, maximum=200)
+        page_size = _parse_positive_int(params.get('page_size'), default=200, minimum=1, maximum=300)
     except ValueError:
         return error(request, 'INVALID_REQUEST', 422, '查询参数不合法。')
 

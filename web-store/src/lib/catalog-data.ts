@@ -29,6 +29,10 @@ import type { AssetKind } from './static-slugs.ts';
 import { PROBLEM_FAMILIES } from './taxonomy-data.ts';
 import { mergeLiveCatalogItem } from './catalog-live-merge.ts';
 import { buildLiveCatalogItem } from './catalog-live-factory.ts';
+import {
+  matchesPlanTierFilter,
+  type PlanTierFilterKey,
+} from './skill-starter-packs.ts';
 
 export {
   evaluateDualGateStatus,
@@ -46,6 +50,7 @@ export {
   type DependencyNodeDto,
   type DualGateEvaluation,
   type MarketplacePlatformKey,
+  type PlanTierFilterKey,
   type RuntimeGateState,
   type SevenDimGateDto,
   type SolutionBundlePreviewDto,
@@ -104,6 +109,7 @@ export function filterCatalogAssets(
     readonly selectedBizDomainId: number | null;
     readonly selectedTaskKeyword: string | null;
     readonly selectedAssetKinds: readonly string[];
+    readonly selectedPlanTier?: PlanTierFilterKey | null;
   },
 ): CatalogAssetDto[] {
   const normalizedQuery = filters.query.trim().toLowerCase();
@@ -112,6 +118,13 @@ export function filterCatalogAssets(
     : null;
 
   return items.filter((item) => {
+    if (
+      filters.selectedPlanTier &&
+      filters.selectedPlanTier !== 'all' &&
+      !matchesPlanTierFilter(item, filters.selectedPlanTier)
+    ) {
+      return false;
+    }
     if (
       filters.selectedAssetKinds.length > 0 &&
       !filters.selectedAssetKinds.includes(item.asset_kind)
@@ -235,7 +248,7 @@ export async function fetchCatalogWithFallback(
 ): Promise<HydratedCatalogResult> {
   try {
     const resp = await storeFetchJson<CatalogPageResponse>(
-      `/api/store/v1/catalog?lang=${locale}&perspective=seller&page_size=100`,
+      `/api/store/v1/catalog?lang=${locale}&perspective=seller&page_size=200`,
       {
         method: 'GET',
         timeoutMs: 4_500,
@@ -257,7 +270,7 @@ export async function fetchCatalogWithFallback(
         : 1;
     for (let nextPage = 2; nextPage <= totalPages; nextPage += 1) {
       const pageResp = await storeFetchJson<CatalogPageResponse>(
-        `/api/store/v1/catalog?lang=${locale}&perspective=seller&page_size=100&page=${nextPage}`,
+        `/api/store/v1/catalog?lang=${locale}&perspective=seller&page_size=200&page=${nextPage}`,
         {
           method: 'GET',
           timeoutMs: 4_500,

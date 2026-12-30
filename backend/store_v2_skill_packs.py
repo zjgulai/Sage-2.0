@@ -117,6 +117,7 @@ def _validate_meta(dir_name: str, meta: Any) -> dict[str, Any]:
         (isinstance(ssl_id, str) and ssl_id.startswith('SSL-'), 'SSL_ID_INVALID'),
         (isinstance(wp_id, str) and wp_id.startswith('WP-ST-'), 'WP_ID_INVALID'),
         (_is_str_list(trace.get('soul_capability_ids')), 'SOUL_CAPS_INVALID'),
+        (isinstance(trace.get('batch', ''), str), 'BATCH_INVALID'),
     )
     for ok, err_code in trace_checks:
         if not ok:
@@ -175,7 +176,7 @@ def _to_registry_entry(meta: dict[str, Any]) -> dict[str, Any]:
         'not_done_zh': meta['not_done_zh'], 'not_done_en': meta['not_done_en'],
         '_internal_trace_meta': {
             'store_id': trace['store_id'], 'ssl_id': trace['ssl_id'], 'wp_id': trace['wp_id'],
-            'soul_capability_ids': list(trace['soul_capability_ids']), 'batch': trace.get('batch', ''),
+            'soul_capability_ids': list(trace['soul_capability_ids']), 'batch': str(trace.get('batch') or '').strip(),
             'store_ticket_code': trace['store_id'], 'domain_code': dom_code,
             'store_slice_code': trace['ssl_id'], 'capability_slice_code': trace['ssl_id'],
             'store_workpackage_code': trace['wp_id'], 'work_package_code': trace['wp_id'],
@@ -238,7 +239,7 @@ def get_skill_pack_roster_internal() -> dict[str, dict[str, Any]]:
             'seat_id': d['seat_id'], 'duty_slot_ids': tuple(d['duty_slot_ids']),
             'knowledge_evidence_tier': d['knowledge_evidence_tier'], 'half_life_days': d['half_life_days'],
             'store_id': t['store_id'], 'ssl_id': t['ssl_id'], 'wp_id': t['wp_id'],
-            'soul_capability_ids': tuple(t['soul_capability_ids']), 'batch': t.get('batch', ''), 'required_calculators': tuple(d.get('required_calculators') or ()),
+            'soul_capability_ids': tuple(t['soul_capability_ids']), 'batch': str(t.get('batch') or '').strip(), 'required_calculators': tuple(d.get('required_calculators') or ()),
         }
     return roster
 

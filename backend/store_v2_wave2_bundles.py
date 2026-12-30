@@ -1,23 +1,16 @@
 """Clean-Room Wave-2 `.sagepack` (Ed25519) & `SKILL.md` deterministic bundle pipeline.
 
-Guarantees 100% cross-product compatibility with:
-  - Sanbao `sagepack-bundle.ts` (`sage.sagepack.v1`, canonical JSON Ed25519 signature,
-    6-layer `ownershipScope="sage_pack"`, per-file SHA-256 & base64 integrity)
-  - Sanbao `skill-install.ts` & `skill-ast-scanner.ts` (4-layer AST security clean,
-    deterministic calculator binding, `INDETERMINATE_MISSING_INPUT` negative boundaries)
-  - Soul `sage-access-plan-v1.schema.json` (`PlanItem.artifact_delivery` & `PlanItem.seat_id`)
-
-Security rules:
-  - No production private key material in repository source.
-  - Production requires operator-injected `SAGE_STORE_SAGEPACK_PRIVATE_KEY_PEM` or
-    `SAGE_STORE_SAGEPACK_PRIVATE_KEY_FILE`; missing production keys fail closed.
-  - test/development use a fixed deterministic Ed25519 fixture seed so separate
-    workers produce identical signatures, public keys and artifact hashes.
+Compatible with Sanbao `sagepack-bundle.ts` (`sage.sagepack.v1`, `ownershipScope="sage_pack"`),
+`skill-install.ts` / `skill-ast-scanner.ts` (4-layer AST clean, `INDETERMINATE_MISSING_INPUT`),
+and Soul `sage-access-plan-v1.schema.json` (`PlanItem.artifact_delivery` / `seat_id`).
+Security: zero production private keys in source; production requires operator-injected
+`SAGE_STORE_SAGEPACK_PRIVATE_KEY_PEM` or `*_FILE` (fails closed); test/dev use a fixed seed.
 """
 
 from __future__ import annotations
 
 import base64
+from functools import lru_cache
 import hashlib
 import hmac
 import json
@@ -172,6 +165,7 @@ def reset_ephemeral_test_signing_key() -> None:
         _test_signing_key = None
     with _signing_key_cache_lock:
         _signing_key_cache = None
+    _cached_skill_bundle_tuple.cache_clear()
 
 
 @sensitive_variables('pem_env', 'pem_raw', 'loaded', 'key')
@@ -235,12 +229,8 @@ def build_signed_sagepack_bundle(
 ) -> dict[str, Any]:
     """Build Epoch 1.4 SagepackManifest + sibling canonical payload (no in-band trust anchors).
 
-    Byte-compatible with `../Sage/apps/sage-shell/src/main/knowledge/sagepack-bundle.ts`
-    and `sage-artifact-bundle-v1.schema.json`:
-      - manifest has only schema-allowed keys (no publicKeyPem / trustSelfSigned)
-      - Ed25519 signature covers canonicalJson(manifest without `signature`)
-      - payload is strict base64 of canonicalJson(SagepackPayload)
-      - artifact_sha256 = sha256(canonicalJson(sagepackBundle)) matching Sanbao hydration
+    Manifest has only schema-allowed keys; Ed25519 covers canonicalJson(manifest without `signature`);
+    payload is strict base64 of canonicalJson(SagepackPayload); artifact_sha256 matches Sanbao.
     """
     if not (1 <= len(files) <= SAGEPACK_MAX_FILES):
         raise ValueError('SAGEPACK_FILE_COUNT_INVALID')
@@ -344,14 +334,10 @@ def _contains_forbidden_trust_field(value: Any) -> bool:
 
 
 def verify_sagepack_bundle(bundle: dict[str, Any]) -> dict[str, Any]:
-    """Verify Epoch 1.4 sagepackBundle end-to-end using the compiled key ring only.
+    """Verify Epoch 1.4 sagepackBundle using compiled key ring only (no in-band trust fields).
 
-    Verification order (aligned with `sage-artifact-bundle-v1.schema.json`):
-      1. Reject any in-band trust field (pinnedPublicKeyPem/publicKeyPem/trustSelfSigned)
-      2. Resolve `manifest.signature.key_id` from SAGEPACK_OFFICIAL_PUBLIC_KEYS / test ring
-      3. Verify Ed25519 signature over canonical JSON of manifest without `signature`
-      4. Verify payload base64 + sha256 matches manifest.bundle_sha256
-      5. Verify payload files against manifest.files per-file SHA-256
+    Order: reject forbidden trust fields -> resolve key_id from trusted ring -> verify Ed25519
+    over unsigned canonical manifest -> check bundle_sha256 and per-file SHA-256 digests.
     """
     if not isinstance(bundle, dict):
         return {'ok': False, 'code': 'sagepack-bundle-invalid'}
@@ -618,10 +604,12 @@ def build_wave2_connector_bundle_payload(slug: str, pinned_version: str) -> dict
     )
 
 
-def build_wave2_skill_bundle_payload(slug: str, pinned_version: str) -> dict[str, Any] | None:
+@lru_cache(maxsize=512)
+def _cached_skill_bundle_tuple(slug: str, pinned_version: str) -> tuple[str, tuple[tuple[str, str], ...]] | None:
     spec = _CLEAN_ROOM_SKILL_SPECS.get(slug)
     if spec is None:
-        return build_data_driven_skill_bundle(slug, pinned_version)
+        raw = build_data_driven_skill_bundle(slug, pinned_version)
+        return None if raw is None else (raw['name'], tuple((f['path'], f['content']) for f in raw['files']))
     scopes_yaml = ', '.join(spec['applicable_scopes'])
     skill_md = (
         '---\n'
@@ -647,12 +635,24 @@ def build_wave2_skill_bundle_payload(slug: str, pinned_version: str) -> dict[str
         f"# {spec['name']}\n\n"
         f"{spec['body']}"
     )
+    return spec['name'], (('SKILL.md', skill_md),)
+
+
+def build_wave2_skill_bundle_payload(slug: str, pinned_version: str) -> dict[str, Any] | None:
+    cached = _cached_skill_bundle_tuple(slug, pinned_version)
+    if cached is None:
+        return None
+    name, files_tuple = cached
+    if slug in _CLEAN_ROOM_SKILL_SPECS:
+        ver = pinned_version
+    elif isinstance(pinned_version, str) and pinned_version.strip():
+        ver = pinned_version.strip()
+    else:
+        raw = build_data_driven_skill_bundle(slug, pinned_version)
+        ver = raw['pinned_version'] if raw is not None else pinned_version
     return {
-        'slug': slug,
-        'asset_kind': 'skill',
-        'pinned_version': pinned_version,
-        'name': spec['name'],
-        'files': [{'path': 'SKILL.md', 'content': skill_md}],
+        'slug': slug, 'asset_kind': 'skill', 'pinned_version': ver, 'name': name,
+        'files': [{'path': p, 'content': c} for p, c in files_tuple],
     }
 
 

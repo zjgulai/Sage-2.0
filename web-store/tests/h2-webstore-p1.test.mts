@@ -24,6 +24,16 @@ import {
   formatRunStateLabel,
 } from '../src/lib/formatters.ts';
 import {
+  SKILL_STARTER_PACKS,
+  STARTER_PACK_MAX_ITEMS,
+  matchesPlanTierFilter,
+  resolveSkillStarterPacks,
+} from '../src/lib/skill-starter-packs.ts';
+import {
+  parseAndSanitizeDiscoverSearch,
+  useSourcingFunnelStore,
+} from '../src/stores/useSourcingFunnelStore.ts';
+import {
   resetRuntimeConsoleStoreForTest,
   useRuntimeConsoleStore,
 } from '../src/stores/useRuntimeConsoleStore.ts';
@@ -641,19 +651,19 @@ test('Wave S-2A full-union catalog pagination, biz_domain alignment, wave & tier
     requestedUrls.push(url);
     if (url.includes('page=2')) {
       return jsonResponse({
-        pagination: { page: 2, page_size: 100, total_pages: 2 },
+        pagination: { page: 2, page_size: 200, total_pages: 2 },
         items: [liveGapSkill],
       });
     }
     return jsonResponse({
-      pagination: { page: 1, page_size: 100, total_pages: 2 },
+      pagination: { page: 1, page_size: 200, total_pages: 2 },
       items: [liveSkill, liveRunnableSkill],
     });
   };
   const union = await fetchCatalogWithFallback('zh', pagedFetch);
   assert.equal(union.source, 'live_api');
   assert.equal(requestedUrls.length, 2);
-  assert.ok(requestedUrls[0]?.includes('page_size=100'));
+  assert.ok(requestedUrls[0]?.includes('page_size=200'));
   assert.ok(requestedUrls[1]?.includes('page=2'));
   assert.equal(union.items.length, SYNTHETIC_CATALOG_ITEMS.length + 3);
   const canary = union.items.find((i) => i.slug === 'customer-review-evidence-audit');
@@ -704,4 +714,101 @@ test('Wave S-2A live detail resolver and zero-404 card routing', async () => {
   assert.match(discoverSrc, /data-kind-count-pills="true"/);
   assert.match(discoverSrc, /item\.declared_supply_state !== 'explicit_gap'/);
   assert.equal(discoverSrc.includes('matchingWave1Count'), false);
+});
+
+test('starter packs filter runnable skills, auto-expand prefixes, split tier lock, and honor plan_tier filter', () => {
+  const base = SYNTHETIC_CATALOG_ITEMS[0]!;
+  const makeSkill = (slug: string, tier: string, unlocked: boolean, state: 'runnable' | 'preparing' | 'explicit_gap' = 'runnable') => ({
+    ...base,
+    slug,
+    canonical_slug: slug,
+    aliases: [],
+    asset_kind: 'skill' as const,
+    declared_supply_state: state,
+    runtime_gate_state: state === 'runnable' ? ('runnable' as const) : ('preparing' as const),
+    required_plan_tier: tier,
+    tier_unlocked: unlocked,
+  });
+  const catalog = [
+    { ...base, slug: 'rd-workflow-ignored', canonical_slug: 'rd-workflow-ignored', asset_kind: 'workflow' as const, declared_supply_state: 'runnable' as const },
+    makeSkill('category-size-concentration-check', 'free', true),
+    makeSkill('niche-demand-entry-scorer', 'pro', false),
+    makeSkill('hero-image-click-hierarchy-brief', 'pro_plus', false, 'preparing'),
+    makeSkill('rd-gap-ignored', 'free', true, 'explicit_gap'),
+    makeSkill('guard-auto-1', 'ultra', false),
+    makeSkill('crm-auto-1', 'teams', false),
+    makeSkill('scm-auto-1', 'pro_plus', true),
+    makeSkill('ceo-auto-1', 'enterprise', false),
+    ...Array.from({ length: 28 }, (_, i) => makeSkill(`omni-extra-${i}`, 'pro', i % 2 === 0)),
+  ];
+
+  assert.equal(SKILL_STARTER_PACKS.length, 8);
+  assert.equal(new Set(SKILL_STARTER_PACKS.map((p) => p.id)).size, 8);
+  assert.ok(STARTER_PACK_MAX_ITEMS <= 28);
+
+  const resolved = resolveSkillStarterPacks(catalog);
+  const amazon = resolved.find((p) => p.id === 'amazon-bestseller-kit')!;
+  assert.equal(amazon.allRunnableSkills.length, STARTER_PACK_MAX_ITEMS);
+  assert.equal(amazon.allRunnableSkills[0]?.slug, 'category-size-concentration-check');
+  assert.equal(amazon.allRunnableSkills[1]?.slug, 'niche-demand-entry-scorer');
+  assert.ok(amazon.allRunnableSkills.every((s) => s.asset_kind === 'skill' && s.declared_supply_state === 'runnable'));
+  assert.ok(amazon.installableSkills.every((s) => s.tier_unlocked !== false));
+  assert.ok(amazon.lockedUpgradeSkills.every((s) => s.tier_unlocked === false));
+  assert.equal(amazon.installableSkills.length + amazon.lockedUpgradeSkills.length, amazon.allRunnableSkills.length);
+  assert.ok(resolved.find((p) => p.id === 'eu-us-compliance-shield-kit')!.allRunnableSkills.some((s) => s.slug === 'guard-auto-1'));
+  assert.ok(resolved.find((p) => p.id === 'tiktok-viral-creator-kit')!.allRunnableSkills.some((s) => s.slug === 'crm-auto-1'));
+  assert.ok(resolved.find((p) => p.id === 'supply-chain-qc-warehouse-kit')!.allRunnableSkills.some((s) => s.slug === 'scm-auto-1'));
+  assert.ok(resolved.find((p) => p.id === 'executive-command-center-kit')!.allRunnableSkills.some((s) => s.slug === 'ceo-auto-1'));
+
+  const baseFilter = {
+    query: '',
+    matchTags: [],
+    selectedPlatforms: [],
+    selectedSupplyStates: [],
+    selectedActionTiers: [],
+    selectedProblemFamilyId: null,
+    selectedBizDomainId: null,
+    selectedTaskKeyword: null,
+    selectedAssetKinds: ['skill'],
+  };
+  assert.equal(filterCatalogAssets(catalog, { ...baseFilter, selectedPlanTier: 'free' }).length, 2);
+  assert.equal(filterCatalogAssets(catalog, { ...baseFilter, selectedPlanTier: 'pro' }).length, 29);
+  assert.equal(filterCatalogAssets(catalog, { ...baseFilter, selectedPlanTier: 'pro_plus' }).length, 2);
+  assert.deepEqual(
+    filterCatalogAssets(catalog, { ...baseFilter, selectedPlanTier: 'ultra' }).map((s) => s.slug),
+    ['guard-auto-1', 'crm-auto-1', 'ceo-auto-1'],
+  );
+  assert.equal(matchesPlanTierFilter(makeSkill('t-check', 'teams', false), 'ultra'), true);
+
+  assert.equal(parseAndSanitizeDiscoverSearch('?plan_tier=pro_plus').planTier, 'pro_plus');
+  const badTier = parseAndSanitizeDiscoverSearch('?plan_tier=bogus');
+  assert.equal(badTier.planTier, 'all');
+  assert.equal(badTier.didSanitize, true);
+  useSourcingFunnelStore.getState().selectPlanTier('ultra');
+  assert.equal(useSourcingFunnelStore.getState().selectedPlanTier, 'ultra');
+  useSourcingFunnelStore.getState().resetFilters();
+  assert.equal(useSourcingFunnelStore.getState().selectedPlanTier, 'all');
+
+  const packLibSrc = readSource('../src/lib/skill-starter-packs.ts');
+  const packViewSrc = readSource('../src/components/catalog/SkillStarterPacksSection.tsx');
+  const messagesSrc = readSource('../src/locales/discover.messages.ts');
+  const zhBlock = messagesSrc.slice(messagesSrc.indexOf('zh:'), messagesSrc.indexOf('\n  en:'));
+  const starterZhStart = zhBlock.indexOf('planTierFilterAria:');
+  const starterZhSlice = zhBlock.slice(starterZhStart, zhBlock.indexOf('zeroResult:', starterZhStart));
+  for (const banned of [
+    /\bST-[A-Z0-9-]+\b/, /\bD(?:0[1-9]|10)(?:-[A-Z0-9]+)?\b/, /\bSCN-[A-Z0-9-]+\b/,
+    /\bBVS-[A-Z0-9-]+\b/, /\bCVS-[A-Z0-9-]+\b/, /\bK[0-8](?:-[A-Z0-9]+)?\b/,
+    /\bWP-[A-Z0-9-]+\b/, /\bOperatingScope\b/, /\bAGT-[A-Z0-9-]+\b/, /\bMGT-[A-Z0-9-]+\b/,
+    /\bDUTY-[A-Z0-9-]+\b/, /\bUD-[A-Z0-9-]+\b/, /\bGAP-[A-Z0-9-]+\b/, /\bORV-[A-Z0-9-]+\b/,
+    /\bFLOW-[A-Z0-9-]+\b/, /\bSRC-[A-Z0-9-]+\b/, /\bBOS\b/, /SV-Agent/, /AD Agent/,
+    /AD-Growth/, /paper_to_skills/, /paper2skills/, /cost_micros/, /\bMCP\b/, /JSON-RPC/i,
+    /\bCordis\b/, /\bB0[A-Z0-9]{8}\b/,
+  ]) {
+    assert.equal(banned.test(packLibSrc), false, `packLib leaked ${banned}`);
+    assert.equal(banned.test(packViewSrc), false, `packView leaked ${banned}`);
+  }
+  for (const zhBanned of [/standalone/i, /(?:^|[^a-z])wave(?:[^a-z]|$)/i, /json-rpc/i, /(?:^|[^a-z])ttl(?:[^a-z]|$)/i, /\bmcp\b/i]) {
+    assert.equal(zhBanned.test(starterZhSlice), false, `zh starter copy leaked ${zhBanned}`);
+  }
+  assert.equal(/gradient|bg-gradient-to-/.test(packViewSrc), false);
 });

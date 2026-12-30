@@ -315,11 +315,11 @@ def _audit_live_seller_apis() -> int:
             seeded = seed_synthetic_store_v1(fixture_payload)
 
             anon_client = Client()
-            cat_boot = anon_client.get('/api/store/v1/catalog?page_size=200', HTTP_HOST='127.0.0.1')
+            cat_boot = anon_client.get('/api/store/v1/catalog?page_size=300', HTTP_HOST='127.0.0.1')
             if cat_boot.status_code != 200:
                 raise CircuitBreakerFailure(
                     'GATE_4_D04_05_SELLER_CODE_LEAK',
-                    f'Anonymous GET /api/store/v1/catalog?page_size=200 returned HTTP {cat_boot.status_code}',
+                    f'Anonymous GET /api/store/v1/catalog?page_size=300 returned HTTP {cat_boot.status_code}',
                 )
             cat_boot_json = cat_boot.json()
             catalog_slugs = [row['slug'] for row in cat_boot_json.get('items', [])]
@@ -331,7 +331,7 @@ def _audit_live_seller_apis() -> int:
                 )
             endpoints = [
                 '/api/store/v1/catalog',
-                '/api/store/v1/catalog?page_size=200',
+                '/api/store/v1/catalog?page_size=300',
                 '/api/store/v1/catalog?lang=en',
                 '/api/store/v1/catalog?perspective=architecture',
                 '/api/store/v1/gaps/registry',

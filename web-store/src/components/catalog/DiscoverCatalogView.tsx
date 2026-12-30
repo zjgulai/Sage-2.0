@@ -15,9 +15,11 @@ import {
 } from '@/lib/catalog-data';
 import { localizeHref, pickLocale, type Locale } from '@/lib/i18n';
 import type { AssetKind } from '@/lib/static-slugs';
-import { SIX_ASSET_CLASSES } from '@/lib/taxonomy-data';
+import { SIX_ASSET_CLASSES, TEN_BUSINESS_DOMAINS } from '@/lib/taxonomy-data';
+import { PLAN_TIER_FILTER_KEYS } from '@/lib/skill-starter-packs';
 import { DISCOVER_MESSAGES } from '@/locales/discover.messages';
 import { CapabilityCard } from '@/components/catalog/CapabilityCard';
+import { SkillStarterPacksSection } from '@/components/catalog/SkillStarterPacksSection';
 import { StickyCompareDock } from '@/components/catalog/StickyCompareDock';
 import { SourcingContextBanner } from '@/components/funnel/SourcingContextBanner';
 import { TabbedFacetNavigator } from '@/components/funnel/TabbedFacetNavigator';
@@ -72,6 +74,7 @@ export function DiscoverCatalogView({
   const selectedBizDomainId = useSourcingFunnelStore((s) => s.selectedBizDomainId);
   const selectedTaskKeyword = useSourcingFunnelStore((s) => s.selectedTaskKeyword);
   const selectedAssetKinds = useSourcingFunnelStore((s) => s.selectedAssetKinds);
+  const selectedPlanTier = useSourcingFunnelStore((s) => s.selectedPlanTier);
   const page = useSourcingFunnelStore((s) => s.page);
 
   const hydrateFromUrlSearch = useSourcingFunnelStore(
@@ -82,6 +85,8 @@ export function DiscoverCatalogView({
   const toggleSupplyState = useSourcingFunnelStore((s) => s.toggleSupplyState);
   const toggleActionTier = useSourcingFunnelStore((s) => s.toggleActionTier);
   const toggleAssetKind = useSourcingFunnelStore((s) => s.toggleAssetKind);
+  const selectBizDomain = useSourcingFunnelStore((s) => s.selectBizDomain);
+  const selectPlanTier = useSourcingFunnelStore((s) => s.selectPlanTier);
   const setPage = useSourcingFunnelStore((s) => s.setPage);
   const resetFilters = useSourcingFunnelStore((s) => s.resetFilters);
 
@@ -163,6 +168,7 @@ export function DiscoverCatalogView({
         selectedBizDomainId,
         selectedTaskKeyword,
         selectedAssetKinds,
+        selectedPlanTier,
       }),
     [
       catalogItems,
@@ -175,6 +181,7 @@ export function DiscoverCatalogView({
       selectedBizDomainId,
       selectedTaskKeyword,
       selectedAssetKinds,
+      selectedPlanTier,
     ],
   );
 
@@ -218,7 +225,8 @@ export function DiscoverCatalogView({
     selectedProblemFamilyId !== null ||
     selectedBizDomainId !== null ||
     selectedTaskKeyword !== null ||
-    selectedAssetKinds.length > 0;
+    selectedAssetKinds.length > 0 ||
+    selectedPlanTier !== 'all';
 
   const showZeroWave1ReserveCatch =
     filteredItems.length === 0 ||
@@ -428,6 +436,84 @@ export function DiscoverCatalogView({
           );
         })}
       </div>
+
+      {/* Subscription Tier & Business Scenario Domain Quick Pills */}
+      <div className="space-y-2">
+        <div
+          role="group"
+          aria-label={dict.cards.planTierFilterAria}
+          data-plan-tier-pills="true"
+          className="flex flex-wrap items-center gap-1.5 text-xs"
+        >
+          <span className="mr-0.5 text-[11px] text-on-surface-muted">
+            {dict.cards.planTierFilterLabel}:
+          </span>
+          {PLAN_TIER_FILTER_KEYS.map((tier) => {
+            const active = selectedPlanTier === tier;
+            return (
+              <button
+                key={tier}
+                type="button"
+                aria-pressed={active}
+                data-plan-tier-pill={tier}
+                onClick={() => selectPlanTier(tier)}
+                className={`inline-flex min-h-[30px] items-center rounded-full border px-3 py-0.5 font-medium spring-transition ${
+                  active
+                    ? 'border-primary bg-surface-tint text-primary-text'
+                    : 'border-border bg-surface text-on-surface-muted hover:text-on-surface'
+                }`}
+              >
+                {dict.cards.planTierLabels[tier]}
+              </button>
+            );
+          })}
+        </div>
+
+        <div
+          role="group"
+          aria-label={dict.cards.domainFilterAria}
+          data-biz-domain-pills="true"
+          className="flex flex-wrap items-center gap-1.5 text-xs"
+        >
+          <span className="mr-0.5 text-[11px] text-on-surface-muted">
+            {dict.cards.domainFilterLabel}:
+          </span>
+          <button
+            type="button"
+            aria-pressed={selectedBizDomainId === null}
+            onClick={() => selectBizDomain(null, null)}
+            className={`inline-flex min-h-[30px] items-center rounded-full border px-3 py-0.5 font-medium spring-transition ${
+              selectedBizDomainId === null
+                ? 'border-primary bg-surface-tint text-primary-text'
+                : 'border-border bg-surface text-on-surface-muted hover:text-on-surface'
+            }`}
+          >
+            {dict.cards.domainAllLabel}
+          </button>
+          {TEN_BUSINESS_DOMAINS.map((domain) => {
+            const active = selectedBizDomainId === domain.id;
+            return (
+              <button
+                key={domain.id}
+                type="button"
+                aria-pressed={active}
+                data-biz-domain-pill={domain.id}
+                onClick={() => selectBizDomain(active ? null : domain.id, null)}
+                className={`inline-flex min-h-[30px] items-center rounded-full border px-3 py-0.5 font-medium spring-transition ${
+                  active
+                    ? 'border-primary bg-surface-tint text-primary-text'
+                    : 'border-border bg-surface text-on-surface-muted hover:text-on-surface'
+                }`}
+              >
+                {locale === 'en' ? domain.labelEn : domain.labelZh}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* 8 Scenario Skill Starter Packs */}
+      <SkillStarterPacksSection locale={locale} catalogItems={catalogItems} />
 
       {/* ③ Search 0-Result Intelligent Wave 2 Reserve Catch Card */}
       {showZeroWave1ReserveCatch && (
