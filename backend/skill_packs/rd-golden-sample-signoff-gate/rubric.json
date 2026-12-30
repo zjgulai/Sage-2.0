@@ -1,0 +1,40 @@
+{
+  "schema_version": "1.0",
+  "skill_id": "rd-golden-sample-signoff-gate",
+  "permission_tier": "read_only",
+  "write_risk_level": "WR-L0",
+  "dimensions": [
+    {
+      "id": "DIM-1",
+      "name_zh": "封样份数与编号可追溯",
+      "weight": 25,
+      "pass_criteria": "品牌留存、工厂留存与验货对照至少三套实物封样齐全，封签唯一编号与签署日期一致。",
+      "warn_criteria": "仅具备两套实物封样，但补充了全角度基准照片与物料批次档案。",
+      "block_criteria": "缺乏物理封样实物，仅依赖即时通讯照片或口头印象作大货基准。"
+    },
+    {
+      "id": "DIM-2",
+      "name_zh": "材质与性能证据核验",
+      "weight": 30,
+      "pass_criteria": "逐项核对材质牌号证明、表面色号容许差、关键性能实测读数及产线自报与实测对账。",
+      "warn_criteria": "核心性能指标已实测，少量表面纹理或哑光光泽项缺量化限度。",
+      "block_criteria": "缺失关键材料证明或核心性能测试报告，或存在未经披露的换料。"
+    },
+    {
+      "id": "DIM-3",
+      "name_zh": "条码警示与附件齐套",
+      "weight": 25,
+      "pass_criteria": "核验目的国语种警示标、合规图标、产地标、说明书、配件数量与平台条码实扫通过率。",
+      "warn_criteria": "主标签与条码已查验，遗漏 1 份非强制保养折页的版面核对。",
+      "block_criteria": "跳过合规贴标、安全警示语或条码唯一性与可扫描性检验。"
+    },
+    {
+      "id": "DIM-4",
+      "name_zh": "偏差签收与防私改条款",
+      "weight": 20,
+      "pass_criteria": "所有已知微小偏差均有书面让步签字，明令放行后任何改动须走变更审批并重新封样。",
+      "warn_criteria": "具备变更冻结声明，未细化私自换料对应的冻结与返工约束。",
+      "block_criteria": "默许口头同意边量产边调整工艺，缺失正式封样冻结条款。"
+    }
+  ]
+}

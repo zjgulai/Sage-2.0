@@ -1,0 +1,40 @@
+{
+  "schema_version": "1.0",
+  "skill_id": "rd-generation-transition-phaseout",
+  "permission_tier": "read_only",
+  "write_risk_level": "WR-L0",
+  "dimensions": [
+    {
+      "id": "DIM-1",
+      "name_zh": "清完日与上市日对齐",
+      "weight": 30,
+      "pass_criteria": "基于老款可售在途库存与剔除大促后的自然流速倒排周级表，衔接期预留安全缓冲周。",
+      "warn_criteria": "梳理出新旧切换大致顺序，但缺少周级排产、到仓与测试重叠明细。",
+      "block_criteria": "未核对交期导致老款提前断档数月，或两代并行严重积压滞销半年。"
+    },
+    {
+      "id": "DIM-2",
+      "name_zh": "定价梯度与流量承接",
+      "weight": 25,
+      "pass_criteria": "明确老款阶梯清货价、新品承接定价、投放预算转移节点，并严禁违规合并不同款评价。",
+      "warn_criteria": "给出新老两代建议价格梯度，但缺站内推广流量按周切换比例表。",
+      "block_criteria": "诱导通过违规合并不同功能型号页面来借用评价，或无梯度自相蚕食。"
+    },
+    {
+      "id": "DIM-3",
+      "name_zh": "停产尾批配件预留",
+      "weight": 25,
+      "pass_criteria": "按老款在保余量估算尾期售后备件数量，同步明确老款停补截止日与模具封存保养安排。",
+      "warn_criteria": "提及需预留老款维修件，但尚未给出具体件数与模具处置责任人。",
+      "block_criteria": "老款断供收口时未留存任何质保配件或模具直接遗弃失管。"
+    },
+    {
+      "id": "DIM-4",
+      "name_zh": "清仓折价与减值可控",
+      "weight": 20,
+      "pass_criteria": "调用毛利保本核算器核定清货底价、推广回报红线及降价损失与长期仓储占资对比。",
+      "warn_criteria": "算出预期折价清货毛利，暂未对比拖延至旺季高仓储费的持有损失。",
+      "block_criteria": "盲目长期维持原价导致周转瘫痪，未评估库存减值计提与弃置代价。"
+    }
+  ]
+}

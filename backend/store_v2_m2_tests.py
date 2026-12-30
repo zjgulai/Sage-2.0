@@ -158,7 +158,7 @@ class StoreV2CatalogAndRedactionTests(TestCase):
         self.assertGreaterEqual(len(staff_json['items']), 20)
         for item in staff_json['items']:
             self.assertIn('trace_meta', item)
-            self.assertTrue(item['trace_meta']['store_ticket_code'].startswith('ST-0'))
+            self.assertTrue(item['trace_meta']['store_ticket_code'].startswith('ST-'))
             self.assertTrue(item['trace_meta']['work_package_code'].startswith('WP-'))
 
         # 4. Outbound redaction circuit breaker trips immediately in test mode on polluted strings

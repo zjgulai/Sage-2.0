@@ -1,0 +1,58 @@
+{
+  "slug": "omni-shopify-checkout-abandon-diag",
+  "asset_kind": "skill",
+  "pinned_version": "1.0.0",
+  "capability_standard_version": "1.2.0",
+  "engine_interface_version": "skill-cv-v1",
+  "sanbao_bucket": "扩展",
+  "permission_tier": "read_only",
+  "automation_slot": false,
+  "billing_mode": "included_with_workspace",
+  "unit_price_credits": 0,
+  "min_plan_tier": "pro",
+  "static_supply_state": "preparing",
+  "biz_domain_id": 4,
+  "problem_family": "omnichannel_b2b_retail",
+  "interface_l4": "desktop_mount",
+  "channels": [
+    "shopify",
+    "meta_ads",
+    "google_ads"
+  ],
+  "markets": "*",
+  "fixture_ref": "SYN0000101",
+  "clause_prefix": "SKL-OMNI-03",
+  "name_zh": "独立站结账流程弃单漏斗诊断",
+  "name_en": "Shopify Checkout Abandonment Funnel Diagnosis",
+  "summary_zh": "分段拆解加购到付款成功之间的运费惊喜、税费跳出、支付方式缺失、加载延迟与表单繁琐五类卡点，排定修复收益顺序。",
+  "summary_en": "Pinpoints checkout drop-off drivers across surprise shipping, tax shocks, missing payment options, load lag, and form friction, ranking highest-lift fixes.",
+  "graph": {
+    "l2_zh": "全渠道与零售拓展",
+    "l2_en": "Omnichannel & B2B Retail",
+    "l3_zh": "独立站经营提效",
+    "l3_en": "DTC Storefront Optimization",
+    "l4_zh": "结账弃单漏斗诊断",
+    "l4_en": "Checkout Abandonment Audit"
+  },
+  "not_done_zh": "不自动修改独立站线上主题代码或收款网关配置，不承诺固定转化涨幅。",
+  "not_done_en": "Does not edit live storefront theme code or payment gateways automatically, nor promise fixed conversion lifts.",
+  "delivery": {
+    "seat_id": "AGT-023",
+    "duty_slot_ids": [],
+    "knowledge_evidence_tier": "K2",
+    "half_life_days": 120,
+    "required_calculators": []
+  },
+  "_internal_trace_meta": {
+    "store_id": "ST-129",
+    "ssl_id": "SSL-129",
+    "wp_id": "WP-ST-129",
+    "soul_capability_ids": [
+      "D02-04",
+      "D04-04",
+      "D10-01"
+    ],
+    "batch": "batch3b",
+    "blueprint_id": "S3-10.3"
+  }
+}

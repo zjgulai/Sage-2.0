@@ -1,0 +1,59 @@
+{
+  "slug": "ceo-cross-dept-goal-arbitration",
+  "asset_kind": "skill",
+  "pinned_version": "1.0.0",
+  "capability_standard_version": "1.2.0",
+  "engine_interface_version": "skill-cv-v1",
+  "sanbao_bucket": "扩展",
+  "permission_tier": "read_only",
+  "automation_slot": false,
+  "billing_mode": "included_with_workspace",
+  "unit_price_credits": 0,
+  "min_plan_tier": "ultra",
+  "static_supply_state": "preparing",
+  "biz_domain_id": 1,
+  "problem_family": "executive_strategy",
+  "interface_l4": "desktop_mount",
+  "channels": [
+    "amazon",
+    "shopify",
+    "tiktok_shop"
+  ],
+  "markets": "*",
+  "fixture_ref": "SYN0000101",
+  "clause_prefix": "SKL-CEO-11",
+  "name_zh": "跨部门目标冲突仲裁与资源分配",
+  "name_en": "Cross-Department Goal Arbitration and Resource Split",
+  "summary_zh": "当增长部门要冲量、财务要保现金、供应端要降备货时，用统一毛利与风险底线裁定优先级，产出可签署的平衡方案。",
+  "summary_en": "Resolves conflicts between growth volume, finance cash protection, and inventory conservatism using shared margin and risk guardrails.",
+  "graph": {
+    "l2_zh": "经营战略与目标",
+    "l2_en": "Executive Strategy & Targets",
+    "l3_zh": "组织目标协同",
+    "l3_en": "Goal Alignment",
+    "l4_zh": "跨部门优先级仲裁",
+    "l4_en": "Cross-Team Arbitration"
+  },
+  "not_done_zh": "不代替老板做股权或人事任免决定，不绕开合规红线向销售让步。",
+  "not_done_en": "Does not make equity or HR termination decisions, nor override compliance boundaries for short-term sales.",
+  "delivery": {
+    "seat_id": "AGT-001",
+    "duty_slot_ids": [],
+    "knowledge_evidence_tier": "K2",
+    "half_life_days": 180,
+    "required_calculators": []
+  },
+  "_internal_trace_meta": {
+    "store_id": "ST-101",
+    "ssl_id": "SSL-101",
+    "wp_id": "WP-ST-101",
+    "soul_capability_ids": [
+      "D03-04",
+      "D05-07",
+      "D07-03",
+      "D09-06"
+    ],
+    "batch": "batch3a",
+    "blueprint_id": "S3-7.11"
+  }
+}

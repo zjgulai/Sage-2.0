@@ -1,0 +1,63 @@
+{
+  "slug": "ceo-peak-promo-war-room",
+  "asset_kind": "skill",
+  "pinned_version": "1.0.0",
+  "capability_standard_version": "1.2.0",
+  "engine_interface_version": "skill-cv-v1",
+  "sanbao_bucket": "扩展",
+  "permission_tier": "read_only",
+  "automation_slot": false,
+  "billing_mode": "included_with_workspace",
+  "unit_price_credits": 0,
+  "min_plan_tier": "ultra",
+  "static_supply_state": "preparing",
+  "biz_domain_id": 1,
+  "problem_family": "executive_strategy",
+  "interface_l4": "desktop_mount",
+  "channels": [
+    "amazon",
+    "shopify",
+    "tiktok_shop",
+    "meta_ads",
+    "tiktok_ads"
+  ],
+  "markets": "*",
+  "fixture_ref": "SYN0000101",
+  "clause_prefix": "SKL-CEO-05",
+  "name_zh": "大促全盘作战室统筹与止损指挥",
+  "name_en": "Peak Promotion War Room Command and Stop-Loss",
+  "summary_zh": "在大促前、中、后三阶段统筹商品、投放、库存、客服与资金节奏，设立异常熔断阈值与跨部门即时联动表。",
+  "summary_en": "Coordinates product, media, inventory, service, and cash across pre-, during-, and post-peak windows with clear circuit breakers and escalation rules.",
+  "graph": {
+    "l2_zh": "经营战略与目标",
+    "l2_en": "Executive Strategy & Targets",
+    "l3_zh": "跨部门战役指挥",
+    "l3_en": "Cross-Team Campaign Command",
+    "l4_zh": "大促统筹与熔断",
+    "l4_en": "Peak War Room & Brakes"
+  },
+  "not_done_zh": "不自动修改线上折扣价或预算上限，不跳过财务对叠加折扣底价的签核。",
+  "not_done_en": "Does not auto-edit live discounts or budget caps, nor bypass finance sign-off on stacked promo floors.",
+  "delivery": {
+    "seat_id": "AGT-002",
+    "duty_slot_ids": [],
+    "knowledge_evidence_tier": "K2",
+    "half_life_days": 120,
+    "required_calculators": [
+      "gross_margin_breakeven_roas"
+    ]
+  },
+  "_internal_trace_meta": {
+    "store_id": "ST-095",
+    "ssl_id": "SSL-95",
+    "wp_id": "WP-ST-095",
+    "soul_capability_ids": [
+      "D02-04",
+      "D02-05",
+      "D03-09",
+      "D03-10"
+    ],
+    "batch": "batch3a",
+    "blueprint_id": "S3-7.5"
+  }
+}

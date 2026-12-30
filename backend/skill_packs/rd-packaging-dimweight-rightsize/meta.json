@@ -1,0 +1,60 @@
+{
+  "slug": "rd-packaging-dimweight-rightsize",
+  "asset_kind": "skill",
+  "pinned_version": "1.0.0",
+  "capability_standard_version": "1.2.0",
+  "engine_interface_version": "skill-cv-v1",
+  "sanbao_bucket": "扩展",
+  "permission_tier": "read_only",
+  "automation_slot": false,
+  "billing_mode": "included_with_workspace",
+  "unit_price_credits": 0,
+  "min_plan_tier": "pro_plus",
+  "static_supply_state": "preparing",
+  "biz_domain_id": 2,
+  "problem_family": "product_engineering_qa",
+  "interface_l4": "desktop_mount",
+  "channels": [
+    "amazon",
+    "shopify",
+    "tiktok_shop"
+  ],
+  "markets": "*",
+  "fixture_ref": "SYN0000101",
+  "clause_prefix": "SKL-RD-03",
+  "name_zh": "包装防超尺寸跳档减容设计",
+  "name_en": "Packaging Right-Sizing and Dim-Weight Tier Guard",
+  "summary_zh": "比对彩盒与外箱三边尺寸及毛重和平台收费档位边界，在保证防护能力下压缩空隙体积，避免跨档激增配送与头程费。",
+  "summary_en": "Checks retail and master carton dimensions against carrier and fulfillment tier thresholds to cut dead air without raising damage rates.",
+  "graph": {
+    "l2_zh": "产品研发与品质",
+    "l2_en": "Product R&D & Quality",
+    "l3_zh": "包装与尺寸工程",
+    "l3_en": "Packaging Engineering",
+    "l4_zh": "防跳档减容测算",
+    "l4_en": "Dim-Weight Tier Right-Sizing"
+  },
+  "not_done_zh": "不批准牺牲防摔缓冲导致破损率飙升的减薄包装，不自动修改平台系统测量申诉。",
+  "not_done_en": "Does not approve unsafe cushion cuts that spike breakage, nor file automated platform re-measurement appeals.",
+  "delivery": {
+    "seat_id": "AGT-010",
+    "duty_slot_ids": [],
+    "knowledge_evidence_tier": "K2",
+    "half_life_days": 180,
+    "required_calculators": [
+      "first_leg_dimensional_freight"
+    ]
+  },
+  "_internal_trace_meta": {
+    "store_id": "ST-105",
+    "ssl_id": "SSL-105",
+    "wp_id": "WP-ST-105",
+    "soul_capability_ids": [
+      "D03-07",
+      "D04-07",
+      "D09-06"
+    ],
+    "batch": "batch3a",
+    "blueprint_id": "S3-8.3"
+  }
+}

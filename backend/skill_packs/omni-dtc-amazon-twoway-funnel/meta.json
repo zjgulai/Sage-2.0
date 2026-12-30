@@ -1,0 +1,61 @@
+{
+  "slug": "omni-dtc-amazon-twoway-funnel",
+  "asset_kind": "skill",
+  "pinned_version": "1.0.0",
+  "capability_standard_version": "1.2.0",
+  "engine_interface_version": "skill-cv-v1",
+  "sanbao_bucket": "扩展",
+  "permission_tier": "read_only",
+  "automation_slot": false,
+  "billing_mode": "included_with_workspace",
+  "unit_price_credits": 0,
+  "min_plan_tier": "pro_plus",
+  "static_supply_state": "preparing",
+  "biz_domain_id": 4,
+  "problem_family": "omnichannel_b2b_retail",
+  "interface_l4": "desktop_mount",
+  "channels": [
+    "amazon",
+    "shopify",
+    "meta_ads",
+    "google_ads"
+  ],
+  "markets": "*",
+  "fixture_ref": "SYN0000101",
+  "clause_prefix": "SKL-OMNI-10",
+  "name_zh": "独立站与主平台双向流量协同",
+  "name_en": "DTC and Marketplace Two-Way Traffic Synergy",
+  "summary_zh": "合理分工独立站（品牌承接、礼盒客单、老客留存）与主平台（信任背书、快送高频、搜索截流），严控导流违规红线与归因重叠。",
+  "summary_en": "Assigns clear roles between DTC (bundles, brand story, retention) and marketplaces (prime trust, search capture) while guarding against policy violations and double-counting.",
+  "graph": {
+    "l2_zh": "全渠道与零售拓展",
+    "l2_en": "Omnichannel & B2B Retail",
+    "l3_zh": "社媒电商协同",
+    "l3_en": "Social Commerce Synergy",
+    "l4_zh": "双渠道流量协同",
+    "l4_en": "DTC-Marketplace Synergy"
+  },
+  "not_done_zh": "严禁在平台包裹内放置诱导跳站领返现或刷评违规卡，不重复计算双端广告成交。",
+  "not_done_en": "Never puts off-platform diversion or rebate cards inside marketplace parcels, nor double-counts overlapping ad conversions.",
+  "delivery": {
+    "seat_id": "AGT-021",
+    "duty_slot_ids": [],
+    "knowledge_evidence_tier": "K2",
+    "half_life_days": 120,
+    "required_calculators": [
+      "gross_margin_breakeven_roas"
+    ]
+  },
+  "_internal_trace_meta": {
+    "store_id": "ST-136",
+    "ssl_id": "SSL-136",
+    "wp_id": "WP-ST-136",
+    "soul_capability_ids": [
+      "D01-03",
+      "D04-02",
+      "D07-02"
+    ],
+    "batch": "batch3b",
+    "blueprint_id": "S3-10.10"
+  }
+}

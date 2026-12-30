@@ -1,0 +1,62 @@
+{
+  "slug": "ceo-rd-investment-roi-gate",
+  "asset_kind": "skill",
+  "pinned_version": "1.0.0",
+  "capability_standard_version": "1.2.0",
+  "engine_interface_version": "skill-cv-v1",
+  "sanbao_bucket": "扩展",
+  "permission_tier": "read_only",
+  "automation_slot": false,
+  "billing_mode": "included_with_workspace",
+  "unit_price_credits": 0,
+  "min_plan_tier": "ultra",
+  "static_supply_state": "preparing",
+  "biz_domain_id": 7,
+  "problem_family": "executive_strategy",
+  "interface_l4": "desktop_mount",
+  "channels": [
+    "amazon",
+    "shopify",
+    "tiktok_shop"
+  ],
+  "markets": "*",
+  "fixture_ref": "SYN0000101",
+  "clause_prefix": "SKL-CEO-08",
+  "name_zh": "研发与开模投入回报门禁评审",
+  "name_en": "R&D and Tooling Investment ROI Gate",
+  "summary_zh": "在批准模具费、结构改版与认证预算前，核验市场容量、生命周期、单件摊销与止损节点，防止重资产沉没。",
+  "summary_en": "Reviews tooling, redesign, and certification budgets before sign-off by validating market size, lifecycle, per-unit amortization, and stop-loss gates.",
+  "graph": {
+    "l2_zh": "经营战略与目标",
+    "l2_en": "Executive Strategy & Targets",
+    "l3_zh": "投资回报门禁",
+    "l3_en": "Capital ROI Gates",
+    "l4_zh": "研发开模立项审查",
+    "l4_en": "R&D Capital Gate"
+  },
+  "not_done_zh": "不替代结构工程师可行性测试，不绕过知识产权排雷审批。",
+  "not_done_en": "Does not substitute for mechanical feasibility tests or bypass IP clearance sign-off.",
+  "delivery": {
+    "seat_id": "MGT-003",
+    "duty_slot_ids": [],
+    "knowledge_evidence_tier": "K2",
+    "half_life_days": 180,
+    "required_calculators": [
+      "tiered_1688_procurement_quote",
+      "gross_margin_breakeven_roas"
+    ]
+  },
+  "_internal_trace_meta": {
+    "store_id": "ST-098",
+    "ssl_id": "SSL-98",
+    "wp_id": "WP-ST-098",
+    "soul_capability_ids": [
+      "D05-02",
+      "D07-03",
+      "D07-04",
+      "D07-07"
+    ],
+    "batch": "batch3a",
+    "blueprint_id": "S3-7.8"
+  }
+}

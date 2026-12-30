@@ -1,0 +1,60 @@
+{
+  "slug": "ceo-annual-gmv-netprofit-decomposition",
+  "asset_kind": "skill",
+  "pinned_version": "1.0.0",
+  "capability_standard_version": "1.2.0",
+  "engine_interface_version": "skill-cv-v1",
+  "sanbao_bucket": "扩展",
+  "permission_tier": "read_only",
+  "automation_slot": false,
+  "billing_mode": "included_with_workspace",
+  "unit_price_credits": 0,
+  "min_plan_tier": "ultra",
+  "static_supply_state": "preparing",
+  "biz_domain_id": 1,
+  "problem_family": "executive_strategy",
+  "interface_l4": "desktop_mount",
+  "channels": [
+    "amazon",
+    "shopify",
+    "tiktok_shop"
+  ],
+  "markets": "*",
+  "fixture_ref": "SYN0000101",
+  "clause_prefix": "SKL-CEO-01",
+  "name_zh": "年度成交额与净利润目标拆盘",
+  "name_en": "Annual GMV and Net Profit Target Decomposition",
+  "summary_zh": "把年度营收与净利总目标逐层拆解到季度、站点、渠道与核心货盘，标出毛利缺口与现金约束，避免预算拍脑袋。",
+  "summary_en": "Breaks annual revenue and net profit targets down by quarter, market, channel, and core assortment while flagging margin gaps and cash limits.",
+  "graph": {
+    "l2_zh": "经营战略与目标",
+    "l2_en": "Executive Strategy & Targets",
+    "l3_zh": "年度总盘拆解",
+    "l3_en": "Annual Target Breakdown",
+    "l4_zh": "收入净利联动拆盘",
+    "l4_en": "Revenue-Profit Decomposition"
+  },
+  "not_done_zh": "不替代财务正式审计报表，不直接修改 ERP 预算科目，不凭空拍定未确认汇率。",
+  "not_done_en": "Does not replace statutory audit reports, modify ERP budget ledgers directly, or invent unconfirmed FX rates.",
+  "delivery": {
+    "seat_id": "AGT-001",
+    "duty_slot_ids": [],
+    "knowledge_evidence_tier": "K2",
+    "half_life_days": 180,
+    "required_calculators": [
+      "gross_margin_breakeven_roas"
+    ]
+  },
+  "_internal_trace_meta": {
+    "store_id": "ST-091",
+    "ssl_id": "SSL-91",
+    "wp_id": "WP-ST-091",
+    "soul_capability_ids": [
+      "D01-01",
+      "D04-01",
+      "D04-02"
+    ],
+    "batch": "batch3a",
+    "blueprint_id": "S3-7.1"
+  }
+}

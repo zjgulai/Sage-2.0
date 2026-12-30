@@ -1,0 +1,61 @@
+{
+  "slug": "scm-air-expedite-vs-throttle",
+  "asset_kind": "skill",
+  "pinned_version": "1.0.0",
+  "capability_standard_version": "1.2.0",
+  "engine_interface_version": "skill-cv-v1",
+  "sanbao_bucket": "扩展",
+  "permission_tier": "read_only",
+  "automation_slot": false,
+  "billing_mode": "included_with_workspace",
+  "unit_price_credits": 0,
+  "min_plan_tier": "pro_plus",
+  "static_supply_state": "preparing",
+  "biz_domain_id": 3,
+  "problem_family": "fulfillment_reverse_logistics",
+  "interface_l4": "desktop_mount",
+  "channels": [
+    "amazon",
+    "shopify",
+    "tiktok_shop"
+  ],
+  "markets": "*",
+  "fixture_ref": "SYN0000101",
+  "clause_prefix": "SKL-SUP-07",
+  "name_zh": "断货补空运与控速保排损益权衡",
+  "name_en": "Air Expedite Versus Velocity Throttling Trade-Off",
+  "summary_zh": "面临即将断货时，精确对比紧急空运补货的高额运费与主动涨价控速保住自然排名的利润损失，给出最小亏空解法。",
+  "summary_en": "Weighs urgent air-freight cost against deliberate price-up velocity throttling when stockouts loom, picking the lowest total profit loss option.",
+  "graph": {
+    "l2_zh": "生产与逆向履约",
+    "l2_en": "Supply & Reverse Fulfillment",
+    "l3_zh": "补货与断货防御",
+    "l3_en": "Replenishment & Stockout Defense",
+    "l4_zh": "空运急救与控速权衡",
+    "l4_en": "Air vs Throttle Trade-Off"
+  },
+  "not_done_zh": "不自动预订高价空运舱位，不忽略断货后重新推起自然排名所需的冷启动广告费。",
+  "not_done_en": "Does not book expedited air freight automatically or ignore post-stockout ranking-recovery ad spend.",
+  "delivery": {
+    "seat_id": "AGT-016",
+    "duty_slot_ids": [],
+    "knowledge_evidence_tier": "K2",
+    "half_life_days": 90,
+    "required_calculators": [
+      "first_leg_dimensional_freight",
+      "gross_margin_breakeven_roas"
+    ]
+  },
+  "_internal_trace_meta": {
+    "store_id": "ST-121",
+    "ssl_id": "SSL-121",
+    "wp_id": "WP-ST-121",
+    "soul_capability_ids": [
+      "D03-09",
+      "D07-07",
+      "D08-08"
+    ],
+    "batch": "batch3b",
+    "blueprint_id": "S3-9.7"
+  }
+}

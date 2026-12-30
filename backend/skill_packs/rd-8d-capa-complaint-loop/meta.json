@@ -1,0 +1,59 @@
+{
+  "slug": "rd-8d-capa-complaint-loop",
+  "asset_kind": "skill",
+  "pinned_version": "1.0.0",
+  "capability_standard_version": "1.2.0",
+  "engine_interface_version": "skill-cv-v1",
+  "sanbao_bucket": "扩展",
+  "permission_tier": "read_only",
+  "automation_slot": false,
+  "billing_mode": "included_with_workspace",
+  "unit_price_credits": 0,
+  "min_plan_tier": "ultra",
+  "static_supply_state": "preparing",
+  "biz_domain_id": 2,
+  "problem_family": "product_engineering_qa",
+  "interface_l4": "desktop_mount",
+  "channels": [
+    "amazon",
+    "shopify",
+    "tiktok_shop"
+  ],
+  "markets": "*",
+  "fixture_ref": "SYN0000101",
+  "clause_prefix": "SKL-RD-07",
+  "name_zh": "重大客诉八步法与纠正预防闭环",
+  "name_en": "Eight-Step Complaint Root Cause and CAPA Loop",
+  "summary_zh": "针对批量功能故障、安全投诉或异常退货飙升，依次推进临时围堵、根因追溯、永久纠正、防再发固化与批次验证闭环。",
+  "summary_en": "Drives structured containment, root-cause tracing, permanent corrective actions, recurrence guards, and batch verification for major quality complaints.",
+  "graph": {
+    "l2_zh": "产品研发与品质",
+    "l2_en": "Product R&D & Quality",
+    "l3_zh": "客诉与缺陷闭环",
+    "l3_en": "Complaint & Defect Loop",
+    "l4_zh": "八步纠偏防再发",
+    "l4_en": "8D CAPA Closure"
+  },
+  "not_done_zh": "不代替官方召回法务公告，不跳过在途与在仓同批次风险隔离。",
+  "not_done_en": "Does not substitute for official recall counsel notices or skip quarantine of in-transit and stocked affected lots.",
+  "delivery": {
+    "seat_id": "AGT-012",
+    "duty_slot_ids": [],
+    "knowledge_evidence_tier": "K2",
+    "half_life_days": 180,
+    "required_calculators": []
+  },
+  "_internal_trace_meta": {
+    "store_id": "ST-109",
+    "ssl_id": "SSL-109",
+    "wp_id": "WP-ST-109",
+    "soul_capability_ids": [
+      "D02-08",
+      "D02-09",
+      "D03-03",
+      "D03-12"
+    ],
+    "batch": "batch3a",
+    "blueprint_id": "S3-8.7"
+  }
+}

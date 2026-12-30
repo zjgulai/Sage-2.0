@@ -1,0 +1,61 @@
+{
+  "slug": "omni-tiktok-content-mall-sync",
+  "asset_kind": "skill",
+  "pinned_version": "1.0.0",
+  "capability_standard_version": "1.2.0",
+  "engine_interface_version": "skill-cv-v1",
+  "sanbao_bucket": "扩展",
+  "permission_tier": "read_only",
+  "automation_slot": false,
+  "billing_mode": "included_with_workspace",
+  "unit_price_credits": 0,
+  "min_plan_tier": "pro_plus",
+  "static_supply_state": "preparing",
+  "biz_domain_id": 4,
+  "problem_family": "omnichannel_b2b_retail",
+  "interface_l4": "desktop_mount",
+  "channels": [
+    "tiktok_shop",
+    "tiktok_ads",
+    "instagram",
+    "youtube"
+  ],
+  "markets": "*",
+  "fixture_ref": "SYN0000101",
+  "clause_prefix": "SKL-OMNI-05",
+  "name_zh": "短视频内容与货架商城协同打法",
+  "name_en": "Short-Video Content and Shop Mall Synergy Plan",
+  "summary_zh": "打通短视频达人挂车、自播切片与货架商城搜索标题联动，避免内容爆了但商城承接不住或库存折扣相互打架。",
+  "summary_en": "Aligns short-video creator tagging, live-clip recuts, and mall search listings so viral traffic converts cleanly without price or stock clashes.",
+  "graph": {
+    "l2_zh": "全渠道与零售拓展",
+    "l2_en": "Omnichannel & B2B Retail",
+    "l3_zh": "社媒电商协同",
+    "l3_en": "Social Commerce Synergy",
+    "l4_zh": "内容与货架联动",
+    "l4_en": "Content-to-Mall Sync"
+  },
+  "not_done_zh": "不自动联系达人寄样或发起结算，不建议用虚假夸大演示脚本博取点击。",
+  "not_done_en": "Does not message creators or settle commissions automatically, nor condone exaggerated demo claims for clicks.",
+  "delivery": {
+    "seat_id": "AGT-024",
+    "duty_slot_ids": [],
+    "knowledge_evidence_tier": "K2",
+    "half_life_days": 90,
+    "required_calculators": [
+      "gross_margin_breakeven_roas"
+    ]
+  },
+  "_internal_trace_meta": {
+    "store_id": "ST-131",
+    "ssl_id": "SSL-131",
+    "wp_id": "WP-ST-131",
+    "soul_capability_ids": [
+      "D04-02",
+      "D04-04",
+      "D09-06"
+    ],
+    "batch": "batch3b",
+    "blueprint_id": "S3-10.5"
+  }
+}

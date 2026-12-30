@@ -1,0 +1,59 @@
+{
+  "slug": "scm-omnichannel-oversell-guard",
+  "asset_kind": "skill",
+  "pinned_version": "1.0.0",
+  "capability_standard_version": "1.2.0",
+  "engine_interface_version": "skill-cv-v1",
+  "sanbao_bucket": "扩展",
+  "permission_tier": "read_only",
+  "automation_slot": false,
+  "billing_mode": "included_with_workspace",
+  "unit_price_credits": 0,
+  "min_plan_tier": "pro_plus",
+  "static_supply_state": "preparing",
+  "biz_domain_id": 3,
+  "problem_family": "fulfillment_reverse_logistics",
+  "interface_l4": "desktop_mount",
+  "channels": [
+    "amazon",
+    "shopify",
+    "tiktok_shop"
+  ],
+  "markets": "*",
+  "fixture_ref": "SYN0000101",
+  "clause_prefix": "SKL-SUP-11",
+  "name_zh": "多平台共享库存防超卖管控",
+  "name_en": "Omnichannel Shared Inventory Oversell Guard",
+  "summary_zh": "为同时在平台、独立站、短视频与商超通道销售的共享库存建立安全缓冲、优先级预留与延迟同步熔断规则，杜绝大促超卖罚单。",
+  "summary_en": "Sets buffer allocations, channel priority reserves, and sync-lag circuit breakers for shared inventory across marketplaces, DTC, social, and retail.",
+  "graph": {
+    "l2_zh": "生产与逆向履约",
+    "l2_en": "Supply & Reverse Fulfillment",
+    "l3_zh": "仓网与调拨调度",
+    "l3_en": "Warehouse Network & Transfers",
+    "l4_zh": "多平台共享防超卖",
+    "l4_en": "Shared Stock Oversell Guard"
+  },
+  "not_done_zh": "不自动修改库存系统同步间隔或接口密钥，不代替客服处理已超卖订单安抚。",
+  "not_done_en": "Does not edit ERP sync intervals or credentials automatically, nor handle post-oversell customer apology outreach.",
+  "delivery": {
+    "seat_id": "AGT-017",
+    "duty_slot_ids": [],
+    "knowledge_evidence_tier": "K2",
+    "half_life_days": 90,
+    "required_calculators": []
+  },
+  "_internal_trace_meta": {
+    "store_id": "ST-125",
+    "ssl_id": "SSL-125",
+    "wp_id": "WP-ST-125",
+    "soul_capability_ids": [
+      "D02-03",
+      "D02-08",
+      "D08-06",
+      "D08-07"
+    ],
+    "batch": "batch3b",
+    "blueprint_id": "S3-9.11"
+  }
+}

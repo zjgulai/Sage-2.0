@@ -1,0 +1,60 @@
+{
+  "slug": "scm-3pl-quote-surcharge-audit",
+  "asset_kind": "skill",
+  "pinned_version": "1.0.0",
+  "capability_standard_version": "1.2.0",
+  "engine_interface_version": "skill-cv-v1",
+  "sanbao_bucket": "扩展",
+  "permission_tier": "read_only",
+  "automation_slot": false,
+  "billing_mode": "included_with_workspace",
+  "unit_price_credits": 0,
+  "min_plan_tier": "ultra",
+  "static_supply_state": "preparing",
+  "biz_domain_id": 3,
+  "problem_family": "fulfillment_reverse_logistics",
+  "interface_l4": "desktop_mount",
+  "channels": [
+    "shopify",
+    "tiktok_shop",
+    "amazon"
+  ],
+  "markets": "*",
+  "fixture_ref": "SYN0000101",
+  "clause_prefix": "SKL-SUP-05",
+  "name_zh": "第三方海外仓报价与附加费审计",
+  "name_en": "Third-Party Warehouse Quote and Surcharge Audit",
+  "summary_zh": "拆解海外仓合同中的入库上架、存储阶梯、拣货打包、住宅附加费、超尺寸费与旺季附加费，还原单均全包履约真成本。",
+  "summary_en": "Unbundles 3PL contracts across receiving, storage tiers, pick-pack, residential and oversize surcharges, and peak fees to reveal true per-order cost.",
+  "graph": {
+    "l2_zh": "生产与逆向履约",
+    "l2_en": "Supply & Reverse Fulfillment",
+    "l3_zh": "物流服务商审计",
+    "l3_en": "3PL Vendor Audit",
+    "l4_zh": "报价隐藏附加费排查",
+    "l4_en": "3PL Surcharge Audit"
+  },
+  "not_done_zh": "不自动签署仓储协议或发函追讨错扣，不把单价表里最低基础价误作真实单均费。",
+  "not_done_en": "Does not execute warehouse agreements, issue billing disputes automatically, or mistake base teaser rates for true per-order cost.",
+  "delivery": {
+    "seat_id": "AGT-015",
+    "duty_slot_ids": [],
+    "knowledge_evidence_tier": "K2",
+    "half_life_days": 180,
+    "required_calculators": [
+      "first_leg_dimensional_freight"
+    ]
+  },
+  "_internal_trace_meta": {
+    "store_id": "ST-119",
+    "ssl_id": "SSL-119",
+    "wp_id": "WP-ST-119",
+    "soul_capability_ids": [
+      "D07-02",
+      "D09-06",
+      "D09-08"
+    ],
+    "batch": "batch3b",
+    "blueprint_id": "S3-9.5"
+  }
+}

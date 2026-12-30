@@ -1,0 +1,40 @@
+{
+  "schema_version": "1.0",
+  "skill_id": "scm-peak-capacity-countdown-lock",
+  "permission_tier": "read_only",
+  "write_risk_level": "WR-L0",
+  "dimensions": [
+    {
+      "id": "DIM-1",
+      "name_zh": "关键路径无日期断层",
+      "weight": 30,
+      "pass_criteria": "以目标入仓截止日为硬锚点，连续倒排接收排队、清关查验缓冲、目的港提柜、干线航程、验货截单、包装备料与法定假期。",
+      "warn_criteria": "倒排表已串联主要环节但遗漏港口查验余量或旺季接收排队缓冲。",
+      "block_criteria": "直接套用淡季平均海运天数或出现前后节点日期倒挂断层。"
+    },
+    {
+      "id": "DIM-2",
+      "name_zh": "产能与舱位书面确认",
+      "weight": 25,
+      "pass_criteria": "明确主厂与备厂的硬预订押金或软期权留位截止日、周产上限、货代锁舱确认截止期及遇甩柜时的顺延替代船期。",
+      "warn_criteria": "已登记工厂口头承诺产线但未锁定舱位释放截止日或甩柜备案。",
+      "block_criteria": "仅输出理论排产日历，没有任何书面锁产与订舱确认动作。"
+    },
+    {
+      "id": "DIM-3",
+      "name_zh": "慢船与快船混合配比",
+      "weight": 25,
+      "pass_criteria": "依托头程抛重运费核算器对比全普船、普船加部分快船保底及极端延误空运抽货三套方案的总运费与断货缺口。",
+      "warn_criteria": "列出多运输方式但未计入旺季附加费系数或未区分核心与长尾单品。",
+      "block_criteria": "忽略旺季运力溢价与断货损失，仅按最低单价拍定单一运输方案。"
+    },
+    {
+      "id": "DIM-4",
+      "name_zh": "红黄灯周检机制",
+      "weight": 20,
+      "pass_criteria": "将八周倒排拆成每周点检清单，列明责任岗位、入库销量存货三维偏差核查及任意节点超期三天以上的升级路径。",
+      "warn_criteria": "设有周度目标日期但缺少责任人或超期三天后的补救动作。",
+      "block_criteria": "一次性排表到底，缺少滞后预警与周度复核闭环。"
+    }
+  ]
+}

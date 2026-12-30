@@ -1,0 +1,60 @@
+{
+  "slug": "rd-ista3a-drop-pack-validation",
+  "asset_kind": "skill",
+  "pinned_version": "1.0.0",
+  "capability_standard_version": "1.2.0",
+  "engine_interface_version": "skill-cv-v1",
+  "sanbao_bucket": "扩展",
+  "permission_tier": "read_only",
+  "automation_slot": false,
+  "billing_mode": "included_with_workspace",
+  "unit_price_credits": 0,
+  "min_plan_tier": "ultra",
+  "static_supply_state": "preparing",
+  "biz_domain_id": 2,
+  "problem_family": "product_engineering_qa",
+  "interface_l4": "desktop_mount",
+  "channels": [
+    "amazon",
+    "shopify",
+    "tiktok_shop"
+  ],
+  "markets": "*",
+  "fixture_ref": "SYN0000101",
+  "clause_prefix": "SKL-RD-06",
+  "name_zh": "跨境运输跌落与抗压包装验证",
+  "name_en": "Parcel Drop and Transit Compression Pack Validation",
+  "summary_zh": "针对跨境快递中转高破损场景设计一角三边六面跌落、震动与堆码抗压测试方案，把运输破损与漏液差评挡在出厂前。",
+  "summary_en": "Designs corner-edge-face drop, vibration, and stacking compression checks for rough parcel networks to prevent transit breakage reviews.",
+  "graph": {
+    "l2_zh": "产品研发与品质",
+    "l2_en": "Product R&D & Quality",
+    "l3_zh": "包装与尺寸工程",
+    "l3_en": "Packaging Engineering",
+    "l4_zh": "跌落震动运输验证",
+    "l4_en": "Transit Drop Validation"
+  },
+  "not_done_zh": "不替代具备资质实验室出具的正式认证报告，不跳过危险品或液体密封专属检漏。",
+  "not_done_en": "Does not substitute for accredited lab certificates or waive dedicated leak testing for liquids.",
+  "delivery": {
+    "seat_id": "AGT-010",
+    "duty_slot_ids": [],
+    "knowledge_evidence_tier": "K2",
+    "half_life_days": 270,
+    "required_calculators": [
+      "first_leg_dimensional_freight"
+    ]
+  },
+  "_internal_trace_meta": {
+    "store_id": "ST-108",
+    "ssl_id": "SSL-108",
+    "wp_id": "WP-ST-108",
+    "soul_capability_ids": [
+      "D03-07",
+      "D04-07",
+      "D07-02"
+    ],
+    "batch": "batch3a",
+    "blueprint_id": "S3-8.6"
+  }
+}

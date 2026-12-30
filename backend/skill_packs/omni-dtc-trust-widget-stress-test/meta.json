@@ -1,0 +1,59 @@
+{
+  "slug": "omni-dtc-trust-widget-stress-test",
+  "asset_kind": "skill",
+  "pinned_version": "1.0.0",
+  "capability_standard_version": "1.2.0",
+  "engine_interface_version": "skill-cv-v1",
+  "sanbao_bucket": "扩展",
+  "permission_tier": "read_only",
+  "automation_slot": false,
+  "billing_mode": "included_with_workspace",
+  "unit_price_credits": 0,
+  "min_plan_tier": "pro",
+  "static_supply_state": "preparing",
+  "biz_domain_id": 4,
+  "problem_family": "omnichannel_b2b_retail",
+  "interface_l4": "desktop_mount",
+  "channels": [
+    "shopify",
+    "meta_ads",
+    "google_ads",
+    "instagram"
+  ],
+  "markets": "*",
+  "fixture_ref": "SYN0000101",
+  "clause_prefix": "SKL-OMNI-04",
+  "name_zh": "独立站信任组件与转化安心度压测",
+  "name_en": "DTC Trust Signal and Buyer Reassurance Stress Test",
+  "summary_zh": "模拟欧美新访客首进独立站的疑虑视角，压测退换货条款、真实评价举证、公司实体透明度、客服入口与支付徽标可信度。",
+  "summary_en": "Audits first-time visitor reassurance across return policies, verified reviews, business transparency, live support access, and secure payment cues.",
+  "graph": {
+    "l2_zh": "全渠道与零售拓展",
+    "l2_en": "Omnichannel & B2B Retail",
+    "l3_zh": "独立站经营提效",
+    "l3_en": "DTC Storefront Optimization",
+    "l4_zh": "信任组件安心度压测",
+    "l4_en": "Trust Signal Stress Test"
+  },
+  "not_done_zh": "不建议伪造虚假倒计时、虚假库存弹窗或编造买家评价徽章。",
+  "not_done_en": "Never recommends fake countdown timers, fabricated low-stock popups, or invented trust/review badges.",
+  "delivery": {
+    "seat_id": "AGT-023",
+    "duty_slot_ids": [],
+    "knowledge_evidence_tier": "K2",
+    "half_life_days": 180,
+    "required_calculators": []
+  },
+  "_internal_trace_meta": {
+    "store_id": "ST-130",
+    "ssl_id": "SSL-130",
+    "wp_id": "WP-ST-130",
+    "soul_capability_ids": [
+      "D04-05",
+      "D06-08",
+      "D10-06"
+    ],
+    "batch": "batch3b",
+    "blueprint_id": "S3-10.4"
+  }
+}

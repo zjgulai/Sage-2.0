@@ -1,0 +1,60 @@
+{
+  "slug": "scm-aging-180d-clearance-plan",
+  "asset_kind": "skill",
+  "pinned_version": "1.0.0",
+  "capability_standard_version": "1.2.0",
+  "engine_interface_version": "skill-cv-v1",
+  "sanbao_bucket": "扩展",
+  "permission_tier": "read_only",
+  "automation_slot": false,
+  "billing_mode": "included_with_workspace",
+  "unit_price_credits": 0,
+  "min_plan_tier": "pro",
+  "static_supply_state": "preparing",
+  "biz_domain_id": 3,
+  "problem_family": "fulfillment_reverse_logistics",
+  "interface_l4": "desktop_mount",
+  "channels": [
+    "amazon",
+    "shopify",
+    "tiktok_shop"
+  ],
+  "markets": "*",
+  "fixture_ref": "SYN0000101",
+  "clause_prefix": "SKL-SUP-06",
+  "name_zh": "超期滞销库存清仓与减值止损",
+  "name_en": "180-Day Aging Inventory Clearance and Write-Down Plan",
+  "summary_zh": "针对库龄超过 180 天的呆滞库存比较继续持仓附加费、阶梯降价清货、批量打包折价、转外渠道与销毁回款五条路径。",
+  "summary_en": "Compares holding surcharges, tiered markdowns, bundling, liquidation channels, and disposal for 180-day+ aging stock to maximize net cash recovery.",
+  "graph": {
+    "l2_zh": "生产与逆向履约",
+    "l2_en": "Supply & Reverse Fulfillment",
+    "l3_zh": "库存健康与周转",
+    "l3_en": "Inventory Health & Turns",
+    "l4_zh": "超期滞销清仓",
+    "l4_en": "Aging Stock Clearance"
+  },
+  "not_done_zh": "不建议继续为无动销老化商品追加正常广告预算，不自动执行弃置销毁。",
+  "not_done_en": "Does not spend standard ad budget on dead aging stock or execute automated liquidation or disposal orders.",
+  "delivery": {
+    "seat_id": "AGT-017",
+    "duty_slot_ids": [],
+    "knowledge_evidence_tier": "K2",
+    "half_life_days": 90,
+    "required_calculators": [
+      "gross_margin_breakeven_roas"
+    ]
+  },
+  "_internal_trace_meta": {
+    "store_id": "ST-120",
+    "ssl_id": "SSL-120",
+    "wp_id": "WP-ST-120",
+    "soul_capability_ids": [
+      "D03-03",
+      "D07-07",
+      "D08-09"
+    ],
+    "batch": "batch3b",
+    "blueprint_id": "S3-9.6"
+  }
+}

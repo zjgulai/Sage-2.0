@@ -1,0 +1,60 @@
+{
+  "slug": "omni-walmart-wfs-coldstart",
+  "asset_kind": "skill",
+  "pinned_version": "1.0.0",
+  "capability_standard_version": "1.2.0",
+  "engine_interface_version": "skill-cv-v1",
+  "sanbao_bucket": "扩展",
+  "permission_tier": "read_only",
+  "automation_slot": false,
+  "billing_mode": "included_with_workspace",
+  "unit_price_credits": 0,
+  "min_plan_tier": "pro_plus",
+  "static_supply_state": "preparing",
+  "biz_domain_id": 4,
+  "problem_family": "omnichannel_b2b_retail",
+  "interface_l4": "desktop_mount",
+  "channels": [
+    "shopify",
+    "amazon"
+  ],
+  "markets": "*",
+  "fixture_ref": "SYN0000101",
+  "clause_prefix": "SKL-OMNI-01",
+  "name_zh": "沃尔玛官仓冷启动与选品适配",
+  "name_en": "Walmart WFS Cold-Start and Assortment Fit",
+  "summary_zh": "基于 Walmart 平台客群价格带、官方仓准入尺寸、比价压制规则与首单测款预算，制定 60 天冷启动打法与放量条件。",
+  "summary_en": "Builds a 60-day Walmart WFS launch plan covering price-band fit, carton eligibility, cross-site price-parity risk, and test-batch scaling gates.",
+  "graph": {
+    "l2_zh": "全渠道与零售拓展",
+    "l2_en": "Omnichannel & B2B Retail",
+    "l3_zh": "新兴平台冷启动",
+    "l3_en": "Marketplace Cold-Start",
+    "l4_zh": "沃尔玛官仓启动",
+    "l4_en": "Walmart WFS Launch"
+  },
+  "not_done_zh": "不自动提交入驻申请或上传商品，不保证跨平台低价不会被自动限流。",
+  "not_done_en": "Does not submit seller onboarding or upload listings automatically, nor guarantee exemption from cross-site price-parity suppression.",
+  "delivery": {
+    "seat_id": "AGT-024",
+    "duty_slot_ids": [],
+    "knowledge_evidence_tier": "K2",
+    "half_life_days": 120,
+    "required_calculators": [
+      "gross_margin_breakeven_roas",
+      "first_leg_dimensional_freight"
+    ]
+  },
+  "_internal_trace_meta": {
+    "store_id": "ST-127",
+    "ssl_id": "SSL-127",
+    "wp_id": "WP-ST-127",
+    "soul_capability_ids": [
+      "D01-06",
+      "D04-02",
+      "D05-10"
+    ],
+    "batch": "batch3b",
+    "blueprint_id": "S3-10.1"
+  }
+}

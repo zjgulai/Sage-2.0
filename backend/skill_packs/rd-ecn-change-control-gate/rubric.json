@@ -1,0 +1,40 @@
+{
+  "schema_version": "1.0",
+  "skill_id": "rd-ecn-change-control-gate",
+  "permission_tier": "read_only",
+  "write_risk_level": "WR-L0",
+  "dimensions": [
+    {
+      "id": "DIM-1",
+      "name_zh": "变更影响域全量盘点",
+      "weight": 30,
+      "pass_criteria": "准确评定重大、一般、轻微级别，覆盖安规认证、结构件、固件、图文页面、条码与售后。",
+      "warn_criteria": "核心硬件与认证域已查清，遗漏 1 份内部质检作业书联动检查。",
+      "block_criteria": "将涉及电气安全、材料变更或固件核心逻辑的调整低估为轻微变更。"
+    },
+    {
+      "id": "DIM-2",
+      "name_zh": "新旧料隔离与条码切换",
+      "weight": 25,
+      "pass_criteria": "明确用完自然切换或立即切批策略、新旧物理隔离标识及是否需要更换商品或外箱编码。",
+      "warn_criteria": "给出切批时间计划，但缺少给工厂与海外仓的清晰防混执行指令。",
+      "block_criteria": "新旧版本无区别混仓混箱发出，导致售后配错与页面图文不符风险。"
+    },
+    {
+      "id": "DIM-3",
+      "name_zh": "小批验收与回滚预案",
+      "weight": 25,
+      "pass_criteria": "设定小批试产或固件灰度放量观测门槛、硬性止损红线以及异常时快速回退旧版路径。",
+      "warn_criteria": "规划了小批试投验收期，但缺少明确量化的回滚触发不良率红线。",
+      "block_criteria": "跳过小批或灰度验证环节，直接将未经实测的变更全量切入大货。"
+    },
+    {
+      "id": "DIM-4",
+      "name_zh": "跨部门会签无越权放行",
+      "weight": 20,
+      "pass_criteria": "留存研发、品质、合规及供应链四方事前会签记录，变更原因与审批版本全程可追溯。",
+      "warn_criteria": "三方已完成书面审批，尚待最后 1 方会签故状态仍保持挂起冻结。",
+      "block_criteria": "默许工厂或研发先改后补单，缺乏正式事前审批与版本留痕证据。"
+    }
+  ]
+}

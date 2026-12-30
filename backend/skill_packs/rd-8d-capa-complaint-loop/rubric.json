@@ -1,0 +1,40 @@
+{
+  "schema_version": "1.0",
+  "skill_id": "rd-8d-capa-complaint-loop",
+  "permission_tier": "read_only",
+  "write_risk_level": "WR-L0",
+  "dimensions": [
+    {
+      "id": "DIM-1",
+      "name_zh": "同批次三地隔离范围",
+      "weight": 30,
+      "pass_criteria": "第一时间锁定受波及生产批号，完成海外仓、在途干线与工厂成品三地精准隔离并冻结。",
+      "warn_criteria": "已冻结工厂与主要海外仓库存，尚有 1 个在途中转仓待补查。",
+      "block_criteria": "未完成风险批次边界划分即放行继续发货，或一刀切误封正常批次。"
+    },
+    {
+      "id": "DIM-2",
+      "name_zh": "物理机理与流程漏检双查",
+      "weight": 30,
+      "pass_criteria": "依据拆解件与工单记录同步查明缺陷制造机理与原检验为何漏拦，两路根因均有实证。",
+      "warn_criteria": "定位了直接失效工位，但对出货检验为何未能拦截剖析较浅。",
+      "block_criteria": "无实物拆解与过程证据，武断归咎于买家使用不当或偶发运气。"
+    },
+    {
+      "id": "DIM-3",
+      "name_zh": "切换批次与效果追踪",
+      "weight": 20,
+      "pass_criteria": "明确永久纠正措施生效批号、小批验证数据、连续三批出货抽检及 60 天客诉回落指标。",
+      "warn_criteria": "制定了具体整改动作与新批号，但缺少量化复发观测窗口。",
+      "block_criteria": "未通过小批试产与实测验证即直接宣称重大客诉已闭环结案。"
+    },
+    {
+      "id": "DIM-4",
+      "name_zh": "更新验货与作业指导书",
+      "weight": 20,
+      "pass_criteria": "同步修订产前封样清单、抽检作业书、工位防呆夹具与异常升级台账版本记录。",
+      "warn_criteria": "已发整改通知及内部宣贯，但正式受控指导书尚未完成版本换版。",
+      "block_criteria": "仅停留在会议纪要或群消息提醒，未将防再发规则固化至标准文件。"
+    }
+  ]
+}

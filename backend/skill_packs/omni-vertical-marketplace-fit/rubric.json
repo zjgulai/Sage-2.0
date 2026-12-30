@@ -1,0 +1,40 @@
+{
+  "schema_version": "1.0",
+  "skill_id": "omni-vertical-marketplace-fit",
+  "permission_tier": "read_only",
+  "write_risk_level": "WR-L0",
+  "dimensions": [
+    {
+      "id": "DIM-1",
+      "name_zh": "避免全盘硬搬错误货盘",
+      "weight": 30,
+      "pass_criteria": "针对目标垂类或区域平台（如二手高性价比、原创礼赠手工、拉美分期等）剖析核心客群心智与竞品价带，精选5至10款契合货盘并说明取舍理由。",
+      "warn_criteria": "识别到目标平台有类目需求，但未对比当地主流竞品价带与差异化卖点，选品理由偏宽泛。",
+      "block_criteria": "直接把主平台整套标品清单不加筛选地全盘复制铺货到调性不符的垂类或区域平台。"
+    },
+    {
+      "id": "DIM-2",
+      "name_zh": "支付清关与退货实况",
+      "weight": 25,
+      "pass_criteria": "外调 listing_compliance_threshold 与 gross_margin_breakeven_roas，计入当地分期/货到付款风险、清关派送时长、丢包率、本地售后退货损耗及汇兑折损。",
+      "warn_criteria": "核对了佣金与国际干线费用，但缺少当地本土退货地址可行性、结汇周期或汇率波动缓冲评估。",
+      "block_criteria": "忽略区域清关门槛、末端派送丢包及无本地退货仓的高额销毁成本，仅看名义售价空间。"
+    },
+    {
+      "id": "DIM-3",
+      "name_zh": "本土用词与规则适配",
+      "weight": 25,
+      "pass_criteria": "核查目标站点语言表达习惯（非字面直译）、禁用宣称词、原创手工或品牌备案门槛、税务代表与尺码/电压制式差异。",
+      "warn_criteria": "安排了基础本地语言翻译，但未逐项核验当地文化禁忌词、法规限定表述或平台特殊准入证明。",
+      "block_criteria": "直接用机翻母语文案跨站铺货，或无视平台原创审核、本地合规标签及文化语境差异。"
+    },
+    {
+      "id": "DIM-4",
+      "name_zh": "小批投入与撤退红线",
+      "weight": 20,
+      "pass_criteria": "锁定60天轻量试运营的最高容许亏损预算、本地语客服排班负荷与第30/60天动销扩品或及时撤退的硬性量化门槛。",
+      "warn_criteria": "限定了首单测款件数，但缺少客服工时评估、汇率损耗准备金或明确的停损退出红线。",
+      "block_criteria": "未经过轻量化试错验证，开局即重金压入大批量库存与长期固定营销承诺。"
+    }
+  ]
+}

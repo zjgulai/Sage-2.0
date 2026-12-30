@@ -1,0 +1,40 @@
+{
+  "schema_version": "1.0",
+  "skill_id": "rd-packaging-dimweight-rightsize",
+  "permission_tier": "read_only",
+  "write_risk_level": "WR-L0",
+  "dimensions": [
+    {
+      "id": "DIM-1",
+      "name_zh": "考虑纸箱鼓胀测量偏差",
+      "weight": 30,
+      "pass_criteria": "按装满封箱后实测最大三边及毛重叠加纸箱受潮鼓胀余量，核查距跳档红线的安全距离。",
+      "warn_criteria": "引用成品实测数据，但未针对瓦楞鼓胀与胶带凸起加足公差。",
+      "block_criteria": "直接采用图纸理想尺寸且紧贴收费分档临界值无任何缓冲。"
+    },
+    {
+      "id": "DIM-2",
+      "name_zh": "头程抛重与尾程联动",
+      "weight": 30,
+      "pass_criteria": "调用头程抛重核算器并同步比较尾程尺寸档变化，列清计费重规则、币种与空隙体积比。",
+      "warn_criteria": "已核算出头程体积重变化，未同步对齐目的国尾程派送档差。",
+      "block_criteria": "凭经验估算运费节省，未标注实重与抛重取大规则。"
+    },
+    {
+      "id": "DIM-3",
+      "name_zh": "减容不降抗压防摔",
+      "weight": 20,
+      "pass_criteria": "明确减容后的纸板克重边压等级、内托支撑位置与待执行的防摔抗压验证标准。",
+      "warn_criteria": "提示需补充运输验证，但未给出纸箱楞型或缓冲材厚度要求。",
+      "block_criteria": "仅压缩缓冲空间追求跳档，导致易损件直接贴壁承受冲击。"
+    },
+    {
+      "id": "DIM-4",
+      "name_zh": "装箱与打托利用率",
+      "weight": 20,
+      "pass_criteria": "核算外箱装量、单箱毛重上限、整托盘码垛层数、集装箱装载率与单件包材综合成本。",
+      "warn_criteria": "算出装箱数量变化，未核查人工搬运与仓库单箱限重约束。",
+      "block_criteria": "只缩减单品彩盒而未复核外箱尺寸及干线装柜空间损失。"
+    }
+  ]
+}

@@ -1,0 +1,61 @@
+{
+  "slug": "omni-new-channel-90d-breakeven",
+  "asset_kind": "skill",
+  "pinned_version": "1.0.0",
+  "capability_standard_version": "1.2.0",
+  "engine_interface_version": "skill-cv-v1",
+  "sanbao_bucket": "扩展",
+  "permission_tier": "read_only",
+  "automation_slot": false,
+  "billing_mode": "included_with_workspace",
+  "unit_price_credits": 0,
+  "min_plan_tier": "ultra",
+  "static_supply_state": "preparing",
+  "biz_domain_id": 9,
+  "problem_family": "omnichannel_b2b_retail",
+  "interface_l4": "desktop_mount",
+  "channels": [
+    "amazon",
+    "shopify",
+    "tiktok_shop"
+  ],
+  "markets": "*",
+  "fixture_ref": "SYN0000101",
+  "clause_prefix": "SKL-OMNI-11",
+  "name_zh": "新渠道九十天盈亏里程碑闸门",
+  "name_en": "New Channel 90-Day Breakeven Milestone Gate",
+  "summary_zh": "为所有新开渠道统一设置第 30、60、90 天三条验证闸门，核查流量质量、退货实况、贡献毛利与资金回笼速度，及时加注或关停。",
+  "summary_en": "Sets standardized 30-, 60-, and 90-day gates for new channels covering traffic quality, realized returns, contribution margin, and cash payback to scale or shut down cleanly.",
+  "graph": {
+    "l2_zh": "全渠道与零售拓展",
+    "l2_en": "Omnichannel & B2B Retail",
+    "l3_zh": "全渠道投资治理",
+    "l3_en": "Channel Investment Governance",
+    "l4_zh": "90 天盈亏里程碑",
+    "l4_en": "90-Day Breakeven Gate"
+  },
+  "not_done_zh": "不因沉没成本盲目续命亏损渠道，不自动关闭仍在途清关货物的销售页面。",
+  "not_done_en": "Never extends dying channels due to sunk costs or shuts storefronts automatically while goods remain in transit.",
+  "delivery": {
+    "seat_id": "AGT-025",
+    "duty_slot_ids": [],
+    "knowledge_evidence_tier": "K2",
+    "half_life_days": 120,
+    "required_calculators": [
+      "gross_margin_breakeven_roas"
+    ]
+  },
+  "_internal_trace_meta": {
+    "store_id": "ST-137",
+    "ssl_id": "SSL-137",
+    "wp_id": "WP-ST-137",
+    "soul_capability_ids": [
+      "D03-02",
+      "D03-03",
+      "D07-10",
+      "D08-08"
+    ],
+    "batch": "batch3b",
+    "blueprint_id": "S3-10.11"
+  }
+}

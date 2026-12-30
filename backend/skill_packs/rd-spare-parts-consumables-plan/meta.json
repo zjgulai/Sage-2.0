@@ -1,0 +1,60 @@
+{
+  "slug": "rd-spare-parts-consumables-plan",
+  "asset_kind": "skill",
+  "pinned_version": "1.0.0",
+  "capability_standard_version": "1.2.0",
+  "engine_interface_version": "skill-cv-v1",
+  "sanbao_bucket": "扩展",
+  "permission_tier": "read_only",
+  "automation_slot": false,
+  "billing_mode": "included_with_workspace",
+  "unit_price_credits": 0,
+  "min_plan_tier": "pro",
+  "static_supply_state": "preparing",
+  "biz_domain_id": 2,
+  "problem_family": "product_engineering_qa",
+  "interface_l4": "desktop_mount",
+  "channels": [
+    "amazon",
+    "shopify",
+    "tiktok_shop"
+  ],
+  "markets": "*",
+  "fixture_ref": "SYN0000101",
+  "clause_prefix": "SKL-RD-10",
+  "name_zh": "易损配件与售后备品配比测算",
+  "name_en": "Spare Parts and After-Sales Buffer Planning",
+  "summary_zh": "依据整机出货量、历史故障率、易丢件概率与海运补货周期，测算各站点售后备品与单独可售配件包的合理备货比例。",
+  "summary_en": "Sizes after-sales spare parts and sellable replacement kits per market using failure rates, lost-part odds, and replenishment lead times.",
+  "graph": {
+    "l2_zh": "产品研发与品质",
+    "l2_en": "Product R&D & Quality",
+    "l3_zh": "生命周期配件保障",
+    "l3_en": "Lifecycle Spares Planning",
+    "l4_zh": "售后备品配比测算",
+    "l4_en": "Spare Parts Sizing"
+  },
+  "not_done_zh": "不自动下达工厂备品采购单，不忽略配件过期或版本不兼容的呆滞风险。",
+  "not_done_en": "Does not release spare-part POs automatically or ignore shelf-life and revision-compatibility obsolescence risks.",
+  "delivery": {
+    "seat_id": "AGT-011",
+    "duty_slot_ids": [],
+    "knowledge_evidence_tier": "K2",
+    "half_life_days": 180,
+    "required_calculators": [
+      "tiered_1688_procurement_quote"
+    ]
+  },
+  "_internal_trace_meta": {
+    "store_id": "ST-112",
+    "ssl_id": "SSL-112",
+    "wp_id": "WP-ST-112",
+    "soul_capability_ids": [
+      "D01-04",
+      "D03-07",
+      "D09-06"
+    ],
+    "batch": "batch3a",
+    "blueprint_id": "S3-8.10"
+  }
+}

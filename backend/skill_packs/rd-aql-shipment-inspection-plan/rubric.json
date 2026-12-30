@@ -1,0 +1,40 @@
+{
+  "schema_version": "1.0",
+  "skill_id": "rd-aql-shipment-inspection-plan",
+  "permission_tier": "read_only",
+  "write_risk_level": "WR-L0",
+  "dimensions": [
+    {
+      "id": "DIM-1",
+      "name_zh": "致命严重轻微界定清晰",
+      "weight": 30,
+      "pass_criteria": "按缺陷对安全、功能、合规及外观的影响划分三档，安全合规与错码漏件实行零容忍。",
+      "warn_criteria": "三档框架完整，少量轻微外观划痕缺乏距人眼观察距离及限度图。",
+      "block_criteria": "把安全隐患、核心功能失效或条码误贴降格归入轻微缺陷。"
+    },
+    {
+      "id": "DIM-2",
+      "name_zh": "批次规模与严格度对应",
+      "weight": 25,
+      "pass_criteria": "依据订单总件数、首发或复单及历史来料不良趋势选定抽样水平与加严放宽切换条件。",
+      "warn_criteria": "给出常规批次抽样数，未说明连续拒收后如何切换加严检验。",
+      "block_criteria": "大批量货件仅抽查极少数样品，或以固定百分比随意替代标准表。"
+    },
+    {
+      "id": "DIM-3",
+      "name_zh": "可操作检验动作清单",
+      "weight": 25,
+      "pass_criteria": "覆盖外观、通电或密封功能抽测、附件说明书齐套、条码扫读率及外箱跌落防压核查。",
+      "warn_criteria": "功能与外观步骤齐全，缺少外箱箱唛与内部条码实扫复核。",
+      "block_criteria": "仅靠开箱目测外表就放行，跳过核心功能与关键标识实测。"
+    },
+    {
+      "id": "DIM-4",
+      "name_zh": "返工复验与放行红线",
+      "weight": 20,
+      "pass_criteria": "写明超标拒收口令、全检挑拣或返工要求、复验抽样标准、费用归属与签核放行路径。",
+      "warn_criteria": "列有返工处置步骤，未明确二次复验费用承担方与复验门槛。",
+      "block_criteria": "缺少明确拒收红线，允许未复验批次带病强行安排出货。"
+    }
+  ]
+}

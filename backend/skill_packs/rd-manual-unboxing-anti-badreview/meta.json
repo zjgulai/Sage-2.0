@@ -1,0 +1,60 @@
+{
+  "slug": "rd-manual-unboxing-anti-badreview",
+  "asset_kind": "skill",
+  "pinned_version": "1.0.0",
+  "capability_standard_version": "1.2.0",
+  "engine_interface_version": "skill-cv-v1",
+  "sanbao_bucket": "扩展",
+  "permission_tier": "read_only",
+  "automation_slot": false,
+  "billing_mode": "included_with_workspace",
+  "unit_price_credits": 0,
+  "min_plan_tier": "pro",
+  "static_supply_state": "preparing",
+  "biz_domain_id": 2,
+  "problem_family": "product_engineering_qa",
+  "interface_l4": "desktop_mount",
+  "channels": [
+    "amazon",
+    "shopify",
+    "tiktok_shop"
+  ],
+  "markets": "*",
+  "fixture_ref": "SYN0000101",
+  "clause_prefix": "SKL-RD-09",
+  "name_zh": "说明书与开箱体验防差评优化",
+  "name_en": "Manual and Unboxing Experience Bad-Review Prevention",
+  "summary_zh": "针对买家不会装、找不到配件、误读提示灯或嫌难清洗等非硬件差评，重构多语种图示说明书、开箱引导卡与首用步骤。",
+  "summary_en": "Rebuilds visual multilingual manuals, unboxing quick-start inserts, and first-use guidance to cut preventable setup and confusion bad reviews.",
+  "graph": {
+    "l2_zh": "产品研发与品质",
+    "l2_en": "Product R&D & Quality",
+    "l3_zh": "用户体验防错",
+    "l3_en": "UX Error Prevention",
+    "l4_zh": "开箱与说明书防差评",
+    "l4_en": "Manual & Unboxing Check"
+  },
+  "not_done_zh": "不加入诱导好评换礼品等违规小卡片，不用说明书免责声明掩盖真实硬件缺陷。",
+  "not_done_en": "Never includes review-for-reward inserts or uses manual disclaimers to excuse true hardware defects.",
+  "delivery": {
+    "seat_id": "AGT-010",
+    "duty_slot_ids": [],
+    "knowledge_evidence_tier": "K2",
+    "half_life_days": 270,
+    "required_calculators": [
+      "listing_compliance_threshold"
+    ]
+  },
+  "_internal_trace_meta": {
+    "store_id": "ST-111",
+    "ssl_id": "SSL-111",
+    "wp_id": "WP-ST-111",
+    "soul_capability_ids": [
+      "D04-05",
+      "D04-07",
+      "D06-08"
+    ],
+    "batch": "batch3a",
+    "blueprint_id": "S3-8.9"
+  }
+}

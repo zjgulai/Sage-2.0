@@ -1,0 +1,61 @@
+{
+  "slug": "omni-b2b-rebate-map-protection",
+  "asset_kind": "skill",
+  "pinned_version": "1.0.0",
+  "capability_standard_version": "1.2.0",
+  "engine_interface_version": "skill-cv-v1",
+  "sanbao_bucket": "扩展",
+  "permission_tier": "read_only",
+  "automation_slot": false,
+  "billing_mode": "included_with_workspace",
+  "unit_price_credits": 0,
+  "min_plan_tier": "ultra",
+  "static_supply_state": "preparing",
+  "biz_domain_id": 9,
+  "problem_family": "omnichannel_b2b_retail",
+  "interface_l4": "desktop_mount",
+  "channels": [
+    "amazon",
+    "shopify"
+  ],
+  "markets": "*",
+  "fixture_ref": "SYN0000101",
+  "clause_prefix": "SKL-OMNI-08",
+  "name_zh": "线下分销阶梯返利与价盘保护",
+  "name_en": "B2B Tiered Rebate and Price Floor Protection",
+  "summary_zh": "设计基于年度回款与陈列合规达标的阶梯返利方案，配套最低广告展示价监测与违规断返惩戒条款，守护品牌价盘。",
+  "summary_en": "Structures sell-through-linked tiered rebates alongside minimum advertised price rules and enforcement clauses to protect brand price integrity.",
+  "graph": {
+    "l2_zh": "全渠道与零售拓展",
+    "l2_en": "Omnichannel & B2B Retail",
+    "l3_zh": "线下零售与大客户",
+    "l3_en": "Offline Retail & B2B",
+    "l4_zh": "阶梯返利与护价",
+    "l4_en": "Rebate & Price Integrity"
+  },
+  "not_done_zh": "不代替反垄断律师审核定价条款合法性（如欧洲转售限价红线），不自动发放返利款。",
+  "not_done_en": "Does not substitute for antitrust review of resale pricing clauses (e.g., EU limits) or issue rebate payouts automatically.",
+  "delivery": {
+    "seat_id": "AGT-025",
+    "duty_slot_ids": [],
+    "knowledge_evidence_tier": "K2",
+    "half_life_days": 180,
+    "required_calculators": [
+      "tiered_1688_procurement_quote",
+      "gross_margin_breakeven_roas"
+    ]
+  },
+  "_internal_trace_meta": {
+    "store_id": "ST-134",
+    "ssl_id": "SSL-134",
+    "wp_id": "WP-ST-134",
+    "soul_capability_ids": [
+      "D01-07",
+      "D07-06",
+      "D08-05",
+      "D09-06"
+    ],
+    "batch": "batch3b",
+    "blueprint_id": "S3-10.8"
+  }
+}

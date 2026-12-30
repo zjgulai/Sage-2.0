@@ -1,0 +1,40 @@
+{
+  "schema_version": "1.0",
+  "skill_id": "rd-return-physical-defect-attribution",
+  "permission_tier": "read_only",
+  "write_risk_level": "WR-L0",
+  "dimensions": [
+    {
+      "id": "DIM-1",
+      "name_zh": "四类退货原因严格分离",
+      "weight": 30,
+      "pass_criteria": "依托实退件拆检把制造缺陷、运输损伤、预期尺寸差及操作误解四类彻底拆分并标比例。",
+      "warn_criteria": "构建四类分桶框架，但部分样本因未退回仅依据工单文本暂分类。",
+      "block_criteria": "直接将平台买家下拉退货理由等同于工厂真实制造不良率。"
+    },
+    {
+      "id": "DIM-2",
+      "name_zh": "定位集中发生批次国家",
+      "weight": 25,
+      "pass_criteria": "按生产批号、销售月份、销售国家法规退货基线与温湿运输环境执行交叉下钻。",
+      "warn_criteria": "已完成分国家退货率拆分，未继续关联至工厂具体生产批次号。",
+      "block_criteria": "只看全盘平均退货率，掩盖特定国家高退货差异或单批爆发故障。"
+    },
+    {
+      "id": "DIM-3",
+      "name_zh": "按真实赔付金额排序",
+      "weight": 25,
+      "pass_criteria": "结合逆向运费、检测工时、翻新折损及不可二次销售货值排序前三大损失缺陷项。",
+      "warn_criteria": "已列出高频退货缺陷排序，但暂未折算不同缺陷的翻新与弃货成本。",
+      "block_criteria": "仅按退货件数排名，忽略高单价部件全损与跨境逆向处理费用。"
+    },
+    {
+      "id": "DIM-4",
+      "name_zh": "研发包装文案分流工单",
+      "weight": 20,
+      "pass_criteria": "把已核实缺陷精准分派至结构改模、包装加固与页面说明书修订三条线并设下降目标。",
+      "warn_criteria": "区分了责任归属方向，但改进动作偏笼统且缺复验截止时间。",
+      "block_criteria": "仅抛出笼统品质提升口号，未绑定任何下游执行团队或整改物。"
+    }
+  ]
+}

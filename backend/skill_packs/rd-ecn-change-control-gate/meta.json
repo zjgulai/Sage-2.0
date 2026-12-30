@@ -1,0 +1,61 @@
+{
+  "slug": "rd-ecn-change-control-gate",
+  "asset_kind": "skill",
+  "pinned_version": "1.0.0",
+  "capability_standard_version": "1.2.0",
+  "engine_interface_version": "skill-cv-v1",
+  "sanbao_bucket": "扩展",
+  "permission_tier": "read_only",
+  "automation_slot": false,
+  "billing_mode": "included_with_workspace",
+  "unit_price_credits": 0,
+  "min_plan_tier": "ultra",
+  "static_supply_state": "preparing",
+  "biz_domain_id": 2,
+  "problem_family": "product_engineering_qa",
+  "interface_l4": "desktop_mount",
+  "channels": [
+    "amazon",
+    "shopify",
+    "tiktok_shop"
+  ],
+  "markets": "*",
+  "fixture_ref": "SYN0000101",
+  "clause_prefix": "SKL-RD-11",
+  "name_zh": "工程变更影响评估与拦截门禁",
+  "name_en": "Engineering Change Notice Impact and Gate Check",
+  "summary_zh": "在量产期间发生任何结构、软件、包装、供应商或关键料变更前，强制评估认证、旧料消化、在途混淆与售后兼容影响。",
+  "summary_en": "Evaluates certification, old-stock drain, mixed-lot risk, and after-sales compatibility before approving any structural, firmware, pack, or vendor change.",
+  "graph": {
+    "l2_zh": "产品研发与品质",
+    "l2_en": "Product R&D & Quality",
+    "l3_zh": "工程变更与发布",
+    "l3_en": "Change & Release Control",
+    "l4_zh": "量产变更拦截门禁",
+    "l4_en": "ECN Change Gate"
+  },
+  "not_done_zh": "不批准先改后报的紧急切换，不跳过合规与条码唯一性复核。",
+  "not_done_en": "Does not permit change-first-report-later swaps or waive compliance and barcode uniqueness checks.",
+  "delivery": {
+    "seat_id": "AGT-012",
+    "duty_slot_ids": [],
+    "knowledge_evidence_tier": "K2",
+    "half_life_days": 270,
+    "required_calculators": [
+      "listing_compliance_threshold"
+    ]
+  },
+  "_internal_trace_meta": {
+    "store_id": "ST-113",
+    "ssl_id": "SSL-113",
+    "wp_id": "WP-ST-113",
+    "soul_capability_ids": [
+      "D03-04",
+      "D03-06",
+      "D05-06",
+      "D07-06"
+    ],
+    "batch": "batch3a",
+    "blueprint_id": "S3-8.11"
+  }
+}

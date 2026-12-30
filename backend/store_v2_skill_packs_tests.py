@@ -156,9 +156,9 @@ class StoreV2SkillPacksTests(TestCase):
         body = cat.json()
         packs = load_skill_pack_entries()
         roster = get_skill_pack_roster_internal()
-        self.assertEqual(len(packs), 58)
-        self.assertEqual(dict(Counter(p['min_plan_tier'] for p in packs)), {'free': 7, 'pro': 18, 'pro_plus': 33})
-        self.assertEqual(dict(Counter(r['batch'] for r in roster.values())), {'batch1': 22, 'batch2a': 18, 'batch2b': 18})
+        self.assertEqual(len(packs), 106)
+        self.assertEqual(dict(Counter(p['min_plan_tier'] for p in packs)), {'free': 8, 'pro': 29, 'pro_plus': 44, 'ultra': 25})
+        self.assertEqual(dict(Counter(r['batch'] for r in roster.values())), {'batch1': 22, 'batch2a': 18, 'batch2b': 18, 'batch3a': 24, 'batch3b': 24})
         s2_rows = [r for r in roster.values() if r['batch'] in {'batch2a', 'batch2b'}]
         self.assertEqual((len(s2_rows), all(r['duty_slot_ids'] == () for r in s2_rows)), (36, True))
         allowed_calcs = {
@@ -166,9 +166,9 @@ class StoreV2SkillPacksTests(TestCase):
             'listing_compliance_threshold', 'tiered_1688_procurement_quote',
         }
         self.assertTrue(all(set(r['required_calculators']) <= allowed_calcs for r in roster.values()))
-        self.assertEqual(body['summary_counts']['total'], 90)
-        self.assertEqual(body['summary_counts']['by_kind']['skill'], 61)
-        self.assertEqual(len(body['items']), 90)
+        self.assertEqual(body['summary_counts']['total'], 138)
+        self.assertEqual(body['summary_counts']['by_kind']['skill'], 109)
+        self.assertEqual(len(body['items']), 138)
         self.assertEqual(scan_seller_payload_leaks(body), [])
 
         detail = client.get(f'/api/store/v1/catalog/{CANARY_SLUG}')
@@ -240,7 +240,7 @@ class StoreV2SkillPacksTests(TestCase):
             '--decider-id', str(self.staff_c.pk), '--all-skill-packs', '--dry-run',
         )
         self.assertTrue(dry['dry_run'] and dry['ok'])
-        self.assertEqual(dry['counts']['would_publish'], 58)
+        self.assertEqual(dry['counts']['would_publish'], 106)
         self.assertEqual(before, (StoreOfficialReviewRecord.objects.count(), CapabilityCandidateRecord.objects.count(), CompetencyEvidenceRecord.objects.count(), AuditEvent.objects.count()))
 
         # 2. Duplicate actor IDs fail closed; proxy-nps-confidence fails closed as explicit_gap

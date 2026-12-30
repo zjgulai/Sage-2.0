@@ -1,0 +1,60 @@
+{
+  "slug": "scm-factory-capacity-breach-alert",
+  "asset_kind": "skill",
+  "pinned_version": "1.0.0",
+  "capability_standard_version": "1.2.0",
+  "engine_interface_version": "skill-cv-v1",
+  "sanbao_bucket": "扩展",
+  "permission_tier": "read_only",
+  "automation_slot": false,
+  "billing_mode": "included_with_workspace",
+  "unit_price_credits": 0,
+  "min_plan_tier": "ultra",
+  "static_supply_state": "preparing",
+  "biz_domain_id": 3,
+  "problem_family": "fulfillment_reverse_logistics",
+  "interface_l4": "desktop_mount",
+  "channels": [
+    "amazon",
+    "shopify",
+    "tiktok_shop"
+  ],
+  "markets": "*",
+  "fixture_ref": "SYN0000101",
+  "clause_prefix": "SKL-SUP-01",
+  "name_zh": "工厂产能违约预警与备选切单",
+  "name_en": "Factory Capacity Breach Alert and Backup Split",
+  "summary_zh": "监控核心工厂的排产负荷、交期漂移、辅料缺口与旺季抢产信号，提前触发分单切产与违约索赔留证。",
+  "summary_en": "Monitors factory load, lead-time drift, sub-material bottlenecks, and peak squeezing to trigger backup allocation and breach evidence capture.",
+  "graph": {
+    "l2_zh": "生产与逆向履约",
+    "l2_en": "Supply & Reverse Fulfillment",
+    "l3_zh": "工厂产能治理",
+    "l3_en": "Factory Capacity Control",
+    "l4_zh": "交期违约预警切单",
+    "l4_en": "Capacity Breach & Split"
+  },
+  "not_done_zh": "不自动解除供应合同或划转预付款，不跳过备选工厂小批试产验厂。",
+  "not_done_en": "Does not terminate supplier contracts or reallocate deposits automatically, nor skip backup factory pilot audits.",
+  "delivery": {
+    "seat_id": "AGT-015",
+    "duty_slot_ids": [],
+    "knowledge_evidence_tier": "K2",
+    "half_life_days": 120,
+    "required_calculators": [
+      "tiered_1688_procurement_quote"
+    ]
+  },
+  "_internal_trace_meta": {
+    "store_id": "ST-115",
+    "ssl_id": "SSL-115",
+    "wp_id": "WP-ST-115",
+    "soul_capability_ids": [
+      "D03-09",
+      "D07-02",
+      "D09-08"
+    ],
+    "batch": "batch3b",
+    "blueprint_id": "S3-9.1"
+  }
+}

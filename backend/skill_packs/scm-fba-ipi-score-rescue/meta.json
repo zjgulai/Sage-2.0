@@ -1,0 +1,56 @@
+{
+  "slug": "scm-fba-ipi-score-rescue",
+  "asset_kind": "skill",
+  "pinned_version": "1.0.0",
+  "capability_standard_version": "1.2.0",
+  "engine_interface_version": "skill-cv-v1",
+  "sanbao_bucket": "扩展",
+  "permission_tier": "read_only",
+  "automation_slot": false,
+  "billing_mode": "included_with_workspace",
+  "unit_price_credits": 0,
+  "min_plan_tier": "pro",
+  "static_supply_state": "preparing",
+  "biz_domain_id": 3,
+  "problem_family": "fulfillment_reverse_logistics",
+  "interface_l4": "desktop_mount",
+  "channels": [
+    "amazon"
+  ],
+  "markets": "*",
+  "fixture_ref": "SYN0000101",
+  "clause_prefix": "SKL-SUP-03",
+  "name_zh": "平台仓储绩效指标与库容抢救",
+  "name_en": "Fulfillment Inventory Health Score and Capacity Rescue",
+  "summary_zh": "拆解冗余库存率、售罄率、无在售信息库存与有货率四项核心影响因子，按周给出提升库容上限与免超量费的抢救顺序。",
+  "summary_en": "Breaks down excess stock, sell-through, stranded units, and in-stock rate to sequence weekly actions that lift storage capacity and avoid overage fees.",
+  "graph": {
+    "l2_zh": "生产与逆向履约",
+    "l2_en": "Supply & Reverse Fulfillment",
+    "l3_zh": "库存健康与周转",
+    "l3_en": "Inventory Health & Turns",
+    "l4_zh": "仓容绩效抢救",
+    "l4_en": "IPI Capacity Rescue"
+  },
+  "not_done_zh": "不自动创建移除或弃置单，不建议盲目低价甩卖高潜核心爆款。",
+  "not_done_en": "Does not create removal or disposal orders automatically or slash prices on high-potential core winners.",
+  "delivery": {
+    "seat_id": "AGT-017",
+    "duty_slot_ids": [],
+    "knowledge_evidence_tier": "K2",
+    "half_life_days": 90,
+    "required_calculators": []
+  },
+  "_internal_trace_meta": {
+    "store_id": "ST-117",
+    "ssl_id": "SSL-117",
+    "wp_id": "WP-ST-117",
+    "soul_capability_ids": [
+      "D02-06",
+      "D03-07",
+      "D08-05"
+    ],
+    "batch": "batch3b",
+    "blueprint_id": "S3-9.3"
+  }
+}

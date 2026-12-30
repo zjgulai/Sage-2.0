@@ -1,0 +1,59 @@
+{
+  "slug": "scm-container-load-consolidation",
+  "asset_kind": "skill",
+  "pinned_version": "1.0.0",
+  "capability_standard_version": "1.2.0",
+  "engine_interface_version": "skill-cv-v1",
+  "sanbao_bucket": "扩展",
+  "permission_tier": "read_only",
+  "automation_slot": false,
+  "billing_mode": "included_with_workspace",
+  "unit_price_credits": 0,
+  "min_plan_tier": "free",
+  "static_supply_state": "preparing",
+  "biz_domain_id": 3,
+  "problem_family": "fulfillment_reverse_logistics",
+  "interface_l4": "desktop_mount",
+  "channels": [
+    "amazon",
+    "shopify",
+    "tiktok_shop"
+  ],
+  "markets": "*",
+  "fixture_ref": "SYN0000101",
+  "clause_prefix": "SKL-SUP-10",
+  "name_zh": "拼柜整柜装柜率与出运核算",
+  "name_en": "LCL and FCL Container Load Consolidation Audit",
+  "summary_zh": "根据外箱尺寸、毛重、码垛限高与多厂凑货窗口，对比拼柜与整柜成本临界点，减少空箱浪费用费并防止超重压塌。",
+  "summary_en": "Compares LCL versus FCL breakeven points across carton dims, weights, stacking limits, and multi-factory consolidation windows to eliminate dead cube.",
+  "graph": {
+    "l2_zh": "生产与逆向履约",
+    "l2_en": "Supply & Reverse Fulfillment",
+    "l3_zh": "跨境干线与装柜",
+    "l3_en": "Linehaul & Container Loading",
+    "l4_zh": "拼整柜装柜率测算",
+    "l4_en": "Container Load Audit"
+  },
+  "not_done_zh": "不自动锁定订舱或报关单证，不批准违反目的国道路限重的超载配载。",
+  "not_done_en": "Does not confirm bookings or customs filings automatically, nor approve axle- or road-limit overweight loads.",
+  "delivery": {
+    "seat_id": "AGT-020",
+    "duty_slot_ids": [],
+    "knowledge_evidence_tier": "K2",
+    "half_life_days": 180,
+    "required_calculators": [
+      "first_leg_dimensional_freight"
+    ]
+  },
+  "_internal_trace_meta": {
+    "store_id": "ST-124",
+    "ssl_id": "SSL-124",
+    "wp_id": "WP-ST-124",
+    "soul_capability_ids": [
+      "D03-07",
+      "D08-05"
+    ],
+    "batch": "batch3b",
+    "blueprint_id": "S3-9.10"
+  }
+}

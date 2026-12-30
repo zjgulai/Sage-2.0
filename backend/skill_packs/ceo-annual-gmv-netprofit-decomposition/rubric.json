@@ -1,0 +1,40 @@
+{
+  "schema_version": "1.0",
+  "skill_id": "ceo-annual-gmv-netprofit-decomposition",
+  "permission_tier": "read_only",
+  "write_risk_level": "WR-L0",
+  "dimensions": [
+    {
+      "id": "DIM-1",
+      "name_zh": "基线与费用口径完整性",
+      "weight": 30,
+      "pass_criteria": "分站点、分渠道近 12 个月成交额、退货损耗、平台佣金、履约仓储、推广费用及汇率基准全部入账，均附导出日期与版本标识。",
+      "warn_criteria": "缺失不超过 1 项次要杂费（如包装辅材），且显式标注暂估区间与待财务复核节点。",
+      "block_criteria": "缺失核心采购成本、退货率、履约费率或结算汇率导致净利无法核对，或未区分含税与不含税口径。"
+    },
+    {
+      "id": "DIM-2",
+      "name_zh": "毛利与投产比核验",
+      "weight": 25,
+      "pass_criteria": "全部保本投产比、单件毛利与净利汇总均由 gross_margin_breakeven_roas 输出，并附保守、基准、进取三档敏感性对照。",
+      "warn_criteria": "主档已调用核算器复核，但个别次要渠道敏感性情景尚未完成重算并已如实标注。",
+      "block_criteria": "存在模型心算毛利、手工估算保本投产比，或净利倒挂仍标记为年度达标。"
+    },
+    {
+      "id": "DIM-3",
+      "name_zh": "资金与产能约束匹配",
+      "weight": 25,
+      "pass_criteria": "季度增长目标与供应商交付提前期、旺季备货现金峰值、可用流动资金安全垫及运营人力容量逐季闭环对齐。",
+      "warn_criteria": "已识别 1 项备货或现金瓶颈并给出警示，但尚未补充缓解排期或弹性融资预案。",
+      "block_criteria": "目标增速明显超出可用资金与供货上限，且未设库存积压或断货预警红线。"
+    },
+    {
+      "id": "DIM-4",
+      "name_zh": "取舍建议与里程碑",
+      "weight": 20,
+      "pass_criteria": "附按月滚动重测日历、每季度复盘门禁、明确负责角色以及偏差触发重算或止损的量化条件。",
+      "warn_criteria": "已拆分季度营收与净利目标，但缺少偏差超过阈值后的预算重分配动作。",
+      "block_criteria": "只给出年度总数字，无站点、渠道、货盘三层拆解及管理层待拍板取舍项。"
+    }
+  ]
+}

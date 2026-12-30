@@ -1,0 +1,40 @@
+{
+  "schema_version": "1.0",
+  "skill_id": "rd-manual-unboxing-anti-badreview",
+  "permission_tier": "read_only",
+  "write_risk_level": "WR-L0",
+  "dimensions": [
+    {
+      "id": "DIM-1",
+      "name_zh": "直击非硬件误用差评",
+      "weight": 30,
+      "pass_criteria": "每项改版动作均锚定脱敏低星评价与售后工单中的安装困惑、误判坏机或漏找配件痛点。",
+      "warn_criteria": "列出了常见误用场景，但缺少对应差评原话引证编号与频次统计。",
+      "block_criteria": "脱离真实买家反馈，仅凭审美主观重排版开箱折页与说明书。"
+    },
+    {
+      "id": "DIM-2",
+      "name_zh": "盲测首用顺畅度核验",
+      "weight": 25,
+      "pass_criteria": "通过陌生人盲测记录卡顿超 30 秒节点，输出编号图示步骤、防错贴纸与三步自查表。",
+      "warn_criteria": "已改为分步图文结构，但个别警示语段落偏长仍具较高阅读负担。",
+      "block_criteria": "延续通篇密集小字叙述，缺少关键操作防错示意图与首用引导。"
+    },
+    {
+      "id": "DIM-3",
+      "name_zh": "零诱导好评与宣称红线",
+      "weight": 25,
+      "pass_criteria": "对照合规阈值规则逐句筛查，确保零返现索评、零违规导流及零越界安全功效宣称。",
+      "warn_criteria": "核心售后卡已排除违规话术，个别小语种警示译文待母语复审。",
+      "block_criteria": "夹带好评换礼品卡、差评拦截引导或用免责声明掩盖硬件缺陷。"
+    },
+    {
+      "id": "DIM-4",
+      "name_zh": "语种排版与印刷规格",
+      "weight": 20,
+      "pass_criteria": "覆盖最小可读字号、折页展开尺寸、纸张克重耐折度及多语种核心部件命名一致性。",
+      "warn_criteria": "多语种术语基本对齐，尚未注明实际印刷开本与油墨防晕要求。",
+      "block_criteria": "不同语种安装参数互相冲突，或字号过小导致实际印刷无法辨识。"
+    }
+  ]
+}

@@ -1,0 +1,58 @@
+{
+  "slug": "ceo-board-review-brief",
+  "asset_kind": "skill",
+  "pinned_version": "1.0.0",
+  "capability_standard_version": "1.2.0",
+  "engine_interface_version": "skill-cv-v1",
+  "sanbao_bucket": "扩展",
+  "permission_tier": "read_only",
+  "automation_slot": false,
+  "billing_mode": "included_with_workspace",
+  "unit_price_credits": 0,
+  "min_plan_tier": "ultra",
+  "static_supply_state": "preparing",
+  "biz_domain_id": 1,
+  "problem_family": "executive_strategy",
+  "interface_l4": "desktop_mount",
+  "channels": [
+    "amazon",
+    "shopify",
+    "tiktok_shop"
+  ],
+  "markets": "*",
+  "fixture_ref": "SYN0000101",
+  "clause_prefix": "SKL-CEO-06",
+  "name_zh": "董事会与月度经营复盘简报",
+  "name_en": "Board and Monthly Executive Review Brief",
+  "summary_zh": "将销售、利润、库存、风险与战略进展浓缩为一页结论先行的高管复盘稿，突出偏差原因、已验证事实与下月拍板项。",
+  "summary_en": "Distills sales, profit, inventory, risks, and strategic progress into a concise conclusion-first board brief with variance drivers and decisions needed.",
+  "graph": {
+    "l2_zh": "经营战略与目标",
+    "l2_en": "Executive Strategy & Targets",
+    "l3_zh": "高管汇报与治理",
+    "l3_en": "Executive Reporting",
+    "l4_zh": "董事会复盘简报",
+    "l4_en": "Board Review Brief"
+  },
+  "not_done_zh": "不美化亏损口径，不混入未经财务核对的临时预估数字而不作标注。",
+  "not_done_en": "Does not mask losses or blend unverified estimates with reconciled actuals without clear labeling.",
+  "delivery": {
+    "seat_id": "AGT-003",
+    "duty_slot_ids": [],
+    "knowledge_evidence_tier": "K2",
+    "half_life_days": 120,
+    "required_calculators": []
+  },
+  "_internal_trace_meta": {
+    "store_id": "ST-096",
+    "ssl_id": "SSL-96",
+    "wp_id": "WP-ST-096",
+    "soul_capability_ids": [
+      "D03-01",
+      "D05-02",
+      "D10-06"
+    ],
+    "batch": "batch3a",
+    "blueprint_id": "S3-7.6"
+  }
+}

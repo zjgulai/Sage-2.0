@@ -1,0 +1,60 @@
+{
+  "slug": "scm-peak-capacity-countdown-lock",
+  "asset_kind": "skill",
+  "pinned_version": "1.0.0",
+  "capability_standard_version": "1.2.0",
+  "engine_interface_version": "skill-cv-v1",
+  "sanbao_bucket": "扩展",
+  "permission_tier": "read_only",
+  "automation_slot": false,
+  "billing_mode": "included_with_workspace",
+  "unit_price_credits": 0,
+  "min_plan_tier": "pro_plus",
+  "static_supply_state": "preparing",
+  "biz_domain_id": 3,
+  "problem_family": "fulfillment_reverse_logistics",
+  "interface_l4": "desktop_mount",
+  "channels": [
+    "amazon",
+    "shopify",
+    "tiktok_shop"
+  ],
+  "markets": "*",
+  "fixture_ref": "SYN0000101",
+  "clause_prefix": "SKL-SUP-02",
+  "name_zh": "旺季产能锁仓与关键节点倒推",
+  "name_en": "Peak Capacity Lock and Milestone Countdown",
+  "summary_zh": "从大促开跑与旺季入仓截止日反向倒推工厂排产、订舱截关、清关查验与上架接收窗口，提前锁定弹性产能与舱位。",
+  "summary_en": "Works backward from peak in-stock deadlines across production, booking cutoffs, customs buffers, and receiving windows to lock capacity early.",
+  "graph": {
+    "l2_zh": "生产与逆向履约",
+    "l2_en": "Supply & Reverse Fulfillment",
+    "l3_zh": "排产与备货协同",
+    "l3_en": "Production & Booking Sync",
+    "l4_zh": "旺季锁仓倒排表",
+    "l4_en": "Peak Countdown Lock"
+  },
+  "not_done_zh": "不担保船司或港口不发生极端不可抗力甩柜，不代替货代订舱确认书。",
+  "not_done_en": "Does not guarantee carriers against force-majeure rollovers or replace signed freight booking confirmations.",
+  "delivery": {
+    "seat_id": "AGT-018",
+    "duty_slot_ids": [],
+    "knowledge_evidence_tier": "K2",
+    "half_life_days": 120,
+    "required_calculators": [
+      "first_leg_dimensional_freight"
+    ]
+  },
+  "_internal_trace_meta": {
+    "store_id": "ST-116",
+    "ssl_id": "SSL-116",
+    "wp_id": "WP-ST-116",
+    "soul_capability_ids": [
+      "D03-09",
+      "D03-10",
+      "D08-05"
+    ],
+    "batch": "batch3b",
+    "blueprint_id": "S3-9.2"
+  }
+}

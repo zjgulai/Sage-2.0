@@ -1,0 +1,60 @@
+{
+  "slug": "scm-multi-wh-transfer-rebalance",
+  "asset_kind": "skill",
+  "pinned_version": "1.0.0",
+  "capability_standard_version": "1.2.0",
+  "engine_interface_version": "skill-cv-v1",
+  "sanbao_bucket": "扩展",
+  "permission_tier": "read_only",
+  "automation_slot": false,
+  "billing_mode": "included_with_workspace",
+  "unit_price_credits": 0,
+  "min_plan_tier": "ultra",
+  "static_supply_state": "preparing",
+  "biz_domain_id": 3,
+  "problem_family": "fulfillment_reverse_logistics",
+  "interface_l4": "desktop_mount",
+  "channels": [
+    "amazon",
+    "shopify",
+    "tiktok_shop"
+  ],
+  "markets": "*",
+  "fixture_ref": "SYN0000101",
+  "clause_prefix": "SKL-SUP-04",
+  "name_zh": "美欧多海外仓分仓与调拨平衡",
+  "name_en": "Multi-Region Warehouse Allocation and Rebalance",
+  "summary_zh": "结合美东、美中、美西及欧洲多国订单分布、尾程分区费率与各仓在库天数，优化头程分仓比例与跨仓调拨触发点。",
+  "summary_en": "Balances inbound splits and inter-warehouse transfers across US and EU regions using order geography, zone shipping rates, and days of cover.",
+  "graph": {
+    "l2_zh": "生产与逆向履约",
+    "l2_en": "Supply & Reverse Fulfillment",
+    "l3_zh": "仓网与调拨调度",
+    "l3_en": "Warehouse Network & Transfers",
+    "l4_zh": "美欧分仓动态平衡",
+    "l4_en": "Multi-Warehouse Rebalance"
+  },
+  "not_done_zh": "不自动下达卡车转运指令，不忽略转仓双端操作费与破损风险。",
+  "not_done_en": "Does not dispatch transfer trucks automatically or ignore double-handling fees and transit damage risks.",
+  "delivery": {
+    "seat_id": "AGT-020",
+    "duty_slot_ids": [],
+    "knowledge_evidence_tier": "K2",
+    "half_life_days": 120,
+    "required_calculators": [
+      "first_leg_dimensional_freight"
+    ]
+  },
+  "_internal_trace_meta": {
+    "store_id": "ST-118",
+    "ssl_id": "SSL-118",
+    "wp_id": "WP-ST-118",
+    "soul_capability_ids": [
+      "D01-04",
+      "D03-10",
+      "D08-05"
+    ],
+    "batch": "batch3b",
+    "blueprint_id": "S3-9.4"
+  }
+}

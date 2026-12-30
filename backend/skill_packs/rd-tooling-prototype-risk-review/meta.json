@@ -1,0 +1,60 @@
+{
+  "slug": "rd-tooling-prototype-risk-review",
+  "asset_kind": "skill",
+  "pinned_version": "1.0.0",
+  "capability_standard_version": "1.2.0",
+  "engine_interface_version": "skill-cv-v1",
+  "sanbao_bucket": "扩展",
+  "permission_tier": "read_only",
+  "automation_slot": false,
+  "billing_mode": "included_with_workspace",
+  "unit_price_credits": 0,
+  "min_plan_tier": "ultra",
+  "static_supply_state": "preparing",
+  "biz_domain_id": 2,
+  "problem_family": "product_engineering_qa",
+  "interface_l4": "desktop_mount",
+  "channels": [
+    "amazon",
+    "shopify",
+    "tiktok_shop"
+  ],
+  "markets": "*",
+  "fixture_ref": "SYN0000101",
+  "clause_prefix": "SKL-RD-01",
+  "name_zh": "开模手板风险与结构评审清单",
+  "name_en": "Tooling and Prototype Risk Review Checklist",
+  "summary_zh": "在正式开钢模前逐项核查外观公差、装配干涉、散热防漏、脱模斜度与安规间距，避免修模报废与上市延误。",
+  "summary_en": "Checks tolerance stacks, fit interference, thermal or leak risks, draft angles, and safety clearances before hard tooling release.",
+  "graph": {
+    "l2_zh": "产品研发与品质",
+    "l2_en": "Product R&D & Quality",
+    "l3_zh": "硬件开模把关",
+    "l3_en": "Tooling Gate",
+    "l4_zh": "开模前手板评审",
+    "l4_en": "Pre-Tooling Prototype Check"
+  },
+  "not_done_zh": "不替代注册结构工程师的有限元受力签字，不自动向模厂下达开模令。",
+  "not_done_en": "Does not replace certified mechanical engineering stress sign-off or issue tooling release orders to factories.",
+  "delivery": {
+    "seat_id": "AGT-011",
+    "duty_slot_ids": [],
+    "knowledge_evidence_tier": "K2",
+    "half_life_days": 270,
+    "required_calculators": [
+      "listing_compliance_threshold"
+    ]
+  },
+  "_internal_trace_meta": {
+    "store_id": "ST-103",
+    "ssl_id": "SSL-103",
+    "wp_id": "WP-ST-103",
+    "soul_capability_ids": [
+      "D03-06",
+      "D03-07",
+      "D04-07"
+    ],
+    "batch": "batch3a",
+    "blueprint_id": "S3-8.1"
+  }
+}

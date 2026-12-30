@@ -1,0 +1,40 @@
+{
+  "schema_version": "1.0",
+  "skill_id": "rd-bom-cost-substitution-audit",
+  "permission_tier": "read_only",
+  "write_risk_level": "WR-L0",
+  "dimensions": [
+    {
+      "id": "DIM-1",
+      "name_zh": "关键高价料与独供识别",
+      "weight": 30,
+      "pass_criteria": "拆解至器件与工序层级，标注金额前十项、独供料源、交期瓶颈及大宗原料波动敞口。",
+      "warn_criteria": "主体器件拆解完整，少量低值辅料打包合并列示。",
+      "block_criteria": "仅停留在整机总报价对比，缺少内部物料成本卷积与独供标记。"
+    },
+    {
+      "id": "DIM-2",
+      "name_zh": "扣除测试与切换损耗",
+      "weight": 25,
+      "pass_criteria": "调用阶梯报价核算器并计入认证重测费、修模费、旧料呆滞损耗与产线导入返工成本。",
+      "warn_criteria": "已扣除主要重测费，未计小批量切换期良率爬坡折损。",
+      "block_criteria": "仅拿采购单价差乘销量估算收益，忽略切换摊销与报废成本。"
+    },
+    {
+      "id": "DIM-3",
+      "name_zh": "可靠性与认证复测门槛",
+      "weight": 25,
+      "pass_criteria": "涉及安规、电气耐压、温升、食品接触或阻燃的替代均明确强制送检复测清单。",
+      "warn_criteria": "标出主要可靠性测试项，个别次要老化周期未定标准。",
+      "block_criteria": "建议免测直接切换影响安全或核心寿命的关键元器件。"
+    },
+    {
+      "id": "DIM-4",
+      "name_zh": "替代落地与备选供应",
+      "weight": 20,
+      "pass_criteria": "优先选用可双供互换通用件，列明二供导入排期、旧料耗尽点与瓶颈料分配优先级。",
+      "warn_criteria": "已锁定一家新供方与交期，暂未同步登记第二备选渠道。",
+      "block_criteria": "将原有双供方案改为更脆弱的新独供或缺失切换验证时间表。"
+    }
+  ]
+}

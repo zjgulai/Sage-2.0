@@ -1,0 +1,40 @@
+{
+  "schema_version": "1.0",
+  "skill_id": "rd-tooling-prototype-risk-review",
+  "permission_tier": "read_only",
+  "write_risk_level": "WR-L0",
+  "dimensions": [
+    {
+      "id": "DIM-1",
+      "name_zh": "关键配合尺寸与公差覆盖",
+      "weight": 30,
+      "pass_criteria": "全部装配面列明名义尺寸、上下公差带、极值与均方根叠加余量及手板实测偏差。",
+      "warn_criteria": "核心结构尺寸齐备，少量非承力装饰面尺寸待首模前补测。",
+      "block_criteria": "仅凭标称尺寸放行开模，缺失关键卡扣或密封面配合公差。"
+    },
+    {
+      "id": "DIM-2",
+      "name_zh": "脱模装配与寿命核查",
+      "weight": 25,
+      "pass_criteria": "完成拔模斜度、缩水变形、穴数寿命、修模预留及产线防呆防错装配路径审查。",
+      "warn_criteria": "主体结构已核查，有 1 至 2 处纹理区拔模角待模厂确认。",
+      "block_criteria": "未评估滑块斜顶修模代价、模流缩痕或产线错装风险。"
+    },
+    {
+      "id": "DIM-3",
+      "name_zh": "锐边发热漏液等隐患",
+      "weight": 25,
+      "pass_criteria": "逐条核对目的国安规爬电间距、温升散热、密封防漏、锐边毛刺及高频客诉失效点。",
+      "warn_criteria": "列出主要安全关注点，但缺手板高低温或淋水初测读数。",
+      "block_criteria": "忽略安规最小间距、外壳过热风险或防误触锁止要求。"
+    },
+    {
+      "id": "DIM-4",
+      "name_zh": "修改项与签字门禁清晰",
+      "weight": 20,
+      "pass_criteria": "问题按致命、严重、一般三级分档，锁定冻结条件、责任人与复验截止日并给出三档结论。",
+      "warn_criteria": "致命与严重项闭环清楚，一般外观优化项缺复核日期。",
+      "block_criteria": "未设定开模冻结红线，存在口头让步直接下发开模令情形。"
+    }
+  ]
+}

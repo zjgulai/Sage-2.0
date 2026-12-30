@@ -1,0 +1,60 @@
+{
+  "slug": "omni-exclusive-sku-channel-fencing",
+  "asset_kind": "skill",
+  "pinned_version": "1.0.0",
+  "capability_standard_version": "1.2.0",
+  "engine_interface_version": "skill-cv-v1",
+  "sanbao_bucket": "扩展",
+  "permission_tier": "read_only",
+  "automation_slot": false,
+  "billing_mode": "included_with_workspace",
+  "unit_price_credits": 0,
+  "min_plan_tier": "ultra",
+  "static_supply_state": "preparing",
+  "biz_domain_id": 9,
+  "problem_family": "omnichannel_b2b_retail",
+  "interface_l4": "desktop_mount",
+  "channels": [
+    "amazon",
+    "shopify",
+    "tiktok_shop"
+  ],
+  "markets": "*",
+  "fixture_ref": "SYN0000101",
+  "clause_prefix": "SKL-OMNI-09",
+  "name_zh": "同品不同规与跨渠道防串货管控",
+  "name_en": "Channel-Exclusive Pack Sizing and Anti-Diversion Guard",
+  "summary_zh": "通过专属包装规格、配件组合、颜色编码与外箱溯源码隔离线上线下及不同国家货盘，从源头堵住低价串货与比价失血。",
+  "summary_en": "Prevents gray-market diversion and cross-channel price clashes using exclusive pack counts, bundles, colorways, and master-carton traceability codes.",
+  "graph": {
+    "l2_zh": "全渠道与零售拓展",
+    "l2_en": "Omnichannel & B2B Retail",
+    "l3_zh": "线下零售与大客户",
+    "l3_en": "Offline Retail & B2B",
+    "l4_zh": "防串货规格隔离",
+    "l4_en": "Anti-Diversion Fencing"
+  },
+  "not_done_zh": "不自动封停分销商账户，不忽视多规格SKU爆炸带来的模具与呆滞库存成本。",
+  "not_done_en": "Does not suspend distributor accounts automatically or ignore inventory sprawl from excessive SKU fragmentation.",
+  "delivery": {
+    "seat_id": "AGT-025",
+    "duty_slot_ids": [],
+    "knowledge_evidence_tier": "K2",
+    "half_life_days": 180,
+    "required_calculators": [
+      "tiered_1688_procurement_quote"
+    ]
+  },
+  "_internal_trace_meta": {
+    "store_id": "ST-135",
+    "ssl_id": "SSL-135",
+    "wp_id": "WP-ST-135",
+    "soul_capability_ids": [
+      "D01-04",
+      "D01-06",
+      "D07-02"
+    ],
+    "batch": "batch3b",
+    "blueprint_id": "S3-10.9"
+  }
+}

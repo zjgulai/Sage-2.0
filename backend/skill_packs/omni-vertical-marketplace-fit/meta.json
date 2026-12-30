@@ -1,0 +1,60 @@
+{
+  "slug": "omni-vertical-marketplace-fit",
+  "asset_kind": "skill",
+  "pinned_version": "1.0.0",
+  "capability_standard_version": "1.2.0",
+  "engine_interface_version": "skill-cv-v1",
+  "sanbao_bucket": "扩展",
+  "permission_tier": "read_only",
+  "automation_slot": false,
+  "billing_mode": "included_with_workspace",
+  "unit_price_credits": 0,
+  "min_plan_tier": "pro",
+  "static_supply_state": "preparing",
+  "biz_domain_id": 4,
+  "problem_family": "omnichannel_b2b_retail",
+  "interface_l4": "desktop_mount",
+  "channels": [
+    "shopify",
+    "amazon"
+  ],
+  "markets": "*",
+  "fixture_ref": "SYN0000101",
+  "clause_prefix": "SKL-OMNI-06",
+  "name_zh": "垂类与新兴电商平台适配评估",
+  "name_en": "Vertical and Emerging Marketplace Adaptation Review",
+  "summary_zh": "面向 eBay、Etsy、美客多等区域或垂类电商平台，评估选品调性、当地支付物流、语言规则与轻量试错投入回报。",
+  "summary_en": "Assesses assortment fit, local logistics and payment quirks, language rules, and lean test budgets for eBay, Etsy, Mercado Libre, and similar sites.",
+  "graph": {
+    "l2_zh": "全渠道与零售拓展",
+    "l2_en": "Omnichannel & B2B Retail",
+    "l3_zh": "新兴平台冷启动",
+    "l3_en": "Marketplace Cold-Start",
+    "l4_zh": "垂类与区域平台适配",
+    "l4_en": "Vertical Platform Fit"
+  },
+  "not_done_zh": "不自动翻译批量铺货，不代替区域税务代表注册与本土合规审批。",
+  "not_done_en": "Does not bulk-translate and list catalogs automatically, nor replace local tax representation and compliance approvals.",
+  "delivery": {
+    "seat_id": "AGT-024",
+    "duty_slot_ids": [],
+    "knowledge_evidence_tier": "K2",
+    "half_life_days": 180,
+    "required_calculators": [
+      "listing_compliance_threshold",
+      "gross_margin_breakeven_roas"
+    ]
+  },
+  "_internal_trace_meta": {
+    "store_id": "ST-132",
+    "ssl_id": "SSL-132",
+    "wp_id": "WP-ST-132",
+    "soul_capability_ids": [
+      "D01-06",
+      "D05-10",
+      "D10-08"
+    ],
+    "batch": "batch3b",
+    "blueprint_id": "S3-10.6"
+  }
+}

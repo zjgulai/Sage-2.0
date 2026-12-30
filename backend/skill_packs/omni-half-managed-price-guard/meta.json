@@ -1,0 +1,60 @@
+{
+  "slug": "omni-half-managed-price-guard",
+  "asset_kind": "skill",
+  "pinned_version": "1.0.0",
+  "capability_standard_version": "1.2.0",
+  "engine_interface_version": "skill-cv-v1",
+  "sanbao_bucket": "扩展",
+  "permission_tier": "read_only",
+  "automation_slot": false,
+  "billing_mode": "included_with_workspace",
+  "unit_price_credits": 0,
+  "min_plan_tier": "ultra",
+  "static_supply_state": "preparing",
+  "biz_domain_id": 4,
+  "problem_family": "omnichannel_b2b_retail",
+  "interface_l4": "desktop_mount",
+  "channels": [
+    "tiktok_shop",
+    "shopify"
+  ],
+  "markets": "*",
+  "fixture_ref": "SYN0000101",
+  "clause_prefix": "SKL-OMNI-02",
+  "name_zh": "半托管平台核价护栏与防亏管控",
+  "name_en": "Half-Managed Marketplace Price Audit Guardrail",
+  "summary_zh": "面对半托管平台严苛核价、自动跟价与品质罚款规则，测算供货底价、退货罚款风险与是否用专供简配款承接流量。",
+  "summary_en": "Guards margins under strict half-managed platform price audits and penalty rules by modeling floor quotes, fine exposure, and channel-specific specs.",
+  "graph": {
+    "l2_zh": "全渠道与零售拓展",
+    "l2_en": "Omnichannel & B2B Retail",
+    "l3_zh": "新兴平台冷启动",
+    "l3_en": "Marketplace Cold-Start",
+    "l4_zh": "半托管核价护栏",
+    "l4_en": "Half-Managed Price Guard"
+  },
+  "not_done_zh": "不自动点击确认降价核价单，不建议牺牲核心安全标准做低质简配。",
+  "not_done_en": "Does not accept platform markdown prompts automatically or cut core safety standards to hit low target prices.",
+  "delivery": {
+    "seat_id": "AGT-024",
+    "duty_slot_ids": [],
+    "knowledge_evidence_tier": "K2",
+    "half_life_days": 90,
+    "required_calculators": [
+      "gross_margin_breakeven_roas",
+      "tiered_1688_procurement_quote"
+    ]
+  },
+  "_internal_trace_meta": {
+    "store_id": "ST-128",
+    "ssl_id": "SSL-128",
+    "wp_id": "WP-ST-128",
+    "soul_capability_ids": [
+      "D01-07",
+      "D07-06",
+      "D08-05"
+    ],
+    "batch": "batch3b",
+    "blueprint_id": "S3-10.2"
+  }
+}

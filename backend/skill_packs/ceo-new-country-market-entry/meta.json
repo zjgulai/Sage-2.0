@@ -1,0 +1,61 @@
+{
+  "slug": "ceo-new-country-market-entry",
+  "asset_kind": "skill",
+  "pinned_version": "1.0.0",
+  "capability_standard_version": "1.2.0",
+  "engine_interface_version": "skill-cv-v1",
+  "sanbao_bucket": "扩展",
+  "permission_tier": "read_only",
+  "automation_slot": false,
+  "billing_mode": "included_with_workspace",
+  "unit_price_credits": 0,
+  "min_plan_tier": "ultra",
+  "static_supply_state": "preparing",
+  "biz_domain_id": 1,
+  "problem_family": "executive_strategy",
+  "interface_l4": "desktop_mount",
+  "channels": [
+    "amazon",
+    "shopify",
+    "tiktok_shop"
+  ],
+  "markets": "*",
+  "fixture_ref": "SYN0000101",
+  "clause_prefix": "SKL-CEO-03",
+  "name_zh": "新国家市场准入决策评估",
+  "name_en": "New Country Market Entry Readiness Review",
+  "summary_zh": "从需求容量、认证与税务门槛、头程履约、本土化改造成本与回本周期五个维度评估是否进入新国家站点，并明确暂缓条件。",
+  "summary_en": "Evaluates expansion into a new country across demand size, certification and tax hurdles, logistics, localization cost, and payback window.",
+  "graph": {
+    "l2_zh": "经营战略与目标",
+    "l2_en": "Executive Strategy & Targets",
+    "l3_zh": "跨国扩张评审",
+    "l3_en": "International Expansion Review",
+    "l4_zh": "新国别准入把关",
+    "l4_en": "Country Entry Gate"
+  },
+  "not_done_zh": "不代替目的国持牌律师或税务师出具正式意见书，不自动开通店铺或申报税号。",
+  "not_done_en": "Does not substitute for licensed legal or tax counsel opinions, open seller accounts, or file tax registrations.",
+  "delivery": {
+    "seat_id": "MGT-001",
+    "duty_slot_ids": [],
+    "knowledge_evidence_tier": "K2",
+    "half_life_days": 180,
+    "required_calculators": [
+      "listing_compliance_threshold",
+      "gross_margin_breakeven_roas"
+    ]
+  },
+  "_internal_trace_meta": {
+    "store_id": "ST-093",
+    "ssl_id": "SSL-93",
+    "wp_id": "WP-ST-093",
+    "soul_capability_ids": [
+      "D01-01",
+      "D01-02",
+      "D05-02"
+    ],
+    "batch": "batch3a",
+    "blueprint_id": "S3-7.3"
+  }
+}

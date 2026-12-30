@@ -1,0 +1,40 @@
+{
+  "schema_version": "1.0",
+  "skill_id": "rd-spare-parts-consumables-plan",
+  "permission_tier": "read_only",
+  "write_risk_level": "WR-L0",
+  "dimensions": [
+    {
+      "id": "DIM-1",
+      "name_zh": "致命易损与一般辅件区分",
+      "weight": 30,
+      "pass_criteria": "依故障率、丢件概率与缺件即停机影响分级，区分免费保修备品与可单卖复购耗材包。",
+      "warn_criteria": "识别了主要易损件清单，但尚未明确哪些可独立打包上架售卖。",
+      "block_criteria": "忽略部件关键度差异，对全部子件套用同一固定备品比例一刀切。"
+    },
+    {
+      "id": "DIM-2",
+      "name_zh": "出货量与周期联动测算",
+      "weight": 25,
+      "pass_criteria": "联动整机销量、保修时长、海空运补货周期与断货惩罚给出备品数量上下限区间。",
+      "warn_criteria": "新品缺乏历史故障数据，但已披露类比产品依据与下轮复核节点。",
+      "block_criteria": "脱离补货周期与真实故障基线，凭拍脑袋设定高额呆滞备品配比。"
+    },
+    {
+      "id": "DIM-3",
+      "name_zh": "版本迭代通用性核查",
+      "weight": 25,
+      "pass_criteria": "附带完整批次兼容互换矩阵，明确新旧结构件不可混用界线与停产老款尾期备足量。",
+      "warn_criteria": "标注部分配件存在版本差异，但缺清晰切换批号与生产日期界线。",
+      "block_criteria": "无视产品改版差异，导致整批预购售后备品无法适配现售或老款机型。"
+    },
+    {
+      "id": "DIM-4",
+      "name_zh": "免整机退换的净节省",
+      "weight": 20,
+      "pass_criteria": "调用阶梯报价核算器比较单寄配件包（含仓配拣选）与整机退换全损的单位成本差。",
+      "warn_criteria": "已完成配件采购成本测算，暂未扣减海外仓拣货打包与派送费。",
+      "block_criteria": "备件单发综合成本高于整机重发却仍盲目建议大量常备维修配件。"
+    }
+  ]
+}

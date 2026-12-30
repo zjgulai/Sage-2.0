@@ -1,0 +1,58 @@
+{
+  "slug": "rd-golden-sample-signoff-gate",
+  "asset_kind": "skill",
+  "pinned_version": "1.0.0",
+  "capability_standard_version": "1.2.0",
+  "engine_interface_version": "skill-cv-v1",
+  "sanbao_bucket": "扩展",
+  "permission_tier": "read_only",
+  "automation_slot": false,
+  "billing_mode": "included_with_workspace",
+  "unit_price_credits": 0,
+  "min_plan_tier": "pro",
+  "static_supply_state": "preparing",
+  "biz_domain_id": 2,
+  "problem_family": "product_engineering_qa",
+  "interface_l4": "desktop_mount",
+  "channels": [
+    "amazon",
+    "shopify",
+    "tiktok_shop"
+  ],
+  "markets": "*",
+  "fixture_ref": "SYN0000101",
+  "clause_prefix": "SKL-RD-05",
+  "name_zh": "产前样签封与量产基准核对",
+  "name_en": "Golden Sample Sign-Off and Production Baseline Gate",
+  "summary_zh": "建立产前样双签封存制度，逐项比对材质色号、工艺纹理、性能参数、包装附件与条码，防止工厂量产偷换料或偏色。",
+  "summary_en": "Standardizes dual-signed golden samples covering materials, finishes, performance, accessories, and barcodes to prevent quiet factory drift.",
+  "graph": {
+    "l2_zh": "产品研发与品质",
+    "l2_en": "Product R&D & Quality",
+    "l3_zh": "量产品控验收",
+    "l3_en": "Production QA",
+    "l4_zh": "产前样双签封样",
+    "l4_en": "Golden Sample Sign-Off"
+  },
+  "not_done_zh": "不代替大货在线巡检，不认可无书面差异说明的口头确认样品。",
+  "not_done_en": "Does not replace inline production audits or accept verbal sample approvals without documented deviations.",
+  "delivery": {
+    "seat_id": "AGT-013",
+    "duty_slot_ids": [],
+    "knowledge_evidence_tier": "K2",
+    "half_life_days": 270,
+    "required_calculators": []
+  },
+  "_internal_trace_meta": {
+    "store_id": "ST-107",
+    "ssl_id": "SSL-107",
+    "wp_id": "WP-ST-107",
+    "soul_capability_ids": [
+      "D03-04",
+      "D03-06",
+      "D07-04"
+    ],
+    "batch": "batch3a",
+    "blueprint_id": "S3-8.5"
+  }
+}

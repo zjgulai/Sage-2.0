@@ -1,0 +1,58 @@
+{
+  "slug": "ceo-org-capacity-bottleneck-audit",
+  "asset_kind": "skill",
+  "pinned_version": "1.0.0",
+  "capability_standard_version": "1.2.0",
+  "engine_interface_version": "skill-cv-v1",
+  "sanbao_bucket": "扩展",
+  "permission_tier": "read_only",
+  "automation_slot": false,
+  "billing_mode": "included_with_workspace",
+  "unit_price_credits": 0,
+  "min_plan_tier": "pro",
+  "static_supply_state": "preparing",
+  "biz_domain_id": 1,
+  "problem_family": "executive_strategy",
+  "interface_l4": "desktop_mount",
+  "channels": [
+    "amazon",
+    "shopify",
+    "tiktok_shop"
+  ],
+  "markets": "*",
+  "fixture_ref": "SYN0000101",
+  "clause_prefix": "SKL-CEO-12",
+  "name_zh": "组织产能瓶颈与人效负荷诊断",
+  "name_en": "Organization Capacity Bottleneck and Load Audit",
+  "summary_zh": "盘点运营、创意、客服、供应与品控岗位在旺季和日常中的工时负荷与排队积压，识别最先拖垮交付的关键卡点。",
+  "summary_en": "Maps workload, queue delays, and handoff friction across ops, creative, service, supply, and QA teams to spot peak delivery bottlenecks.",
+  "graph": {
+    "l2_zh": "经营战略与目标",
+    "l2_en": "Executive Strategy & Targets",
+    "l3_zh": "组织与人效治理",
+    "l3_en": "Org Capacity Governance",
+    "l4_zh": "流程卡点与负荷盘点",
+    "l4_en": "Capacity Bottleneck Audit"
+  },
+  "not_done_zh": "不做个人绩效考评打分或薪酬核算，不自动发起招聘或外包合同。",
+  "not_done_en": "Does not score individual appraisals, calculate payroll, or trigger hiring or vendor contracts.",
+  "delivery": {
+    "seat_id": "AGT-002",
+    "duty_slot_ids": [],
+    "knowledge_evidence_tier": "K2",
+    "half_life_days": 180,
+    "required_calculators": []
+  },
+  "_internal_trace_meta": {
+    "store_id": "ST-102",
+    "ssl_id": "SSL-102",
+    "wp_id": "WP-ST-102",
+    "soul_capability_ids": [
+      "D03-10",
+      "D03-11",
+      "D05-09"
+    ],
+    "batch": "batch3a",
+    "blueprint_id": "S3-7.12"
+  }
+}

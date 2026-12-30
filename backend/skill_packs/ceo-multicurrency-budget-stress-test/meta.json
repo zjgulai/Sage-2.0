@@ -1,0 +1,60 @@
+{
+  "slug": "ceo-multicurrency-budget-stress-test",
+  "asset_kind": "skill",
+  "pinned_version": "1.0.0",
+  "capability_standard_version": "1.2.0",
+  "engine_interface_version": "skill-cv-v1",
+  "sanbao_bucket": "扩展",
+  "permission_tier": "read_only",
+  "automation_slot": false,
+  "billing_mode": "included_with_workspace",
+  "unit_price_credits": 0,
+  "min_plan_tier": "ultra",
+  "static_supply_state": "preparing",
+  "biz_domain_id": 7,
+  "problem_family": "executive_strategy",
+  "interface_l4": "desktop_mount",
+  "channels": [
+    "amazon",
+    "shopify",
+    "tiktok_shop"
+  ],
+  "markets": "*",
+  "fixture_ref": "SYN0000101",
+  "clause_prefix": "SKL-CEO-04",
+  "name_zh": "多币种预算与汇率波动压力测试",
+  "name_en": "Multi-Currency Budget and FX Stress Test",
+  "summary_zh": "模拟美元、欧元、英镑、日元等结算币种波动以及关税上调情境下的毛利与现金缺口，给出自然对冲与预算预留方案。",
+  "summary_en": "Stress-tests budgets and cash buffers under USD, EUR, GBP, and JPY swings plus tariff shifts, recommending natural hedging and reserves.",
+  "graph": {
+    "l2_zh": "经营战略与目标",
+    "l2_en": "Executive Strategy & Targets",
+    "l3_zh": "预算与风险敞口",
+    "l3_en": "Budget & Exposure Control",
+    "l4_zh": "多币种压力推演",
+    "l4_en": "FX Stress Testing"
+  },
+  "not_done_zh": "不提供持牌外汇衍生产交易指令，不预测短期精确汇价。",
+  "not_done_en": "Does not provide licensed FX derivative trading orders or forecast exact short-term spot rates.",
+  "delivery": {
+    "seat_id": "AGT-001",
+    "duty_slot_ids": [],
+    "knowledge_evidence_tier": "K2",
+    "half_life_days": 90,
+    "required_calculators": [
+      "gross_margin_breakeven_roas"
+    ]
+  },
+  "_internal_trace_meta": {
+    "store_id": "ST-094",
+    "ssl_id": "SSL-94",
+    "wp_id": "WP-ST-094",
+    "soul_capability_ids": [
+      "D01-07",
+      "D07-06",
+      "D08-05"
+    ],
+    "batch": "batch3a",
+    "blueprint_id": "S3-7.4"
+  }
+}

@@ -1,0 +1,40 @@
+{
+  "schema_version": "1.0",
+  "skill_id": "rd-ista3a-drop-pack-validation",
+  "permission_tier": "read_only",
+  "write_risk_level": "WR-L0",
+  "dimensions": [
+    {
+      "id": "DIM-1",
+      "name_zh": "跌落震动堆码三项齐全",
+      "weight": 30,
+      "pass_criteria": "按单件毛重、易碎程度、含液或含电属性分级，完整覆盖角边面跌落、震动与静压堆码。",
+      "warn_criteria": "跌落、震动与堆码三项主测已齐备，但未执行高湿或温变预处理。",
+      "block_criteria": "仅靠人为随手抛摔目测外箱完好，缺少系统震动与堆码抗压测项。"
+    },
+    {
+      "id": "DIM-2",
+      "name_zh": "功能外观渗漏同步判定",
+      "weight": 30,
+      "pass_criteria": "测后拆箱逐项判定通电运行、结构裂纹、部件脱落、液态渗漏及内托移位变形四类结果。",
+      "warn_criteria": "功能与外观已全面检视，未拍照记录测后内衬缓冲压缩与位移量。",
+      "block_criteria": "只检查外箱未破损即判通过，未拆检内部产品完好性与密封状态。"
+    },
+    {
+      "id": "DIM-3",
+      "name_zh": "防损升级与运费平衡",
+      "weight": 20,
+      "pass_criteria": "发现破损薄弱点后调用头程抛重核算器，权衡加固包材成本、抛重增量与预计破损节省。",
+      "warn_criteria": "给出结构加固方向，但缺少新包装方案的头程体积重对比核算。",
+      "block_criteria": "不计运费跳档代价盲目加厚泡沫与双层箱，引发单件履约成本激增。"
+    },
+    {
+      "id": "DIM-4",
+      "name_zh": "照片视频与复测编号",
+      "weight": 20,
+      "pass_criteria": "完整保留测前称重尺寸照、跌落姿态录像、拆箱结果图与整改后复测签核及编号档案。",
+      "warn_criteria": "存有失败与复测照片，缺少测前初始称重及封箱胶带走法底档。",
+      "block_criteria": "无影像与原始测值记录，仅凭工厂口头反馈宣称包装抗摔达标。"
+    }
+  ]
+}
