@@ -1,0 +1,60 @@
+{
+  "slug": "crm-sms-compliance-guardrail",
+  "asset_kind": "skill",
+  "pinned_version": "1.0.0",
+  "capability_standard_version": "1.2.0",
+  "engine_interface_version": "skill-cv-v1",
+  "sanbao_bucket": "扩展",
+  "permission_tier": "read_only",
+  "automation_slot": false,
+  "billing_mode": "included_with_workspace",
+  "unit_price_credits": 0,
+  "min_plan_tier": "pro",
+  "static_supply_state": "preparing",
+  "biz_domain_id": 6,
+  "problem_family": "lifecycle_crm_retention",
+  "interface_l4": "desktop_mount",
+  "channels": [
+    "shopify",
+    "amazon",
+    "tiktok_shop"
+  ],
+  "markets": "*",
+  "fixture_ref": "SYN0000101",
+  "clause_prefix": "SKL-CRM-02",
+  "name_zh": "短信合规触达与静默时段红线核查",
+  "name_en": "SMS Outreach Compliance Guardrail",
+  "summary_zh": "在短信营销启用前逐项核验双重授权留痕、目标时区静默时段、发件身份披露、退订指令识别与投诉率熔断阈值，阻断违规触达与监管罚款风险。",
+  "summary_en": "Audits SMS outreach readiness against explicit opt-in logs, local quiet hours, sender disclosure, stop-keyword handling, and complaint-rate circuit breakers before launch.",
+  "graph": {
+    "l2_zh": "私域留存与复购经营",
+    "l2_en": "Direct-to-Consumer Retention & Repeat Growth",
+    "l3_zh": "短信授权与频控合规核验",
+    "l3_en": "SMS Consent & Quiet-Hour Verification",
+    "l4_zh": "只读短信触达红线审查卡",
+    "l4_en": "Read-only SMS compliance audit card"
+  },
+  "not_done_zh": "不自动下发短信、不替法务出具正式合规意见书、不绕过运营商登记或静音窗口限制，也不在缺少授权时间戳与地区清单时判定放行。",
+  "not_done_en": "Does not send SMS messages, provide formal legal opinions, bypass carrier registration or quiet-hour windows, or approve campaigns missing consent timestamps.",
+  "delivery": {
+    "seat_id": "AGT-044",
+    "duty_slot_ids": [],
+    "knowledge_evidence_tier": "K1",
+    "half_life_days": 90,
+    "required_calculators": [
+      "listing_compliance_threshold"
+    ]
+  },
+  "_internal_trace_meta": {
+    "store_id": "ST-140",
+    "ssl_id": "SSL-140",
+    "wp_id": "WP-ST-140",
+    "soul_capability_ids": [
+      "D08-01",
+      "D04-08",
+      "D04-12"
+    ],
+    "batch": "batch4a",
+    "blueprint_id": "S4-11.2"
+  }
+}

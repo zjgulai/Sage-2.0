@@ -1,0 +1,60 @@
+{
+  "slug": "price-buybox-loss-recovery",
+  "asset_kind": "skill",
+  "pinned_version": "1.0.0",
+  "capability_standard_version": "1.2.0",
+  "engine_interface_version": "skill-cv-v1",
+  "sanbao_bucket": "扩展",
+  "permission_tier": "read_only",
+  "automation_slot": false,
+  "billing_mode": "included_with_workspace",
+  "unit_price_credits": 0,
+  "min_plan_tier": "pro",
+  "static_supply_state": "preparing",
+  "biz_domain_id": 4,
+  "problem_family": "dynamic_pricing_buybox",
+  "interface_l4": "desktop_mount",
+  "channels": [
+    "amazon",
+    "shopify",
+    "tiktok_shop"
+  ],
+  "markets": "*",
+  "fixture_ref": "SYN0000101",
+  "clause_prefix": "SKL-PRC-01",
+  "name_zh": "黄金购物车丢失根因诊断与抢救",
+  "name_en": "Buy Box Loss Root-Cause & Recovery",
+  "summary_zh": "在商品主购按钮丢失时逐项拆解到手含运总价、履约时效、库存深度、退货率与账号健康度五类成因，制定保毛利优先的恢复动作顺序与最低限价红线。",
+  "summary_en": "Diagnoses Buy Box loss across landed price, delivery speed, stock depth, defect rate, and account health, prioritizing margin-safe recovery steps with strict price floors.",
+  "graph": {
+    "l2_zh": "动态定价与利润护栏",
+    "l2_en": "Dynamic Pricing & Margin Guardrails",
+    "l3_zh": "主购按钮丢失拆解与修复",
+    "l3_en": "Buy Box Loss Diagnosis & Recovery",
+    "l4_zh": "只读抢救顺序与底价护栏卡",
+    "l4_en": "Read-only Buy Box recovery card"
+  },
+  "not_done_zh": "不自动触发店铺后台改价或跟价程序，不突破核算底价盲目砸价争抢，也不在缺少竞争到手价与履约差异数据时误判价格唯一原因。",
+  "not_done_en": "Does not execute automated live repricing, breach verified price floors to chase ownership, or attribute loss solely to price without landed-cost and delivery comparisons.",
+  "delivery": {
+    "seat_id": "AGT-021",
+    "duty_slot_ids": [],
+    "knowledge_evidence_tier": "K2",
+    "half_life_days": 90,
+    "required_calculators": [
+      "gross_margin_breakeven_roas"
+    ]
+  },
+  "_internal_trace_meta": {
+    "store_id": "ST-151",
+    "ssl_id": "SSL-151",
+    "wp_id": "WP-ST-151",
+    "soul_capability_ids": [
+      "D04-10",
+      "D02-06",
+      "D09-03"
+    ],
+    "batch": "batch4a",
+    "blueprint_id": "S4-12.1"
+  }
+}

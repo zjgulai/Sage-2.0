@@ -1,0 +1,58 @@
+{
+  "slug": "data-knowledge-halflife-audit",
+  "asset_kind": "skill",
+  "pinned_version": "1.0.0",
+  "capability_standard_version": "1.2.0",
+  "engine_interface_version": "skill-cv-v1",
+  "sanbao_bucket": "扩展",
+  "permission_tier": "read_only",
+  "automation_slot": false,
+  "billing_mode": "included_with_workspace",
+  "unit_price_credits": 0,
+  "min_plan_tier": "pro",
+  "static_supply_state": "preparing",
+  "biz_domain_id": 8,
+  "problem_family": "experiment_data_governance",
+  "interface_l4": "desktop_mount",
+  "channels": [
+    "amazon",
+    "shopify",
+    "tiktok_shop"
+  ],
+  "markets": "*",
+  "fixture_ref": "SYN0000101",
+  "clause_prefix": "SKL-DAT-08",
+  "name_zh": "知识库半衰期过期巡检与归档",
+  "name_en": "Knowledge Freshness & Half-Life Audit",
+  "summary_zh": "定期扫描企业知识库与操作手册中的平台规则、税率表、定价阈值与经验卡片，按失效风险划分保鲜周期，对超期、冲突及失效条目执行降级提醒或归档封存。",
+  "summary_en": "Scans internal playbooks, fee schedules, policy rules, and experience notes by domain half-life, flagging stale, conflicting, or superseded entries for review or archival.",
+  "graph": {
+    "l2_zh": "经营分析实验与组织提效",
+    "l2_en": "Data Governance, Experiments & Ops Efficiency",
+    "l3_zh": "知识时效巡检与冲突清理",
+    "l3_en": "Knowledge Freshness & Archival Hygiene",
+    "l4_zh": "只读知识保鲜巡检清单",
+    "l4_en": "Read-only knowledge freshness audit card"
+  },
+  "not_done_zh": "不自动物理删除仍有历史审计追溯价值的旧版本文档，不擅自改写正式规则正文，也不把长期未更新却高风险的合规条目继续标为有效。",
+  "not_done_en": "Does not permanently purge historical audit records, overwrite authoritative policies autonomously, or keep expired high-risk compliance entries marked as live.",
+  "delivery": {
+    "seat_id": "AGT-048",
+    "duty_slot_ids": [],
+    "knowledge_evidence_tier": "K1",
+    "half_life_days": 90,
+    "required_calculators": []
+  },
+  "_internal_trace_meta": {
+    "store_id": "ST-182",
+    "ssl_id": "SSL-182",
+    "wp_id": "WP-ST-182",
+    "soul_capability_ids": [
+      "D06-05",
+      "D06-06",
+      "D06-10"
+    ],
+    "batch": "batch4b",
+    "blueprint_id": "S4-14.8"
+  }
+}

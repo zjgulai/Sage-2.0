@@ -1,0 +1,62 @@
+{
+  "slug": "price-offsite-promo-code-leak-guard",
+  "asset_kind": "skill",
+  "pinned_version": "1.0.0",
+  "capability_standard_version": "1.2.0",
+  "engine_interface_version": "skill-cv-v1",
+  "sanbao_bucket": "扩展",
+  "permission_tier": "read_only",
+  "automation_slot": false,
+  "billing_mode": "included_with_workspace",
+  "unit_price_credits": 0,
+  "min_plan_tier": "pro",
+  "static_supply_state": "preparing",
+  "biz_domain_id": 4,
+  "problem_family": "dynamic_pricing_buybox",
+  "interface_l4": "desktop_mount",
+  "channels": [
+    "amazon",
+    "shopify",
+    "tiktok_shop",
+    "google_ads",
+    "meta_ads"
+  ],
+  "markets": "*",
+  "fixture_ref": "SYN0000101",
+  "clause_prefix": "SKL-PRC-09",
+  "name_zh": "站外折扣码防泄漏与叠券熔断核查",
+  "name_en": "Off-Site Promo Code Leak Prevention",
+  "summary_zh": "在达人专属码、社群码及站外促销放行前审查一客一码隔离、单次限购上限、互斥不叠加设置、有效期截断与比价插件抓取监测，严防优惠码被盗刷扫空。",
+  "summary_en": "Audits off-site creator and community promo codes for uniqueness, max-redemption caps, non-stacking rules, short TTLs, and aggregator leak alerts to prevent margin wipeouts.",
+  "graph": {
+    "l2_zh": "动态定价与利润护栏",
+    "l2_en": "Dynamic Pricing & Margin Guardrails",
+    "l3_zh": "折扣码防泄漏与叠券管控",
+    "l3_en": "Promo Code Isolation & Stack Guard",
+    "l4_zh": "只读折扣码安全核查单",
+    "l4_en": "Read-only promo code leak check card"
+  },
+  "not_done_zh": "不自动停用线上折扣码或修改结账优惠规则，不假设通配码绝对安全，也不在缺少总预算与叠券测试记录时判定促销码可放行。",
+  "not_done_en": "Does not disable live promo codes, assume generic codes stay private, or approve launches missing total-budget caps and coupon-stacking test logs.",
+  "delivery": {
+    "seat_id": "AGT-026",
+    "duty_slot_ids": [],
+    "knowledge_evidence_tier": "K1",
+    "half_life_days": 90,
+    "required_calculators": [
+      "gross_margin_breakeven_roas"
+    ]
+  },
+  "_internal_trace_meta": {
+    "store_id": "ST-159",
+    "ssl_id": "SSL-159",
+    "wp_id": "WP-ST-159",
+    "soul_capability_ids": [
+      "D08-04",
+      "D08-05",
+      "D04-10"
+    ],
+    "batch": "batch4a",
+    "blueprint_id": "S4-12.9"
+  }
+}

@@ -1,0 +1,61 @@
+{
+  "slug": "crm-overseas-pr-media-outreach",
+  "asset_kind": "skill",
+  "pinned_version": "1.0.0",
+  "capability_standard_version": "1.2.0",
+  "engine_interface_version": "skill-cv-v1",
+  "sanbao_bucket": "扩展",
+  "permission_tier": "read_only",
+  "automation_slot": false,
+  "billing_mode": "included_with_workspace",
+  "unit_price_credits": 0,
+  "min_plan_tier": "ultra",
+  "static_supply_state": "preparing",
+  "biz_domain_id": 5,
+  "problem_family": "lifecycle_crm_retention",
+  "interface_l4": "desktop_mount",
+  "channels": [
+    "youtube",
+    "instagram",
+    "reddit",
+    "shopify"
+  ],
+  "markets": "*",
+  "fixture_ref": "SYN0000101",
+  "clause_prefix": "SKL-CRM-07",
+  "name_zh": "海外媒体分层筛选与公关建联策划",
+  "name_en": "Overseas Media Outreach & Pitching",
+  "summary_zh": "围绕新品发布或品牌议题构建海外核心媒体、垂类编辑与评测栏目分层名录，明确编辑选题匹配点、事实证据包、寄样规范与付费披露边界，输出定制化只读建联提纲。",
+  "summary_en": "Builds tiered overseas media and editorial target lists matched to product stories with verified fact sheets, sampling rules, and sponsorship disclosure checks for read-only outreach briefs.",
+  "graph": {
+    "l2_zh": "私域留存与复购经营",
+    "l2_en": "Direct-to-Consumer Retention & Repeat Growth",
+    "l3_zh": "海外媒体公关分层建联",
+    "l3_en": "Overseas Media Tiering & Pitch Prep",
+    "l4_zh": "只读媒体名录与建联提纲",
+    "l4_en": "Read-only media pitch & fact-pack brief"
+  },
+  "not_done_zh": "不自动批量向媒体发送冷启动邮件、不虚构奖项与第三方权威背书、不购买隐蔽软文绕过披露要求，也不保证任何媒体必然采纳报道。",
+  "not_done_en": "Does not send bulk cold emails to journalists, fabricate awards or endorsements, place undisclosed advertorials, or guarantee earned media placement.",
+  "delivery": {
+    "seat_id": "AGT-029",
+    "duty_slot_ids": [],
+    "knowledge_evidence_tier": "K2",
+    "half_life_days": 120,
+    "required_calculators": [
+      "listing_compliance_threshold"
+    ]
+  },
+  "_internal_trace_meta": {
+    "store_id": "ST-145",
+    "ssl_id": "SSL-145",
+    "wp_id": "WP-ST-145",
+    "soul_capability_ids": [
+      "D02-01",
+      "D02-02",
+      "D09-07"
+    ],
+    "batch": "batch4a",
+    "blueprint_id": "S4-11.7"
+  }
+}

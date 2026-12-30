@@ -1,0 +1,60 @@
+{
+  "slug": "crm-onestar-review-recovery",
+  "asset_kind": "skill",
+  "pinned_version": "1.0.0",
+  "capability_standard_version": "1.2.0",
+  "engine_interface_version": "skill-cv-v1",
+  "sanbao_bucket": "扩展",
+  "permission_tier": "read_only",
+  "automation_slot": false,
+  "billing_mode": "included_with_workspace",
+  "unit_price_credits": 0,
+  "min_plan_tier": "pro",
+  "static_supply_state": "preparing",
+  "biz_domain_id": 6,
+  "problem_family": "lifecycle_crm_retention",
+  "interface_l4": "desktop_mount",
+  "channels": [
+    "amazon",
+    "shopify",
+    "tiktok_shop"
+  ],
+  "markets": "*",
+  "fixture_ref": "SYN0000101",
+  "clause_prefix": "SKL-CRM-09",
+  "name_zh": "一星差评合规挽回与根因回流",
+  "name_en": "One-Star Review Compliant Recovery",
+  "summary_zh": "对低分差评区分使用误解、物流破损、质量缺陷与预期偏差四类根因，拟定零施压、零换删评条件的公开回复与一对一补救工单，并沉淀缺陷回流建议。",
+  "summary_en": "Categorizes one-star reviews by root cause and drafts neutral, policy-safe public responses and remediation tickets without ever requesting review edits or deletions.",
+  "graph": {
+    "l2_zh": "私域留存与复购经营",
+    "l2_en": "Direct-to-Consumer Retention & Repeat Growth",
+    "l3_zh": "低分评价合规补救与回流",
+    "l3_en": "Low-Rating Remediation & Root-Cause Loop",
+    "l4_zh": "只读差评回复与补救工单卡",
+    "l4_en": "Read-only review recovery & ticket card"
+  },
+  "not_done_zh": "严禁在任何回复或私信中要求客户删评改评，不以退款换好评、不泄露买家隐私信息，也不自动向买家账户发放退款或补寄指令。",
+  "not_done_en": "Never asks buyers to edit or remove reviews, conditions refunds on rating changes, exposes buyer personal data, or executes refunds or replacements autonomously.",
+  "delivery": {
+    "seat_id": "AGT-037",
+    "duty_slot_ids": [],
+    "knowledge_evidence_tier": "K2",
+    "half_life_days": 120,
+    "required_calculators": [
+      "listing_compliance_threshold"
+    ]
+  },
+  "_internal_trace_meta": {
+    "store_id": "ST-147",
+    "ssl_id": "SSL-147",
+    "wp_id": "WP-ST-147",
+    "soul_capability_ids": [
+      "D04-12",
+      "D08-09",
+      "D09-07"
+    ],
+    "batch": "batch4a",
+    "blueprint_id": "S4-11.9"
+  }
+}

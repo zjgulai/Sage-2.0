@@ -1,0 +1,58 @@
+{
+  "slug": "data-team-capacity-outsourcing-eval",
+  "asset_kind": "skill",
+  "pinned_version": "1.0.0",
+  "capability_standard_version": "1.2.0",
+  "engine_interface_version": "skill-cv-v1",
+  "sanbao_bucket": "扩展",
+  "permission_tier": "read_only",
+  "automation_slot": false,
+  "billing_mode": "included_with_workspace",
+  "unit_price_credits": 0,
+  "min_plan_tier": "pro",
+  "static_supply_state": "preparing",
+  "biz_domain_id": 1,
+  "problem_family": "experiment_data_governance",
+  "interface_l4": "desktop_mount",
+  "channels": [
+    "amazon",
+    "shopify",
+    "tiktok_shop"
+  ],
+  "markets": "*",
+  "fixture_ref": "SYN0000101",
+  "clause_prefix": "SKL-DAT-09",
+  "name_zh": "团队人岗负荷与旺季外包评估",
+  "name_en": "Team Capacity & Peak Outsourcing Review",
+  "summary_zh": "在年度排班与大促备战前评估核心岗位产能负荷、跨区值班缺口、可标准化外包环节与核心机密隔离边界，对比全职增编、灵活用工与流程提效三方案总成本。",
+  "summary_en": "Evaluates team workload bottlenecks, timezone coverage gaps, safe outsourcing boundaries, and full-time vs. seasonal contractor vs. process-automation cost trade-offs.",
+  "graph": {
+    "l2_zh": "经营分析实验与组织提效",
+    "l2_en": "Data Governance, Experiments & Ops Efficiency",
+    "l3_zh": "产能缺口与外包边界评估",
+    "l3_en": "Capacity Load & Outsourcing Trade-Off",
+    "l4_zh": "只读人岗负荷与外包评估卡",
+    "l4_en": "Read-only capacity & outsourcing card"
+  },
+  "not_done_zh": "不自动发布招聘启事、签署劳务外包合同或做出裁员决策，不把客户隐私、收款权限与定价底线交由临时外包触碰，也不忽略培训带教隐性成本。",
+  "not_done_en": "Does not issue job postings, sign contractor agreements, recommend individual terminations, expose payment/pricing controls to temps, or ignore onboarding drag.",
+  "delivery": {
+    "seat_id": "AGT-004",
+    "duty_slot_ids": [],
+    "knowledge_evidence_tier": "K2",
+    "half_life_days": 180,
+    "required_calculators": []
+  },
+  "_internal_trace_meta": {
+    "store_id": "ST-183",
+    "ssl_id": "SSL-183",
+    "wp_id": "WP-ST-183",
+    "soul_capability_ids": [
+      "D05-01",
+      "D05-03",
+      "D05-09"
+    ],
+    "batch": "batch4b",
+    "blueprint_id": "S4-14.9"
+  }
+}

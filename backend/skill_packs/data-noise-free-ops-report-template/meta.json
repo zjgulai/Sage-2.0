@@ -1,0 +1,58 @@
+{
+  "slug": "data-noise-free-ops-report-template",
+  "asset_kind": "skill",
+  "pinned_version": "1.0.0",
+  "capability_standard_version": "1.2.0",
+  "engine_interface_version": "skill-cv-v1",
+  "sanbao_bucket": "扩展",
+  "permission_tier": "read_only",
+  "automation_slot": false,
+  "billing_mode": "included_with_workspace",
+  "unit_price_credits": 0,
+  "min_plan_tier": "free",
+  "static_supply_state": "preparing",
+  "biz_domain_id": 1,
+  "problem_family": "experiment_data_governance",
+  "interface_l4": "desktop_mount",
+  "channels": [
+    "amazon",
+    "shopify",
+    "tiktok_shop"
+  ],
+  "markets": "*",
+  "fixture_ref": "SYN0000101",
+  "clause_prefix": "SKL-DAT-07",
+  "name_zh": "经营日周月报去噪模板与动作闭环",
+  "name_en": "Noise-Free Ops Report Template",
+  "summary_zh": "将冗杂流水式报表收拢为结论先行、异常分级、剔除随机抖动噪声且每条红灯均绑定责任人与复核截止日的一页式经营日周月报模板。",
+  "summary_en": "Distills noisy operational data dumps into conclusion-first daily, weekly, and monthly templates highlighting signal over random variance with clear owners and follow-up dates.",
+  "graph": {
+    "l2_zh": "经营分析实验与组织提效",
+    "l2_en": "Data Governance, Experiments & Ops Efficiency",
+    "l3_zh": "报表去噪与异常闭环",
+    "l3_en": "Signal-First Reporting & Action Loop",
+    "l4_zh": "只读一页式经营简报模板",
+    "l4_en": "Read-only ops report template card"
+  },
+  "not_done_zh": "不自动向外部群组或投资人推送报表，不掩盖亏损与待决红灯报喜不报忧，也不把缺乏决策意义的虚荣堆砌指标塞入首屏。",
+  "not_done_en": "Does not broadcast reports externally, suppress red-flag losses, or fill executive front pages with vanity metrics lacking actionable decisions.",
+  "delivery": {
+    "seat_id": "AGT-045",
+    "duty_slot_ids": [],
+    "knowledge_evidence_tier": "K2",
+    "half_life_days": 180,
+    "required_calculators": []
+  },
+  "_internal_trace_meta": {
+    "store_id": "ST-181",
+    "ssl_id": "SSL-181",
+    "wp_id": "WP-ST-181",
+    "soul_capability_ids": [
+      "D10-06",
+      "D06-01",
+      "D04-01"
+    ],
+    "batch": "batch4b",
+    "blueprint_id": "S4-14.7"
+  }
+}

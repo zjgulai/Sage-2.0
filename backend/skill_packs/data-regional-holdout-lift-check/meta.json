@@ -1,0 +1,63 @@
+{
+  "slug": "data-regional-holdout-lift-check",
+  "asset_kind": "skill",
+  "pinned_version": "1.0.0",
+  "capability_standard_version": "1.2.0",
+  "engine_interface_version": "skill-cv-v1",
+  "sanbao_bucket": "扩展",
+  "permission_tier": "read_only",
+  "automation_slot": false,
+  "billing_mode": "included_with_workspace",
+  "unit_price_credits": 0,
+  "min_plan_tier": "ultra",
+  "static_supply_state": "preparing",
+  "biz_domain_id": 8,
+  "problem_family": "experiment_data_governance",
+  "interface_l4": "desktop_mount",
+  "channels": [
+    "amazon",
+    "shopify",
+    "tiktok_shop",
+    "meta_ads",
+    "google_ads",
+    "tiktok_ads"
+  ],
+  "markets": "*",
+  "fixture_ref": "SYN0000101",
+  "clause_prefix": "SKL-DAT-03",
+  "name_zh": "区域留白增量实验防污染核查",
+  "name_en": "Regional Holdout Lift Contamination Check",
+  "summary_zh": "针对分区域停投或加投的留白增量测试，核查对照区与实验区的趋势平行性、跨区配送与广告溢出污染、物流仓备货干扰及观察窗口充足度，避免高估品牌投放净增量。",
+  "summary_en": "Audits regional holdout lift tests for baseline trend alignment, cross-region ad and delivery spillover, stockout distortion, and window length to prevent overstated incremental returns.",
+  "graph": {
+    "l2_zh": "经营分析实验与组织提效",
+    "l2_en": "Data Governance, Experiments & Ops Efficiency",
+    "l3_zh": "区域留白对照防污染核验",
+    "l3_en": "Regional Holdout Validity Check",
+    "l4_zh": "只读区域增量防污染核查卡",
+    "l4_en": "Read-only holdout contamination card"
+  },
+  "not_done_zh": "不自动修改广告投放地区定向或关停预算，不在对照区严重失衡或污染超限时输出虚高净增量，也不以单一地区经验强行外推至全市场。",
+  "not_done_en": "Does not toggle live ad geo-targeting, report inflated incremental lift under contaminated holdouts, or extrapolate one region's result blindly across dissimilar markets.",
+  "delivery": {
+    "seat_id": "AGT-035",
+    "duty_slot_ids": [],
+    "knowledge_evidence_tier": "K2",
+    "half_life_days": 150,
+    "required_calculators": [
+      "gross_margin_breakeven_roas"
+    ]
+  },
+  "_internal_trace_meta": {
+    "store_id": "ST-177",
+    "ssl_id": "SSL-177",
+    "wp_id": "WP-ST-177",
+    "soul_capability_ids": [
+      "D09-04",
+      "D07-02",
+      "D04-12"
+    ],
+    "batch": "batch4b",
+    "blueprint_id": "S4-14.3"
+  }
+}

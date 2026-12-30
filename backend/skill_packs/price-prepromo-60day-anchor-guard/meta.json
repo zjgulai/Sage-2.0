@@ -1,0 +1,60 @@
+{
+  "slug": "price-prepromo-60day-anchor-guard",
+  "asset_kind": "skill",
+  "pinned_version": "1.0.0",
+  "capability_standard_version": "1.2.0",
+  "engine_interface_version": "skill-cv-v1",
+  "sanbao_bucket": "扩展",
+  "permission_tier": "read_only",
+  "automation_slot": false,
+  "billing_mode": "included_with_workspace",
+  "unit_price_credits": 0,
+  "min_plan_tier": "pro_plus",
+  "static_supply_state": "preparing",
+  "biz_domain_id": 4,
+  "problem_family": "dynamic_pricing_buybox",
+  "interface_l4": "desktop_mount",
+  "channels": [
+    "amazon",
+    "shopify",
+    "tiktok_shop"
+  ],
+  "markets": "*",
+  "fixture_ref": "SYN0000101",
+  "clause_prefix": "SKL-PRC-05",
+  "name_zh": "大促前六十天参考价防锁死规划",
+  "name_en": "Pre-Promo 60-Day Reference Price Guard",
+  "summary_zh": "在大促节点前六十天倒排券码、秒杀、站外折与会员专享价日历，防范低价记录拉低平台最低基准价导致大促报名资格失效或折上折穿底。",
+  "summary_en": "Sequences coupons, flash deals, off-site promos, and member offers 60 days ahead of peak events to prevent accidental reference-price erosion or disqualified promo eligibility.",
+  "graph": {
+    "l2_zh": "动态定价与利润护栏",
+    "l2_en": "Dynamic Pricing & Margin Guardrails",
+    "l3_zh": "大促前基准价日历治理",
+    "l3_en": "Pre-Event Reference Price Sequencing",
+    "l4_zh": "只读六十天价格排期护栏表",
+    "l4_en": "Read-only 60-day promo anchor calendar"
+  },
+  "not_done_zh": "不自动取消已提报活动或篡改商品日常标价制造虚假原价，严守消费者价格法真实性底线，也不在缺少历史成交价记录时预测大促准入价。",
+  "not_done_en": "Does not cancel live deals or fabricate inflated strike-through list prices, and does not predict peak promo eligibility without verified trailing transaction prices.",
+  "delivery": {
+    "seat_id": "AGT-026",
+    "duty_slot_ids": [],
+    "knowledge_evidence_tier": "K1",
+    "half_life_days": 60,
+    "required_calculators": [
+      "gross_margin_breakeven_roas"
+    ]
+  },
+  "_internal_trace_meta": {
+    "store_id": "ST-155",
+    "ssl_id": "SSL-155",
+    "wp_id": "WP-ST-155",
+    "soul_capability_ids": [
+      "D03-09",
+      "D04-10",
+      "D08-04"
+    ],
+    "batch": "batch4a",
+    "blueprint_id": "S4-12.5"
+  }
+}

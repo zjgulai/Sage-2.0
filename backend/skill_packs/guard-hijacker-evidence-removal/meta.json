@@ -1,0 +1,60 @@
+{
+  "slug": "guard-hijacker-evidence-removal",
+  "asset_kind": "skill",
+  "pinned_version": "1.0.0",
+  "capability_standard_version": "1.2.0",
+  "engine_interface_version": "skill-cv-v1",
+  "sanbao_bucket": "扩展",
+  "permission_tier": "read_only",
+  "automation_slot": false,
+  "billing_mode": "included_with_workspace",
+  "unit_price_credits": 0,
+  "min_plan_tier": "pro",
+  "static_supply_state": "preparing",
+  "biz_domain_id": 10,
+  "problem_family": "brand_protection_antifraud",
+  "interface_l4": "desktop_mount",
+  "channels": [
+    "amazon",
+    "shopify",
+    "tiktok_shop"
+  ],
+  "markets": "*",
+  "fixture_ref": "SYN0000101",
+  "clause_prefix": "SKL-GRD-01",
+  "name_zh": "恶意跟卖监测取证与合规驱逐包",
+  "name_en": "Unauthorized Hijacker Evidence & Removal",
+  "summary_zh": "围绕未经授权第三方挂售或疑似售假跟卖，整理试买比对、包装防伪差异、授权链缺口与知识产权凭证，生成符合平台受理标准的只读投诉证据包并防范误诉合法转售。",
+  "summary_en": "Compiles test-buy comparisons, packaging mismatches, authorization gaps, and trademark proofs into platform-ready hijacker removal packets while screening out lawful resellers.",
+  "graph": {
+    "l2_zh": "品牌护城河与反欺诈防御",
+    "l2_en": "Brand Protection & Anti-Fraud Defense",
+    "l3_zh": "异常跟卖取证与投诉校验",
+    "l3_en": "Hijacker Proof & Takedown Screening",
+    "l4_zh": "只读跟卖取证与驱逐证据包",
+    "l4_en": "Read-only hijacker removal evidence card"
+  },
+  "not_done_zh": "不自动提交侵权投诉单，不滥用假冒指控恶意打压合法二手或授权经销商，也不在缺少实物试买与授权比对证据时签发侵权认定。",
+  "not_done_en": "Does not file live takedown claims autonomously, target lawful resellers with bad-faith counterfeit claims, or allege infringement without verified test-buy and rights evidence.",
+  "delivery": {
+    "seat_id": "AGT-027",
+    "duty_slot_ids": [],
+    "knowledge_evidence_tier": "K1",
+    "half_life_days": 90,
+    "required_calculators": [
+      "listing_compliance_threshold"
+    ]
+  },
+  "_internal_trace_meta": {
+    "store_id": "ST-163",
+    "ssl_id": "SSL-163",
+    "wp_id": "WP-ST-163",
+    "soul_capability_ids": [
+      "D02-03",
+      "D09-08",
+      "D04-08"
+    ],
+    "batch": "batch4b",
+    "blueprint_id": "S4-13.1"
+  }
+}

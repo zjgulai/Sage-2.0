@@ -26,7 +26,8 @@ from .store_v2_skill_packs_tests import (
     SAMPLE_SCOPE, _create_active_subscription_period, _run_batch_cmd,
 )
 from .store_v2_wave2_bundles import (
-    build_wave2_skill_bundle_payload, canonical_json_bytes, reset_ephemeral_test_signing_key,
+    build_wave2_skill_bundle_payload, canonical_json_bytes,
+    reset_ephemeral_test_signing_key, resolve_desktop_wire_seat_id,
 )
 
 
@@ -95,8 +96,8 @@ class StoreSkillCommercialTierTests(TestCase):
         self.assertEqual(default_resp.status_code, 200, default_resp.content)
         default_body = default_resp.json()
         self.assertEqual(default_body['pagination']['page_size'], 200)
-        self.assertEqual(default_body['summary_counts']['total'], 138)
-        self.assertEqual(len(default_body['items']), 138)
+        self.assertEqual(default_body['summary_counts']['total'], 186)
+        self.assertEqual(len(default_body['items']), 186)
 
         max_resp = client.get('/api/store/v1/catalog?page_size=300')
         self.assertEqual(max_resp.status_code, 200, max_resp.content)
@@ -231,21 +232,22 @@ class StoreSkillCommercialTierTests(TestCase):
     def test_dynamic_batch_admission_dry_run_batch3a_and_batch4b(self):
         base_roster = get_skill_pack_roster_internal()
         keys = sorted(base_roster.keys())
-        non_3a = [k for k in keys if base_roster[k]['batch'] != 'batch3a']
+        candidates = [k for k in keys if base_roster[k]['batch'] not in {'batch3a', 'batch4b'}]
         patched_roster = {slug: dict(info) for slug, info in base_roster.items()}
-        for slug in non_3a[:2]:
+        for slug in candidates[:2]:
             patched_roster[slug]['batch'] = 'batch3a'
-        for slug in non_3a[2:4]:
+        for slug in candidates[2:4]:
             patched_roster[slug]['batch'] = 'batch4b'
         expected_3a = sorted(s for s, info in patched_roster.items() if info['batch'] == 'batch3a')
+        expected_4b = sorted(s for s, info in patched_roster.items() if info['batch'] == 'batch4b')
         before = StoreOfficialReviewRecord.objects.count()
         with mock.patch('backend.management.commands.store_skill_batch_admit.get_skill_pack_roster_internal', return_value=patched_roster):
             r3a = _run_batch_cmd(*self._staff_args(), '--batch', 'batch3a', '--dry-run')
             r4b = _run_batch_cmd(*self._staff_args(), '--batch', 'batch4b', '--dry-run')
         self.assertEqual((r3a['ok'], r3a['dry_run'], r3a['counts']['would_publish']), (True, True, 26))
         self.assertEqual([r['slug'] for r in r3a['results']], expected_3a)
-        self.assertEqual((r4b['ok'], r4b['dry_run'], r4b['counts']['would_publish']), (True, True, 2))
-        self.assertEqual([r['slug'] for r in r4b['results']], non_3a[2:4])
+        self.assertEqual((r4b['ok'], r4b['dry_run'], r4b['counts']['would_publish']), (True, True, 26))
+        self.assertEqual([r['slug'] for r in r4b['results']], expected_4b)
         self.assertEqual(StoreOfficialReviewRecord.objects.count(), before)
 
     @override_settings(STORE_SUPPLY_ACTIVATION_ENABLED=True, STORE_WORKFLOW_LIVE_CHARGE_ENABLED=False)
@@ -284,6 +286,59 @@ class StoreSkillCommercialTierTests(TestCase):
             wire_item = payload['items'][0]
             self.assertFalse(FORBIDDEN_WIRE_KEYS & set(wire_item.keys()))
             self.assertEqual(wire_item['seat_id'], 'AGT-001')
+            expected_sha = wire_item['artifact_delivery']['artifact_sha256']
+            art = self.client.get(f'/api/desktop/store/access-plans/{plan_code}/artifacts/{ultra_slug}', **d_hdrs)
+            self.assertEqual(art.status_code, 200, art.content)
+            art_json = art.json()
+            self.assertEqual(art_json['artifact_delivery']['delivery_mode'], 'atomic_skill_bundle')
+            bundle = art_json['bundle']
+            self.assertNotIn('sagepackBundle', bundle)
+            self.assertEqual([f['path'] for f in bundle['files']], ['SKILL.md', 'rubric.json'])
+            self.assertEqual(hashlib.sha256(canonical_json_bytes(bundle['files'])).hexdigest(), expected_sha)
+
+    @override_settings(STORE_SUPPLY_ACTIVATION_ENABLED=True, STORE_WORKFLOW_LIVE_CHARGE_ENABLED=False)
+    def test_tier_s4_batch4a_batch4b_idempotent_admit_ultra_gating_and_53_seats(self):
+        expected_seats = {f'MGT-{i:03d}' for i in range(1, 4)} | {f'AGT-{i:03d}' for i in range(1, 51)}
+        covered_seats = {
+            resolve_desktop_wire_seat_id(s) for s, e in REGISTRY_BY_SLUG.items()
+            if e.get('asset_kind') == 'skill' and e.get('static_supply_state') != 'explicit_gap'
+        }
+        self.assertEqual((len(covered_seats), covered_seats), (53, expected_seats))
+
+        staff = self._staff_args()
+        for batch in ('batch4a', 'batch4b'):
+            dry = _run_batch_cmd(*staff, '--batch', batch, '--dry-run')
+            self.assertEqual((dry['ok'], dry['dry_run'], dry['counts']['would_publish'], dry['counts']['failed']), (True, True, 24, 0), batch)
+            pub = _run_batch_cmd(*staff, '--batch', batch, '--confirm')
+            self.assertEqual((pub['ok'], pub['dry_run'], pub['counts']['published'], pub['counts']['failed']), (True, False, 24, 0), batch)
+            re_run = _run_batch_cmd(*staff, '--batch', batch, '--confirm')
+            self.assertEqual((re_run['ok'], re_run['counts']['skipped_already_published'], re_run['counts'].get('published', 0), re_run['counts']['failed']), (True, 24, 0, 0), batch)
+
+        ultra_slug = 'guard-chargeback-dispute-packet'
+        for tier in ('free', 'pro', 'pro_plus'):
+            web, hdrs = self._web_client(tier)
+            item = web.get(f'/api/store/v1/catalog/{ultra_slug}').json()['item']
+            self.assertEqual((item['required_plan_tier'], item['tier_unlocked'], item['declared_supply_state']), ('ultra', False, 'runnable'), tier)
+            denied = self._post_plan(web, hdrs, [ultra_slug])
+            self.assertEqual((denied.status_code, denied.json()['error']['code']), (403, 'SUBSCRIPTION_TIER_REQUIRED'), tier)
+
+        for tier in ('ultra', 'teams'):
+            web, hdrs = self._web_client(tier)
+            item = web.get(f'/api/store/v1/catalog/{ultra_slug}').json()['item']
+            self.assertEqual((item['required_plan_tier'], item['tier_unlocked'], item['declared_supply_state']), ('ultra', True, 'runnable'), tier)
+            ok_plan = self._post_plan(web, hdrs, [ultra_slug])
+            self.assertEqual(ok_plan.status_code, 201, (tier, ok_plan.content))
+            self.assertEqual(scan_seller_payload_leaks(ok_plan.json()), [])
+            plan_code = ok_plan.json()['access_plan']['plan_code']
+            d_hdrs = self._desktop_headers(tier)
+            pull = self.client.get(f'/api/desktop/store/access-plans/{plan_code}', **d_hdrs)
+            self.assertEqual(pull.status_code, 200, pull.content)
+            payload = pull.json()['envelope']['payload']
+            self.assertEqual(set(payload.keys()), EXPECTED_PLAN_PAYLOAD_KEYS)
+            self.assertFalse(FORBIDDEN_WIRE_KEYS & set(payload.keys()))
+            wire_item = payload['items'][0]
+            self.assertFalse(FORBIDDEN_WIRE_KEYS & set(wire_item.keys()))
+            self.assertEqual(wire_item['seat_id'], 'AGT-047')
             expected_sha = wire_item['artifact_delivery']['artifact_sha256']
             art = self.client.get(f'/api/desktop/store/access-plans/{plan_code}/artifacts/{ultra_slug}', **d_hdrs)
             self.assertEqual(art.status_code, 200, art.content)

@@ -1,0 +1,61 @@
+{
+  "slug": "data-agency-vendor-scorecard-guard",
+  "asset_kind": "skill",
+  "pinned_version": "1.0.0",
+  "capability_standard_version": "1.2.0",
+  "engine_interface_version": "skill-cv-v1",
+  "sanbao_bucket": "扩展",
+  "permission_tier": "read_only",
+  "automation_slot": false,
+  "billing_mode": "included_with_workspace",
+  "unit_price_credits": 0,
+  "min_plan_tier": "ultra",
+  "static_supply_state": "preparing",
+  "biz_domain_id": 1,
+  "problem_family": "experiment_data_governance",
+  "interface_l4": "desktop_mount",
+  "channels": [
+    "amazon",
+    "shopify",
+    "tiktok_shop"
+  ],
+  "markets": "*",
+  "fixture_ref": "SYN0000101",
+  "clause_prefix": "SKL-DAT-11",
+  "name_zh": "代运营与外包服务商考核防坑",
+  "name_en": "Agency Vendor Scorecard & Risk Audit",
+  "summary_zh": "在签约与季度复盘代运营、投放代理或红人机构时核验账号与数据主权归属、真实净毛利考核口径、关联方返佣披露、违规操作兜底及无痛退出交接条款。",
+  "summary_en": "Audits agencies and service vendors on account ownership, net-margin KPI alignment, hidden kickback disclosures, policy-breach liability, and clean exit-handoff rights.",
+  "graph": {
+    "l2_zh": "经营分析实验与组织提效",
+    "l2_en": "Data Governance, Experiments & Ops Efficiency",
+    "l3_zh": "服务商权责与退出防坑",
+    "l3_en": "Vendor Ownership & Accountability Audit",
+    "l4_zh": "只读服务商防坑考核卡",
+    "l4_en": "Read-only agency scorecard card"
+  },
+  "not_done_zh": "不自动解约或发函追责，不推荐具体商业服务商名单，也不在服务商控制主账号或拒不开放原始后台只读日志时签字放行。",
+  "not_done_en": "Does not terminate contracts autonomously, endorse specific vendor firms, or approve partnerships where agencies lock root accounts or withhold raw logs.",
+  "delivery": {
+    "seat_id": "AGT-005",
+    "duty_slot_ids": [],
+    "knowledge_evidence_tier": "K1",
+    "half_life_days": 180,
+    "required_calculators": [
+      "gross_margin_breakeven_roas"
+    ]
+  },
+  "_internal_trace_meta": {
+    "store_id": "ST-185",
+    "ssl_id": "SSL-185",
+    "wp_id": "WP-ST-185",
+    "soul_capability_ids": [
+      "D05-06",
+      "D05-07",
+      "D05-08",
+      "D05-02"
+    ],
+    "batch": "batch4b",
+    "blueprint_id": "S4-14.11"
+  }
+}

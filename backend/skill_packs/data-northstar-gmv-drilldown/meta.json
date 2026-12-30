@@ -1,0 +1,63 @@
+{
+  "slug": "data-northstar-gmv-drilldown",
+  "asset_kind": "skill",
+  "pinned_version": "1.0.0",
+  "capability_standard_version": "1.2.0",
+  "engine_interface_version": "skill-cv-v1",
+  "sanbao_bucket": "扩展",
+  "permission_tier": "read_only",
+  "automation_slot": false,
+  "billing_mode": "included_with_workspace",
+  "unit_price_credits": 0,
+  "min_plan_tier": "ultra",
+  "static_supply_state": "preparing",
+  "biz_domain_id": 1,
+  "problem_family": "experiment_data_governance",
+  "interface_l4": "desktop_mount",
+  "channels": [
+    "amazon",
+    "shopify",
+    "tiktok_shop",
+    "meta_ads",
+    "google_ads",
+    "tiktok_ads"
+  ],
+  "markets": "*",
+  "fixture_ref": "SYN0000101",
+  "clause_prefix": "SKL-DAT-01",
+  "name_zh": "品牌北极星指标树与成交异动下钻",
+  "name_en": "North-Star Metric Tree & GMV Drilldown",
+  "summary_zh": "搭建从营收与贡献毛利到流量、转化、客单、复购与退货率的分层指标树，锁定唯一权威计算口径，在经营总额波动时逐层剥离贡献因子并定位首要可行动原因。",
+  "summary_en": "Structures a brand north-star metric tree from net margin and GMV down through traffic, conversion, ticket, repeat rate, and returns to isolate primary drivers of swings.",
+  "graph": {
+    "l2_zh": "经营分析实验与组织提效",
+    "l2_en": "Data Governance, Experiments & Ops Efficiency",
+    "l3_zh": "指标树字典与异动下钻",
+    "l3_en": "Metric Tree & Variance Attribution",
+    "l4_zh": "只读指标树与异动拆解卡",
+    "l4_en": "Read-only metric tree & drilldown card"
+  },
+  "not_done_zh": "不自动修改数据仓库指标定义或发布对外财报，不允许不同团队各自套用互相冲突的成交额口径，也不把相关性并列直接说成因果根因。",
+  "not_done_en": "Does not alter live warehouse metric definitions or publish financial statements, tolerate conflicting GMV definitions across teams, or mistake correlated factors for proven causes.",
+  "delivery": {
+    "seat_id": "AGT-045",
+    "duty_slot_ids": [],
+    "knowledge_evidence_tier": "K2",
+    "half_life_days": 180,
+    "required_calculators": [
+      "gross_margin_breakeven_roas"
+    ]
+  },
+  "_internal_trace_meta": {
+    "store_id": "ST-175",
+    "ssl_id": "SSL-175",
+    "wp_id": "WP-ST-175",
+    "soul_capability_ids": [
+      "D06-01",
+      "D06-03",
+      "D10-01"
+    ],
+    "batch": "batch4b",
+    "blueprint_id": "S4-14.1"
+  }
+}

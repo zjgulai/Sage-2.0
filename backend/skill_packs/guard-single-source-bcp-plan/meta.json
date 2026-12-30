@@ -1,0 +1,62 @@
+{
+  "slug": "guard-single-source-bcp-plan",
+  "asset_kind": "skill",
+  "pinned_version": "1.0.0",
+  "capability_standard_version": "1.2.0",
+  "engine_interface_version": "skill-cv-v1",
+  "sanbao_bucket": "扩展",
+  "permission_tier": "read_only",
+  "automation_slot": false,
+  "billing_mode": "included_with_workspace",
+  "unit_price_credits": 0,
+  "min_plan_tier": "ultra",
+  "static_supply_state": "preparing",
+  "biz_domain_id": 7,
+  "problem_family": "brand_protection_antifraud",
+  "interface_l4": "desktop_mount",
+  "channels": [
+    "amazon",
+    "shopify",
+    "tiktok_shop"
+  ],
+  "markets": "*",
+  "fixture_ref": "SYN0000101",
+  "clause_prefix": "SKL-GRD-11",
+  "name_zh": "单一来源断供风险业务连续性预案",
+  "name_en": "Single-Source Disruption Continuity Plan",
+  "summary_zh": "识别核心物料、代工厂、海外仓或物流专线对单一供应商的过度依赖，测算断供最长承受天数、模具权属与替代资质转移周期，建立分级备选池与演练触发机制。",
+  "summary_en": "Maps single-source dependencies across factories, tooling, warehouses, and lanes, quantifying survival runway and switchover lead times to build actionable backup continuity plans.",
+  "graph": {
+    "l2_zh": "品牌护城河与反欺诈防御",
+    "l2_en": "Brand Protection & Anti-Fraud Defense",
+    "l3_zh": "单点依赖与连续性演练",
+    "l3_en": "Single-Source Exposure & BCP Drills",
+    "l4_zh": "只读断供连续性预案卡",
+    "l4_en": "Read-only single-source BCP card"
+  },
+  "not_done_zh": "不自动签署备选供应商框架或转移客户数据，不假定备选厂无需打样认证即可无缝接产，也不在缺少模具归属核查时承诺可随时迁厂。",
+  "not_done_en": "Does not sign live backup contracts, assume uncertified backup plants can swap seamlessly, or guarantee relocation without verified tooling-ownership clauses.",
+  "delivery": {
+    "seat_id": "AGT-049",
+    "duty_slot_ids": [],
+    "knowledge_evidence_tier": "K2",
+    "half_life_days": 180,
+    "required_calculators": [
+      "tiered_1688_procurement_quote",
+      "first_leg_dimensional_freight"
+    ]
+  },
+  "_internal_trace_meta": {
+    "store_id": "ST-173",
+    "ssl_id": "SSL-173",
+    "wp_id": "WP-ST-173",
+    "soul_capability_ids": [
+      "D08-06",
+      "D08-07",
+      "D10-03",
+      "D10-04"
+    ],
+    "batch": "batch4b",
+    "blueprint_id": "S4-13.11"
+  }
+}

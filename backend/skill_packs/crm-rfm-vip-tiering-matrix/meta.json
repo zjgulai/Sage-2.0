@@ -1,0 +1,62 @@
+{
+  "slug": "crm-rfm-vip-tiering-matrix",
+  "asset_kind": "skill",
+  "pinned_version": "1.0.0",
+  "capability_standard_version": "1.2.0",
+  "engine_interface_version": "skill-cv-v1",
+  "sanbao_bucket": "扩展",
+  "permission_tier": "read_only",
+  "automation_slot": false,
+  "billing_mode": "included_with_workspace",
+  "unit_price_credits": 0,
+  "min_plan_tier": "pro_plus",
+  "static_supply_state": "preparing",
+  "biz_domain_id": 5,
+  "problem_family": "lifecycle_crm_retention",
+  "interface_l4": "desktop_mount",
+  "channels": [
+    "shopify",
+    "amazon",
+    "tiktok_shop",
+    "instagram",
+    "youtube"
+  ],
+  "markets": "*",
+  "fixture_ref": "SYN0000101",
+  "clause_prefix": "SKL-CRM-03",
+  "name_zh": "客户价值分层与会员权益梯度设计",
+  "name_en": "Customer Value Tiering & VIP Perks",
+  "summary_zh": "按最近购买间隔、购买频次与累计贡献毛利构建可解释客户分层，区分高价值会员、潜力新客与流失预警群，并核算各级专属权益上限以防补贴倒挂。",
+  "summary_en": "Segments customers by recency, frequency, and contribution margin into explainable value tiers and bounds VIP perk budgets to prevent margin erosion.",
+  "graph": {
+    "l2_zh": "私域留存与复购经营",
+    "l2_en": "Direct-to-Consumer Retention & Repeat Growth",
+    "l3_zh": "客户分层与会员权益核算",
+    "l3_en": "Customer Tiering & VIP Perk Budgeting",
+    "l4_zh": "只读分层矩阵与权益上限卡",
+    "l4_en": "Read-only tiering matrix & perk cap card"
+  },
+  "not_done_zh": "不自动变更线上会员等级或发放积分优惠券，不以未经验证的总成交额替代净毛利分层，也不在退货与退款未剔除时误判高价值客户。",
+  "not_done_en": "Does not alter live loyalty tiers or issue points, rank customers solely by gross sales ignoring refunds, or design perks without margin cost validation.",
+  "delivery": {
+    "seat_id": "AGT-034",
+    "duty_slot_ids": [],
+    "knowledge_evidence_tier": "K2",
+    "half_life_days": 180,
+    "required_calculators": [
+      "gross_margin_breakeven_roas"
+    ]
+  },
+  "_internal_trace_meta": {
+    "store_id": "ST-141",
+    "ssl_id": "SSL-141",
+    "wp_id": "WP-ST-141",
+    "soul_capability_ids": [
+      "D01-05",
+      "D04-12",
+      "D06-08"
+    ],
+    "batch": "batch4a",
+    "blueprint_id": "S4-11.3"
+  }
+}

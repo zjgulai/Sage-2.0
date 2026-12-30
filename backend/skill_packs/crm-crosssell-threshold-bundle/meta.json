@@ -1,0 +1,61 @@
+{
+  "slug": "crm-crosssell-threshold-bundle",
+  "asset_kind": "skill",
+  "pinned_version": "1.0.0",
+  "capability_standard_version": "1.2.0",
+  "engine_interface_version": "skill-cv-v1",
+  "sanbao_bucket": "扩展",
+  "permission_tier": "read_only",
+  "automation_slot": false,
+  "billing_mode": "included_with_workspace",
+  "unit_price_credits": 0,
+  "min_plan_tier": "pro",
+  "static_supply_state": "preparing",
+  "biz_domain_id": 6,
+  "problem_family": "lifecycle_crm_retention",
+  "interface_l4": "desktop_mount",
+  "channels": [
+    "shopify",
+    "amazon",
+    "tiktok_shop"
+  ],
+  "markets": "*",
+  "fixture_ref": "SYN0000101",
+  "clause_prefix": "SKL-CRM-05",
+  "name_zh": "高连带搭售组合与包邮满减门槛测算",
+  "name_en": "Cross-Sell & Free-Shipping Threshold",
+  "summary_zh": "基于购物篮共购特征规划主品搭售组合与包邮满减门槛，平衡客单价提升、尾程运费覆盖与退货连带损耗，输出可直接评审的搭售与门槛方案。",
+  "summary_en": "Designs complementary cross-sell bundles and free-shipping thresholds from basket co-purchase patterns while balancing ticket lift, parcel shipping cost, and return dilution.",
+  "graph": {
+    "l2_zh": "私域留存与复购经营",
+    "l2_en": "Direct-to-Consumer Retention & Repeat Growth",
+    "l3_zh": "连带搭售与满减门槛设计",
+    "l3_en": "Cross-Sell Bundles & Threshold Sizing",
+    "l4_zh": "只读搭售组合与门槛核算卡",
+    "l4_en": "Read-only bundle & threshold card"
+  },
+  "not_done_zh": "不自动修改结账页推荐模块或运费模板，不为了拉高客单价强塞低相关滞销品，也不在缺少重量体积与运费报价时设定包邮门槛。",
+  "not_done_en": "Does not modify live checkout widgets or shipping templates, force irrelevant dead-stock bundles, or set free-shipping thresholds without weight and freight quotes.",
+  "delivery": {
+    "seat_id": "AGT-036",
+    "duty_slot_ids": [],
+    "knowledge_evidence_tier": "K2",
+    "half_life_days": 150,
+    "required_calculators": [
+      "gross_margin_breakeven_roas",
+      "first_leg_dimensional_freight"
+    ]
+  },
+  "_internal_trace_meta": {
+    "store_id": "ST-143",
+    "ssl_id": "SSL-143",
+    "wp_id": "WP-ST-143",
+    "soul_capability_ids": [
+      "D04-12",
+      "D04-10",
+      "D09-03"
+    ],
+    "batch": "batch4a",
+    "blueprint_id": "S4-11.5"
+  }
+}

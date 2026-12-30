@@ -1,0 +1,60 @@
+{
+  "slug": "crm-subscription-reorder-cadence",
+  "asset_kind": "skill",
+  "pinned_version": "1.0.0",
+  "capability_standard_version": "1.2.0",
+  "engine_interface_version": "skill-cv-v1",
+  "sanbao_bucket": "扩展",
+  "permission_tier": "read_only",
+  "automation_slot": false,
+  "billing_mode": "included_with_workspace",
+  "unit_price_credits": 0,
+  "min_plan_tier": "pro_plus",
+  "static_supply_state": "preparing",
+  "biz_domain_id": 5,
+  "problem_family": "lifecycle_crm_retention",
+  "interface_l4": "desktop_mount",
+  "channels": [
+    "shopify",
+    "amazon",
+    "tiktok_shop"
+  ],
+  "markets": "*",
+  "fixture_ref": "SYN0000101",
+  "clause_prefix": "SKL-CRM-04",
+  "name_zh": "消耗品订阅周期校准与流失挽留",
+  "name_en": "Subscription Cadence & Churn Guard",
+  "summary_zh": "针对定期耗材与高频复购品设计订阅配送周期、提前提醒跳单机制与续订前流失预警策略，降低非意愿取消率并核算首单折扣的回本期。",
+  "summary_en": "Calibrates replenishment intervals, skip-before-charge reminders, and pre-renewal churn interventions for consumables while bounding first-order discount payback periods.",
+  "graph": {
+    "l2_zh": "私域留存与复购经营",
+    "l2_en": "Direct-to-Consumer Retention & Repeat Growth",
+    "l3_zh": "订阅周期与取消挽留机制",
+    "l3_en": "Subscription Cadence & Cancellation Defense",
+    "l4_zh": "只读订阅节奏与挽留卡",
+    "l4_en": "Read-only subscription cadence & churn card"
+  },
+  "not_done_zh": "不自动修改订阅扣款周期或发起续费扣款，不隐藏取消订阅入口，也不在缺少留存队列数据与毛利成本时承诺回本周期。",
+  "not_done_en": "Does not alter billing intervals, trigger subscription charges, hide cancellation controls, or guarantee payback periods without cohort margin data.",
+  "delivery": {
+    "seat_id": "AGT-034",
+    "duty_slot_ids": [],
+    "knowledge_evidence_tier": "K2",
+    "half_life_days": 150,
+    "required_calculators": [
+      "gross_margin_breakeven_roas"
+    ]
+  },
+  "_internal_trace_meta": {
+    "store_id": "ST-142",
+    "ssl_id": "SSL-142",
+    "wp_id": "WP-ST-142",
+    "soul_capability_ids": [
+      "D04-12",
+      "D03-03",
+      "D09-03"
+    ],
+    "batch": "batch4a",
+    "blueprint_id": "S4-11.4"
+  }
+}

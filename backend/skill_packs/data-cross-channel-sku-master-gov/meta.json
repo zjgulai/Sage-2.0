@@ -1,0 +1,61 @@
+{
+  "slug": "data-cross-channel-sku-master-gov",
+  "asset_kind": "skill",
+  "pinned_version": "1.0.0",
+  "capability_standard_version": "1.2.0",
+  "engine_interface_version": "skill-cv-v1",
+  "sanbao_bucket": "扩展",
+  "permission_tier": "read_only",
+  "automation_slot": false,
+  "billing_mode": "included_with_workspace",
+  "unit_price_credits": 0,
+  "min_plan_tier": "pro_plus",
+  "static_supply_state": "preparing",
+  "biz_domain_id": 8,
+  "problem_family": "experiment_data_governance",
+  "interface_l4": "desktop_mount",
+  "channels": [
+    "amazon",
+    "shopify",
+    "tiktok_shop",
+    "meta_ads",
+    "google_ads",
+    "tiktok_ads"
+  ],
+  "markets": "*",
+  "fixture_ref": "SYN0000101",
+  "clause_prefix": "SKL-DAT-05",
+  "name_zh": "跨平台商品编码与币种主数据治理",
+  "name_en": "Cross-Channel SKU & Currency Master Data",
+  "summary_zh": "统一多平台子母编码、套装拆单映射、站点币种、计量单位及生效起止日期的主数据字典，杜绝同一实物在多表口径分裂导致重复计销、错配成本或漏算库存。",
+  "summary_en": "Governs cross-channel product identifier mappings, bundle-to-component explosions, currencies, units of measure, and effective dates to eliminate double-counting and cost mismatches.",
+  "graph": {
+    "l2_zh": "经营分析实验与组织提效",
+    "l2_en": "Data Governance, Experiments & Ops Efficiency",
+    "l3_zh": "主数据映射与历史快照治理",
+    "l3_en": "Master ID Mapping & Temporal Snapshots",
+    "l4_zh": "只读编码与币种治理规范卡",
+    "l4_en": "Read-only master data governance card"
+  },
+  "not_done_zh": "不自动回写 ERP 或线上店铺编码，不在存在一码多物冲突时强行自动合并，也不覆盖历史已结账期间的主数据归属快照。",
+  "not_done_en": "Does not overwrite live ERP or storefront SKUs, force-merge conflicting identifiers without review, or retroactively mutate closed-period master snapshots.",
+  "delivery": {
+    "seat_id": "AGT-045",
+    "duty_slot_ids": [],
+    "knowledge_evidence_tier": "K1",
+    "half_life_days": 180,
+    "required_calculators": []
+  },
+  "_internal_trace_meta": {
+    "store_id": "ST-179",
+    "ssl_id": "SSL-179",
+    "wp_id": "WP-ST-179",
+    "soul_capability_ids": [
+      "D01-04",
+      "D06-02",
+      "D03-01"
+    ],
+    "batch": "batch4b",
+    "blueprint_id": "S4-14.5"
+  }
+}

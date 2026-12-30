@@ -1,0 +1,60 @@
+{
+  "slug": "price-longtail-sku-prune-lift",
+  "asset_kind": "skill",
+  "pinned_version": "1.0.0",
+  "capability_standard_version": "1.2.0",
+  "engine_interface_version": "skill-cv-v1",
+  "sanbao_bucket": "扩展",
+  "permission_tier": "read_only",
+  "automation_slot": false,
+  "billing_mode": "included_with_workspace",
+  "unit_price_credits": 0,
+  "min_plan_tier": "pro",
+  "static_supply_state": "preparing",
+  "biz_domain_id": 7,
+  "problem_family": "dynamic_pricing_buybox",
+  "interface_l4": "desktop_mount",
+  "channels": [
+    "amazon",
+    "shopify",
+    "tiktok_shop"
+  ],
+  "markets": "*",
+  "fixture_ref": "SYN0000101",
+  "clause_prefix": "SKL-PRC-11",
+  "name_zh": "长尾低效单品试探提价与有序淘汰",
+  "name_en": "Long-Tail SKU Price-Up & Sunset Plan",
+  "summary_zh": "识别占用资金、仓容与人力却低毛利慢动销的长尾单品，按是否承担引流、连带或合规凑套角色分层决策：要么试探提价修复毛利，要么有序停采淘汰释放资源。",
+  "summary_en": "Identifies slow, low-margin long-tail items tying up cash and warehouse slots, separating strategic anchors from dead weight to either test price increases or execute orderly sunsets.",
+  "graph": {
+    "l2_zh": "动态定价与利润护栏",
+    "l2_en": "Dynamic Pricing & Margin Guardrails",
+    "l3_zh": "长尾单品提价修复与退出",
+    "l3_en": "Long-Tail Rationalization & Sunset",
+    "l4_zh": "只读长尾单品处置矩阵",
+    "l4_en": "Read-only long-tail SKU prune card"
+  },
+  "not_done_zh": "不自动下架线上链接或单方取消供应商未结订单，不将承担品牌形象或主品必需配件的单品误砍，也不在缺少分摊仓储与售后成本时误判盈亏。",
+  "not_done_en": "Does not delist live items, cancel open purchase orders, prune essential accessory or anchor items blindly, or judge profitability without holding and return cost allocations.",
+  "delivery": {
+    "seat_id": "AGT-008",
+    "duty_slot_ids": [],
+    "knowledge_evidence_tier": "K2",
+    "half_life_days": 180,
+    "required_calculators": [
+      "gross_margin_breakeven_roas"
+    ]
+  },
+  "_internal_trace_meta": {
+    "store_id": "ST-161",
+    "ssl_id": "SSL-161",
+    "wp_id": "WP-ST-161",
+    "soul_capability_ids": [
+      "D01-10",
+      "D04-10",
+      "D09-05"
+    ],
+    "batch": "batch4a",
+    "blueprint_id": "S4-12.11"
+  }
+}

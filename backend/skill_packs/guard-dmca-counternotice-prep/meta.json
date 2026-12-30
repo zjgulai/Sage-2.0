@@ -1,0 +1,62 @@
+{
+  "slug": "guard-dmca-counternotice-prep",
+  "asset_kind": "skill",
+  "pinned_version": "1.0.0",
+  "capability_standard_version": "1.2.0",
+  "engine_interface_version": "skill-cv-v1",
+  "sanbao_bucket": "扩展",
+  "permission_tier": "read_only",
+  "automation_slot": false,
+  "billing_mode": "included_with_workspace",
+  "unit_price_credits": 0,
+  "min_plan_tier": "pro_plus",
+  "static_supply_state": "preparing",
+  "biz_domain_id": 10,
+  "problem_family": "brand_protection_antifraud",
+  "interface_l4": "desktop_mount",
+  "channels": [
+    "amazon",
+    "shopify",
+    "tiktok_shop",
+    "reddit",
+    "instagram"
+  ],
+  "markets": "*",
+  "fixture_ref": "SYN0000101",
+  "clause_prefix": "SKL-GRD-08",
+  "name_zh": "恶意版权投诉核查与反通知材料准备",
+  "name_en": "Copyright Claim Counter-Notice Prep",
+  "summary_zh": "在商品图文视频遭遇疑似恶意版权下架时，核验原创拍摄工程文件、模特授权、字体商用许可与首次发布时间戳，准备结构化反通知草稿及诉讼风险评估交由律师复核。",
+  "summary_en": "Verifies original raw shoots, talent releases, font licenses, and creation timestamps after copyright takedowns, drafting lawyer-review counter-notice packets with litigation risk notes.",
+  "graph": {
+    "l2_zh": "品牌护城河与反欺诈防御",
+    "l2_en": "Brand Protection & Anti-Fraud Defense",
+    "l3_zh": "版权投诉证据与反通知审校",
+    "l3_en": "Originality Audit & Counter-Notice Prep",
+    "l4_zh": "只读反通知草稿与风险评估卡",
+    "l4_en": "Read-only copyright counter-notice pack"
+  },
+  "not_done_zh": "不代替执业律师签署正式法律意见或提交反通知声明，不掩盖确已存在的素材盗用事实，也不在缺少原创底稿时催促卖家宣誓提交反通知。",
+  "not_done_en": "Does not substitute for licensed legal counsel, submit formal counter-notices autonomously, conceal actual copyright copying, or encourage sworn filings lacking original source proofs.",
+  "delivery": {
+    "seat_id": "AGT-043",
+    "duty_slot_ids": [],
+    "knowledge_evidence_tier": "K1",
+    "half_life_days": 90,
+    "required_calculators": [
+      "listing_compliance_threshold"
+    ]
+  },
+  "_internal_trace_meta": {
+    "store_id": "ST-170",
+    "ssl_id": "SSL-170",
+    "wp_id": "WP-ST-170",
+    "soul_capability_ids": [
+      "D07-04",
+      "D09-10",
+      "D04-08"
+    ],
+    "batch": "batch4b",
+    "blueprint_id": "S4-13.8"
+  }
+}

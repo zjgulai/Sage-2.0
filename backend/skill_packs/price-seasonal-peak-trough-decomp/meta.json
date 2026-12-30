@@ -1,0 +1,60 @@
+{
+  "slug": "price-seasonal-peak-trough-decomp",
+  "asset_kind": "skill",
+  "pinned_version": "1.0.0",
+  "capability_standard_version": "1.2.0",
+  "engine_interface_version": "skill-cv-v1",
+  "sanbao_bucket": "扩展",
+  "permission_tier": "read_only",
+  "automation_slot": false,
+  "billing_mode": "included_with_workspace",
+  "unit_price_credits": 0,
+  "min_plan_tier": "pro",
+  "static_supply_state": "preparing",
+  "biz_domain_id": 7,
+  "problem_family": "dynamic_pricing_buybox",
+  "interface_l4": "desktop_mount",
+  "channels": [
+    "amazon",
+    "shopify",
+    "tiktok_shop"
+  ],
+  "markets": "*",
+  "fixture_ref": "SYN0000101",
+  "clause_prefix": "SKL-PRC-12",
+  "name_zh": "季节性波峰波谷拆解与定价节奏表",
+  "name_en": "Seasonal Peak-Trough Pricing Rhythm",
+  "summary_zh": "将历史销量与价格波动拆分为长期趋势、年度季节峰谷、大促脉冲与一次性断货异常四层，避免把偶发爆单当常年趋势或误判淡季下滑而恐慌乱降价。",
+  "summary_en": "Decomposes historical demand and price curves into trend, recurring seasonality, event spikes, and one-off disruptions so teams avoid panicky off-season discounting or over-ordering.",
+  "graph": {
+    "l2_zh": "动态定价与利润护栏",
+    "l2_en": "Dynamic Pricing & Margin Guardrails",
+    "l3_zh": "需求波峰波谷分层拆解",
+    "l3_en": "Trend, Seasonality & Event Decomposition",
+    "l4_zh": "只读季节性定价与备货节奏表",
+    "l4_en": "Read-only seasonal pricing rhythm card"
+  },
+  "not_done_zh": "不自动输出正式采购下单量或锁死年度财务预算，不把缺少完整一年历史周期的数据硬拆成伪季节规律，也不掩盖一次性断货导致的失真缺口。",
+  "not_done_en": "Does not issue purchase orders, lock annual budgets, force fake seasonality onto sub-year histories, or ignore stockout censoring that distorts past sales peaks.",
+  "delivery": {
+    "seat_id": "AGT-008",
+    "duty_slot_ids": [],
+    "knowledge_evidence_tier": "K2",
+    "half_life_days": 180,
+    "required_calculators": [
+      "gross_margin_breakeven_roas"
+    ]
+  },
+  "_internal_trace_meta": {
+    "store_id": "ST-162",
+    "ssl_id": "SSL-162",
+    "wp_id": "WP-ST-162",
+    "soul_capability_ids": [
+      "D06-02",
+      "D04-10",
+      "D06-11"
+    ],
+    "batch": "batch4a",
+    "blueprint_id": "S4-12.12"
+  }
+}

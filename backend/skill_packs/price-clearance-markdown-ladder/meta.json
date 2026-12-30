@@ -1,0 +1,61 @@
+{
+  "slug": "price-clearance-markdown-ladder",
+  "asset_kind": "skill",
+  "pinned_version": "1.0.0",
+  "capability_standard_version": "1.2.0",
+  "engine_interface_version": "skill-cv-v1",
+  "sanbao_bucket": "扩展",
+  "permission_tier": "read_only",
+  "automation_slot": false,
+  "billing_mode": "included_with_workspace",
+  "unit_price_credits": 0,
+  "min_plan_tier": "pro_plus",
+  "static_supply_state": "preparing",
+  "biz_domain_id": 7,
+  "problem_family": "dynamic_pricing_buybox",
+  "interface_l4": "desktop_mount",
+  "channels": [
+    "amazon",
+    "shopify",
+    "tiktok_shop"
+  ],
+  "markets": "*",
+  "fixture_ref": "SYN0000101",
+  "clause_prefix": "SKL-PRC-06",
+  "name_zh": "呆滞库存清仓阶梯降价与回款测算",
+  "name_en": "Clearance Markdown Ladder & Recovery",
+  "summary_zh": "结合仓储费递增、库龄节点、商品剩余生命周期与残值折价，设计分阶段清仓阶梯折扣、外渠尾货分流及现金回笼对比，及时释放被占用的仓储与现金。",
+  "summary_en": "Plans staged clearance markdown ladders against aging-fee cliffs, remaining shelf life, and off-channel salvage options to maximize cash recovery and free working capital.",
+  "graph": {
+    "l2_zh": "动态定价与利润护栏",
+    "l2_en": "Dynamic Pricing & Margin Guardrails",
+    "l3_zh": "清仓阶梯折价与现金回收",
+    "l3_en": "Markdown Ladder & Cash-Recovery Path",
+    "l4_zh": "只读清仓阶梯与回款对比卡",
+    "l4_en": "Read-only markdown recovery card"
+  },
+  "not_done_zh": "不自动提交移除销毁或清货单，不在未比较长期仓储费与净回款前盲目扛价硬撑，也不违背平台低价安全政策向消费者倾销临期瑕疵品。",
+  "not_done_en": "Does not submit live removal or liquidation orders, hold dead stock without comparing storage cliffs vs. net cash, or dump defective or expired items on shoppers.",
+  "delivery": {
+    "seat_id": "AGT-041",
+    "duty_slot_ids": [],
+    "knowledge_evidence_tier": "K2",
+    "half_life_days": 90,
+    "required_calculators": [
+      "gross_margin_breakeven_roas",
+      "first_leg_dimensional_freight"
+    ]
+  },
+  "_internal_trace_meta": {
+    "store_id": "ST-156",
+    "ssl_id": "SSL-156",
+    "wp_id": "WP-ST-156",
+    "soul_capability_ids": [
+      "D03-10",
+      "D04-10",
+      "D09-03"
+    ],
+    "batch": "batch4a",
+    "blueprint_id": "S4-12.6"
+  }
+}

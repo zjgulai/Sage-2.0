@@ -1,0 +1,60 @@
+{
+  "slug": "crm-dormant-buyer-reactivation",
+  "asset_kind": "skill",
+  "pinned_version": "1.0.0",
+  "capability_standard_version": "1.2.0",
+  "engine_interface_version": "skill-cv-v1",
+  "sanbao_bucket": "扩展",
+  "permission_tier": "read_only",
+  "automation_slot": false,
+  "billing_mode": "included_with_workspace",
+  "unit_price_credits": 0,
+  "min_plan_tier": "pro",
+  "static_supply_state": "preparing",
+  "biz_domain_id": 5,
+  "problem_family": "lifecycle_crm_retention",
+  "interface_l4": "desktop_mount",
+  "channels": [
+    "shopify",
+    "amazon",
+    "tiktok_shop"
+  ],
+  "markets": "*",
+  "fixture_ref": "SYN0000101",
+  "clause_prefix": "SKL-CRM-12",
+  "name_zh": "沉睡老客分层低成本激活与止损",
+  "name_en": "Dormant Buyer Low-Cost Reactivation",
+  "summary_zh": "对超期未复购客户按历史满意度和沉睡时长分级，优先采用新品通知与使用指南等零折扣触达，再对可转化高价值子集投放限额激励，并对长期无互动名单执行清理保护发信信誉。",
+  "summary_en": "Segments dormant customers by prior satisfaction and inactivity age, prioritizing non-discount touchpoints before capped offers and sunsetting unengaged contacts to protect sender health.",
+  "graph": {
+    "l2_zh": "私域留存与复购经营",
+    "l2_en": "Direct-to-Consumer Retention & Repeat Growth",
+    "l3_zh": "沉睡唤醒与名单保洁",
+    "l3_en": "Win-Back Tiering & List Hygiene",
+    "l4_zh": "只读沉睡激活与退场清单",
+    "l4_en": "Read-only reactivation & sunset plan"
+  },
+  "not_done_zh": "不向已退订或长期硬退信地址重复发送激活信，不无差别全量派发大额破价券，也不在缺少送达率与垃圾投诉红线时扩量投放。",
+  "not_done_en": "Does not re-email unsubscribed or hard-bounced contacts, blast universal deep-discount coupons, or scale reactivation without deliverability and complaint guardrails.",
+  "delivery": {
+    "seat_id": "AGT-034",
+    "duty_slot_ids": [],
+    "knowledge_evidence_tier": "K2",
+    "half_life_days": 150,
+    "required_calculators": [
+      "gross_margin_breakeven_roas"
+    ]
+  },
+  "_internal_trace_meta": {
+    "store_id": "ST-150",
+    "ssl_id": "SSL-150",
+    "wp_id": "WP-ST-150",
+    "soul_capability_ids": [
+      "D01-05",
+      "D04-12",
+      "D03-03"
+    ],
+    "batch": "batch4a",
+    "blueprint_id": "S4-11.12"
+  }
+}

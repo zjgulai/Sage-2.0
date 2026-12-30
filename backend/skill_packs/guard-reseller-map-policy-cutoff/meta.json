@@ -1,0 +1,60 @@
+{
+  "slug": "guard-reseller-map-policy-cutoff",
+  "asset_kind": "skill",
+  "pinned_version": "1.0.0",
+  "capability_standard_version": "1.2.0",
+  "engine_interface_version": "skill-cv-v1",
+  "sanbao_bucket": "扩展",
+  "permission_tier": "read_only",
+  "automation_slot": false,
+  "billing_mode": "included_with_workspace",
+  "unit_price_credits": 0,
+  "min_plan_tier": "ultra",
+  "static_supply_state": "preparing",
+  "biz_domain_id": 10,
+  "problem_family": "brand_protection_antifraud",
+  "interface_l4": "desktop_mount",
+  "channels": [
+    "amazon",
+    "shopify",
+    "tiktok_shop"
+  ],
+  "markets": "*",
+  "fixture_ref": "SYN0000101",
+  "clause_prefix": "SKL-GRD-02",
+  "name_zh": "经销商最低广告价监测与分级断供",
+  "name_en": "Reseller MAP Enforcement & Cutoff",
+  "summary_zh": "围绕经销体系的公开广告价巡检、单边政策声明合规边界、首次提醒至暂停供货阶梯处置与串货溯源取证，稳固全渠道价格纪律同时严守反垄断合规红线。",
+  "summary_en": "Tracks authorized-reseller advertised prices against unilateral MAP policies, applies tiered warnings through supply pause, and traces gray-market leaks within antitrust boundaries.",
+  "graph": {
+    "l2_zh": "品牌护城河与反欺诈防御",
+    "l2_en": "Brand Protection & Anti-Fraud Defense",
+    "l3_zh": "经销控价政策与合规断供",
+    "l3_en": "Unilateral MAP Compliance & Escalation",
+    "l4_zh": "只读控价巡检与阶梯处置卡",
+    "l4_en": "Read-only MAP enforcement plan card"
+  },
+  "not_done_zh": "不教唆或代拟任何横向串通价格或违法强制转售限价协议，不自动断供或扣发返利，也不绕开当地法务审阅直接签发律师函。",
+  "not_done_en": "Does not facilitate illegal price-fixing or resale-price coercion agreements, execute live account cutoffs or rebate holds, or issue legal demand letters without counsel review.",
+  "delivery": {
+    "seat_id": "AGT-043",
+    "duty_slot_ids": [],
+    "knowledge_evidence_tier": "K1",
+    "half_life_days": 90,
+    "required_calculators": [
+      "gross_margin_breakeven_roas"
+    ]
+  },
+  "_internal_trace_meta": {
+    "store_id": "ST-164",
+    "ssl_id": "SSL-164",
+    "wp_id": "WP-ST-164",
+    "soul_capability_ids": [
+      "D07-06",
+      "D07-04",
+      "D09-06"
+    ],
+    "batch": "batch4b",
+    "blueprint_id": "S4-13.2"
+  }
+}

@@ -1,0 +1,62 @@
+{
+  "slug": "crm-nps-referral-advocacy-loop",
+  "asset_kind": "skill",
+  "pinned_version": "1.0.0",
+  "capability_standard_version": "1.2.0",
+  "engine_interface_version": "skill-cv-v1",
+  "sanbao_bucket": "扩展",
+  "permission_tier": "read_only",
+  "automation_slot": false,
+  "billing_mode": "included_with_workspace",
+  "unit_price_credits": 0,
+  "min_plan_tier": "pro_plus",
+  "static_supply_state": "preparing",
+  "biz_domain_id": 5,
+  "problem_family": "lifecycle_crm_retention",
+  "interface_l4": "desktop_mount",
+  "channels": [
+    "shopify",
+    "amazon",
+    "tiktok_shop",
+    "instagram",
+    "youtube"
+  ],
+  "markets": "*",
+  "fixture_ref": "SYN0000101",
+  "clause_prefix": "SKL-CRM-11",
+  "name_zh": "满意度分层老客裂变与推荐奖励设计",
+  "name_en": "NPS-Tiered Referral & Advocacy Loop",
+  "summary_zh": "面向已验证高满意度真实客户设计双向推荐奖励与口碑传播机制，严守真实披露、自推刷单拦截与获客成本封顶规则，防止补贴套利与平台评星混淆。",
+  "summary_en": "Builds double-sided referral and advocacy loops for verified promoters with clear disclosure, self-referral fraud guards, and CAC caps while keeping referrals separate from public review requests.",
+  "graph": {
+    "l2_zh": "私域留存与复购经营",
+    "l2_en": "Direct-to-Consumer Retention & Repeat Growth",
+    "l3_zh": "满意度分层与双向裂变",
+    "l3_en": "Promoter Tiering & Referral Economics",
+    "l4_zh": "只读老客推荐方案与防套利卡",
+    "l4_en": "Read-only referral & anti-abuse brief"
+  },
+  "not_done_zh": "不将推荐奖励与公开留评挂钩，不自动发放现金或大额返现，不隐藏推广激励披露要求，也不在缺少单客毛利与获客成本上限时启动裂变。",
+  "not_done_en": "Does not tie referral perks to public reviews, disburse cash or rewards autonomously, omit referral disclosures, or launch loops without CAC caps and margin checks.",
+  "delivery": {
+    "seat_id": "AGT-038",
+    "duty_slot_ids": [],
+    "knowledge_evidence_tier": "K2",
+    "half_life_days": 150,
+    "required_calculators": [
+      "gross_margin_breakeven_roas"
+    ]
+  },
+  "_internal_trace_meta": {
+    "store_id": "ST-149",
+    "ssl_id": "SSL-149",
+    "wp_id": "WP-ST-149",
+    "soul_capability_ids": [
+      "D04-12",
+      "D01-05",
+      "D09-04"
+    ],
+    "batch": "batch4a",
+    "blueprint_id": "S4-11.11"
+  }
+}

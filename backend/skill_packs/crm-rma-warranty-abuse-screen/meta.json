@@ -1,0 +1,60 @@
+{
+  "slug": "crm-rma-warranty-abuse-screen",
+  "asset_kind": "skill",
+  "pinned_version": "1.0.0",
+  "capability_standard_version": "1.2.0",
+  "engine_interface_version": "skill-cv-v1",
+  "sanbao_bucket": "扩展",
+  "permission_tier": "read_only",
+  "automation_slot": false,
+  "billing_mode": "included_with_workspace",
+  "unit_price_credits": 0,
+  "min_plan_tier": "ultra",
+  "static_supply_state": "preparing",
+  "biz_domain_id": 6,
+  "problem_family": "lifecycle_crm_retention",
+  "interface_l4": "desktop_mount",
+  "channels": [
+    "amazon",
+    "shopify",
+    "tiktok_shop"
+  ],
+  "markets": "*",
+  "fixture_ref": "SYN0000101",
+  "clause_prefix": "SKL-CRM-10",
+  "name_zh": "退换质保理赔核验与防滥用筛查",
+  "name_en": "RMA Warranty Claim Abuse Screening",
+  "summary_zh": "对售后质保与仅退款申请执行序列号一致性、购买渠道溯源、历史理赔频次与故障举证完整性核验，精准区分真实受损客户与系统性滥用申请，减少误伤与坏账。",
+  "summary_en": "Screens RMA and warranty replacement claims using serial verification, purchase provenance, repeat-claim velocity, and defect evidence to curb abuse without penalizing genuine buyers.",
+  "graph": {
+    "l2_zh": "私域留存与复购经营",
+    "l2_en": "Direct-to-Consumer Retention & Repeat Growth",
+    "l3_zh": "质保理赔证据与滥用筛查",
+    "l3_en": "Warranty Proof & Abuse Screening",
+    "l4_zh": "只读理赔核验与升级分流卡",
+    "l4_en": "Read-only RMA claim screening card"
+  },
+  "not_done_zh": "不自动拒绝客户合法法定保修权益，不无证拉黑消费者或执行单边扣款，也不在缺少原始订单与实物检视记录时给出终审欺诈定性。",
+  "not_done_en": "Does not deny statutory warranty rights autonomously, blacklist buyers without evidence, withhold funds unilaterally, or finalize fraud labels without physical inspection.",
+  "delivery": {
+    "seat_id": "AGT-037",
+    "duty_slot_ids": [],
+    "knowledge_evidence_tier": "K2",
+    "half_life_days": 120,
+    "required_calculators": [
+      "gross_margin_breakeven_roas"
+    ]
+  },
+  "_internal_trace_meta": {
+    "store_id": "ST-148",
+    "ssl_id": "SSL-148",
+    "wp_id": "WP-ST-148",
+    "soul_capability_ids": [
+      "D09-06",
+      "D09-08",
+      "D08-09"
+    ],
+    "batch": "batch4a",
+    "blueprint_id": "S4-11.10"
+  }
+}

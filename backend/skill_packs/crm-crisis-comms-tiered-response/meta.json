@@ -1,0 +1,61 @@
+{
+  "slug": "crm-crisis-comms-tiered-response",
+  "asset_kind": "skill",
+  "pinned_version": "1.0.0",
+  "capability_standard_version": "1.2.0",
+  "engine_interface_version": "skill-cv-v1",
+  "sanbao_bucket": "扩展",
+  "permission_tier": "read_only",
+  "automation_slot": false,
+  "billing_mode": "included_with_workspace",
+  "unit_price_credits": 0,
+  "min_plan_tier": "ultra",
+  "static_supply_state": "preparing",
+  "biz_domain_id": 6,
+  "problem_family": "lifecycle_crm_retention",
+  "interface_l4": "desktop_mount",
+  "channels": [
+    "youtube",
+    "instagram",
+    "reddit",
+    "shopify"
+  ],
+  "markets": "*",
+  "fixture_ref": "SYN0000101",
+  "clause_prefix": "SKL-CRM-08",
+  "name_zh": "突发公关与舆情事件分级应对预案",
+  "name_en": "Tiered Crisis Communications Playbook",
+  "summary_zh": "按影响范围、事实核验度与监管安全敏感度将突发舆情分为四级响应，明确首小时止损动作、跨时区交班机制、统一对外事实口径与人工法务放行边界。",
+  "summary_en": "Classifies emerging reputation or product incidents into four severity tiers with first-hour triage, cross-timezone handoffs, verified holding statements, and legal approval gates.",
+  "graph": {
+    "l2_zh": "私域留存与复购经营",
+    "l2_en": "Direct-to-Consumer Retention & Repeat Growth",
+    "l3_zh": "突发舆情分级与口径治理",
+    "l3_en": "Incident Severity Tiering & Comms Gates",
+    "l4_zh": "只读公关应急响应预案卡",
+    "l4_en": "Read-only crisis response playbook card"
+  },
+  "not_done_zh": "不自动公开发布道歉声明、辟谣帖或媒体回函，不掩盖安全隐患或删评对抗用户，也不在事实未查清前抢发武断承诺或甩锅消费者。",
+  "not_done_en": "Does not publish apologies, rebuttals, or press replies autonomously, conceal safety defects, censor critics, or issue unverified blame statements.",
+  "delivery": {
+    "seat_id": "AGT-038",
+    "duty_slot_ids": [],
+    "knowledge_evidence_tier": "K1",
+    "half_life_days": 90,
+    "required_calculators": [
+      "listing_compliance_threshold"
+    ]
+  },
+  "_internal_trace_meta": {
+    "store_id": "ST-146",
+    "ssl_id": "SSL-146",
+    "wp_id": "WP-ST-146",
+    "soul_capability_ids": [
+      "D02-02",
+      "D03-11",
+      "D09-07"
+    ],
+    "batch": "batch4a",
+    "blueprint_id": "S4-11.8"
+  }
+}

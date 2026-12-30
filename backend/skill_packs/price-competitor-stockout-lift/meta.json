@@ -1,0 +1,60 @@
+{
+  "slug": "price-competitor-stockout-lift",
+  "asset_kind": "skill",
+  "pinned_version": "1.0.0",
+  "capability_standard_version": "1.2.0",
+  "engine_interface_version": "skill-cv-v1",
+  "sanbao_bucket": "扩展",
+  "permission_tier": "read_only",
+  "automation_slot": false,
+  "billing_mode": "included_with_workspace",
+  "unit_price_credits": 0,
+  "min_plan_tier": "ultra",
+  "static_supply_state": "preparing",
+  "biz_domain_id": 4,
+  "problem_family": "dynamic_pricing_buybox",
+  "interface_l4": "desktop_mount",
+  "channels": [
+    "amazon",
+    "shopify",
+    "tiktok_shop"
+  ],
+  "markets": "*",
+  "fixture_ref": "SYN0000101",
+  "clause_prefix": "SKL-PRC-10",
+  "name_zh": "竞品断货窗口温和提价与利润收割",
+  "name_en": "Competitor Stockout Price-Lift Capture",
+  "summary_zh": "监测主力竞品断货、在途延迟或链接异常窗口，在我方库存可支撑周期内规划温和阶梯提价与广告收束策略，将稀缺流量转化为净利润而非透支断货。",
+  "summary_en": "Monitors rival stockout or delivery-delay windows to plan modest, margin-accretive price lifts and ad pacing calibrated to own inventory runway without triggering fairness blocks or self-stockouts.",
+  "graph": {
+    "l2_zh": "动态定价与利润护栏",
+    "l2_en": "Dynamic Pricing & Margin Guardrails",
+    "l3_zh": "竞品断货监测与提价节流",
+    "l3_en": "Rival Stockout Yield & Stock Pacing",
+    "l4_zh": "只读断货窗口利润收割卡",
+    "l4_en": "Read-only stockout price-lift card"
+  },
+  "not_done_zh": "不趁紧急灾害或刚需紧缺实施哄抬暴利，不自动修改线上售价，也不在自身可用库存不足以覆盖补货前置期时激进扩量抢单。",
+  "not_done_en": "Does not engage in crisis price gouging, alter live prices autonomously, or raise ad spend into stockout risk when own inventory cover falls short of replenishment lead time.",
+  "delivery": {
+    "seat_id": "AGT-021",
+    "duty_slot_ids": [],
+    "knowledge_evidence_tier": "K2",
+    "half_life_days": 60,
+    "required_calculators": [
+      "gross_margin_breakeven_roas"
+    ]
+  },
+  "_internal_trace_meta": {
+    "store_id": "ST-160",
+    "ssl_id": "SSL-160",
+    "wp_id": "WP-ST-160",
+    "soul_capability_ids": [
+      "D02-06",
+      "D04-10",
+      "D01-09"
+    ],
+    "batch": "batch4a",
+    "blueprint_id": "S4-12.10"
+  }
+}

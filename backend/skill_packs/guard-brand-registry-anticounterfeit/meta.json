@@ -1,0 +1,61 @@
+{
+  "slug": "guard-brand-registry-anticounterfeit",
+  "asset_kind": "skill",
+  "pinned_version": "1.0.0",
+  "capability_standard_version": "1.2.0",
+  "engine_interface_version": "skill-cv-v1",
+  "sanbao_bucket": "扩展",
+  "permission_tier": "read_only",
+  "automation_slot": false,
+  "billing_mode": "included_with_workspace",
+  "unit_price_credits": 0,
+  "min_plan_tier": "pro",
+  "static_supply_state": "preparing",
+  "biz_domain_id": 10,
+  "problem_family": "brand_protection_antifraud",
+  "interface_l4": "desktop_mount",
+  "channels": [
+    "amazon",
+    "shopify",
+    "tiktok_shop"
+  ],
+  "markets": "*",
+  "fixture_ref": "SYN0000101",
+  "clause_prefix": "SKL-GRD-07",
+  "name_zh": "品牌备案与一物一码防伪溯源规划",
+  "name_en": "Brand Registry & Serialization Planning",
+  "summary_zh": "统筹商标备案前置条件、防伪标签唯一序列号部署、厂内贴标与出库扫描闭环及扫码成本测算，阻断假货混仓与渠道串货，为后续投诉取证提供硬凭证。",
+  "summary_en": "Plans brand-registry readiness, unit-level serialization label rollouts, factory-to-warehouse scan verification, and per-unit tag economics to block counterfeits and gray-market mixing.",
+  "graph": {
+    "l2_zh": "品牌护城河与反欺诈防御",
+    "l2_en": "Brand Protection & Anti-Fraud Defense",
+    "l3_zh": "品牌备案与防伪溯源闭环",
+    "l3_en": "Registry Readiness & Unit Serialization",
+    "l4_zh": "只读防伪部署与成本核查卡",
+    "l4_en": "Read-only anti-counterfeit plan card"
+  },
+  "not_done_zh": "不自动申请平台备案或购买防伪耗材，不承诺仅凭标签即可百分百杜绝侵权，也不在缺少单件贴标人工与单价报价时低估防伪成本。",
+  "not_done_en": "Does not submit brand-registry enrollments, buy label stock autonomously, promise zero counterfeiting, or underestimate tagging costs without unit-labor and sticker quotes.",
+  "delivery": {
+    "seat_id": "AGT-047",
+    "duty_slot_ids": [],
+    "knowledge_evidence_tier": "K2",
+    "half_life_days": 180,
+    "required_calculators": [
+      "tiered_1688_procurement_quote",
+      "gross_margin_breakeven_roas"
+    ]
+  },
+  "_internal_trace_meta": {
+    "store_id": "ST-169",
+    "ssl_id": "SSL-169",
+    "wp_id": "WP-ST-169",
+    "soul_capability_ids": [
+      "D01-01",
+      "D01-02",
+      "D09-09"
+    ],
+    "batch": "batch4b",
+    "blueprint_id": "S4-13.7"
+  }
+}

@@ -1,0 +1,59 @@
+{
+  "slug": "data-sop-drift-onboarding-gate",
+  "asset_kind": "skill",
+  "pinned_version": "1.0.0",
+  "capability_standard_version": "1.2.0",
+  "engine_interface_version": "skill-cv-v1",
+  "sanbao_bucket": "扩展",
+  "permission_tier": "read_only",
+  "automation_slot": false,
+  "billing_mode": "included_with_workspace",
+  "unit_price_credits": 0,
+  "min_plan_tier": "pro",
+  "static_supply_state": "preparing",
+  "biz_domain_id": 8,
+  "problem_family": "experiment_data_governance",
+  "interface_l4": "desktop_mount",
+  "channels": [
+    "amazon",
+    "shopify",
+    "tiktok_shop"
+  ],
+  "markets": "*",
+  "fixture_ref": "SYN0000101",
+  "clause_prefix": "SKL-DAT-10",
+  "name_zh": "作业流程漂移巡检与新人十四天通关",
+  "name_en": "SOP Drift Audit & 14-Day Onboarding Gate",
+  "summary_zh": "对照一线真实执行记录检查标准作业手册与实际动作的漂移差距，将高频踩坑点沉淀为新人十四天分阶通关任务与双人复核放权标准，缩短上手期同时防新手误操作。",
+  "summary_en": "Compares documented SOPs against actual execution traces to detect process drift and structures a 14-day staged onboarding checklist with sign-off gates before live permissions.",
+  "graph": {
+    "l2_zh": "经营分析实验与组织提效",
+    "l2_en": "Data Governance, Experiments & Ops Efficiency",
+    "l3_zh": "流程漂移纠偏与上岗通关",
+    "l3_en": "Process Drift & Staged Readiness",
+    "l4_zh": "只读漂移核查与十四天通关单",
+    "l4_en": "Read-only SOP drift & onboarding card"
+  },
+  "not_done_zh": "不自动授予新人线上店铺写权限或跳过人工带教验收，不把未经验证的野路子私下经验直接当成标准流程，也不以背诵题替代实操演练通关。",
+  "not_done_en": "Does not grant live store write access autonomously, promote unverified shortcuts into official SOPs, or replace practical shadow drills with rote memorization quizzes.",
+  "delivery": {
+    "seat_id": "AGT-048",
+    "duty_slot_ids": [],
+    "knowledge_evidence_tier": "K2",
+    "half_life_days": 150,
+    "required_calculators": []
+  },
+  "_internal_trace_meta": {
+    "store_id": "ST-184",
+    "ssl_id": "SSL-184",
+    "wp_id": "WP-ST-184",
+    "soul_capability_ids": [
+      "D05-04",
+      "D05-05",
+      "D05-10",
+      "D05-11"
+    ],
+    "batch": "batch4b",
+    "blueprint_id": "S4-14.10"
+  }
+}

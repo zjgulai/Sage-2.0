@@ -1,0 +1,61 @@
+{
+  "slug": "data-ab-test-sample-stop-gate",
+  "asset_kind": "skill",
+  "pinned_version": "1.0.0",
+  "capability_standard_version": "1.2.0",
+  "engine_interface_version": "skill-cv-v1",
+  "sanbao_bucket": "扩展",
+  "permission_tier": "read_only",
+  "automation_slot": false,
+  "billing_mode": "included_with_workspace",
+  "unit_price_credits": 0,
+  "min_plan_tier": "ultra",
+  "static_supply_state": "preparing",
+  "biz_domain_id": 8,
+  "problem_family": "experiment_data_governance",
+  "interface_l4": "desktop_mount",
+  "channels": [
+    "amazon",
+    "shopify",
+    "tiktok_shop",
+    "meta_ads",
+    "google_ads",
+    "tiktok_ads"
+  ],
+  "markets": "*",
+  "fixture_ref": "SYN0000101",
+  "clause_prefix": "SKL-DAT-02",
+  "name_zh": "对照实验样本量与提前停测门禁",
+  "name_en": "A/B Test Sample Sizing & Stop Gate",
+  "summary_zh": "在商品页、定价或投放对照实验启动前校验最小样本量、最低观测周期、分流均衡性与护栏指标，严禁反复偷看数据见绿即停或无对照组上线拍脑袋归功。",
+  "summary_en": "Enforces pre-registered minimum sample sizes, full-week cycles, traffic-split sanity checks, and guardrail metrics before launch, blocking premature peeking and unvalidated rollouts.",
+  "graph": {
+    "l2_zh": "经营分析实验与组织提效",
+    "l2_en": "Data Governance, Experiments & Ops Efficiency",
+    "l3_zh": "对照实验设计与停测纪律",
+    "l3_en": "Sample Sizing & Peeking Prevention",
+    "l4_zh": "只读实验预注册与判读卡",
+    "l4_en": "Read-only A/B test gate card"
+  },
+  "not_done_zh": "不自动上线实验流量或终止线上试验，不在样本量远未达标时宣布显著赢家，也不忽略新奇效应、节假日干扰与护栏恶化强行全量推开。",
+  "not_done_en": "Does not allocate live experiment traffic, declare winners prematurely before target sample size, or ship variants that breach guardrail metrics despite headline lifts.",
+  "delivery": {
+    "seat_id": "AGT-035",
+    "duty_slot_ids": [],
+    "knowledge_evidence_tier": "K2",
+    "half_life_days": 180,
+    "required_calculators": []
+  },
+  "_internal_trace_meta": {
+    "store_id": "ST-176",
+    "ssl_id": "SSL-176",
+    "wp_id": "WP-ST-176",
+    "soul_capability_ids": [
+      "D07-03",
+      "D09-04",
+      "D10-07"
+    ],
+    "batch": "batch4b",
+    "blueprint_id": "S4-14.2"
+  }
+}

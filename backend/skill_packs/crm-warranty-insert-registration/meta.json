@@ -1,0 +1,60 @@
+{
+  "slug": "crm-warranty-insert-registration",
+  "asset_kind": "skill",
+  "pinned_version": "1.0.0",
+  "capability_standard_version": "1.2.0",
+  "engine_interface_version": "skill-cv-v1",
+  "sanbao_bucket": "扩展",
+  "permission_tier": "read_only",
+  "automation_slot": false,
+  "billing_mode": "included_with_workspace",
+  "unit_price_credits": 0,
+  "min_plan_tier": "pro",
+  "static_supply_state": "preparing",
+  "biz_domain_id": 6,
+  "problem_family": "lifecycle_crm_retention",
+  "interface_l4": "desktop_mount",
+  "channels": [
+    "amazon",
+    "shopify",
+    "tiktok_shop"
+  ],
+  "markets": "*",
+  "fixture_ref": "SYN0000101",
+  "clause_prefix": "SKL-CRM-06",
+  "name_zh": "包装售后卡与延保合规登记设计",
+  "name_en": "Compliant Warranty Card & Registration",
+  "summary_zh": "规范随箱售后卡与延保登记页文案、扫码落地页数据最小化收集及平台规则边界，严禁诱导好评、返现索评或分流差评，安全沉淀第一方服务档案。",
+  "summary_en": "Designs compliant in-box warranty cards and product registration pages with minimal data collection and strict bans on review gating, incentives, or biased phrasing.",
+  "graph": {
+    "l2_zh": "私域留存与复购经营",
+    "l2_en": "Direct-to-Consumer Retention & Repeat Growth",
+    "l3_zh": "售后卡延保合规沉淀",
+    "l3_en": "Warranty Insert Compliance & Registration",
+    "l4_zh": "只读售后卡与登记页审校单",
+    "l4_en": "Read-only warranty card compliance sheet"
+  },
+  "not_done_zh": "不生成任何带五星好评引导、返现礼品卡索评或拦截差评的售后卡文案，不代替平台审核签发合规保证，也不收集与质保无关的敏感隐私信息。",
+  "not_done_en": "Does not generate review-gating, gift-card-for-review, or five-star solicitation copy, certify marketplace policy immunity, or collect excessive personal data.",
+  "delivery": {
+    "seat_id": "AGT-037",
+    "duty_slot_ids": [],
+    "knowledge_evidence_tier": "K1",
+    "half_life_days": 90,
+    "required_calculators": [
+      "listing_compliance_threshold"
+    ]
+  },
+  "_internal_trace_meta": {
+    "store_id": "ST-144",
+    "ssl_id": "SSL-144",
+    "wp_id": "WP-ST-144",
+    "soul_capability_ids": [
+      "D04-05",
+      "D04-08",
+      "D09-06"
+    ],
+    "batch": "batch4a",
+    "blueprint_id": "S4-11.6"
+  }
+}

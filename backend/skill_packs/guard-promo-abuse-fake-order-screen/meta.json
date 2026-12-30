@@ -1,0 +1,60 @@
+{
+  "slug": "guard-promo-abuse-fake-order-screen",
+  "asset_kind": "skill",
+  "pinned_version": "1.0.0",
+  "capability_standard_version": "1.2.0",
+  "engine_interface_version": "skill-cv-v1",
+  "sanbao_bucket": "扩展",
+  "permission_tier": "read_only",
+  "automation_slot": false,
+  "billing_mode": "included_with_workspace",
+  "unit_price_credits": 0,
+  "min_plan_tier": "pro",
+  "static_supply_state": "preparing",
+  "biz_domain_id": 10,
+  "problem_family": "brand_protection_antifraud",
+  "interface_l4": "desktop_mount",
+  "channels": [
+    "amazon",
+    "shopify",
+    "tiktok_shop"
+  ],
+  "markets": "*",
+  "fixture_ref": "SYN0000101",
+  "clause_prefix": "SKL-GRD-05",
+  "name_zh": "羊毛党与异常刷单行为拦截筛查",
+  "name_en": "Promo Abuse & Fake-Order Screening",
+  "summary_zh": "监测新人券滥用、多号同址撸货、秒拍秒退占库存与恶意废单特征，构建分层拦截阈值、库存占用释放机制与人工复核通道，保护活动预算与正常买家库存。",
+  "summary_en": "Detects promo-code farming, multi-account coupon stacking, and inventory-locking fake orders with tiered holds, stock-release guardrails, and manual appeal paths.",
+  "graph": {
+    "l2_zh": "品牌护城河与反欺诈防御",
+    "l2_en": "Brand Protection & Anti-Fraud Defense",
+    "l3_zh": "活动套利与占库异常拦截",
+    "l3_en": "Promo Farming & Stock-Lock Guard",
+    "l4_zh": "只读羊毛党与刷单拦截卡",
+    "l4_en": "Read-only promo-abuse screening card"
+  },
+  "not_done_zh": "不自动封禁真实客户账户或扣押货款，不将合租、家庭共用地址或企业采购误判为羊毛党直接拒单，也不提供规避平台风控的刷单方法。",
+  "not_done_en": "Does not ban live buyer accounts or withhold funds autonomously, block shared-household or corporate orders without review, or advise evading marketplace fraud systems.",
+  "delivery": {
+    "seat_id": "AGT-049",
+    "duty_slot_ids": [],
+    "knowledge_evidence_tier": "K2",
+    "half_life_days": 90,
+    "required_calculators": [
+      "gross_margin_breakeven_roas"
+    ]
+  },
+  "_internal_trace_meta": {
+    "store_id": "ST-167",
+    "ssl_id": "SSL-167",
+    "wp_id": "WP-ST-167",
+    "soul_capability_ids": [
+      "D02-03",
+      "D02-04",
+      "D08-05"
+    ],
+    "batch": "batch4b",
+    "blueprint_id": "S4-13.5"
+  }
+}

@@ -1,0 +1,60 @@
+{
+  "slug": "guard-procurement-kickback-audit",
+  "asset_kind": "skill",
+  "pinned_version": "1.0.0",
+  "capability_standard_version": "1.2.0",
+  "engine_interface_version": "skill-cv-v1",
+  "sanbao_bucket": "扩展",
+  "permission_tier": "read_only",
+  "automation_slot": false,
+  "billing_mode": "included_with_workspace",
+  "unit_price_credits": 0,
+  "min_plan_tier": "ultra",
+  "static_supply_state": "preparing",
+  "biz_domain_id": 7,
+  "problem_family": "brand_protection_antifraud",
+  "interface_l4": "desktop_mount",
+  "channels": [
+    "amazon",
+    "shopify",
+    "tiktok_shop"
+  ],
+  "markets": "*",
+  "fixture_ref": "SYN0000101",
+  "clause_prefix": "SKL-GRD-10",
+  "name_zh": "采购吃回扣与供应商舞弊线索审计",
+  "name_en": "Procurement Kickback & Vendor Fraud Audit",
+  "summary_zh": "交叉比对历史采购单价偏离、单一来源急单占比、新注册高价供方、拆分避审订单及质检让步放行记录，筛选需独立复核的舞弊线索并保护举报保密性与清白供方声誉。",
+  "summary_en": "Cross-checks PO price variances, single-source rush awards, newly formed high-price vendors, split orders below approval limits, and QA waivers to flag independent audit leads safely.",
+  "graph": {
+    "l2_zh": "品牌护城河与反欺诈防御",
+    "l2_en": "Brand Protection & Anti-Fraud Defense",
+    "l3_zh": "采购定价与流程异常审计",
+    "l3_en": "PO Anomaly & Conflict-of-Interest Audit",
+    "l4_zh": "只读舞弊线索与独立复核卡",
+    "l4_en": "Read-only procurement fraud audit card"
+  },
+  "not_done_zh": "不凭异常线索直接定罪个人受贿或解雇员工，不自动冻结供应商货款，也不公开暴露内部检举人身份或未经证实的疑点名单。",
+  "not_done_en": "Does not convict personnel of bribery, terminate staff, freeze vendor payouts autonomously, or expose whistleblower identities or unverified suspect lists.",
+  "delivery": {
+    "seat_id": "AGT-050",
+    "duty_slot_ids": [],
+    "knowledge_evidence_tier": "K1",
+    "half_life_days": 120,
+    "required_calculators": [
+      "tiered_1688_procurement_quote"
+    ]
+  },
+  "_internal_trace_meta": {
+    "store_id": "ST-172",
+    "ssl_id": "SSL-172",
+    "wp_id": "WP-ST-172",
+    "soul_capability_ids": [
+      "D07-07",
+      "D07-10",
+      "D01-03"
+    ],
+    "batch": "batch4b",
+    "blueprint_id": "S4-13.10"
+  }
+}

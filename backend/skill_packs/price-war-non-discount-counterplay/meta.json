@@ -1,0 +1,62 @@
+{
+  "slug": "price-war-non-discount-counterplay",
+  "asset_kind": "skill",
+  "pinned_version": "1.0.0",
+  "capability_standard_version": "1.2.0",
+  "engine_interface_version": "skill-cv-v1",
+  "sanbao_bucket": "扩展",
+  "permission_tier": "read_only",
+  "automation_slot": false,
+  "billing_mode": "included_with_workspace",
+  "unit_price_credits": 0,
+  "min_plan_tier": "ultra",
+  "static_supply_state": "preparing",
+  "biz_domain_id": 4,
+  "problem_family": "dynamic_pricing_buybox",
+  "interface_l4": "desktop_mount",
+  "channels": [
+    "amazon",
+    "shopify",
+    "tiktok_shop",
+    "google_ads",
+    "meta_ads"
+  ],
+  "markets": "*",
+  "fixture_ref": "SYN0000101",
+  "clause_prefix": "SKL-PRC-02",
+  "name_zh": "恶意价格战非降价破局策略",
+  "name_en": "Price-War Non-Discount Counterplay",
+  "summary_zh": "面对竞品短期甩卖或恶意破价时评估对方持续能力与库存深度，优先规划规格切分、服务增值、组合装重构与流量词分流等非降价应对方案，保住核心标品价盘。",
+  "summary_en": "Evaluates rival price-cut sustainability and inventory depth to deploy pack-size shifts, value-added offers, bundle differentiation, and keyword deflection instead of destructive matching.",
+  "graph": {
+    "l2_zh": "动态定价与利润护栏",
+    "l2_en": "Dynamic Pricing & Margin Guardrails",
+    "l3_zh": "价格战诊断与非降价反制",
+    "l3_en": "Price-War Triage & Non-Price Defense",
+    "l4_zh": "只读价盘防守与差异化卡",
+    "l4_en": "Read-only price-war defense plan"
+  },
+  "not_done_zh": "不自动发起报复性破价或全店跟降，不教唆联合定价或违法串通价格，也不在缺少竞品真实可售成本估算时贸然判定对方必然断货。",
+  "not_done_en": "Does not launch retaliatory below-cost cuts, advise illegal price collusion, or assume rival stockout timing without verifiable availability evidence.",
+  "delivery": {
+    "seat_id": "AGT-026",
+    "duty_slot_ids": [],
+    "knowledge_evidence_tier": "K2",
+    "half_life_days": 90,
+    "required_calculators": [
+      "gross_margin_breakeven_roas"
+    ]
+  },
+  "_internal_trace_meta": {
+    "store_id": "ST-152",
+    "ssl_id": "SSL-152",
+    "wp_id": "WP-ST-152",
+    "soul_capability_ids": [
+      "D04-10",
+      "D01-09",
+      "D07-03"
+    ],
+    "batch": "batch4a",
+    "blueprint_id": "S4-12.2"
+  }
+}

@@ -1,0 +1,60 @@
+{
+  "slug": "price-multi-currency-fx-buffer",
+  "asset_kind": "skill",
+  "pinned_version": "1.0.0",
+  "capability_standard_version": "1.2.0",
+  "engine_interface_version": "skill-cv-v1",
+  "sanbao_bucket": "扩展",
+  "permission_tier": "read_only",
+  "automation_slot": false,
+  "billing_mode": "included_with_workspace",
+  "unit_price_credits": 0,
+  "min_plan_tier": "ultra",
+  "static_supply_state": "preparing",
+  "biz_domain_id": 7,
+  "problem_family": "dynamic_pricing_buybox",
+  "interface_l4": "desktop_mount",
+  "channels": [
+    "amazon",
+    "shopify",
+    "tiktok_shop"
+  ],
+  "markets": "*",
+  "fixture_ref": "SYN0000101",
+  "clause_prefix": "SKL-PRC-04",
+  "name_zh": "多币种汇率波动缓冲与调价阈值",
+  "name_en": "Multi-Currency FX Margin Buffer",
+  "summary_zh": "围绕美元、欧元、英镑与日元多站点定价构建结算汇率锚点、波动安全垫、汇兑与结汇手续费预留及跨站比价防倒挂校验，降低汇损侵蚀净利润。",
+  "summary_en": "Sets FX anchor rates, volatility buffers, conversion-fee allowances, and cross-site parity checks across USD, EUR, GBP, and JPY catalogs to protect net margin from currency swings.",
+  "graph": {
+    "l2_zh": "动态定价与利润护栏",
+    "l2_en": "Dynamic Pricing & Margin Guardrails",
+    "l3_zh": "多币种汇兑缓冲与平价校验",
+    "l3_en": "FX Buffer & Cross-Site Parity",
+    "l4_zh": "只读多币种定价保护卡",
+    "l4_en": "Read-only FX margin buffer card"
+  },
+  "not_done_zh": "不提供外汇投资或衍生品对冲交易建议，不自动批量更改多站点标价，也不在缺少本地税率与结算费率时宣称跨国净利已锁定。",
+  "not_done_en": "Does not provide FX trading or derivative advice, push live cross-site price updates, or claim locked net margins when local tax or payout fee inputs are missing.",
+  "delivery": {
+    "seat_id": "AGT-041",
+    "duty_slot_ids": [],
+    "knowledge_evidence_tier": "K2",
+    "half_life_days": 60,
+    "required_calculators": [
+      "gross_margin_breakeven_roas"
+    ]
+  },
+  "_internal_trace_meta": {
+    "store_id": "ST-154",
+    "ssl_id": "SSL-154",
+    "wp_id": "WP-ST-154",
+    "soul_capability_ids": [
+      "D06-02",
+      "D04-10",
+      "D09-03"
+    ],
+    "batch": "batch4a",
+    "blueprint_id": "S4-12.4"
+  }
+}

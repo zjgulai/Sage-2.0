@@ -1,0 +1,40 @@
+{
+  "schema_version": "1.0",
+  "skill_id": "crm-crosssell-threshold-bundle",
+  "permission_tier": "read_only",
+  "write_risk_level": "WR-L0",
+  "dimensions": [
+    {
+      "id": "DIM-1",
+      "name_zh": "场景相关性合理",
+      "weight": 25,
+      "pass_criteria": "搭售方案源于去凑单噪点后的历史共购关系与真实使用场景，明确主品、耗材配件与体验装三类互补角色。",
+      "warn_criteria": "组合品具备一定品类相关性，但未附评价反馈印证或未排除促销满减期间产生的虚假凑单关联。",
+      "block_criteria": "为清理滞销尾货强行捆绑与主品使用场景无关的商品，拉低页面信任感与主流程转化率。"
+    },
+    {
+      "id": "DIM-2",
+      "name_zh": "门槛与运费覆盖",
+      "weight": 30,
+      "pass_criteria": "同时调用 first_leg_dimensional_freight 与 gross_margin_breakeven_roas，按组合后叠加材积重、包材、头尾程运费与佣金反推安全门槛。",
+      "warn_criteria": "按历史均值运费测算了包邮门槛，但未单独核查轻抛大件、偏远邮编附加费或组合装外箱升级档位。",
+      "block_criteria": "低于平均客单与单件毛利覆盖线随意设置包邮/满减门槛，造成加购件数越多单笔亏损越大。"
+    },
+    {
+      "id": "DIM-3",
+      "name_zh": "部分退货防倒挂",
+      "weight": 25,
+      "pass_criteria": "写明组合订单发生部分退货时的均摊退款计价规则、包邮差额回扣或赠品退回条款，并在结账前透明公示。",
+      "warn_criteria": "提示了凑单后退货套利风险，但未给出具体分摊公式说明或未核验低价配件单独退货的运费损益。",
+      "block_criteria": "忽略部分退货场景，允许买家凑满包邮后退回主品保留低价品，导致优惠补贴被系统性掏空。"
+    },
+    {
+      "id": "DIM-4",
+      "name_zh": "结账干扰最小化",
+      "weight": 20,
+      "pass_criteria": "限制推荐模块数量（如主推荐区不超过 3 项），不遮挡结算按钮、价格汇总及物流时效提示，支持一键忽略。",
+      "warn_criteria": "推荐位数量尚可，但移动端展开高度偏大，未验证小屏设备上主结算按钮的首屏可见性。",
+      "block_criteria": "频繁弹出倒计时加购遮罩、默认预勾选付费配件或阻断主下单链路，直接抬高弃单率。"
+    }
+  ]
+}

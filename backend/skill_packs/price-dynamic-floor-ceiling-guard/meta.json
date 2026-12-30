@@ -1,0 +1,60 @@
+{
+  "slug": "price-dynamic-floor-ceiling-guard",
+  "asset_kind": "skill",
+  "pinned_version": "1.0.0",
+  "capability_standard_version": "1.2.0",
+  "engine_interface_version": "skill-cv-v1",
+  "sanbao_bucket": "扩展",
+  "permission_tier": "read_only",
+  "automation_slot": false,
+  "billing_mode": "included_with_workspace",
+  "unit_price_credits": 0,
+  "min_plan_tier": "ultra",
+  "static_supply_state": "preparing",
+  "biz_domain_id": 7,
+  "problem_family": "dynamic_pricing_buybox",
+  "interface_l4": "desktop_mount",
+  "channels": [
+    "amazon",
+    "shopify",
+    "tiktok_shop"
+  ],
+  "markets": "*",
+  "fixture_ref": "SYN0000101",
+  "clause_prefix": "SKL-PRC-03",
+  "name_zh": "动态调价底价顶价与调幅熔断护栏",
+  "name_en": "Dynamic Pricing Floor & Ceiling Guard",
+  "summary_zh": "为高频调价规则设计刚性底价、合理顶价、单次最大调幅、冷却期与异常回滚熔断机制，杜绝错误脚本、券叠加或竞品钓鱼价诱发的瞬间穿底亏卖。",
+  "summary_en": "Establishes hard price floors, fair ceilings, max step sizes, cooldown windows, and auto-halt triggers so automated repricers never sell below margin or trigger price-gouging locks.",
+  "graph": {
+    "l2_zh": "动态定价与利润护栏",
+    "l2_en": "Dynamic Pricing & Margin Guardrails",
+    "l3_zh": "上下限边界与调幅熔断",
+    "l3_en": "Price Bounds & Circuit-Breaker Rules",
+    "l4_zh": "只读动态调价护栏规范卡",
+    "l4_en": "Read-only repricing guardrail spec"
+  },
+  "not_done_zh": "不直接修改线上调价工具配置，不绕过人工签署下调最低盈利底价，也不允许在缺少全成本参数时启用无人值守调价。",
+  "not_done_en": "Does not edit live repricer configs, lower verified floors without human sign-off, or allow unattended pricing rules when landed-cost inputs are incomplete.",
+  "delivery": {
+    "seat_id": "AGT-026",
+    "duty_slot_ids": [],
+    "knowledge_evidence_tier": "K1",
+    "half_life_days": 90,
+    "required_calculators": [
+      "gross_margin_breakeven_roas"
+    ]
+  },
+  "_internal_trace_meta": {
+    "store_id": "ST-153",
+    "ssl_id": "SSL-153",
+    "wp_id": "WP-ST-153",
+    "soul_capability_ids": [
+      "D01-07",
+      "D02-07",
+      "D02-05"
+    ],
+    "batch": "batch4a",
+    "blueprint_id": "S4-12.3"
+  }
+}

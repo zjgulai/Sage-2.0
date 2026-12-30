@@ -1,0 +1,60 @@
+{
+  "slug": "crm-lifecycle-email-flow-blueprint",
+  "asset_kind": "skill",
+  "pinned_version": "1.0.0",
+  "capability_standard_version": "1.2.0",
+  "engine_interface_version": "skill-cv-v1",
+  "sanbao_bucket": "扩展",
+  "permission_tier": "read_only",
+  "automation_slot": false,
+  "billing_mode": "included_with_workspace",
+  "unit_price_credits": 0,
+  "min_plan_tier": "free",
+  "static_supply_state": "preparing",
+  "biz_domain_id": 5,
+  "problem_family": "lifecycle_crm_retention",
+  "interface_l4": "desktop_mount",
+  "channels": [
+    "shopify",
+    "amazon",
+    "tiktok_shop"
+  ],
+  "markets": "*",
+  "fixture_ref": "SYN0000101",
+  "clause_prefix": "SKL-CRM-01",
+  "name_zh": "欢迎弃购复购唤醒四段邮件流设计",
+  "name_en": "Lifecycle Email Flow Blueprint",
+  "summary_zh": "针对独立站与会员池搭建欢迎、弃购、复购与沉睡唤醒四段邮件触达节奏，明确触发条件、退订保护、频控上限与毛利核算门禁，输出可直接复核的只读邮件流配置蓝图。",
+  "summary_en": "Designs a four-stage welcome, cart-abandonment, reorder, and win-back email flow blueprint with trigger rules, opt-out safeguards, frequency caps, and margin checks for read-only review.",
+  "graph": {
+    "l2_zh": "私域留存与复购经营",
+    "l2_en": "Direct-to-Consumer Retention & Repeat Growth",
+    "l3_zh": "四段生命周期邮件编排",
+    "l3_en": "Four-Stage Lifecycle Email Orchestration",
+    "l4_zh": "只读邮件流节奏与门禁蓝图",
+    "l4_en": "Read-only email flow cadence blueprint"
+  },
+  "not_done_zh": "不自动向客户邮箱群发营销信件，不伪造客户授权或跳过退订链路，不绕过隐私法规抓取第三方联系人名单，也不在缺少单客毛利与折扣成本时编造回本收益。",
+  "not_done_en": "Does not send bulk marketing emails, bypass opt-out links or consent records, scrape third-party contact lists, or fabricate ROI when margin or discount inputs are missing.",
+  "delivery": {
+    "seat_id": "AGT-034",
+    "duty_slot_ids": [],
+    "knowledge_evidence_tier": "K2",
+    "half_life_days": 180,
+    "required_calculators": [
+      "gross_margin_breakeven_roas"
+    ]
+  },
+  "_internal_trace_meta": {
+    "store_id": "ST-139",
+    "ssl_id": "SSL-139",
+    "wp_id": "WP-ST-139",
+    "soul_capability_ids": [
+      "D04-12",
+      "D03-03",
+      "D06-08"
+    ],
+    "batch": "batch4a",
+    "blueprint_id": "S4-11.1"
+  }
+}

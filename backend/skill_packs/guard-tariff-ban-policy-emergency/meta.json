@@ -1,0 +1,62 @@
+{
+  "slug": "guard-tariff-ban-policy-emergency",
+  "asset_kind": "skill",
+  "pinned_version": "1.0.0",
+  "capability_standard_version": "1.2.0",
+  "engine_interface_version": "skill-cv-v1",
+  "sanbao_bucket": "扩展",
+  "permission_tier": "read_only",
+  "automation_slot": false,
+  "billing_mode": "included_with_workspace",
+  "unit_price_credits": 0,
+  "min_plan_tier": "pro_plus",
+  "static_supply_state": "preparing",
+  "biz_domain_id": 10,
+  "problem_family": "brand_protection_antifraud",
+  "interface_l4": "desktop_mount",
+  "channels": [
+    "amazon",
+    "shopify",
+    "tiktok_shop"
+  ],
+  "markets": "*",
+  "fixture_ref": "SYN0000101",
+  "clause_prefix": "SKL-GRD-12",
+  "name_zh": "突发关税与禁售政策应急响应卡",
+  "name_en": "Sudden Tariff & Ban Policy Playbook",
+  "summary_zh": "在目标市场突增关税、撤销免税额或颁布品类禁售新规时，按官方公告生效日倒排在途货抢关、受影响利润重算、售价传导、替代原产地核查与停卖下架预案。",
+  "summary_en": "Builds deadline-driven playbooks for sudden tariff hikes, de-minimis changes, or category bans covering in-transit cargo, margin re-pricing, origin checks, and safe delisting.",
+  "graph": {
+    "l2_zh": "品牌护城河与反欺诈防御",
+    "l2_en": "Brand Protection & Anti-Fraud Defense",
+    "l3_zh": "关税禁售突变与在途处置",
+    "l3_en": "Tariff Shock & Cargo Contingency",
+    "l4_zh": "只读政策突变应急响应卡",
+    "l4_en": "Read-only tariff/ban emergency card"
+  },
+  "not_done_zh": "不教唆伪报原产地、低报货值或规避海关监管，不代替执业关务律师签发裁定意见，也不在官方细则未生效前依据传闻恐慌性清仓。",
+  "not_done_en": "Does not advise misdeclaring origin, under-valuing invoices, or evading customs, replace licensed trade counsel, or dump stock on unverified rumors before official rules publish.",
+  "delivery": {
+    "seat_id": "AGT-044",
+    "duty_slot_ids": [],
+    "knowledge_evidence_tier": "K1",
+    "half_life_days": 60,
+    "required_calculators": [
+      "gross_margin_breakeven_roas",
+      "first_leg_dimensional_freight",
+      "listing_compliance_threshold"
+    ]
+  },
+  "_internal_trace_meta": {
+    "store_id": "ST-174",
+    "ssl_id": "SSL-174",
+    "wp_id": "WP-ST-174",
+    "soul_capability_ids": [
+      "D03-12",
+      "D04-08",
+      "D10-02"
+    ],
+    "batch": "batch4b",
+    "blueprint_id": "S4-13.12"
+  }
+}

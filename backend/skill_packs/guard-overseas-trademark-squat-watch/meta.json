@@ -1,0 +1,60 @@
+{
+  "slug": "guard-overseas-trademark-squat-watch",
+  "asset_kind": "skill",
+  "pinned_version": "1.0.0",
+  "capability_standard_version": "1.2.0",
+  "engine_interface_version": "skill-cv-v1",
+  "sanbao_bucket": "扩展",
+  "permission_tier": "read_only",
+  "automation_slot": false,
+  "billing_mode": "included_with_workspace",
+  "unit_price_credits": 0,
+  "min_plan_tier": "ultra",
+  "static_supply_state": "preparing",
+  "biz_domain_id": 10,
+  "problem_family": "brand_protection_antifraud",
+  "interface_l4": "desktop_mount",
+  "channels": [
+    "amazon",
+    "shopify",
+    "tiktok_shop"
+  ],
+  "markets": "*",
+  "fixture_ref": "SYN0000101",
+  "clause_prefix": "SKL-GRD-09",
+  "name_zh": "海外商标抢注监测与多类布局规划",
+  "name_en": "Overseas Trademark Squatting Watch",
+  "summary_zh": "按目标扩张站点顺序监测品牌字标、图形及高频近似词的公告抢注动态，规划主类与防御类优先注册节奏、公告异议窗口与预算分配，避免未进场先丢标。",
+  "summary_en": "Tracks lookalike trademark filings in expansion markets, sequencing core and defensive class filings, opposition deadlines, and renewal budgets ahead of market entry.",
+  "graph": {
+    "l2_zh": "品牌护城河与反欺诈防御",
+    "l2_en": "Brand Protection & Anti-Fraud Defense",
+    "l3_zh": "海外商标监测与异议倒排",
+    "l3_en": "Trademark Watch & Class Sequencing",
+    "l4_zh": "只读商标抢注与布局规划卡",
+    "l4_en": "Read-only trademark watch plan card"
+  },
+  "not_done_zh": "不代替商标代理机构递交官方法律申请或异议文件，不保证商标审查必然获准，也不忽略未在先使用或跨类近似检索就拍板命名。",
+  "not_done_en": "Does not file official trademark applications or oppositions, guarantee registration approval, or clear brand names without licensed attorney and similarity searches.",
+  "delivery": {
+    "seat_id": "AGT-043",
+    "duty_slot_ids": [],
+    "knowledge_evidence_tier": "K1",
+    "half_life_days": 180,
+    "required_calculators": [
+      "listing_compliance_threshold"
+    ]
+  },
+  "_internal_trace_meta": {
+    "store_id": "ST-171",
+    "ssl_id": "SSL-171",
+    "wp_id": "WP-ST-171",
+    "soul_capability_ids": [
+      "D01-01",
+      "D09-08",
+      "D04-08"
+    ],
+    "batch": "batch4b",
+    "blueprint_id": "S4-13.9"
+  }
+}

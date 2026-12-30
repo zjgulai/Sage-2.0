@@ -1,0 +1,63 @@
+{
+  "slug": "price-launch-penetration-vs-skimming",
+  "asset_kind": "skill",
+  "pinned_version": "1.0.0",
+  "capability_standard_version": "1.2.0",
+  "engine_interface_version": "skill-cv-v1",
+  "sanbao_bucket": "扩展",
+  "permission_tier": "read_only",
+  "automation_slot": false,
+  "billing_mode": "included_with_workspace",
+  "unit_price_credits": 0,
+  "min_plan_tier": "ultra",
+  "static_supply_state": "preparing",
+  "biz_domain_id": 4,
+  "problem_family": "dynamic_pricing_buybox",
+  "interface_l4": "desktop_mount",
+  "channels": [
+    "amazon",
+    "shopify",
+    "tiktok_shop",
+    "google_ads",
+    "meta_ads"
+  ],
+  "markets": "*",
+  "fixture_ref": "SYN0000101",
+  "clause_prefix": "SKL-PRC-08",
+  "name_zh": "新品上市渗透与撇脂定价路径选择",
+  "name_en": "Launch Penetration vs. Skimming Pricing",
+  "summary_zh": "依据新品差异化壁垒、专利独占期、供应链爬坡成本与目标类目价格带，对比渗透低开抢量与高开撇脂守利两条路径的盈亏周期与转段条件。",
+  "summary_en": "Compares launch penetration versus skimming paths using product differentiation, exclusivity runway, ramp-up unit costs, and category price bands to define phase-transition gates.",
+  "graph": {
+    "l2_zh": "动态定价与利润护栏",
+    "l2_en": "Dynamic Pricing & Margin Guardrails",
+    "l3_zh": "新品首发定价路径比选",
+    "l3_en": "Launch Pricing Strategy Trade-Off",
+    "l4_zh": "只读渗透撇脂决策矩阵",
+    "l4_en": "Read-only launch pricing decision card"
+  },
+  "not_done_zh": "不自动发布新品售价或锁死首年促销预算，不脱离产品真实壁垒盲目推荐高价撇脂，也不在缺少爬坡成本曲线时编造盈亏平衡销量。",
+  "not_done_en": "Does not publish live launch prices, lock annual promo budgets, push skimming without real differentiation, or invent breakeven volumes without cost-ramp inputs.",
+  "delivery": {
+    "seat_id": "AGT-008",
+    "duty_slot_ids": [],
+    "knowledge_evidence_tier": "K2",
+    "half_life_days": 180,
+    "required_calculators": [
+      "gross_margin_breakeven_roas",
+      "tiered_1688_procurement_quote"
+    ]
+  },
+  "_internal_trace_meta": {
+    "store_id": "ST-158",
+    "ssl_id": "SSL-158",
+    "wp_id": "WP-ST-158",
+    "soul_capability_ids": [
+      "D04-10",
+      "D01-09",
+      "D01-10"
+    ],
+    "batch": "batch4a",
+    "blueprint_id": "S4-12.8"
+  }
+}
