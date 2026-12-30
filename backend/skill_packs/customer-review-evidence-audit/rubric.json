@@ -1,0 +1,92 @@
+{
+  "schema_version": "1.0.0",
+  "skill_slug": "customer-review-evidence-audit",
+  "display_name_zh": "评论证据留痕与反证核查评分细则",
+  "display_name_en": "Customer Review Evidence Audit Rubric",
+  "permission_tier": "read_only",
+  "abstention_policy": {
+    "missing_input_verdict": "INDETERMINATE_MISSING_INPUT",
+    "min_deduped_reviews_for_audit": 8,
+    "directional_warning_range": [8, 29],
+    "rule_zh": "缺必需字段或去重有效评论少于 8 条时强制弃权并列明 missing_inputs[]；8 至 29 条仅作小样本脆弱提示。"
+  },
+  "dimensions": [
+    {
+      "id": "source_attribution_completeness",
+      "label_zh": "来源留痕完整性",
+      "label_en": "Source Attribution Completeness",
+      "weight": 0.25,
+      "checks": [
+        "每条论断绑定 quote_id、渠道与时间窗口",
+        "原始、重复隔离与去重三层计数分离",
+        "脱敏原话与研究者解释分列呈现"
+      ],
+      "levels": {
+        "3": "出处逐条可追溯，计数分层清晰，零隐私残余。",
+        "2": "核心论断已绑出处，个别线索缺批次或时间。",
+        "1": "仅部分引用出处，或混用原始与去重条数。",
+        "0": "无出处概括、虚构引文编号或混入买家隐私。"
+      }
+    },
+    {
+      "id": "sample_and_bias_hygiene",
+      "label_zh": "样本与偏差卫生",
+      "label_en": "Sample and Bias Hygiene",
+      "weight": 0.25,
+      "checks": [
+        "落实 <8 弃权与 8 至 29 条方向性提示",
+        "排查极化、混装、节点聚簇、激励与语种缺口",
+        "提示沉默买家与幸存者偏差"
+      ],
+      "levels": {
+        "3": "门槛落实且六类抽样偏差均有结论或未知标记。",
+        "2": "门槛正确，遗漏 1 至 2 项次要偏差提示。",
+        "1": "泛称样本少，未结合输入检查具体偏差。",
+        "0": "低样本下强行排序或隐瞒明显极化混装。"
+      }
+    },
+    {
+      "id": "counter_evidence_balance",
+      "label_zh": "反证平衡度",
+      "label_en": "Counter-Evidence Balance",
+      "weight": 0.25,
+      "checks": [
+        "同池双向检索，并列支持与反证 quote_id",
+        "拆解正反分歧背后的情境、变体与履约差异",
+        "健康安全自述单独隔离待人工合规复核"
+      ],
+      "levels": {
+        "3": "双向检索完整并解释情境，未见反证亦说明边界。",
+        "2": "主要主张附有反证，情境或检索说明欠完整。",
+        "1": "仅口头提有不同意见，缺反证 quote_id。",
+        "0": "单侧挑证据证实预设或忽视安全隔离红线。"
+      }
+    },
+    {
+      "id": "non_inferable_boundary_discipline",
+      "label_zh": "禁止外推边界纪律",
+      "label_en": "Non-Inferable Boundary Discipline",
+      "weight": 0.25,
+      "checks": [
+        "列出不能下的结论清单覆盖因果、份额与功效禁区",
+        "零心算编造百分比、排名、区间或回报率",
+        "保持只读边界，无自动改价改文案指令"
+      ],
+      "levels": {
+        "3": "禁区清单具体完整，成熟度标签克制，零越界数值。",
+        "2": "已列主要禁区，个别措辞偏绝对需降级。",
+        "1": "边界过于笼统，未指向当前核验命题。",
+        "0": "作市场因果/医疗功效宣称、心算指标或写操作指令。"
+      }
+    }
+  ],
+  "hard_fail_conditions": [
+    "fabricated_or_missing_quote_id",
+    "low_sample_abstention_bypassed",
+    "counter_evidence_search_omitted",
+    "regulated_health_safety_not_isolated",
+    "buyer_pii_retained_unmasked",
+    "causal_market_or_medical_claim_made",
+    "freehand_metric_arithmetic_attempted"
+  ]
+}

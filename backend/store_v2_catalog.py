@@ -31,6 +31,7 @@ from .models import (
     StoreDemandSignup,
     StoreWorkflow,
 )
+from .store_skill_tier_policy import project_skill_tier_metadata
 from .store_v2_registry import (
     ASSET_KINDS,
     ASSET_REGISTRY,
@@ -689,6 +690,7 @@ def _project_catalog_item(
         'demand_signup': ctx['signups_by_slug'].get(slug),
     }
 
+    item_dto.update(project_skill_tier_metadata(entry, ctx['account']))
     if published_cand is not None:
         item_dto['competency_evidence'] = ctx['evidence_by_ref'].get(published_cand.candidate_ref, [])
 
@@ -817,7 +819,7 @@ def catalog_list(request: HttpRequest) -> JsonResponse:
             raise ValueError('INVALID_REQUEST')
 
         page = _parse_positive_int(params.get('page'), default=1, minimum=1, maximum=1000)
-        page_size = _parse_positive_int(params.get('page_size'), default=50, minimum=1, maximum=100)
+        page_size = _parse_positive_int(params.get('page_size'), default=100, minimum=1, maximum=200)
     except ValueError:
         return error(request, 'INVALID_REQUEST', 422, '查询参数不合法。')
 

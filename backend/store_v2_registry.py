@@ -23,6 +23,7 @@ from django.conf import settings
 
 from . import store_catalog
 from .sdp01_supply_packs import SDP01_SUPPLY_PACK_ENTRIES
+from .store_v2_skill_packs import load_skill_pack_entries
 from .store import WORKFLOW_CATALOG, WORKFLOW_SLUG_ALIASES
 
 ASSET_KINDS: tuple[str, ...] = (
@@ -697,6 +698,7 @@ ASSET_REGISTRY: tuple[dict[str, Any], ...] = (
     ),
     # 7. SDP-01 clean-room supply packs (5 tool_service connectors + 2 knowledge_base baselines)
     *SDP01_SUPPLY_PACK_ENTRIES,
+    *load_skill_pack_entries(),
 )
 
 REGISTRY_BY_SLUG: dict[str, dict[str, Any]] = {item['slug']: item for item in ASSET_REGISTRY}

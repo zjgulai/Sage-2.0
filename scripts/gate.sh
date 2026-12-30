@@ -117,6 +117,7 @@ if [[ "$MODE" == "quick" ]]; then
     backend.store_v2_m2_tests
     backend.store_v2_m3_tests
     backend.store_v2_wave2_admission_tests
+    backend.store_v2_skill_packs_tests
     backend.test_sdp01_transfusion
     backend.test_sdp01_stage3_live
     backend.test_sdp01_supply_activation

@@ -32,6 +32,7 @@ from .models import AuditEvent, StoreOfficialReviewRecord, StoreWorkflow, StoreW
 from .sdp01_supply_packs import SDP01_SUPPLY_ROSTER_INTERNAL
 from .store import canonical_workflow_slug
 from .store_internal_official import _CANONICAL_GATE_KEYS
+from .store_skill_pack_invariants import verify_declarative_skill_admission_invariants
 from .store_v2_registry import REGISTRY_BY_SLUG, resolve_registry_slug
 from .store_v2_serializers import scan_seller_payload_leaks, strip_internal_fields
 from .store_v2_wave2_bundles import build_wave2_component_artifact, verify_sagepack_bundle
@@ -81,7 +82,7 @@ def verify_sdp01_pack_admission_invariants(
     canonical = resolve_registry_slug(slug) or canonical_workflow_slug(slug) or (slug or '').strip().lower()
     roster = SDP01_SUPPLY_ROSTER_INTERNAL.get(canonical)
     if roster is None:
-        return None
+        return verify_declarative_skill_admission_invariants(canonical, REGISTRY_BY_SLUG.get(canonical), solution_version=solution_version)
     reg_entry = REGISTRY_BY_SLUG.get(canonical)
     if reg_entry is None:
         raise OfficialReviewPublishRequiredError(f'SDP-01 pack {canonical!r} missing from asset registry')

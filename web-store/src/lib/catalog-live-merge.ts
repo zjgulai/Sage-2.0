@@ -11,8 +11,50 @@ import type {
 } from './catalog-types.ts';
 import type { Locale } from './i18n.ts';
 import type { AssetKind } from './static-slugs.ts';
+import { TEN_BUSINESS_DOMAINS } from './taxonomy-data.ts';
 
 type MutableRecord = Record<string, unknown>;
+
+const L1_DOMAIN_FALLBACK_IDS: Readonly<Record<string, number>> = {
+  '数据与AI运行': 4,
+  '财务与合规': 10,
+  '经营与组织': 9,
+  '服务与体验': 7,
+  '品牌与增长': 3,
+  '产品与创新': 2,
+  '渠道经营': 4,
+  '营销与投放': 5,
+  '内容与创意': 6,
+  '供应与履约': 8,
+  '新市场进入': 1,
+  '出海准备与政策': 10,
+};
+
+function matchFrontendBizDomainByLabel(label: string | undefined): number | undefined {
+  if (!label) return undefined;
+  const trimmed = label.trim();
+  if (!trimmed) return undefined;
+  const exact = TEN_BUSINESS_DOMAINS.find((d) => d.labelZh === trimmed);
+  if (exact) return exact.id;
+  const mapped = L1_DOMAIN_FALLBACK_IDS[trimmed];
+  if (mapped !== undefined) return mapped;
+  return TEN_BUSINESS_DOMAINS.find((d) => d.catalogAliasZh === trimmed)?.id;
+}
+
+export function resolveFrontendBizDomainId(rawLive: unknown, fallback = 2): number {
+  const live = asRecord(rawLive);
+  if (!live) return fallback;
+  const graph = asRecord(live.capability_graph);
+  const byLabel =
+    matchFrontendBizDomainByLabel(pickString(graph, 'l1_domain_zh')) ??
+    matchFrontendBizDomainByLabel(pickString(graph, 'l1_domain'));
+  if (byLabel !== undefined) return byLabel;
+  const rawId = asNumber(live.biz_domain_id) ?? asNumber(live.biz_domain);
+  if (rawId !== undefined && Number.isInteger(rawId) && rawId >= 1 && rawId <= 10) {
+    return rawId;
+  }
+  return fallback;
+}
 
 const ASSET_KINDS: ReadonlySet<AssetKind> = new Set<AssetKind>([
   'workflow',
@@ -533,10 +575,10 @@ export function mergeLiveCatalogItem(
   const canonicalSlug =
     pickString(live, 'canonical_slug') ?? slug;
   const aliases = asStringArray(live.aliases) ?? base.aliases;
-  const bizDomainId =
-    asNumber(live.biz_domain_id) ??
-    asNumber(live.biz_domain) ??
-    base.biz_domain_id;
+  const bizDomainId = resolveFrontendBizDomainId(live, base.biz_domain_id);
+  const requiredPlanTier =
+    asString(live.required_plan_tier) ?? base.required_plan_tier;
+  const tierUnlocked = asBoolean(live.tier_unlocked) ?? base.tier_unlocked;
   const problemFamilyId = pickString(live, 'problem_family');
   const problemFamilyIds =
     asStringArray(live.problem_family_ids) ??
@@ -677,6 +719,10 @@ export function mergeLiveCatalogItem(
     ),
     declared_supply_state: declaredSupplyState,
     runtime_gate_state: runtimeGateState,
+    ...(requiredPlanTier !== undefined
+      ? { required_plan_tier: requiredPlanTier }
+      : {}),
+    ...(tierUnlocked !== undefined ? { tier_unlocked: tierUnlocked } : {}),
     gates_7d: mergeGates(live.gates_7d, base.gates_7d),
     deliverable_anatomy: mergeDeliverableAnatomy(
       live.deliverable_anatomy,

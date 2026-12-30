@@ -28,6 +28,7 @@ import type { Locale } from './i18n.ts';
 import type { AssetKind } from './static-slugs.ts';
 import { PROBLEM_FAMILIES } from './taxonomy-data.ts';
 import { mergeLiveCatalogItem } from './catalog-live-merge.ts';
+import { buildLiveCatalogItem } from './catalog-live-factory.ts';
 
 export {
   evaluateDualGateStatus,
@@ -205,18 +206,42 @@ export interface HydratedCatalogResult {
   readonly fallbackNotice?: CatalogFallbackNotice | null;
 }
 
+interface CatalogPageResponse {
+  readonly items?: readonly unknown[];
+  readonly pagination?: {
+    readonly total_pages?: number;
+  };
+}
+
+function matchesStaticItem(rawLive: unknown, baseItem: CatalogAssetDto): boolean {
+  if (rawLive === null || typeof rawLive !== 'object') return false;
+  const li = rawLive as {
+    readonly slug?: unknown;
+    readonly canonical_slug?: unknown;
+    readonly aliases?: unknown;
+  };
+  if (li.slug === baseItem.slug || li.canonical_slug === baseItem.slug) {
+    return true;
+  }
+  if (Array.isArray(li.aliases) && li.aliases.some((alias) => alias === baseItem.slug)) {
+    return true;
+  }
+  return typeof li.slug === 'string' && baseItem.aliases.includes(li.slug);
+}
+
 export async function fetchCatalogWithFallback(
   locale: Locale,
   fetchImpl: typeof fetch = fetch,
 ): Promise<HydratedCatalogResult> {
   try {
-    const resp = await storeFetchJson<{
-      readonly items?: readonly unknown[];
-    }>(`/api/store/v1/catalog?lang=${locale}&perspective=seller`, {
-      method: 'GET',
-      timeoutMs: 4_500,
-      fetchImpl,
-    });
+    const resp = await storeFetchJson<CatalogPageResponse>(
+      `/api/store/v1/catalog?lang=${locale}&perspective=seller&page_size=100`,
+      {
+        method: 'GET',
+        timeoutMs: 4_500,
+        fetchImpl,
+      },
+    );
     if (!Array.isArray(resp?.items) || resp.items.length === 0) {
       return {
         source: 'synthetic_snapshot',
@@ -224,28 +249,42 @@ export async function fetchCatalogWithFallback(
         fallbackNotice: 'empty_response',
       };
     }
-    const liveItems = resp.items;
-    const merged = SYNTHETIC_CATALOG_ITEMS.map((baseItem) => {
-      const liveMatch = liveItems.find((rawLive) => {
-        if (rawLive === null || typeof rawLive !== 'object') return false;
-        const li = rawLive as {
-          readonly slug?: unknown;
-          readonly canonical_slug?: unknown;
-          readonly aliases?: unknown;
-        };
-        if (li.slug === baseItem.slug || li.canonical_slug === baseItem.slug) {
-          return true;
-        }
-        return (
-          Array.isArray(li.aliases) &&
-          li.aliases.some((alias) => alias === baseItem.slug)
-        );
-      });
+    const allLiveItems: unknown[] = [...resp.items];
+    const rawTotalPages = resp.pagination?.total_pages;
+    const totalPages =
+      typeof rawTotalPages === 'number' && Number.isFinite(rawTotalPages)
+        ? Math.min(Math.max(1, Math.trunc(rawTotalPages)), 10)
+        : 1;
+    for (let nextPage = 2; nextPage <= totalPages; nextPage += 1) {
+      const pageResp = await storeFetchJson<CatalogPageResponse>(
+        `/api/store/v1/catalog?lang=${locale}&perspective=seller&page_size=100&page=${nextPage}`,
+        {
+          method: 'GET',
+          timeoutMs: 4_500,
+          fetchImpl,
+        },
+      );
+      if (Array.isArray(pageResp?.items) && pageResp.items.length > 0) {
+        allLiveItems.push(...pageResp.items);
+      }
+    }
+    const matchedLive = new Set<unknown>();
+    const merged: CatalogAssetDto[] = SYNTHETIC_CATALOG_ITEMS.map((baseItem) => {
+      const liveMatch = allLiveItems.find((rawLive) => matchesStaticItem(rawLive, baseItem));
       if (!liveMatch) {
         return baseItem;
       }
+      matchedLive.add(liveMatch);
       return mergeLiveCatalogItem(baseItem, liveMatch, locale);
     });
+    const seenSlugs = new Set<string>(merged.map((item) => item.slug));
+    for (const rawLive of allLiveItems) {
+      if (matchedLive.has(rawLive)) continue;
+      const built = buildLiveCatalogItem(rawLive, locale);
+      if (!built || seenSlugs.has(built.slug)) continue;
+      seenSlugs.add(built.slug);
+      merged.push(built);
+    }
     return { source: 'live_api', items: merged, fallbackNotice: null };
   } catch (err) {
     if (

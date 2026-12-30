@@ -146,6 +146,8 @@ export interface CatalogAssetDto {
   };
   readonly declared_supply_state: DeclaredSupplyState;
   readonly runtime_gate_state: RuntimeGateState;
+  readonly required_plan_tier?: string;
+  readonly tier_unlocked?: boolean;
   readonly gates_7d: readonly SevenDimGateDto[];
   readonly deliverable_anatomy: {
     readonly synthetic: true;

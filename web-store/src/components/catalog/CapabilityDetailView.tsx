@@ -13,8 +13,9 @@ import {
 } from '@/lib/catalog-data';
 import { formatCreditsText } from '@/lib/formatters';
 import { localizeHref, pickLocale, type Locale } from '@/lib/i18n';
+import { useLiveCatalogAsset } from '@/hooks/useLiveCatalogAsset';
 import { describeStoreError } from '@/lib/store-http';
-import type { AssetKind } from '@/lib/static-slugs';
+import { PRE_RENDERED_DETAIL_SLUGS, type AssetKind } from '@/lib/static-slugs';
 import { SIX_ASSET_CLASSES } from '@/lib/taxonomy-data';
 import { DISCOVER_MESSAGES } from '@/locales/discover.messages';
 import { DualGateBadge } from '@/components/catalog/CapabilityCard';
@@ -28,6 +29,8 @@ import {
 } from '@/components/ui/Primitives';
 import { useCompareDockStore } from '@/stores/useCompareDockStore';
 import { useSessionAccountStore } from '@/stores/useSessionAccountStore';
+
+const PRE_RENDERED_SLUG_SET = new Set<string>(PRE_RENDERED_DETAIL_SLUGS);
 
 const ALLOWED_ASSET_KINDS = new Set<string>([
   'workflow',
@@ -149,10 +152,10 @@ function DemandSignupCard({
   const [submitting, setSubmitting] = useState(false);
   const [errorText, setErrorText] = useState<string | null>(null);
 
-  const authReturnPath =
-    locale === 'en'
-      ? `/pages/auth-en.html?return=${encodeURIComponent(`/store/en/detail/${slug}/`)}`
-      : `/pages/auth.html?return=${encodeURIComponent(`/store/detail/${slug}/`)}`;
+  const detailReturn = PRE_RENDERED_SLUG_SET.has(slug)
+    ? `/detail/${slug}/`
+    : `/detail/?slug=${encodeURIComponent(slug)}`;
+  const authReturnPath = `${locale === 'en' ? '/pages/auth-en.html' : '/pages/auth.html'}?return=${encodeURIComponent(`/store${localizeHref(detailReturn, locale)}`)}`;
   const profileNotifyHref =
     locale === 'en'
       ? '/pages/profile-en.html#notifications'
@@ -601,7 +604,7 @@ function DetailContentInner({
                       className="flex flex-wrap items-center justify-between gap-2 rounded bg-surface px-2.5 py-1.5"
                     >
                       <Link
-                        href={`${localizeHref(`/detail/${dep.slug}/`, locale)}?asset_type=${dep.asset_kind}`}
+                        href={PRE_RENDERED_SLUG_SET.has(dep.slug) ? `${localizeHref(`/detail/${dep.slug}/`, locale)}?asset_type=${dep.asset_kind}` : `${localizeHref('/detail/', locale)}?slug=${encodeURIComponent(dep.slug)}&asset_type=${encodeURIComponent(dep.asset_kind)}`}
                         className="font-medium text-primary-text hover:underline"
                       >
                         {locale === 'en' ? dep.label_en : dep.label_zh}
@@ -753,8 +756,23 @@ function QueryDetailResolver({
       ? (rawType as AssetKind)
       : null;
 
-  const resolvedItem = resolveFullCatalogAsset(querySlug, preferredKind);
-  return <DetailContentInner locale={locale} item={resolvedItem} />;
+  const { status, item, retry } = useLiveCatalogAsset(querySlug, locale, preferredKind);
+  const d = pickLocale(DISCOVER_MESSAGES, locale).detail;
+  if (item) return <DetailContentInner locale={locale} item={item} />;
+  const msg = status === 'loading' ? d.loadingTitle : status === 'not_found' ? d.notFoundTitle : d.errorTitle;
+  const desc = status === 'loading' ? d.loadingDesc : status === 'not_found' ? d.notFoundDesc : d.errorDesc;
+  return (
+    <HairlineCard data-detail-state={status} className="mx-auto my-8 max-w-2xl space-y-3 p-6">
+      <h1 className="text-lg font-semibold text-on-surface">{msg}</h1>
+      <p className="text-sm text-on-surface-muted">{desc}</p>
+      <div className="flex flex-wrap gap-2 pt-1">
+        {status !== 'loading' && (
+          <button type="button" onClick={retry} className="inline-flex min-h-[40px] items-center rounded-full bg-primary px-4 text-xs font-medium text-on-primary hover:bg-primary-hover">{d.retryBtn}</button>
+        )}
+        <Link href={localizeHref('/', locale)} className="inline-flex min-h-[40px] items-center rounded-full border border-border bg-surface-soft px-4 text-xs font-medium text-on-surface hover:bg-surface">{d.backToDiscover}</Link>
+      </div>
+    </HairlineCard>
+  );
 }
 
 export function CapabilityDetailView({
@@ -764,11 +782,15 @@ export function CapabilityDetailView({
   readonly locale: Locale;
   readonly staticSlug?: string;
 }): React.JSX.Element {
-  const initialItem = resolveFullCatalogAsset(staticSlug, null);
+  const initialItem = staticSlug ? resolveFullCatalogAsset(staticSlug, null) : null;
+  const loadingText = pickLocale(DISCOVER_MESSAGES, locale).detail.loadingTitle;
+  const suspenseFallback = initialItem ? (
+    <DetailContentInner locale={locale} item={initialItem} />
+  ) : (
+    <HairlineCard className="mx-auto my-8 max-w-2xl p-6 text-sm text-on-surface-muted">{loadingText}</HairlineCard>
+  );
   return (
-    <Suspense
-      fallback={<DetailContentInner locale={locale} item={initialItem} />}
-    >
+    <Suspense fallback={suspenseFallback}>
       <QueryDetailResolver
         locale={locale}
         {...(staticSlug ? { fallbackSlug: staticSlug } : {})}

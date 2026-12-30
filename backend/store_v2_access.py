@@ -47,6 +47,7 @@ from .store_operating_scope import (
     validate_operating_scope,
 )
 from .store_runs import _code
+from .store_skill_tier_policy import enforce_skill_tier_response
 from .store_v2_registry import REGISTRY_BY_SLUG, SOLUTION_BUNDLE_BY_SLUG, resolve_registry_slug
 from .store_v2_serializers import seller_json_response
 from .store_v2_supply_admission import get_active_published_candidate, latest_candidate_by_slug
@@ -60,7 +61,7 @@ from .store_v2_wave2_bundles import (
 PLAN_TTL = timedelta(hours=24)
 CLAIM_TICKET_TTL = timedelta(minutes=5)
 CLAIM_PENDING_TIMEOUT = timedelta(minutes=15)
-MAX_PLAN_ITEMS = 20
+MAX_PLAN_ITEMS = 64
 SIGNING_KEY_ID = 'sage-store-ap-k1'
 SIGNING_DOMAIN = 'sage-store-access-plan-v1'
 
@@ -477,6 +478,8 @@ def access_plans_collection_view(request: HttpRequest) -> JsonResponse:
     if item_err is not None or expanded_items is None:
         err_code, err_status, err_msg = item_err  # type: ignore[misc]
         return _json_err(request, err_code, err_status, err_msg)
+    if (tier_err := enforce_skill_tier_response(request, member.account, [REGISTRY_BY_SLUG[it['slug']] for it in expanded_items if it['slug'] in REGISTRY_BY_SLUG])) is not None:
+        return tier_err
 
     supersedes_code = data.get('supersedes_plan_code')
     if supersedes_code is not None and not isinstance(supersedes_code, str):
@@ -736,6 +739,8 @@ def _desktop_pull_artifact(request: HttpRequest, member: Membership, plan_code: 
         return _json_err(request, 'ASSET_NOT_FOUND', 404, '该资产不属于当前接入计划。')
 
     reg_entry = REGISTRY_BY_SLUG.get(slug)
+    if reg_entry is not None and (tier_err := enforce_skill_tier_response(request, member.account, [reg_entry])) is not None:
+        return tier_err
     active_cand = get_active_published_candidate(slug)
     is_builtin_admitted = bool(reg_entry and reg_entry.get('builtin_sage_pack') and reg_entry['static_supply_state'] == 'runnable')
     if active_cand is None and not is_builtin_admitted:

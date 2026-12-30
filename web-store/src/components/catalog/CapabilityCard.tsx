@@ -9,11 +9,14 @@ import {
   type RuntimeGateState,
 } from '@/lib/catalog-data';
 import { localizeHref, pickLocale, type Locale } from '@/lib/i18n';
+import { PRE_RENDERED_DETAIL_SLUGS } from '@/lib/static-slugs';
 import { SIX_ASSET_CLASSES } from '@/lib/taxonomy-data';
 import { DISCOVER_MESSAGES } from '@/locales/discover.messages';
 import { CreditsAmount, Numeric } from '@/components/ui/Numeric';
 import { HairlineCard, StatusBadge } from '@/components/ui/Primitives';
 import { useCompareDockStore } from '@/stores/useCompareDockStore';
+
+const PRE_RENDERED_SLUG_SET = new Set<string>(PRE_RENDERED_DETAIL_SLUGS);
 
 export function DualGateBadge({
   locale,
@@ -79,7 +82,9 @@ export function CapabilityCard({
       ? item.capability_graph.l1_domain_en
       : item.capability_graph.l1_domain_zh;
 
-  const detailHref = `${localizeHref(`/detail/${item.slug}/`, locale)}?asset_type=${encodeURIComponent(item.asset_kind)}`;
+  const detailHref = PRE_RENDERED_SLUG_SET.has(item.slug)
+    ? `${localizeHref(`/detail/${item.slug}/`, locale)}?asset_type=${encodeURIComponent(item.asset_kind)}`
+    : `${localizeHref('/detail/', locale)}?slug=${encodeURIComponent(item.slug)}&asset_type=${encodeURIComponent(item.asset_kind)}`;
   const gapHref = `${localizeHref('/gap/', locale)}?biz_domain=${item.biz_domain_id}&asset_kind=${encodeURIComponent(item.asset_kind)}&q=${encodeURIComponent(name)}`;
   const trialHref = `${localizeHref('/trial/', locale)}?slug=${encodeURIComponent(item.slug)}`;
 

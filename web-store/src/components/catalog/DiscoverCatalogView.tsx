@@ -14,6 +14,8 @@ import {
   type MarketplacePlatformKey,
 } from '@/lib/catalog-data';
 import { localizeHref, pickLocale, type Locale } from '@/lib/i18n';
+import type { AssetKind } from '@/lib/static-slugs';
+import { SIX_ASSET_CLASSES } from '@/lib/taxonomy-data';
 import { DISCOVER_MESSAGES } from '@/locales/discover.messages';
 import { CapabilityCard } from '@/components/catalog/CapabilityCard';
 import { StickyCompareDock } from '@/components/catalog/StickyCompareDock';
@@ -79,6 +81,7 @@ export function DiscoverCatalogView({
   const togglePlatform = useSourcingFunnelStore((s) => s.togglePlatform);
   const toggleSupplyState = useSourcingFunnelStore((s) => s.toggleSupplyState);
   const toggleActionTier = useSourcingFunnelStore((s) => s.toggleActionTier);
+  const toggleAssetKind = useSourcingFunnelStore((s) => s.toggleAssetKind);
   const setPage = useSourcingFunnelStore((s) => s.setPage);
   const resetFilters = useSourcingFunnelStore((s) => s.resetFilters);
 
@@ -123,7 +126,7 @@ export function DiscoverCatalogView({
     };
   }, []);
 
-  // Responsive page size: Desktop = 3 items/page, Mobile (<768px) = 2 items/page
+  // Responsive page size: Desktop = 12 items/page, Mobile (<768px) = 6 items/page
   useEffect(() => {
     const mq = window.matchMedia('(max-width: 767px)');
     const apply = (): void => setIsMobileViewport(mq.matches);
@@ -175,12 +178,30 @@ export function DiscoverCatalogView({
     ],
   );
 
-  const matchingWave1Count = useMemo(
-    () => filteredItems.filter((item) => item.wave === 1).length,
+  const kindCounts = useMemo(() => {
+    const counts: Record<AssetKind, number> = {
+      workflow: 0,
+      workbench: 0,
+      skill: 0,
+      knowledge_base: 0,
+      extension_package: 0,
+      tool_service: 0,
+    };
+    for (const item of catalogItems) {
+      counts[item.asset_kind] = (counts[item.asset_kind] ?? 0) + 1;
+    }
+    return counts;
+  }, [catalogItems]);
+
+  const inSupplyMatchCount = useMemo(
+    () =>
+      filteredItems.filter(
+        (item) => item.declared_supply_state !== 'explicit_gap',
+      ).length,
     [filteredItems],
   );
 
-  const pageSize = isMobileViewport ? 2 : 3;
+  const pageSize = isMobileViewport ? 6 : 12;
   const totalPages = Math.max(1, Math.ceil(filteredItems.length / pageSize));
   const safePage = Math.min(page, totalPages);
   const pagedItems = useMemo(() => {
@@ -201,7 +222,7 @@ export function DiscoverCatalogView({
 
   const showZeroWave1ReserveCatch =
     filteredItems.length === 0 ||
-    (query.trim().length > 0 && matchingWave1Count === 0);
+    (query.trim().length > 0 && inSupplyMatchCount === 0);
 
   return (
     <div className={`space-y-4 ${compareCount > 0 ? 'pb-24' : ''}`}>
@@ -362,6 +383,52 @@ export function DiscoverCatalogView({
       {/* ② TabbedFacetNavigator (4 Collapsible Dimensions, Default Collapsed for Above-the-Fold Cards) */}
       <TabbedFacetNavigator locale={locale} />
 
+      {/* Live Per-Kind Asset Count Pills Bar */}
+      <div
+        role="group"
+        aria-label={dict.cards.kindFilterAria}
+        data-kind-count-pills="true"
+        className="flex flex-wrap items-center gap-1.5 text-xs"
+      >
+        <button
+          type="button"
+          aria-pressed={selectedAssetKinds.length === 0}
+          onClick={() => {
+            for (const kind of selectedAssetKinds) {
+              toggleAssetKind(kind);
+            }
+          }}
+          className={`inline-flex min-h-[32px] items-center gap-1.5 rounded-full border px-3 py-1 font-medium spring-transition ${
+            selectedAssetKinds.length === 0
+              ? 'border-primary bg-surface-tint text-primary-text'
+              : 'border-border bg-surface text-on-surface-muted hover:text-on-surface'
+          }`}
+        >
+          <span>{dict.cards.kindAllLabel}</span>
+          <Numeric value={catalogItems.length} mono />
+        </button>
+        {SIX_ASSET_CLASSES.map((cls) => {
+          const active = selectedAssetKinds.includes(cls.kind);
+          return (
+            <button
+              key={cls.kind}
+              type="button"
+              aria-pressed={active}
+              data-kind-pill={cls.kind}
+              onClick={() => toggleAssetKind(cls.kind)}
+              className={`inline-flex min-h-[32px] items-center gap-1.5 rounded-full border px-3 py-1 font-medium spring-transition ${
+                active
+                  ? 'border-primary bg-surface-tint text-primary-text'
+                  : 'border-border bg-surface text-on-surface-muted hover:text-on-surface'
+              }`}
+            >
+              <span>{locale === 'en' ? cls.labelEn : cls.labelZh}</span>
+              <Numeric value={kindCounts[cls.kind]} mono />
+            </button>
+          );
+        })}
+      </div>
+
       {/* ③ Search 0-Result Intelligent Wave 2 Reserve Catch Card */}
       {showZeroWave1ReserveCatch && (
         <ZeroResultGapCard
@@ -372,7 +439,7 @@ export function DiscoverCatalogView({
         />
       )}
 
-      {/* ④ Paginated Capability Cards Grid (Desktop 3/page, Mobile 2/page) */}
+      {/* ④ Paginated Capability Cards Grid (Desktop 12/page, Mobile 6/page) */}
       {pagedItems.length > 0 && (
         <section aria-label={dict.funnel.eyebrow} className="space-y-4">
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">

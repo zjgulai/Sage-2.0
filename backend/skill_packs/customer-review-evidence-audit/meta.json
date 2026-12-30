@@ -1,0 +1,49 @@
+{
+  "slug": "customer-review-evidence-audit",
+  "asset_kind": "skill",
+  "pinned_version": "1.0.0",
+  "capability_standard_version": "1.2.0",
+  "engine_interface_version": "skill-cv-v1",
+  "sanbao_bucket": "扩展",
+  "permission_tier": "read_only",
+  "automation_slot": false,
+  "billing_mode": "included_with_workspace",
+  "unit_price_credits": 0,
+  "min_plan_tier": "free",
+  "static_supply_state": "preparing",
+  "biz_domain_id": 6,
+  "problem_family": "review_sentiment",
+  "interface_l4": "desktop_mount",
+  "channels": ["amazon", "shopify", "tiktok_shop", "reddit"],
+  "markets": "*",
+  "fixture_ref": "SYN0000101",
+  "clause_prefix": "SKL-REVAUD",
+  "name_zh": "评论证据留痕与反证核查",
+  "name_en": "Customer Review Evidence Audit",
+  "summary_zh": "面向跨境商品公开评论的只读证据留痕与反证交叉核查技能，逐条绑定脱敏原话出处、排查小样本与抽样偏差，并输出可追溯证据核验表与禁止外推结论清单。",
+  "summary_en": "Read-only customer review evidence traceability and counter-evidence audit skill binding sanitized verbatim quotes, flagging low-sample bias, and producing an auditable evidence table with non-inferable claim boundaries.",
+  "graph": {
+    "l2_zh": "消费者口碑监测与退货动因洞察",
+    "l2_en": "Customer Sentiment Monitoring & Return Driver Insight",
+    "l3_zh": "公开评价证据留痕与反证交叉核查",
+    "l3_en": "Public Review Evidence Traceability & Counter-Evidence Check",
+    "l4_zh": "带反证核对的评论证据核验表",
+    "l4_en": "Counter-checked review evidence audit table"
+  },
+  "not_done_zh": "仅对公开脱敏评价做只读证据核对与反证排查，不自动改写线上商品文案、不触碰买家私密信息、不以评论频次替代全市场因果或医疗功效结论。",
+  "not_done_en": "Performs read-only evidence traceability and counter-evidence checks on sanitized public reviews only; never mutates live listings, accesses buyer PII, or extrapolates causal market share or medical efficacy.",
+  "delivery": {
+    "seat_id": "AGT-006",
+    "duty_slot_ids": ["SKILL-AGT-006-03"],
+    "knowledge_evidence_tier": "K2",
+    "half_life_days": 180,
+    "required_calculators": []
+  },
+  "_internal_trace_meta": {
+    "store_id": "ST-033",
+    "ssl_id": "SSL-33",
+    "wp_id": "WP-ST-033",
+    "soul_capability_ids": ["D06-11"],
+    "batch": "batch1"
+  }
+}

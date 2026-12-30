@@ -39,6 +39,7 @@ from django.conf import settings
 from django.views.decorators.debug import sensitive_variables
 
 from .sdp01_supply_packs import SDP01_CONNECTOR_BUNDLE_SPECS, SDP01_KNOWLEDGE_BUNDLE_SPECS
+from .store_v2_skill_packs import build_data_driven_skill_bundle, get_skill_wire_seat_map
 
 SAGEPACK_SCHEMA = 'sage.sagepack.v1'
 SAGEPACK_MAX_FILES = 64
@@ -87,6 +88,8 @@ _TEST_SAGEPACK_SIGNING_SEED = hashlib.sha256(
 ).digest()
 _test_signing_key_lock = threading.Lock()
 _test_signing_key: Ed25519PrivateKey | None = None
+_signing_key_cache_lock = threading.Lock()
+_signing_key_cache: tuple[tuple[Any, ...], tuple[Ed25519PrivateKey, str, str]] | None = None
 
 # First-chain & Wave-2 authoritative desktop wire SeatId mapping (never exposed on Web seller UI).
 DESKTOP_WIRE_SEAT_BY_SLUG: dict[str, str] = {
@@ -164,29 +167,45 @@ def _deterministic_test_signing_key() -> Ed25519PrivateKey:
 
 def reset_ephemeral_test_signing_key() -> None:
     """Clear the cached test fixture key; the deterministic seed stays stable across processes."""
-    global _test_signing_key
+    global _test_signing_key, _signing_key_cache
     with _test_signing_key_lock:
         _test_signing_key = None
+    with _signing_key_cache_lock:
+        _signing_key_cache = None
 
 
-@sensitive_variables('pem_raw', 'loaded', 'key')
+@sensitive_variables('pem_env', 'pem_raw', 'loaded', 'key')
 def _resolve_signing_private_key() -> tuple[Ed25519PrivateKey, str, str]:
-    pem_raw = os.environ.get('SAGE_STORE_SAGEPACK_PRIVATE_KEY_PEM', '').strip()
+    global _signing_key_cache
+    pem_env = os.environ.get('SAGE_STORE_SAGEPACK_PRIVATE_KEY_PEM', '').strip()
     key_file = os.environ.get('SAGE_STORE_SAGEPACK_PRIVATE_KEY_FILE', '').strip()
-    if not pem_raw and key_file:
-        pem_raw = Path(key_file).read_text(encoding='utf-8').strip()
+    configured_kid = os.environ.get('SAGE_STORE_SAGEPACK_KID', '').strip() or SAGEPACK_OFFICIAL_KID
+    env_name = getattr(settings, 'ENVIRONMENT', 'production')
+    mtime_ns = 0
+    if not pem_env and key_file:
+        try:
+            mtime_ns = Path(key_file).stat().st_mtime_ns
+        except OSError:
+            mtime_ns = 0
+    pem_fp = hashlib.sha256(pem_env.encode('utf-8')).hexdigest() if pem_env else ''
+    cache_key = (pem_fp, key_file, mtime_ns, configured_kid, env_name)
+    with _signing_key_cache_lock:
+        if _signing_key_cache is not None and _signing_key_cache[0] == cache_key:
+            return _signing_key_cache[1]
 
+    pem_raw = pem_env or (Path(key_file).read_text(encoding='utf-8').strip() if key_file else '')
     if pem_raw:
         loaded = load_pem_private_key(pem_raw.encode('utf-8'), password=None)
         if not isinstance(loaded, Ed25519PrivateKey):
             raise ValueError('SAGEPACK_SIGNING_KEY_INVALID_TYPE')
-        configured_kid = os.environ.get('SAGE_STORE_SAGEPACK_KID', '').strip() or SAGEPACK_OFFICIAL_KID
-        return loaded, 'configured_ed25519', configured_kid
-
-    if getattr(settings, 'ENVIRONMENT', 'production') not in ('test', 'development'):
+        result = (loaded, 'configured_ed25519', configured_kid)
+    elif env_name not in ('test', 'development'):
         raise RuntimeError('SAGEPACK_SIGNING_KEY_UNCONFIGURED')
-
-    return _deterministic_test_signing_key(), 'test_ephemeral_ed25519', SAGEPACK_TEST_KID
+    else:
+        result = (_deterministic_test_signing_key(), 'test_ephemeral_ed25519', SAGEPACK_TEST_KID)
+    with _signing_key_cache_lock:
+        _signing_key_cache = (cache_key, result)
+    return result
 
 
 def get_sagepack_public_key_pem() -> str:
@@ -602,7 +621,7 @@ def build_wave2_connector_bundle_payload(slug: str, pinned_version: str) -> dict
 def build_wave2_skill_bundle_payload(slug: str, pinned_version: str) -> dict[str, Any] | None:
     spec = _CLEAN_ROOM_SKILL_SPECS.get(slug)
     if spec is None:
-        return None
+        return build_data_driven_skill_bundle(slug, pinned_version)
     scopes_yaml = ', '.join(spec['applicable_scopes'])
     skill_md = (
         '---\n'
@@ -733,7 +752,7 @@ def build_artifact_delivery_descriptor(
 
 
 def resolve_desktop_wire_seat_id(slug: str) -> str | None:
-    seat_id = DESKTOP_WIRE_SEAT_BY_SLUG.get(slug)
+    seat_id = DESKTOP_WIRE_SEAT_BY_SLUG.get(slug) or get_skill_wire_seat_map().get(slug)
     if seat_id is not None and SEAT_ID_RE.fullmatch(seat_id):
         return seat_id
     return None

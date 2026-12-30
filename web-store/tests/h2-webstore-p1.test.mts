@@ -11,6 +11,11 @@ import {
   SYNTHETIC_CATALOG_ITEMS,
 } from '../src/lib/catalog-data.ts';
 import {
+  buildLiveCatalogItem,
+  fetchCatalogDetailWithFallback,
+  resolveFrontendBizDomainId,
+} from '../src/lib/catalog-live-factory.ts';
+import {
   MCP_TOOLS_CATALOG,
   PUBLIC_MCP_TOOLS_CATALOG,
 } from '../src/lib/mcp-tools-catalog.ts';
@@ -564,4 +569,139 @@ test('MCP tool catalog single-source aligns with backend store_mcp.py and market
   const lineCount = runtimeData.split('\n').length;
   assert.ok(lineCount < 850, `runtime-console-data.ts has ${lineCount} lines`);
   assert.match(runtimeData, /from '\.\/mcp-tools-catalog\.ts'/);
+});
+
+test('Wave S-2A full-union catalog pagination, biz_domain alignment, wave & tier fields', async () => {
+  const liveSkill = {
+    slug: 'customer-review-evidence-audit',
+    canonical_slug: 'customer-review-evidence-audit',
+    asset_kind: 'skill',
+    biz_domain: 6,
+    problem_family: 'review_sentiment',
+    interface_l4: 'desktop_mount',
+    name_zh: '评论证据留痕与反证核查',
+    name_en: 'Customer Review Evidence Audit',
+    summary: '只读评论证据核查技能',
+    capability_graph: {
+      l1_domain: '服务与体验',
+      l1_domain_zh: '服务与体验',
+      l1_domain_en: 'Service & Experience',
+    },
+    declared_supply_state: 'preparing',
+    runtime_gate_state: 'preparing',
+    required_plan_tier: 'free',
+    tier_unlocked: true,
+  };
+  const liveGapSkill = {
+    slug: 'dynamic-gap-skill-preview',
+    canonical_slug: 'dynamic-gap-skill-preview',
+    asset_kind: 'skill',
+    biz_domain: 6,
+    capability_graph: { l1_domain_zh: '数据与AI运行' },
+    declared_supply_state: 'explicit_gap',
+    runtime_gate_state: 'not_executable',
+  };
+  const liveRunnableSkill = {
+    slug: 'dynamic-runnable-skill',
+    canonical_slug: 'dynamic-runnable-skill',
+    asset_kind: 'skill',
+    biz_domain: 1,
+    capability_graph: { l1_domain_zh: '财务与合规' },
+    declared_supply_state: 'runnable',
+    runtime_gate_state: 'runnable',
+    required_plan_tier: 'pro',
+    tier_unlocked: false,
+  };
+
+  assert.equal(resolveFrontendBizDomainId(liveSkill), 7);
+  assert.equal(resolveFrontendBizDomainId({ capability_graph: { l1_domain_zh: '数据与AI运行' } }), 4);
+  assert.equal(resolveFrontendBizDomainId({ capability_graph: { l1_domain_zh: '财务与合规' } }), 10);
+  assert.equal(resolveFrontendBizDomainId({ capability_graph: { l1_domain_zh: '经营与组织' } }), 9);
+
+  const builtPrep = buildLiveCatalogItem(liveSkill, 'zh');
+  const builtGap = buildLiveCatalogItem(liveGapSkill, 'zh');
+  const builtRun = buildLiveCatalogItem(liveRunnableSkill, 'zh');
+  assert.ok(builtPrep && builtGap && builtRun);
+  assert.equal(builtPrep.wave, 1);
+  assert.equal(builtPrep.biz_domain_id, 7);
+  assert.equal(builtPrep.action_tier, 'L2');
+  assert.equal(builtPrep.required_plan_tier, 'free');
+  assert.equal(builtPrep.tier_unlocked, true);
+  assert.deepEqual(builtPrep.problem_family_ids, ['pf-return-sentiment']);
+  assert.equal(builtGap.wave, 2);
+  assert.equal(builtGap.biz_domain_id, 4);
+  assert.equal(builtRun.wave, 1);
+  assert.equal(builtRun.biz_domain_id, 10);
+  assert.equal(builtRun.required_plan_tier, 'pro');
+  assert.equal(builtRun.tier_unlocked, false);
+
+  const requestedUrls: string[] = [];
+  const pagedFetch: typeof fetch = async (input) => {
+    const url = typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url;
+    requestedUrls.push(url);
+    if (url.includes('page=2')) {
+      return jsonResponse({
+        pagination: { page: 2, page_size: 100, total_pages: 2 },
+        items: [liveGapSkill],
+      });
+    }
+    return jsonResponse({
+      pagination: { page: 1, page_size: 100, total_pages: 2 },
+      items: [liveSkill, liveRunnableSkill],
+    });
+  };
+  const union = await fetchCatalogWithFallback('zh', pagedFetch);
+  assert.equal(union.source, 'live_api');
+  assert.equal(requestedUrls.length, 2);
+  assert.ok(requestedUrls[0]?.includes('page_size=100'));
+  assert.ok(requestedUrls[1]?.includes('page=2'));
+  assert.equal(union.items.length, SYNTHETIC_CATALOG_ITEMS.length + 3);
+  const canary = union.items.find((i) => i.slug === 'customer-review-evidence-audit');
+  assert.ok(canary);
+  assert.equal(canary.biz_domain_id, 7);
+  assert.equal(canary.wave, 1);
+  assert.equal(canary.required_plan_tier, 'free');
+  assert.equal(canary.tier_unlocked, true);
+});
+
+test('Wave S-2A live detail resolver and zero-404 card routing', async () => {
+  const detailFetchOk: typeof fetch = async () =>
+    jsonResponse({
+      item: {
+        slug: 'customer-review-evidence-audit',
+        asset_kind: 'skill',
+        biz_domain: 6,
+        capability_graph: { l1_domain_zh: '服务与体验' },
+        declared_supply_state: 'preparing',
+        runtime_gate_state: 'preparing',
+        required_plan_tier: 'free',
+        tier_unlocked: true,
+      },
+    });
+  const ok = await fetchCatalogDetailWithFallback('customer-review-evidence-audit', 'zh', detailFetchOk);
+  assert.equal(ok.state, 'resolved');
+  assert.equal(ok.item?.slug, 'customer-review-evidence-audit');
+  assert.equal(ok.item?.biz_domain_id, 7);
+
+  const detailFetch404: typeof fetch = async () =>
+    jsonResponse({ error: 'ASSET_NOT_FOUND' }, 404);
+  const miss = await fetchCatalogDetailWithFallback('non-existent-dynamic-skill', 'zh', detailFetch404);
+  assert.equal(miss.state, 'not_found');
+  assert.equal(miss.item, null);
+
+  const cardSrc = readSource('../src/components/catalog/CapabilityCard.tsx');
+  assert.match(cardSrc, /PRE_RENDERED_DETAIL_SLUGS/);
+  assert.match(cardSrc, /PRE_RENDERED_SLUG_SET\.has\(item\.slug\)/);
+  assert.match(cardSrc, /localizeHref\('\/detail\/', locale\)\}\?slug=\$\{encodeURIComponent\(item\.slug\)\}&asset_type=\$\{encodeURIComponent\(item\.asset_kind\)\}/);
+
+  const detailSrc = readSource('../src/components/catalog/CapabilityDetailView.tsx');
+  assert.match(detailSrc, /useLiveCatalogAsset/);
+  assert.match(detailSrc, /PRE_RENDERED_SLUG_SET\.has\(dep\.slug\)/);
+  assert.match(detailSrc, /PRE_RENDERED_SLUG_SET\.has\(slug\)/);
+
+  const discoverSrc = readSource('../src/components/catalog/DiscoverCatalogView.tsx');
+  assert.match(discoverSrc, /isMobileViewport \? 6 : 12/);
+  assert.match(discoverSrc, /data-kind-count-pills="true"/);
+  assert.match(discoverSrc, /item\.declared_supply_state !== 'explicit_gap'/);
+  assert.equal(discoverSrc.includes('matchingWave1Count'), false);
 });
