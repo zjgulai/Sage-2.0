@@ -73,14 +73,16 @@ def resolve_account_highest_plan_tier(account: Any) -> str:
     return best_tier
 
 
-def project_skill_tier_metadata(reg_entry: dict[str, Any] | None, account: Any) -> dict[str, Any]:
+def project_skill_tier_metadata(
+    reg_entry: dict[str, Any] | None, account: Any, *, resolved_tier: str | None = None,
+) -> dict[str, Any]:
     if not isinstance(reg_entry, dict):
         return {}
     raw_min = reg_entry.get('min_plan_tier')
     if not isinstance(raw_min, str) or not raw_min.strip():
         return {}
     req = normalize_plan_tier(raw_min)
-    cur = resolve_account_highest_plan_tier(account)
+    cur = normalize_plan_tier(resolved_tier) if resolved_tier is not None else resolve_account_highest_plan_tier(account)
     return {'required_plan_tier': req, 'tier_unlocked': PLAN_TIER_ORDER[cur] >= PLAN_TIER_ORDER[req]}
 
 

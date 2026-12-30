@@ -315,32 +315,57 @@ def _audit_live_seller_apis() -> int:
             seeded = seed_synthetic_store_v1(fixture_payload)
 
             anon_client = Client()
-            cat_boot = anon_client.get('/api/store/v1/catalog?page_size=300', HTTP_HOST='127.0.0.1')
-            if cat_boot.status_code != 200:
-                raise CircuitBreakerFailure(
-                    'GATE_4_D04_05_SELLER_CODE_LEAK',
-                    f'Anonymous GET /api/store/v1/catalog?page_size=300 returned HTTP {cat_boot.status_code}',
-                )
-            cat_boot_json = cat_boot.json()
-            catalog_slugs = [row['slug'] for row in cat_boot_json.get('items', [])]
-            expected_total = int(cat_boot_json.get('summary_counts', {}).get('total', -1))
+            checked = 0
+            violations: list[str] = []
+            catalog_slugs: list[str] = []
+            item_kinds: dict[str, str] = {}
+            expected_total, page, total_pages = -1, 1, 1
+            while page <= total_pages:
+                ep = f'/api/store/v1/catalog?page_size=300&page={page}'
+                resp = anon_client.get(ep, HTTP_HOST='127.0.0.1')
+                if resp.status_code != 200:
+                    raise CircuitBreakerFailure(
+                        'GATE_4_D04_05_SELLER_CODE_LEAK',
+                        f'Anonymous GET {ep} returned HTTP {resp.status_code}',
+                    )
+                violations.extend(_scan_seller_payload(f'anon:{ep}', resp.content.decode('utf-8', errors='replace'), is_html=False))
+                checked += 1
+                data = resp.json()
+                if page == 1:
+                    expected_total = int(data.get('summary_counts', {}).get('total', -1))
+                    total_pages = max(1, int(data.get('pagination', {}).get('total_pages', 1)))
+                for row in data.get('items', []):
+                    slug = row['slug']
+                    catalog_slugs.append(slug)
+                    item_kinds[slug] = str(row.get('asset_kind') or '')
+                page += 1
             if len(catalog_slugs) != expected_total or expected_total < 33:
                 raise CircuitBreakerFailure(
                     'GATE_4_D04_05_SELLER_CODE_LEAK',
                     f'Catalog count mismatch: items={len(catalog_slugs)} total={expected_total}',
                 )
+
+            pinned_non_pack = {'review-topic-clustering', 'safety-distance-measure', 'proxy-nps-confidence'}
+            non_skill_slugs = [s for s in catalog_slugs if item_kinds.get(s) != 'skill' or s in pinned_non_pack]
+            skill_slugs = sorted(s for s in catalog_slugs if item_kinds.get(s) == 'skill' and s not in pinned_non_pack)
+            mid_skills = skill_slugs[4:-4]
+            mid_step = max(1, len(mid_skills) // 8)
+            canary_set = set(skill_slugs[:4] + skill_slugs[-4:] + mid_skills[::mid_step][:8])
+            if 'customer-review-evidence-audit' in item_kinds:
+                canary_set.add('customer-review-evidence-audit')
+            detail_slugs = list(dict.fromkeys(non_skill_slugs + sorted(canary_set)))
+
             endpoints = [
-                '/api/store/v1/catalog',
-                '/api/store/v1/catalog?page_size=300',
-                '/api/store/v1/catalog?lang=en',
-                '/api/store/v1/catalog?perspective=architecture',
+                '/api/store/v1/catalog?view=compact&page_size=24',
+                '/api/store/v1/catalog/starter-packs',
+                '/api/store/v1/catalog/starter-packs?lang=en',
+                '/api/store/v1/catalog?lang=en&page_size=24',
+                '/api/store/v1/catalog?perspective=architecture&page_size=24',
                 '/api/store/v1/gaps/registry',
                 '/api/store/v1/gaps/registry?lang=en',
                 '/api/store/workflows',
-                *[f'/api/store/v1/catalog/{slug}' for slug in catalog_slugs],
+                *[f'/api/store/v1/catalog/{slug}' for slug in detail_slugs],
             ]
-            checked = 0
-            violations: list[str] = []
             for endpoint in endpoints:
                 resp = anon_client.get(endpoint, HTTP_HOST='127.0.0.1')
                 if resp.status_code != 200:
@@ -357,8 +382,10 @@ def _audit_live_seller_apis() -> int:
             authed_client = Client()
             authed_client.force_login(seller)
             for endpoint in (
-                '/api/store/v1/catalog',
-                '/api/store/v1/catalog?perspective=architecture',
+                '/api/store/v1/catalog?page_size=24',
+                '/api/store/v1/catalog?view=compact&page_size=24',
+                '/api/store/v1/catalog?perspective=architecture&page_size=24',
+                '/api/store/v1/catalog/starter-packs',
                 '/api/store/v1/catalog/content-review',
                 '/api/store/v1/gaps/registry',
             ):

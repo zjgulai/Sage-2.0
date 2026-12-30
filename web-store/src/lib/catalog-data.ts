@@ -321,3 +321,13 @@ export async function fetchCatalogWithFallback(
     };
   }
 }
+
+export {
+  clearCatalogSearchCache,
+  mapFrontendBizDomainToBackendParam,
+  searchCatalogPage,
+  type CatalogSearchFacets,
+  type CatalogSearchOptions,
+  type CatalogSearchPageResult,
+  type CatalogSearchQuery,
+} from './catalog-search-client.ts';

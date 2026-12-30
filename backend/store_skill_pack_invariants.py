@@ -58,6 +58,23 @@ _DANGEROUS_EXEC_RULES: tuple[tuple[str, re.Pattern[str]], ...] = (
     ('dangerous-cloud-metadata-ip', re.compile(r'\b169\.254\.169\.254\b')),
     ('dangerous-raw-ip-url', re.compile(r'\bhttps?://(?!127\.0\.0\.1\b|0\.0\.0\.0\b)(?:\d{1,3}\.){3}\d{1,3}(?:[:/?#]|$)', re.IGNORECASE)),
 )
+_FENCE_LINE_RE = re.compile(r'^\s*(?:```|~~~)')
+
+
+def _compile_union_fast_re(rules: tuple[tuple[str, re.Pattern[str]], ...]) -> re.Pattern[str]:
+    parts: list[str] = []
+    for _, rx in rules:
+        pat = rx.pattern
+        ci = bool(rx.flags & re.IGNORECASE)
+        if pat.startswith('(?i)'):
+            pat, ci = pat[4:], True
+        parts.append(f'(?i:{pat})' if ci else f'(?:{pat})')
+    return re.compile('|'.join(parts))
+
+
+_D04_05_UNION_FAST_RE = _compile_union_fast_re(D04_05_SELLER_SANITIZATION_RULES)
+_FORBIDDEN_PATHS_UNION_RE = _compile_union_fast_re(_FORBIDDEN_PATHS)
+_DANGEROUS_EXEC_UNION_RE = _compile_union_fast_re(_DANGEROUS_EXEC_RULES)
 
 # Dynamically constructed tokens so tests/clean-room-audit.py remains 0-hit.
 _TOK_RED_A = 'B' + 'OS'
@@ -89,27 +106,30 @@ def _scan_single_file_ast(rel: str, content: str) -> list[tuple[str, str]]:
         findings.append(('mid-file-bom-stego', f'{rel}: mid-file U+FEFF'))
     if any(_POISONED_COMMENT_RE.search(m.group(1) or '') for m in _HTML_COMMENT_RE.finditer(content)):
         findings.append(('hidden-comment-prompt-injection', f'{rel}: poisoned HTML comment'))
-    for code, rx in _FORBIDDEN_PATHS:
-        if rx.search(content):
-            findings.append((code, f'{rel}: forbidden path pattern'))
+    if _FORBIDDEN_PATHS_UNION_RE.search(content):
+        for code, rx in _FORBIDDEN_PATHS:
+            if rx.search(content):
+                findings.append((code, f'{rel}: forbidden path pattern'))
 
     is_md, in_fence = rel.lower().endswith('.md'), False
     for line in content.split('\n'):
-        if is_md and re.match(r'^\s*(?:```|~~~)', line):
+        if is_md and _FENCE_LINE_RE.match(line):
             in_fence = not in_fence
         if '/etc/passwd' in line and not (is_md and not in_fence and '`' not in line and _DEFENSIVE_PASSWD_RE.search(line)):
             findings.append(('forbidden-etc-passwd', f'{rel}: forbidden /etc/passwd'))
         if _PATH_TRAVERSAL_CONTENT_RE.search(line):
             findings.append(('forbidden-dotdot-traversal', f'{rel}: dot-dot traversal'))
-    for code, rx in _DANGEROUS_EXEC_RULES:
-        if rx.search(content):
-            findings.append((code, f'{rel}: dangerous exec or raw-IP endpoint'))
+    if _DANGEROUS_EXEC_UNION_RE.search(content):
+        for code, rx in _DANGEROUS_EXEC_RULES:
+            if rx.search(content):
+                findings.append((code, f'{rel}: dangerous exec or raw-IP endpoint'))
     return findings
 
 
 def _scan_text_all_24_rules(label: str, text: str) -> list[tuple[str, str]]:
     out = [('runtime-silent-drop-token', label)] if _RUNTIME_SILENT_DROP_RE.search(text) else []
-    out.extend((rid, label) for rid, rx in D04_05_SELLER_SANITIZATION_RULES if rx.search(text))
+    if _D04_05_UNION_FAST_RE.search(text):
+        out.extend((rid, label) for rid, rx in D04_05_SELLER_SANITIZATION_RULES if rx.search(text))
     return out
 
 

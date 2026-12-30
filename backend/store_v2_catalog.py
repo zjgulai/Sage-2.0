@@ -8,7 +8,6 @@ versioned 6-class asset registry while enforcing D04-05 outbound redaction.
 from __future__ import annotations
 
 from fractions import Fraction
-import math
 import uuid
 from typing import Any
 
@@ -31,7 +30,8 @@ from .models import (
     StoreDemandSignup,
     StoreWorkflow,
 )
-from .store_skill_tier_policy import project_skill_tier_metadata
+from .store_skill_tier_policy import project_skill_tier_metadata, resolve_account_highest_plan_tier
+from .store_v2_seat_roles import get_role_slug_for_skill_slug
 from .store_v2_registry import (
     ASSET_KINDS,
     ASSET_REGISTRY,
@@ -212,6 +212,7 @@ def _load_workspace_context(request: HttpRequest, member: Membership | None) -> 
     return {
         'member': member,
         'account': account,
+        'account_plan_tier': resolve_account_highest_plan_tier(account),
         'workflows_by_slug': workflows_by_slug,
         'published_candidates': published_candidates,
         'evidence_by_ref': evidence_by_ref,
@@ -690,7 +691,12 @@ def _project_catalog_item(
         'demand_signup': ctx['signups_by_slug'].get(slug),
     }
 
-    item_dto.update(project_skill_tier_metadata(entry, ctx['account']))
+    item_dto['skill_layer'] = entry.get('skill_layer', 'atomic')
+    item_dto['category'] = entry.get('category', 'general')
+    role_slug = get_role_slug_for_skill_slug(slug)
+    if role_slug:
+        item_dto['seat_role'] = role_slug
+    item_dto.update(project_skill_tier_metadata(entry, ctx['account'], resolved_tier=ctx.get('account_plan_tier')))
     if published_cand is not None:
         item_dto['competency_evidence'] = ctx['evidence_by_ref'].get(published_cand.candidate_ref, [])
 
@@ -774,150 +780,8 @@ def catalog_list(request: HttpRequest) -> JsonResponse:
         resp = error(request, 'METHOD_NOT_ALLOWED', 405)
         resp['Allow'] = 'GET'
         return resp
-
-    try:
-        params = _validate_single_query_params(request, ALLOWED_LIST_PARAMS)
-        lang = params.get('lang', 'zh')
-        if lang not in ('zh', 'en'):
-            raise ValueError('INVALID_REQUEST')
-
-        effective_perspective, include_trace, denied_resp = resolve_catalog_perspective(
-            request, params.get('perspective')
-        )
-        if denied_resp is not None:
-            return denied_resp
-
-        kind_filter = params.get('asset_type') or params.get('kind') or 'all'
-        allowed_kinds = set(ASSET_KINDS) | {'bundle', 'role_template', 'all'}
-        if kind_filter not in allowed_kinds:
-            raise ValueError('INVALID_REQUEST')
-
-        biz_domain_id = _parse_biz_domain_filter(params.get('biz_domain'), params.get('domain'))
-
-        supply_filter = params.get('supply_state') or params.get('state') or ''
-        if supply_filter and supply_filter not in ALLOWED_SUPPLY_STATES:
-            raise ValueError('INVALID_REQUEST')
-
-        problem_family = params.get('problem_family', '')
-        if len(problem_family) > 64:
-            raise ValueError('INVALID_REQUEST')
-
-        platform_filter = (params.get('platform') or params.get('channel') or '').lower()
-        if len(platform_filter) > 40:
-            raise ValueError('INVALID_REQUEST')
-
-        market_filter = params.get('market', '').upper()
-        if market_filter and (len(market_filter) != 2 or not market_filter.isalpha()):
-            raise ValueError('INVALID_REQUEST')
-
-        interface_l4_filter = params.get('interface_l4', '')
-        if len(interface_l4_filter) > 40:
-            raise ValueError('INVALID_REQUEST')
-
-        query_q = params.get('q', '')
-        if len(query_q) > 80:
-            raise ValueError('INVALID_REQUEST')
-
-        page = _parse_positive_int(params.get('page'), default=1, minimum=1, maximum=1000)
-        page_size = _parse_positive_int(params.get('page_size'), default=200, minimum=1, maximum=300)
-    except ValueError:
-        return error(request, 'INVALID_REQUEST', 422, '查询参数不合法。')
-
-    member = _resolve_optional_member(request)
-    ctx = _load_workspace_context(request, member)
-
-    all_projected = [
-        _project_catalog_item(entry, lang=lang, include_trace=include_trace, ctx=ctx)
-        for entry in ASSET_REGISTRY
-    ]
-
-    by_kind_counts = {k: 0 for k in ASSET_KINDS}
-    by_state_counts = {'runnable': 0, 'preparing': 0, 'explicit_gap': 0}
-    for item in all_projected:
-        by_kind_counts[item['asset_kind']] = by_kind_counts.get(item['asset_kind'], 0) + 1
-        by_state_counts[item['declared_supply_state']] = (
-            by_state_counts.get(item['declared_supply_state'], 0) + 1
-        )
-
-    filtered = all_projected
-    if kind_filter != 'all':
-        if kind_filter in ('bundle', 'role_template'):
-            filtered = []
-        else:
-            filtered = [item for item in filtered if item['asset_kind'] == kind_filter]
-
-    if biz_domain_id is not None:
-        filtered = [item for item in filtered if item['biz_domain'] == biz_domain_id]
-
-    if problem_family:
-        pf_low = problem_family.lower()
-        filtered = [item for item in filtered if item['problem_family'].lower() == pf_low]
-
-    if platform_filter:
-        filtered = [
-            item
-            for item in filtered
-            if platform_filter in item['supported_operating_scope']['channels']
-        ]
-
-    if market_filter:
-        filtered = [
-            item
-            for item in filtered
-            if item['supported_operating_scope']['markets'] == '*'
-            or market_filter in item['supported_operating_scope']['markets']
-        ]
-
-    if supply_filter:
-        filtered = [item for item in filtered if item['declared_supply_state'] == supply_filter]
-
-    if interface_l4_filter:
-        il4_low = interface_l4_filter.lower()
-        filtered = [item for item in filtered if item['interface_l4'].lower() == il4_low]
-
-    if query_q:
-        q_low = query_q.lower()
-        filtered = [
-            item
-            for item in filtered
-            if q_low in item['slug'].lower()
-            or any(q_low in alias.lower() for alias in item['aliases'])
-            or q_low in item['name_zh'].lower()
-            or q_low in item['name_en'].lower()
-            or q_low in item['summary'].lower()
-            or q_low in item['problem_family'].lower()
-            or q_low in item['capability_graph']['l1_domain_zh'].lower()
-            or q_low in item['capability_graph']['l1_domain_en'].lower()
-            or q_low in item['capability_graph']['l2_value_stream'].lower()
-        ]
-
-    total_filtered = len(filtered)
-    total_pages = max(1, math.ceil(total_filtered / page_size)) if total_filtered else 0
-    start_idx = (page - 1) * page_size
-    paged_items = filtered[start_idx:start_idx + page_size]
-
-    payload: dict[str, Any] = {
-        'authenticated': bool(getattr(request, 'user', None) and request.user.is_authenticated),
-        'account_id': str(ctx['account'].pk) if ctx['account'] is not None else None,
-        'perspective': effective_perspective,
-        'summary_counts': {
-            'total': len(all_projected),
-            'by_kind': by_kind_counts,
-            'by_supply_state': by_state_counts,
-        },
-        'pagination': {
-            'page': page,
-            'page_size': page_size,
-            'total_items': total_filtered,
-            'total_pages': total_pages,
-        },
-        'composition_previews': _build_composition_previews(lang),
-        'items': paged_items,
-    }
-
-    if include_trace:
-        return staff_trace_json_response(payload)
-    return seller_json_response(payload)
+    from .store_v2_catalog_search import execute_catalog_search
+    return execute_catalog_search(request)
 
 
 def catalog_detail(request: HttpRequest, slug: str) -> JsonResponse:

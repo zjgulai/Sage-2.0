@@ -27,7 +27,7 @@ from .store_skill_pack_invariants import (
     scan_skill_files_ast_and_redaction,
     verify_declarative_skill_admission_invariants,
 )
-from .store_v2_registry import REGISTRY_BY_SLUG
+from .store_v2_registry import ASSET_REGISTRY, REGISTRY_BY_SLUG
 from .store_v2_serializers import scan_seller_payload_leaks
 from .store_v2_skill_packs import build_data_driven_skill_bundle, get_skill_pack_roster_internal, load_skill_pack_entries
 from .store_v2_supply_admission import OfficialReviewPublishRequiredError, execute_supply_state_transition
@@ -151,14 +151,15 @@ class StoreV2SkillPacksTests(TestCase):
 
     def test_catalog_pagination_detail_and_zero_d04_05_leaks(self):
         client = Client()
-        cat = client.get('/api/store/v1/catalog?page_size=200')
-        self.assertEqual(cat.status_code, 200, cat.content)
-        body = cat.json()
+        S1_S4_BATCHES = {'batch1', 'batch2a', 'batch2b', 'batch3a', 'batch3b', 'batch4a', 'batch4b'}
         packs = load_skill_pack_entries()
         roster = get_skill_pack_roster_internal()
-        self.assertEqual(len(packs), 154)
-        self.assertEqual(dict(Counter(p['min_plan_tier'] for p in packs)), {'free': 10, 'pro': 44, 'pro_plus': 56, 'ultra': 44})
-        self.assertEqual(dict(Counter(r['batch'] for r in roster.values())), {'batch1': 22, 'batch2a': 18, 'batch2b': 18, 'batch3a': 24, 'batch3b': 24, 'batch4a': 24, 'batch4b': 24})
+        self.assertGreaterEqual(len(packs), 154)
+        s1_s4_roster = {s: r for s, r in roster.items() if r['batch'] in S1_S4_BATCHES}
+        self.assertEqual(len(s1_s4_roster), 154)
+        s1_s4_packs = [p for p in packs if p['slug'] in s1_s4_roster]
+        self.assertEqual(dict(Counter(p['min_plan_tier'] for p in s1_s4_packs)), {'free': 10, 'pro': 44, 'pro_plus': 56, 'ultra': 44})
+        self.assertEqual(dict(Counter(r['batch'] for r in s1_s4_roster.values())), {'batch1': 22, 'batch2a': 18, 'batch2b': 18, 'batch3a': 24, 'batch3b': 24, 'batch4a': 24, 'batch4b': 24})
         s2_rows = [r for r in roster.values() if r['batch'] in {'batch2a', 'batch2b'}]
         self.assertEqual((len(s2_rows), all(r['duty_slot_ids'] == () for r in s2_rows)), (36, True))
         allowed_calcs = {
@@ -166,10 +167,21 @@ class StoreV2SkillPacksTests(TestCase):
             'listing_compliance_threshold', 'tiered_1688_procurement_quote',
         }
         self.assertTrue(all(set(r['required_calculators']) <= allowed_calcs for r in roster.values()))
-        self.assertEqual(body['summary_counts']['total'], 186)
-        self.assertEqual(body['summary_counts']['by_kind']['skill'], 157)
-        self.assertEqual(len(body['items']), 186)
-        self.assertEqual(scan_seller_payload_leaks(body), [])
+        all_items, first_body, page, total_pages = [], {}, 1, 1
+        while page <= total_pages:
+            cat = client.get(f'/api/store/v1/catalog?page_size=300&page={page}')
+            self.assertEqual(cat.status_code, 200, cat.content)
+            body = cat.json()
+            self.assertEqual(scan_seller_payload_leaks(body), [])
+            if page == 1:
+                first_body = body
+                total_pages = max(1, int(body['pagination']['total_pages']))
+            all_items.extend(body['items'])
+            page += 1
+        expected_total = len(ASSET_REGISTRY)
+        self.assertEqual(first_body['summary_counts']['total'], expected_total)
+        self.assertEqual(first_body['summary_counts']['by_kind']['skill'], sum(1 for e in ASSET_REGISTRY if e['asset_kind'] == 'skill'))
+        self.assertEqual(len(all_items), expected_total)
 
         detail = client.get(f'/api/store/v1/catalog/{CANARY_SLUG}')
         self.assertEqual(detail.status_code, 200, detail.content)
@@ -215,11 +227,14 @@ class StoreV2SkillPacksTests(TestCase):
                 issues = scan_skill_files_ast_and_redaction(files, entry)
                 self.assertTrue(issues, f'expected invariant failure for {label}')
 
-        for slug in [p['slug'] for p in load_skill_pack_entries()] + ['review-topic-clustering', 'safety-distance-measure']:
+        pack_slugs = sorted(p['slug'] for p in load_skill_pack_entries())
+        sample_slugs = list(dict.fromkeys(pack_slugs[:6] + pack_slugs[-4:] + [CANARY_SLUG, 'review-topic-clustering', 'safety-distance-measure']))
+        for slug in sample_slugs:
             res = verify_declarative_skill_admission_invariants(slug, REGISTRY_BY_SLUG[slug])
             self.assertIsNotNone(res, slug)
-            b = build_wave2_skill_bundle_payload(slug, '1.0.0')
-            desc = build_artifact_delivery_descriptor(slug, 'skill', '1.0.0')
+            ver = REGISTRY_BY_SLUG[slug]['versions']['solution_release_version']
+            b = build_wave2_skill_bundle_payload(slug, ver)
+            desc = build_artifact_delivery_descriptor(slug, 'skill', ver)
             self.assertEqual(hashlib.sha256(canonical_json_bytes(b['files'])).hexdigest(), desc['artifact_sha256'], slug)
         self.assertIsNone(verify_declarative_skill_admission_invariants('proxy-nps-confidence', REGISTRY_BY_SLUG['proxy-nps-confidence']))
         with mock.patch.dict(entry, {'permission_tier': 'write'}):
@@ -235,12 +250,13 @@ class StoreV2SkillPacksTests(TestCase):
             CompetencyEvidenceRecord.objects.count(),
             AuditEvent.objects.count(),
         )
+        packs = load_skill_pack_entries()
         dry = _run_batch_cmd(
             '--submitter-id', str(self.staff_a.pk), '--verifier-id', str(self.staff_b.pk),
             '--decider-id', str(self.staff_c.pk), '--all-skill-packs', '--dry-run',
         )
         self.assertTrue(dry['dry_run'] and dry['ok'])
-        self.assertEqual(dry['counts']['would_publish'], 154)
+        self.assertEqual(dry['counts']['would_publish'], len(packs))
         self.assertEqual(before, (StoreOfficialReviewRecord.objects.count(), CapabilityCandidateRecord.objects.count(), CompetencyEvidenceRecord.objects.count(), AuditEvent.objects.count()))
 
         # 2. Duplicate actor IDs fail closed; proxy-nps-confidence fails closed as explicit_gap

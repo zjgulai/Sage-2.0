@@ -3,7 +3,7 @@ from django.contrib import admin
 from . import (desktop_auth, desktop_billing, desktop_store, payments,
                store_internal_official, store_keys, store_mcp,
                store_v2_access, store_v2_catalog, store_v2_gaps,
-               store_v2_governance, store_v2_trial_remote, store_web, views)
+               store_v2_governance, store_v2_starter_packs_api, store_v2_trial_remote, store_web, views)
 from .desktop_governance import api as desktop_governance
 
 urlpatterns = [path('sales/', admin.site.urls), path('health/live', views.health),
@@ -33,6 +33,7 @@ urlpatterns = [path('sales/', admin.site.urls), path('health/live', views.health
                path('api/store/inputs/<uuid:file_id>', store_web.input_file),
                path('api/store/downloads/<str:number>/<str:name>', store_web.download),
                path('api/store/v1/catalog', store_v2_catalog.catalog_list),
+               path('api/store/v1/catalog/starter-packs', store_v2_starter_packs_api.starter_packs_view),
                path('api/store/v1/catalog/<str:slug>', store_v2_catalog.catalog_detail),
                path('api/store/v1/gaps/feedback', store_v2_gaps.gap_feedback_submit),
                path('api/store/v1/gaps/feedback/<str:client_request_id>', store_v2_gaps.gap_feedback_verify),

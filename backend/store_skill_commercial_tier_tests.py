@@ -18,7 +18,7 @@ from . import desktop_auth, store_v2_wave2_bundles
 from .desktop_auth_tests import AUDIENCE, CLIENT_ID, ISSUER, JWKS_URI, SCOPE, public_jwk, sign
 from .models import BillingAccount, ExternalIdentity, Membership, StoreOfficialReviewRecord
 from .store_skill_tier_policy import normalize_plan_tier, resolve_account_highest_plan_tier
-from .store_v2_registry import REGISTRY_BY_SLUG
+from .store_v2_registry import ASSET_REGISTRY, REGISTRY_BY_SLUG
 from .store_v2_serializers import scan_seller_payload_leaks
 from .store_v2_skill_packs import _to_registry_entry, _validate_meta, get_skill_pack_roster_internal, load_skill_pack_entries
 from .store_v2_skill_packs_tests import (
@@ -95,9 +95,10 @@ class StoreSkillCommercialTierTests(TestCase):
         default_resp = client.get('/api/store/v1/catalog')
         self.assertEqual(default_resp.status_code, 200, default_resp.content)
         default_body = default_resp.json()
+        expected_total = len(ASSET_REGISTRY)
         self.assertEqual(default_body['pagination']['page_size'], 200)
-        self.assertEqual(default_body['summary_counts']['total'], 186)
-        self.assertEqual(len(default_body['items']), 186)
+        self.assertEqual(default_body['summary_counts']['total'], expected_total)
+        self.assertEqual(len(default_body['items']), min(200, expected_total))
 
         max_resp = client.get('/api/store/v1/catalog?page_size=300')
         self.assertEqual(max_resp.status_code, 200, max_resp.content)
@@ -244,22 +245,24 @@ class StoreSkillCommercialTierTests(TestCase):
         with mock.patch('backend.management.commands.store_skill_batch_admit.get_skill_pack_roster_internal', return_value=patched_roster):
             r3a = _run_batch_cmd(*self._staff_args(), '--batch', 'batch3a', '--dry-run')
             r4b = _run_batch_cmd(*self._staff_args(), '--batch', 'batch4b', '--dry-run')
-        self.assertEqual((r3a['ok'], r3a['dry_run'], r3a['counts']['would_publish']), (True, True, 26))
+        self.assertEqual((r3a['ok'], r3a['dry_run'], r3a['counts']['would_publish']), (True, True, len(expected_3a)))
         self.assertEqual([r['slug'] for r in r3a['results']], expected_3a)
-        self.assertEqual((r4b['ok'], r4b['dry_run'], r4b['counts']['would_publish']), (True, True, 26))
+        self.assertEqual((r4b['ok'], r4b['dry_run'], r4b['counts']['would_publish']), (True, True, len(expected_4b)))
         self.assertEqual([r['slug'] for r in r4b['results']], expected_4b)
         self.assertEqual(StoreOfficialReviewRecord.objects.count(), before)
 
     @override_settings(STORE_SUPPLY_ACTIVATION_ENABLED=True, STORE_WORKFLOW_LIVE_CHARGE_ENABLED=False)
     def test_tier_s3_batch3a_batch3b_idempotent_admit_and_real_ultra_gating(self):
         staff = self._staff_args()
+        roster = get_skill_pack_roster_internal()
         for batch in ('batch3a', 'batch3b'):
+            expected_n = sum(1 for info in roster.values() if info['batch'] == batch)
             dry = _run_batch_cmd(*staff, '--batch', batch, '--dry-run')
-            self.assertEqual((dry['ok'], dry['dry_run'], dry['counts']['would_publish'], dry['counts']['failed']), (True, True, 24, 0), batch)
+            self.assertEqual((dry['ok'], dry['dry_run'], dry['counts']['would_publish'], dry['counts']['failed']), (True, True, expected_n, 0), batch)
             pub = _run_batch_cmd(*staff, '--batch', batch, '--confirm')
-            self.assertEqual((pub['ok'], pub['dry_run'], pub['counts']['published'], pub['counts']['failed']), (True, False, 24, 0), batch)
+            self.assertEqual((pub['ok'], pub['dry_run'], pub['counts']['published'], pub['counts']['failed']), (True, False, expected_n, 0), batch)
             re_run = _run_batch_cmd(*staff, '--batch', batch, '--confirm')
-            self.assertEqual((re_run['ok'], re_run['counts']['skipped_already_published'], re_run['counts'].get('published', 0), re_run['counts']['failed']), (True, 24, 0, 0), batch)
+            self.assertEqual((re_run['ok'], re_run['counts']['skipped_already_published'], re_run['counts'].get('published', 0), re_run['counts']['failed']), (True, expected_n, 0, 0), batch)
 
         ultra_slug = 'ceo-annual-gmv-netprofit-decomposition'
         for tier in ('free', 'pro', 'pro_plus'):
@@ -306,13 +309,15 @@ class StoreSkillCommercialTierTests(TestCase):
         self.assertEqual((len(covered_seats), covered_seats), (53, expected_seats))
 
         staff = self._staff_args()
+        roster = get_skill_pack_roster_internal()
         for batch in ('batch4a', 'batch4b'):
+            expected_n = sum(1 for info in roster.values() if info['batch'] == batch)
             dry = _run_batch_cmd(*staff, '--batch', batch, '--dry-run')
-            self.assertEqual((dry['ok'], dry['dry_run'], dry['counts']['would_publish'], dry['counts']['failed']), (True, True, 24, 0), batch)
+            self.assertEqual((dry['ok'], dry['dry_run'], dry['counts']['would_publish'], dry['counts']['failed']), (True, True, expected_n, 0), batch)
             pub = _run_batch_cmd(*staff, '--batch', batch, '--confirm')
-            self.assertEqual((pub['ok'], pub['dry_run'], pub['counts']['published'], pub['counts']['failed']), (True, False, 24, 0), batch)
+            self.assertEqual((pub['ok'], pub['dry_run'], pub['counts']['published'], pub['counts']['failed']), (True, False, expected_n, 0), batch)
             re_run = _run_batch_cmd(*staff, '--batch', batch, '--confirm')
-            self.assertEqual((re_run['ok'], re_run['counts']['skipped_already_published'], re_run['counts'].get('published', 0), re_run['counts']['failed']), (True, 24, 0, 0), batch)
+            self.assertEqual((re_run['ok'], re_run['counts']['skipped_already_published'], re_run['counts'].get('published', 0), re_run['counts']['failed']), (True, expected_n, 0, 0), batch)
 
         ultra_slug = 'guard-chargeback-dispute-packet'
         for tier in ('free', 'pro', 'pro_plus'):

@@ -8,11 +8,14 @@ from __future__ import annotations
 
 from functools import lru_cache
 import json
+import os
 from pathlib import Path
 import re
+import stat
 from typing import Any
 
 from .sdp01_supply_packs import _benchmarks
+from .store_operating_scope import ISO_3166_ALPHA2_MARKETS as ISO_3166_ALPHA2
 
 SKILL_PACKS_DIR = Path(__file__).resolve().parent / 'skill_packs'
 ENGINE_INTERFACE_VERSION = 'skill-cv-v1'
@@ -38,6 +41,19 @@ _REQUIRED_META_KEYS: frozenset[str] = frozenset({
     'fixture_ref', 'clause_prefix', 'name_zh', 'name_en', 'summary_zh', 'summary_en',
     'graph', 'not_done_zh', 'not_done_en', 'delivery', '_internal_trace_meta',
 })
+_OPTIONAL_META_KEYS: frozenset[str] = frozenset({'skill_layer', 'channels', 'category'})
+ALLOWED_SKILL_LAYERS: frozenset[str] = frozenset({'atomic', 'role', 'channel_market', 'composite', 'category'})
+ALLOWED_SKILL_CATEGORIES: frozenset[str] = frozenset({
+    '3c_electronics', 'bulky_home', 'beauty_personal_care', 'kids_pets', 'apparel_footwear', 'general',
+})
+B1_CANONICAL_CHANNELS: frozenset[str] = frozenset({
+    'amazon', 'tiktok_shop', 'shopify_dtc', 'walmart', 'temu_shein',
+    'eu_jp_latam_mp', 'offline_b2b', 'cross_channel',
+})
+_LEGACY_S1_S4_CHANNELS: frozenset[str] = frozenset({
+    'shopify', 'google_ads', 'instagram', 'meta_ads', 'reddit', 'tiktok_ads', 'youtube',
+})
+ALLOWED_CHANNELS: frozenset[str] = B1_CANONICAL_CHANNELS | _LEGACY_S1_S4_CHANNELS
 _REQUIRED_GRAPH_KEYS = ('l2_zh', 'l2_en', 'l3_zh', 'l3_en', 'l4_zh', 'l4_en')
 _TEXT_META_KEYS = (
     'name_zh', 'name_en', 'summary_zh', 'summary_en',
@@ -54,15 +70,30 @@ def _is_str_list(value: Any) -> bool:
 
 
 def _is_regular_file(path: Path) -> bool:
-    return not path.is_symlink() and path.is_file()
+    try:
+        return stat.S_ISREG(os.lstat(path).st_mode)
+    except OSError:
+        return False
+
+
+def _validate_markets(markets: Any) -> bool:
+    if markets == '*':
+        return True
+    if not isinstance(markets, list) or not markets:
+        return False
+    return all(isinstance(c, str) and c in ISO_3166_ALPHA2 for c in markets) and len(set(markets)) == len(markets)
 
 
 def _validate_meta(dir_name: str, meta: Any) -> dict[str, Any]:
     if not isinstance(meta, dict):
         raise ValueError(f'SKILL_PACK_META_INVALID:{dir_name}')
-    missing = _REQUIRED_META_KEYS - set(meta.keys())
+    meta_keys = set(meta.keys())
+    missing = _REQUIRED_META_KEYS - meta_keys
     if missing:
         raise ValueError(f'SKILL_PACK_META_MISSING_KEYS:{dir_name}:{sorted(missing)}')
+    unknown = meta_keys - (_REQUIRED_META_KEYS | _OPTIONAL_META_KEYS)
+    if unknown:
+        raise ValueError(f'SKILL_PACK_META_UNKNOWN_KEYS:{dir_name}:{sorted(unknown)}')
 
     slug = meta['slug']
     if not isinstance(slug, str) or slug != dir_name or not SKILL_ID_RE.fullmatch(slug):
@@ -85,7 +116,10 @@ def _validate_meta(dir_name: str, meta: Any) -> dict[str, Any]:
         (meta['min_plan_tier'] in ALLOWED_MIN_PLAN_TIERS, 'MIN_PLAN_TIER_INVALID'),
         (meta['static_supply_state'] in ALLOWED_SUPPLY_STATES, 'SUPPLY_STATE_INVALID'),
         (type(meta['biz_domain_id']) is int and meta['biz_domain_id'] in _BIZ_DOMAIN_INFO, 'DOMAIN_INVALID'),
-        (_is_str_list(meta['channels']), 'CHANNELS_INVALID'),
+        (_is_str_list(meta['channels']) and all(c in ALLOWED_CHANNELS for c in meta['channels']), 'CHANNELS_INVALID'),
+        (_validate_markets(meta['markets']), 'MARKETS_INVALID'),
+        ('skill_layer' not in meta or (isinstance(meta['skill_layer'], str) and meta['skill_layer'] in ALLOWED_SKILL_LAYERS), 'SKILL_LAYER_INVALID'),
+        ('category' not in meta or (isinstance(meta['category'], str) and meta['category'] in ALLOWED_SKILL_CATEGORIES), 'CATEGORY_INVALID'),
     )
     for ok, err_code in checks:
         if not ok:
@@ -128,10 +162,10 @@ def _validate_meta(dir_name: str, meta: Any) -> dict[str, Any]:
     return meta
 
 
-def _read_pack_files(pack_dir: Path, slug: str) -> tuple[dict[str, str], ...]:
+def _read_pack_files(pack_dir: Path, slug: str) -> tuple[tuple[str, str], ...]:
     if not _is_regular_file(pack_dir / 'SKILL.md'):
         raise ValueError(f'SKILL_PACK_MISSING_SKILL_MD:{slug}')
-    collected: list[dict[str, str]] = []
+    collected: list[tuple[str, str]] = []
     for child in sorted(pack_dir.rglob('*'), key=lambda p: p.relative_to(pack_dir).as_posix()):
         if child.is_symlink():
             raise ValueError(f'SKILL_PACK_SYMLINK_FORBIDDEN:{slug}:{child.name}')
@@ -142,9 +176,14 @@ def _read_pack_files(pack_dir: Path, slug: str) -> tuple[dict[str, str], ...]:
             continue
         if rel.startswith('/') or '\\' in rel or any(seg in ('', '.', '..') for seg in rel.split('/')):
             raise ValueError(f'SKILL_PACK_UNSAFE_PATH:{slug}:{rel}')
-        collected.append({'path': rel, 'content': child.read_text(encoding='utf-8')})
-    collected.sort(key=lambda item: (0 if item['path'] == 'SKILL.md' else 1, item['path']))
+        collected.append((rel, child.read_text(encoding='utf-8')))
+    collected.sort(key=lambda item: (0 if item[0] == 'SKILL.md' else 1, item[0]))
     return tuple(collected)
+
+
+@lru_cache(maxsize=256)
+def _read_pack_files_cached(base_dir_str: str, slug: str) -> tuple[tuple[str, str], ...]:
+    return _read_pack_files(Path(base_dir_str) / slug, slug)
 
 
 def _to_registry_entry(meta: dict[str, Any]) -> dict[str, Any]:
@@ -153,6 +192,8 @@ def _to_registry_entry(meta: dict[str, Any]) -> dict[str, Any]:
     fixture_ref = meta['fixture_ref']
     return {
         'slug': meta['slug'], 'aliases': (), 'asset_kind': 'skill',
+        'skill_layer': meta.get('skill_layer', 'atomic'),
+        'category': meta.get('category', 'general'),
         'biz_domain_id': meta['biz_domain_id'], 'domain_zh': dom_zh, 'domain_en': dom_en,
         'problem_family': meta['problem_family'], 'interface_l4': meta['interface_l4'],
         'name_zh': meta['name_zh'], 'name_en': meta['name_en'],
@@ -163,7 +204,8 @@ def _to_registry_entry(meta: dict[str, Any]) -> dict[str, Any]:
             'solution_release_version': meta['pinned_version'],
             'engine_interface_version': meta['engine_interface_version'],
         },
-        'channels': tuple(meta['channels']), 'markets': meta['markets'],
+        'channels': tuple(meta['channels']),
+        'markets': '*' if meta['markets'] == '*' else list(meta['markets']),
         'required_connectors': (), 'dependencies': {'all': [], 'one': [], 'optional': []},
         'static_supply_state': meta['static_supply_state'],
         'permission_tier': 'read_only', 'automation_slot': False,
@@ -188,11 +230,10 @@ def _to_registry_entry(meta: dict[str, Any]) -> dict[str, Any]:
     }
 
 
-def _scan_packs_dir(base_dir: Path) -> tuple[dict[str, Any], ...]:
+def _scan_pack_index(base_dir: Path) -> dict[str, dict[str, Any]]:
     if not base_dir.is_dir() or base_dir.is_symlink():
-        return ()
-    loaded: list[dict[str, Any]] = []
-    seen_slugs: set[str] = set()
+        return {}
+    index: dict[str, dict[str, Any]] = {}
     for pack_dir in sorted(base_dir.iterdir(), key=lambda p: p.name):
         if pack_dir.name.startswith('.'):
             continue
@@ -202,56 +243,66 @@ def _scan_packs_dir(base_dir: Path) -> tuple[dict[str, Any], ...]:
         if not _is_regular_file(meta_path):
             raise ValueError(f'SKILL_PACK_MISSING_META:{pack_dir.name}')
         meta = _validate_meta(pack_dir.name, json.loads(meta_path.read_text(encoding='utf-8')))
-        if meta['slug'] in seen_slugs:
-            raise ValueError(f"SKILL_PACK_DUPLICATE_SLUG:{meta['slug']}")
-        seen_slugs.add(meta['slug'])
-        loaded.append({'meta': meta, 'entry': _to_registry_entry(meta), 'files': _read_pack_files(pack_dir, meta['slug'])})
-    return tuple(loaded)
+        slug = meta['slug']
+        if slug in index:
+            raise ValueError(f'SKILL_PACK_DUPLICATE_SLUG:{slug}')
+        if not _is_regular_file(pack_dir / 'SKILL.md'):
+            raise ValueError(f'SKILL_PACK_MISSING_SKILL_MD:{slug}')
+        index[slug] = {'meta': meta, 'entry': _to_registry_entry(meta)}
+    return index
 
 
 @lru_cache(maxsize=1)
-def _load_default_packs() -> tuple[dict[str, Any], ...]:
-    return _scan_packs_dir(SKILL_PACKS_DIR)
+def _load_default_pack_index() -> dict[str, dict[str, Any]]:
+    return _scan_pack_index(SKILL_PACKS_DIR)
 
 
 def clear_skill_packs_cache() -> None:
-    _load_default_packs.cache_clear()
+    _load_default_pack_index.cache_clear()
+    get_skill_wire_seat_map.cache_clear()
+    get_skill_pack_roster_internal.cache_clear()
+    _read_pack_files_cached.cache_clear()
 
 
 def load_skill_pack_entries(packs_dir: Path | None = None) -> tuple[dict[str, Any], ...]:
-    records = _load_default_packs() if packs_dir is None else _scan_packs_dir(packs_dir)
-    return tuple(rec['entry'] for rec in records)
+    index = _load_default_pack_index() if packs_dir is None else _scan_pack_index(packs_dir)
+    return tuple(rec['entry'] for rec in index.values())
 
 
+@lru_cache(maxsize=1)
 def get_skill_wire_seat_map() -> dict[str, str]:
-    return {rec['meta']['slug']: rec['meta']['delivery']['seat_id'] for rec in _load_default_packs()}
+    return {slug: rec['meta']['delivery']['seat_id'] for slug, rec in _load_default_pack_index().items()}
 
 
+@lru_cache(maxsize=1)
 def get_skill_pack_roster_internal() -> dict[str, dict[str, Any]]:
     roster: dict[str, dict[str, Any]] = {}
-    for rec in _load_default_packs():
+    for slug, rec in _load_default_pack_index().items():
         m, d, t = rec['meta'], rec['meta']['delivery'], rec['meta']['_internal_trace_meta']
-        roster[m['slug']] = {
-            'slug': m['slug'], 'version': m['pinned_version'], 'asset_kind': 'skill',
+        roster[slug] = {
+            'slug': slug, 'version': m['pinned_version'], 'asset_kind': 'skill',
+            'skill_layer': m.get('skill_layer', 'atomic'), 'category': m.get('category', 'general'),
             'sanbao_bucket': m['sanbao_bucket'], 'engine_interface_version': m['engine_interface_version'],
             'permission_tier': m['permission_tier'], 'automation_slot': m['automation_slot'],
             'min_plan_tier': m['min_plan_tier'], 'name_zh': m['name_zh'],
             'seat_id': d['seat_id'], 'duty_slot_ids': tuple(d['duty_slot_ids']),
             'knowledge_evidence_tier': d['knowledge_evidence_tier'], 'half_life_days': d['half_life_days'],
             'store_id': t['store_id'], 'ssl_id': t['ssl_id'], 'wp_id': t['wp_id'],
-            'soul_capability_ids': tuple(t['soul_capability_ids']), 'batch': str(t.get('batch') or '').strip(), 'required_calculators': tuple(d.get('required_calculators') or ()),
+            'soul_capability_ids': tuple(t['soul_capability_ids']), 'batch': str(t.get('batch') or '').strip(),
+            'required_calculators': tuple(d.get('required_calculators') or ()),
         }
     return roster
 
 
 def build_data_driven_skill_bundle(slug: str, pinned_version: str) -> dict[str, Any] | None:
     """Return Sage.app-compatible atomic_skill_bundle payload (5 keys; zero sagepackBundle/trust keys)."""
-    for rec in _load_default_packs():
-        m = rec['meta']
-        if m['slug'] == slug:
-            ver = pinned_version.strip() if isinstance(pinned_version, str) and pinned_version.strip() else m['pinned_version']
-            return {
-                'slug': slug, 'asset_kind': 'skill', 'pinned_version': ver, 'name': m['name_zh'],
-                'files': [{'path': item['path'], 'content': item['content']} for item in rec['files']],
-            }
-    return None
+    rec = _load_default_pack_index().get(slug)
+    if rec is None:
+        return None
+    m = rec['meta']
+    ver = pinned_version.strip() if isinstance(pinned_version, str) and pinned_version.strip() else m['pinned_version']
+    files = _read_pack_files_cached(str(SKILL_PACKS_DIR), slug)
+    return {
+        'slug': slug, 'asset_kind': 'skill', 'pinned_version': ver, 'name': m['name_zh'],
+        'files': [{'path': path, 'content': content} for path, content in files],
+    }

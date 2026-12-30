@@ -32,7 +32,11 @@ from django.conf import settings
 from django.views.decorators.debug import sensitive_variables
 
 from .sdp01_supply_packs import SDP01_CONNECTOR_BUNDLE_SPECS, SDP01_KNOWLEDGE_BUNDLE_SPECS
-from .store_v2_skill_packs import build_data_driven_skill_bundle, get_skill_wire_seat_map
+from .store_v2_skill_packs import (
+    build_data_driven_skill_bundle,
+    get_skill_pack_roster_internal,
+    get_skill_wire_seat_map,
+)
 
 SAGEPACK_SCHEMA = 'sage.sagepack.v1'
 SAGEPACK_MAX_FILES = 64
@@ -166,6 +170,8 @@ def reset_ephemeral_test_signing_key() -> None:
     with _signing_key_cache_lock:
         _signing_key_cache = None
     _cached_skill_bundle_tuple.cache_clear()
+    _cached_skill_artifact_sha256.cache_clear()
+    _resolve_verification_public_key.cache_clear()
 
 
 @sensitive_variables('pem_env', 'pem_raw', 'loaded', 'key')
@@ -310,15 +316,30 @@ def build_signed_sagepack_bundle(
     return {'sagepackBundle': sagepack_bundle, 'artifact_sha256': artifact_sha256}
 
 
-def _resolve_verification_public_key_pem(key_id: str) -> str | None:
+def _resolve_verification_public_key_pem(key_id: str, env_name: str | None = None) -> str | None:
     """Resolve verification PEM from trusted key ring only (never in-band)."""
     official = SAGEPACK_OFFICIAL_PUBLIC_KEYS.get(key_id)
     if official:
         return official
-    if key_id == SAGEPACK_TEST_KID and getattr(settings, 'ENVIRONMENT', 'production') in ('test', 'development'):
+    eff_env = env_name if env_name is not None else getattr(settings, 'ENVIRONMENT', 'production')
+    if key_id == SAGEPACK_TEST_KID and eff_env in ('test', 'development'):
         priv = _deterministic_test_signing_key()
         return priv.public_key().public_bytes(Encoding.PEM, PublicFormat.SubjectPublicKeyInfo).decode('ascii')
     return None
+
+
+@lru_cache(maxsize=8)
+def _resolve_verification_public_key(key_id: str, env_name: str) -> tuple[Ed25519PublicKey | None, str]:
+    pub_pem = _resolve_verification_public_key_pem(key_id, env_name)
+    if not pub_pem:
+        return None, 'sagepack-public-key-unknown-kid'
+    try:
+        pub_key = load_pem_public_key(pub_pem.encode('ascii'))
+    except Exception:  # noqa: BLE001
+        return None, 'sagepack-public-key-invalid'
+    if not isinstance(pub_key, Ed25519PublicKey):
+        return None, 'sagepack-public-key-invalid'
+    return pub_key, ''
 
 
 def _contains_forbidden_trust_field(value: Any) -> bool:
@@ -365,15 +386,11 @@ def verify_sagepack_bundle(bundle: dict[str, Any]) -> dict[str, Any]:
         return {'ok': False, 'code': 'sagepack-bundle-invalid'}
     if not isinstance(signature_hex, str) or not signature_hex:
         return {'ok': False, 'code': 'sagepack-bundle-invalid'}
-    pub_pem = _resolve_verification_public_key_pem(key_id)
-    if not pub_pem:
-        return {'ok': False, 'code': 'sagepack-public-key-unknown-kid'}
-    try:
-        pub_key = load_pem_public_key(pub_pem.encode('ascii'))
-    except Exception:  # noqa: BLE001
-        return {'ok': False, 'code': 'sagepack-public-key-invalid'}
-    if not isinstance(pub_key, Ed25519PublicKey):
-        return {'ok': False, 'code': 'sagepack-public-key-invalid'}
+    pub_key, key_err = _resolve_verification_public_key(
+        key_id, getattr(settings, 'ENVIRONMENT', 'production'),
+    )
+    if pub_key is None:
+        return {'ok': False, 'code': key_err}
     unsigned_manifest = {k: v for k, v in manifest.items() if k != 'signature'}
     try:
         pub_key.verify(bytes.fromhex(signature_hex), canonical_json_bytes(unsigned_manifest))
@@ -604,7 +621,17 @@ def build_wave2_connector_bundle_payload(slug: str, pinned_version: str) -> dict
     )
 
 
-@lru_cache(maxsize=512)
+def _normalize_skill_pinned_version(slug: str, pinned_version: str) -> str:
+    if isinstance(pinned_version, str) and pinned_version.strip():
+        return pinned_version.strip()
+    if slug not in _CLEAN_ROOM_SKILL_SPECS:
+        rec = get_skill_pack_roster_internal().get(slug)
+        if rec is not None:
+            return rec['version']
+    return pinned_version
+
+
+@lru_cache(maxsize=256)
 def _cached_skill_bundle_tuple(slug: str, pinned_version: str) -> tuple[str, tuple[tuple[str, str], ...]] | None:
     spec = _CLEAN_ROOM_SKILL_SPECS.get(slug)
     if spec is None:
@@ -638,18 +665,22 @@ def _cached_skill_bundle_tuple(slug: str, pinned_version: str) -> tuple[str, tup
     return spec['name'], (('SKILL.md', skill_md),)
 
 
+@lru_cache(maxsize=1024)
+def _cached_skill_artifact_sha256(slug: str, pinned_version: str) -> str | None:
+    ver = _normalize_skill_pinned_version(slug, pinned_version)
+    cached = _cached_skill_bundle_tuple(slug, ver)
+    if cached is None:
+        return None
+    _, files_tuple = cached
+    return hashlib.sha256(canonical_json_bytes([{'path': p, 'content': c} for p, c in files_tuple])).hexdigest()
+
+
 def build_wave2_skill_bundle_payload(slug: str, pinned_version: str) -> dict[str, Any] | None:
-    cached = _cached_skill_bundle_tuple(slug, pinned_version)
+    ver = _normalize_skill_pinned_version(slug, pinned_version)
+    cached = _cached_skill_bundle_tuple(slug, ver)
     if cached is None:
         return None
     name, files_tuple = cached
-    if slug in _CLEAN_ROOM_SKILL_SPECS:
-        ver = pinned_version
-    elif isinstance(pinned_version, str) and pinned_version.strip():
-        ver = pinned_version.strip()
-    else:
-        raw = build_data_driven_skill_bundle(slug, pinned_version)
-        ver = raw['pinned_version'] if raw is not None else pinned_version
     return {
         'slug': slug, 'asset_kind': 'skill', 'pinned_version': ver, 'name': name,
         'files': [{'path': p, 'content': c} for p, c in files_tuple],
@@ -692,7 +723,6 @@ def build_artifact_delivery_descriptor(
         return descriptor
 
     if asset_kind == 'skill':
-        sk_bundle = build_wave2_skill_bundle_payload(slug, pinned_version) if is_admitted else None
         subpath = f'harness/skills/{slug}/SKILL.md'
         assert SAFE_RELATIVE_PATH_RE.fullmatch(subpath)
         descriptor = {
@@ -701,10 +731,10 @@ def build_artifact_delivery_descriptor(
             'target_mount_subpath': subpath,
             'requires_host_restart': False,
         }
-        if sk_bundle is not None:
-            descriptor['artifact_sha256'] = hashlib.sha256(
-                canonical_json_bytes(sk_bundle['files'])
-            ).hexdigest()
+        if is_admitted:
+            sha = _cached_skill_artifact_sha256(slug, pinned_version)
+            if sha is not None:
+                descriptor['artifact_sha256'] = sha
         return descriptor
 
     if asset_kind == 'extension_package':

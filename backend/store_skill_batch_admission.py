@@ -121,6 +121,8 @@ def _admit_single_skill(
     decider: Any,
     dry_run: bool,
     resume: bool,
+    prefetched_latest: dict[str, Any] | None = None,
+    prefetched_published: set[str] | None = None,
 ) -> dict[str, Any]:
     canonical = resolve_registry_slug(raw_slug) or raw_slug.strip().lower()
     reg_entry = REGISTRY_BY_SLUG.get(canonical)
@@ -137,6 +139,23 @@ def _admit_single_skill(
     eng_ver = str(versions['engine_interface_version'])
 
     assert_not_explicit_gap_admission(canonical)
+    pre_cand = prefetched_latest.get(canonical) if prefetched_latest is not None else latest_candidate_by_slug({canonical}).get(canonical)
+    if pre_cand is not None:
+        if pre_cand.admission_state == 'withdrawn':
+            raise BatchAdmissionError(
+                'WITHDRAWN_ROLLBACK_LOCKED', f'{canonical!r} was rolled back (withdrawn); manual review required'
+            )
+        has_pub = (
+            canonical in prefetched_published
+            if prefetched_published is not None
+            else StoreOfficialReviewRecord.objects.filter(candidate_slug=canonical, verdict='publish').exists()
+        )
+        if pre_cand.admission_state == 'published' and has_pub:
+            return {
+                'slug': canonical, 'status': 'skipped_already_published',
+                'solution_release_version': sol_ver, 'artifact_sha256': _artifact_sha256_for_skill(canonical, sol_ver),
+                'key_id': '',
+            }
     inv_result = verify_sdp01_pack_admission_invariants(canonical, solution_version=sol_ver)
     artifact_sha = _artifact_sha256_for_skill(canonical, sol_ver)
     key_id = str((inv_result or {}).get('key_id') or '')
@@ -252,13 +271,20 @@ def run_skill_batch_admission(
         raise BatchAdmissionError(exc.code, exc.detail) from exc
 
     submitter, verifier, decider = _resolve_three_distinct_staff(submitter_id, verifier_id, decider_id)
+    canonicals = {resolve_registry_slug(s) or s.strip().lower() for s in slugs if isinstance(s, str) and s.strip()}
+    prefetched_latest = latest_candidate_by_slug(canonicals) if canonicals else {}
+    prefetched_published = (
+        set(StoreOfficialReviewRecord.objects.filter(candidate_slug__in=canonicals, verdict='publish').values_list('candidate_slug', flat=True).distinct())
+        if canonicals else set()
+    )
     results: list[dict[str, Any]] = []
     counts: dict[str, int] = {'total': len(slugs), 'failed': 0}
 
     for slug in slugs:
         try:
             row = _admit_single_skill(
-                slug, submitter=submitter, verifier=verifier, decider=decider, dry_run=dry_run, resume=resume
+                slug, submitter=submitter, verifier=verifier, decider=decider, dry_run=dry_run, resume=resume,
+                prefetched_latest=prefetched_latest, prefetched_published=prefetched_published,
             )
             counts[row['status']] = counts.get(row['status'], 0) + 1
             results.append(row)

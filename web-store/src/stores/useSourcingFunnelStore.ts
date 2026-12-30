@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import type { ArmingAxisKey } from '../lib/arming-catalog-defs.ts';
 import type {
   ActionTierLevel,
   DeclaredSupplyState,
@@ -8,6 +9,16 @@ import type { PlanTierFilterKey } from '../lib/skill-starter-packs.ts';
 import type { AssetKind } from '../lib/static-slugs.ts';
 import { parseStrictBizDomainId } from '../lib/taxonomy-data.ts';
 import { registerAccountScopedReset } from './useSessionAccountStore.ts';
+
+export type { ArmingAxisKey };
+
+export type SkillLayerFilterKey =
+  | 'all'
+  | 'atomic'
+  | 'role'
+  | 'channel_market'
+  | 'composite'
+  | 'category';
 
 export type FacetTabKey =
   | 'problem_families'
@@ -22,50 +33,42 @@ export type FacetTabKey =
 const MATTER_REF_RE = /^#?([A-Z]{1,4}-\d{1,6})$/;
 
 const WHITELISTED_DISCOVER_PARAMS = new Set<string>([
-  'matter_ref',
-  'matter',
-  'match_tags',
-  'q',
-  'platform',
-  'supply',
-  'l4',
-  'asset_kind',
-  'biz_domain',
-  'problem_family',
-  'plan_tier',
+  'matter_ref', 'matter', 'match_tags', 'q', 'platform', 'supply', 'l4',
+  'asset_kind', 'biz_domain', 'problem_family', 'plan_tier',
+  'skill_layer', 'seat_role', 'category',
 ]);
-
-const ALLOWED_PLAN_TIERS = new Set<string>([
-  'all',
-  'free',
-  'pro',
-  'pro_plus',
-  'ultra',
-]);
-
-const ALLOWED_PLATFORMS = new Set<string>([
-  'amazon',
-  'shopify',
-  'tiktok_shop',
-  'meta_cross',
-]);
-
-const ALLOWED_SUPPLY = new Set<string>([
-  'runnable',
-  'preparing',
-  'explicit_gap',
-]);
-
+const ALLOWED_SKILL_LAYERS = new Set<string>(['all', 'atomic', 'role', 'channel_market', 'composite', 'category']);
+const ALLOWED_CATEGORIES = new Set<string>(['3c_electronics', 'bulky_home', 'beauty_personal_care', 'kids_pets', 'apparel_footwear', 'general']);
+const ALLOWED_PLAN_TIERS = new Set<string>(['all', 'free', 'pro', 'pro_plus', 'ultra']);
+const ALLOWED_PLATFORMS = new Set<string>(['amazon', 'shopify', 'tiktok_shop', 'meta_cross']);
+const ALLOWED_SUPPLY = new Set<string>(['runnable', 'preparing', 'explicit_gap']);
 const ALLOWED_TIERS = new Set<string>(['L0', 'L1', 'L2', 'L3', 'L4']);
+const ALLOWED_KINDS = new Set<string>(['workflow', 'workbench', 'skill', 'knowledge_base', 'extension_package', 'tool_service']);
 
-const ALLOWED_KINDS = new Set<string>([
-  'workflow',
-  'workbench',
-  'skill',
-  'knowledge_base',
-  'extension_package',
-  'tool_service',
-]);
+const SEAT_ROLE_SLUG_RE = /^[a-z0-9][a-z0-9-]{1,62}$/;
+const FORBIDDEN_SEAT_ROLE_RE = /^(?:agt|mgt|ext|specialist-seat)(?:[-_0-9]|$)/i;
+
+export function sanitizePublicSeatRoleParam(raw: string | null | undefined): string | null {
+  if (typeof raw !== 'string') return null;
+  const trimmed = raw.trim();
+  if (!trimmed || FORBIDDEN_SEAT_ROLE_RE.test(trimmed)) return null;
+  return SEAT_ROLE_SLUG_RE.test(trimmed) ? trimmed : null;
+}
+
+function pickAllowedParam<T extends string>(
+  params: URLSearchParams,
+  cleanParams: URLSearchParams,
+  key: string,
+  allowed: ReadonlySet<string>,
+  normalize = false,
+): { readonly value: T | null; readonly sanitized: boolean } {
+  const raw = params.get(key);
+  if (raw === null) return { value: null, sanitized: false };
+  const candidate = normalize ? raw.trim().toLowerCase() : raw;
+  if (!candidate || !allowed.has(candidate)) return { value: null, sanitized: true };
+  cleanParams.set(key, candidate);
+  return { value: candidate as T, sanitized: normalize && candidate !== raw };
+}
 
 export function parseMatterRefToken(
   raw: string | null | undefined,
@@ -100,6 +103,9 @@ export interface ParsedDiscoverUrlResult {
   readonly bizDomainId: number | null;
   readonly problemFamilyId: string | null;
   readonly planTier: PlanTierFilterKey;
+  readonly skillLayer: SkillLayerFilterKey;
+  readonly seatRole: string | null;
+  readonly category: string | null;
   readonly cleanedSearch: string;
   readonly didSanitize: boolean;
 }
@@ -176,89 +182,59 @@ export function parseAndSanitizeDiscoverSearch(
     cleanParams.set('q', query);
   }
 
-  const rawPlatform = params.get('platform');
-  const platform =
-    rawPlatform && ALLOWED_PLATFORMS.has(rawPlatform)
-      ? (rawPlatform as MarketplacePlatformKey)
-      : null;
-  if (rawPlatform !== null && !platform) {
+  const pPlat = pickAllowedParam<MarketplacePlatformKey>(params, cleanParams, 'platform', ALLOWED_PLATFORMS);
+  const pSupply = pickAllowedParam<DeclaredSupplyState>(params, cleanParams, 'supply', ALLOWED_SUPPLY);
+  const pTier = pickAllowedParam<ActionTierLevel>(params, cleanParams, 'l4', ALLOWED_TIERS);
+  const pKind = pickAllowedParam<AssetKind>(params, cleanParams, 'asset_kind', ALLOWED_KINDS);
+  const pCat = pickAllowedParam<string>(params, cleanParams, 'category', ALLOWED_CATEGORIES, true);
+  if (pPlat.sanitized || pSupply.sanitized || pTier.sanitized || pKind.sanitized || pCat.sanitized) {
     didSanitize = true;
-  } else if (platform) {
-    cleanParams.set('platform', platform);
-  }
-
-  const rawSupply = params.get('supply');
-  const supply =
-    rawSupply && ALLOWED_SUPPLY.has(rawSupply)
-      ? (rawSupply as DeclaredSupplyState)
-      : null;
-  if (rawSupply !== null && !supply) {
-    didSanitize = true;
-  } else if (supply) {
-    cleanParams.set('supply', supply);
-  }
-
-  const rawTier = params.get('l4');
-  const actionTier =
-    rawTier && ALLOWED_TIERS.has(rawTier)
-      ? (rawTier as ActionTierLevel)
-      : null;
-  if (rawTier !== null && !actionTier) {
-    didSanitize = true;
-  } else if (actionTier) {
-    cleanParams.set('l4', actionTier);
-  }
-
-  const rawKind = params.get('asset_kind');
-  const assetKind =
-    rawKind && ALLOWED_KINDS.has(rawKind) ? (rawKind as AssetKind) : null;
-  if (rawKind !== null && !assetKind) {
-    didSanitize = true;
-  } else if (assetKind) {
-    cleanParams.set('asset_kind', assetKind);
   }
 
   const rawBizDomain = params.get('biz_domain');
   const bizDomainId = parseStrictBizDomainId(rawBizDomain);
-  if (rawBizDomain !== null && bizDomainId === null) {
-    didSanitize = true;
-  } else if (bizDomainId !== null) {
-    cleanParams.set('biz_domain', String(bizDomainId));
-  }
+  if (rawBizDomain !== null && bizDomainId === null) didSanitize = true;
+  else if (bizDomainId !== null) cleanParams.set('biz_domain', String(bizDomainId));
 
   const rawPf = params.get('problem_family');
-  const problemFamilyId =
-    rawPf && /^pf-[a-z0-9-]+$/.test(rawPf) ? rawPf : null;
-  if (rawPf !== null && !problemFamilyId) {
-    didSanitize = true;
-  } else if (problemFamilyId) {
-    cleanParams.set('problem_family', problemFamilyId);
-  }
+  const problemFamilyId = rawPf && /^pf-[a-z0-9-]+$/.test(rawPf) ? rawPf : null;
+  if (rawPf !== null && !problemFamilyId) didSanitize = true;
+  else if (problemFamilyId) cleanParams.set('problem_family', problemFamilyId);
 
   const rawPlanTier = params.get('plan_tier');
-  const normalizedPlanTier = rawPlanTier?.trim().toLowerCase() ?? '';
+  const normPlanTier = rawPlanTier?.trim().toLowerCase() ?? '';
   const planTier: PlanTierFilterKey =
-    normalizedPlanTier && ALLOWED_PLAN_TIERS.has(normalizedPlanTier)
-      ? (normalizedPlanTier as PlanTierFilterKey)
-      : 'all';
-  if (rawPlanTier !== null && !ALLOWED_PLAN_TIERS.has(normalizedPlanTier)) {
-    didSanitize = true;
-  } else if (planTier !== 'all') {
-    cleanParams.set('plan_tier', planTier);
-  }
+    normPlanTier && ALLOWED_PLAN_TIERS.has(normPlanTier) ? (normPlanTier as PlanTierFilterKey) : 'all';
+  if (rawPlanTier !== null && !ALLOWED_PLAN_TIERS.has(normPlanTier)) didSanitize = true;
+  else if (planTier !== 'all') cleanParams.set('plan_tier', planTier);
+
+  const rawSkillLayer = params.get('skill_layer');
+  const normSkillLayer = rawSkillLayer?.trim().toLowerCase() ?? '';
+  const skillLayer: SkillLayerFilterKey =
+    normSkillLayer && ALLOWED_SKILL_LAYERS.has(normSkillLayer) ? (normSkillLayer as SkillLayerFilterKey) : 'all';
+  if (rawSkillLayer !== null && !ALLOWED_SKILL_LAYERS.has(normSkillLayer)) didSanitize = true;
+  else if (skillLayer !== 'all') cleanParams.set('skill_layer', skillLayer);
+
+  const rawSeatRole = params.get('seat_role');
+  const seatRole = sanitizePublicSeatRoleParam(rawSeatRole);
+  if (rawSeatRole !== null && (!seatRole || seatRole !== rawSeatRole)) didSanitize = true;
+  if (seatRole) cleanParams.set('seat_role', seatRole);
 
   const serialized = cleanParams.toString();
   return {
     matterRef,
     matchTags: validTags,
     query,
-    platform,
-    supply,
-    actionTier,
-    assetKind,
+    platform: pPlat.value,
+    supply: pSupply.value,
+    actionTier: pTier.value,
+    assetKind: pKind.value,
     bizDomainId,
     problemFamilyId,
     planTier,
+    skillLayer,
+    seatRole,
+    category: pCat.value,
     cleanedSearch: serialized ? `?${serialized}` : '',
     didSanitize,
   };
@@ -281,6 +257,10 @@ export interface SourcingFunnelState {
   readonly selectedTaskKeyword: string | null;
   readonly selectedAssetKinds: readonly AssetKind[];
   readonly selectedPlanTier: PlanTierFilterKey;
+  readonly selectedSkillLayer: SkillLayerFilterKey;
+  readonly selectedSeatRole: string | null;
+  readonly selectedCategory: string | null;
+  readonly activeArmingAxis: ArmingAxisKey;
   readonly page: number;
   hydrateFromUrlSearch: (rawSearch: string) => ParsedDiscoverUrlResult;
   setMatterContext: (rawRef: string | null, rawTags?: readonly string[]) => void;
@@ -296,6 +276,10 @@ export interface SourcingFunnelState {
   selectBizDomain: (domainId: number | null, taskKeyword?: string | null) => void;
   toggleAssetKind: (kind: AssetKind) => void;
   selectPlanTier: (tier: PlanTierFilterKey) => void;
+  selectSkillLayer: (layer: SkillLayerFilterKey) => void;
+  selectSeatRole: (roleSlug: string | null) => void;
+  selectCategory: (category: string | null) => void;
+  setActiveArmingAxis: (axis: ArmingAxisKey) => void;
   setPage: (nextPage: number) => void;
   resetFilters: () => void;
 }
@@ -314,6 +298,10 @@ export const useSourcingFunnelStore = create<SourcingFunnelState>((set, get) => 
   selectedTaskKeyword: null,
   selectedAssetKinds: [],
   selectedPlanTier: 'all',
+  selectedSkillLayer: 'all',
+  selectedSeatRole: null,
+  selectedCategory: null,
+  activeArmingAxis: 'scenario',
   page: 1,
 
   hydrateFromUrlSearch(rawSearch) {
@@ -331,6 +319,9 @@ export const useSourcingFunnelStore = create<SourcingFunnelState>((set, get) => 
       selectedProblemFamilyId: parsed.problemFamilyId,
       selectedTaskKeyword: null,
       selectedPlanTier: parsed.planTier,
+      selectedSkillLayer: parsed.skillLayer,
+      selectedSeatRole: parsed.seatRole,
+      selectedCategory: parsed.category,
       page: 1,
     });
     return parsed;
@@ -468,6 +459,30 @@ export const useSourcingFunnelStore = create<SourcingFunnelState>((set, get) => 
     set({ selectedPlanTier: tier, page: 1 });
   },
 
+  selectSkillLayer(layer) {
+    set({ selectedSkillLayer: layer, page: 1 });
+  },
+
+  selectSeatRole(roleSlug) {
+    const clean = sanitizePublicSeatRoleParam(roleSlug);
+    set((state) => ({
+      selectedSeatRole: clean && state.selectedSeatRole === clean ? null : clean,
+      page: 1,
+    }));
+  },
+
+  selectCategory(category) {
+    const clean = category && ALLOWED_CATEGORIES.has(category) ? category : null;
+    set((state) => ({
+      selectedCategory: clean && state.selectedCategory === clean ? null : clean,
+      page: 1,
+    }));
+  },
+
+  setActiveArmingAxis(axis) {
+    set({ activeArmingAxis: axis });
+  },
+
   setPage(nextPage) {
     set({ page: Math.max(1, Math.trunc(nextPage)) });
   },
@@ -483,6 +498,9 @@ export const useSourcingFunnelStore = create<SourcingFunnelState>((set, get) => 
       selectedTaskKeyword: null,
       selectedAssetKinds: [],
       selectedPlanTier: 'all',
+      selectedSkillLayer: 'all',
+      selectedSeatRole: null,
+      selectedCategory: null,
       matchTags: [],
       page: 1,
     });

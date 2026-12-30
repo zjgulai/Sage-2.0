@@ -1,10 +1,10 @@
 'use client';
 
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import {
-  fetchCatalogWithFallback,
   filterCatalogAssets,
+  searchCatalogPage,
   SYNTHETIC_CATALOG_ITEMS,
   type ActionTierLevel,
   type CatalogAssetDto,
@@ -19,36 +19,36 @@ import { SIX_ASSET_CLASSES, TEN_BUSINESS_DOMAINS } from '@/lib/taxonomy-data';
 import { PLAN_TIER_FILTER_KEYS } from '@/lib/skill-starter-packs';
 import { DISCOVER_MESSAGES } from '@/locales/discover.messages';
 import { CapabilityCard } from '@/components/catalog/CapabilityCard';
-import { SkillStarterPacksSection } from '@/components/catalog/SkillStarterPacksSection';
 import { StickyCompareDock } from '@/components/catalog/StickyCompareDock';
+import { ThreeAxisArmingSection } from '@/components/catalog/ThreeAxisArmingSection';
 import { SourcingContextBanner } from '@/components/funnel/SourcingContextBanner';
 import { TabbedFacetNavigator } from '@/components/funnel/TabbedFacetNavigator';
 import { ZeroResultGapCard } from '@/components/funnel/ZeroResultGapCard';
 import { Numeric } from '@/components/ui/Numeric';
 import { StatusBadge } from '@/components/ui/Primitives';
 import { useCompareDockStore } from '@/stores/useCompareDockStore';
+import { useSessionAccountStore } from '@/stores/useSessionAccountStore';
 import { useShellUiStore } from '@/stores/useShellUiStore';
 import { useSourcingFunnelStore } from '@/stores/useSourcingFunnelStore';
 
 const PLATFORM_KEYS: readonly MarketplacePlatformKey[] = [
-  'amazon',
-  'shopify',
-  'tiktok_shop',
-  'meta_cross',
+  'amazon', 'shopify', 'tiktok_shop', 'meta_cross',
 ];
-
 const SUPPLY_KEYS: readonly DeclaredSupplyState[] = [
-  'runnable',
-  'preparing',
-  'explicit_gap',
+  'runnable', 'preparing', 'explicit_gap',
 ];
-
 const TIER_KEYS: readonly Exclude<ActionTierLevel, 'L0'>[] = [
-  'L1',
-  'L2',
-  'L3',
-  'L4',
+  'L1', 'L2', 'L3', 'L4',
 ];
+const LIVE_PAGE_SIZE = 24;
+
+function computeInitialKindCounts(): Record<string, number> {
+  const counts: Record<string, number> = {};
+  for (const item of SYNTHETIC_CATALOG_ITEMS) {
+    counts[item.asset_kind] = (counts[item.asset_kind] ?? 0) + 1;
+  }
+  return counts;
+}
 
 export { filterCatalogAssets };
 
@@ -60,26 +60,24 @@ export function DiscoverCatalogView({
   const dict = pickLocale(DISCOVER_MESSAGES, locale);
   const openCmdK = useShellUiStore((s) => s.openCmdK);
   const compareCount = useCompareDockStore((s) => s.items.length);
+  const activeAccountId = useSessionAccountStore((s) => s.activeAccountId);
 
   const query = useSourcingFunnelStore((s) => s.query);
   const matchTags = useSourcingFunnelStore((s) => s.matchTags);
   const selectedPlatforms = useSourcingFunnelStore((s) => s.selectedPlatforms);
-  const selectedSupplyStates = useSourcingFunnelStore(
-    (s) => s.selectedSupplyStates,
-  );
+  const selectedSupplyStates = useSourcingFunnelStore((s) => s.selectedSupplyStates);
   const selectedActionTiers = useSourcingFunnelStore((s) => s.selectedActionTiers);
-  const selectedProblemFamilyId = useSourcingFunnelStore(
-    (s) => s.selectedProblemFamilyId,
-  );
+  const selectedProblemFamilyId = useSourcingFunnelStore((s) => s.selectedProblemFamilyId);
   const selectedBizDomainId = useSourcingFunnelStore((s) => s.selectedBizDomainId);
   const selectedTaskKeyword = useSourcingFunnelStore((s) => s.selectedTaskKeyword);
   const selectedAssetKinds = useSourcingFunnelStore((s) => s.selectedAssetKinds);
   const selectedPlanTier = useSourcingFunnelStore((s) => s.selectedPlanTier);
+  const selectedSkillLayer = useSourcingFunnelStore((s) => s.selectedSkillLayer);
+  const selectedSeatRole = useSourcingFunnelStore((s) => s.selectedSeatRole);
+  const selectedCategory = useSourcingFunnelStore((s) => s.selectedCategory);
   const page = useSourcingFunnelStore((s) => s.page);
 
-  const hydrateFromUrlSearch = useSourcingFunnelStore(
-    (s) => s.hydrateFromUrlSearch,
-  );
+  const hydrateFromUrlSearch = useSourcingFunnelStore((s) => s.hydrateFromUrlSearch);
   const setQuery = useSourcingFunnelStore((s) => s.setQuery);
   const togglePlatform = useSourcingFunnelStore((s) => s.togglePlatform);
   const toggleSupplyState = useSourcingFunnelStore((s) => s.toggleSupplyState);
@@ -87,16 +85,27 @@ export function DiscoverCatalogView({
   const toggleAssetKind = useSourcingFunnelStore((s) => s.toggleAssetKind);
   const selectBizDomain = useSourcingFunnelStore((s) => s.selectBizDomain);
   const selectPlanTier = useSourcingFunnelStore((s) => s.selectPlanTier);
+  const selectSkillLayer = useSourcingFunnelStore((s) => s.selectSkillLayer);
+  const selectSeatRole = useSourcingFunnelStore((s) => s.selectSeatRole);
+  const selectCategory = useSourcingFunnelStore((s) => s.selectCategory);
   const setPage = useSourcingFunnelStore((s) => s.setPage);
   const resetFilters = useSourcingFunnelStore((s) => s.resetFilters);
 
-  const [catalogItems, setCatalogItems] =
-    useState<readonly CatalogAssetDto[]>(SYNTHETIC_CATALOG_ITEMS);
-  const [sourceState, setSourceState] =
-    useState<CatalogDataSourceState>('synthetic_snapshot');
-  const [fallbackNotice, setFallbackNotice] =
-    useState<CatalogFallbackNotice | null>(null);
   const [isMobileViewport, setIsMobileViewport] = useState(false);
+  const [debouncedQuery, setDebouncedQuery] = useState(query);
+  const [pagedItems, setPagedItems] = useState<readonly CatalogAssetDto[]>(() =>
+    SYNTHETIC_CATALOG_ITEMS.slice(0, 12),
+  );
+  const [sourceState, setSourceState] = useState<CatalogDataSourceState>('synthetic_snapshot');
+  const [fallbackNotice, setFallbackNotice] = useState<CatalogFallbackNotice | null>(null);
+  const [totalItems, setTotalItems] = useState<number>(SYNTHETIC_CATALOG_ITEMS.length);
+  const [totalPages, setTotalPages] = useState<number>(Math.max(1, Math.ceil(SYNTHETIC_CATALOG_ITEMS.length / 12)));
+  const [summaryTotal, setSummaryTotal] = useState<number>(SYNTHETIC_CATALOG_ITEMS.length);
+  const [summaryByKind, setSummaryByKind] = useState<Readonly<Record<string, number>>>(() =>
+    computeInitialKindCounts(),
+  );
+  const [isSearching, setIsSearching] = useState(false);
+  const requestSeqRef = useRef(0);
 
   // Whitelist URL parsing + replaceState cleanup on initial client mount
   useEffect(() => {
@@ -107,31 +116,21 @@ export function DiscoverCatalogView({
     }
   }, [hydrateFromUrlSearch]);
 
-  // Deep link `/pages/store.html#apply` → `/store/#apply` (and `/store/en/#apply`):
-  // align the target after hydration and on same-page hash navigation.
+  // Deep link `/pages/store.html#apply` -> `/store/#apply`
   useEffect(() => {
     const alignApplyAnchor = (): void => {
-      if (window.location.hash !== '#apply') {
-        return;
-      }
+      if (window.location.hash !== '#apply') return;
       const target = document.getElementById('apply');
-      if (!target) {
-        return;
-      }
+      if (!target) return;
       const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-      target.scrollIntoView({
-        behavior: reduced ? 'auto' : 'smooth',
-        block: 'start',
-      });
+      target.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'start' });
     };
     alignApplyAnchor();
     window.addEventListener('hashchange', alignApplyAnchor);
-    return () => {
-      window.removeEventListener('hashchange', alignApplyAnchor);
-    };
+    return () => window.removeEventListener('hashchange', alignApplyAnchor);
   }, []);
 
-  // Responsive page size: Desktop = 12 items/page, Mobile (<768px) = 6 items/page
+  // Responsive offline fallback page size: Desktop = 12/page, Mobile (<768px) = 6/page
   useEffect(() => {
     const mq = window.matchMedia('(max-width: 767px)');
     const apply = (): void => setIsMobileViewport(mq.matches);
@@ -140,26 +139,30 @@ export function DiscoverCatalogView({
     return () => mq.removeEventListener('change', apply);
   }, []);
 
-  // Fetch live /api/store/v1/catalog with deterministic synthetic baseline fallback
+  // 220 ms search debounce
   useEffect(() => {
-    let active = true;
-    void fetchCatalogWithFallback(locale).then((res) => {
-      if (!active) {
-        return;
-      }
-      setSourceState(res.source);
-      setCatalogItems(res.items);
-      setFallbackNotice(res.fallbackNotice ?? null);
-    });
-    return () => {
-      active = false;
-    };
-  }, [locale]);
+    if (!query.trim()) {
+      setDebouncedQuery('');
+      return;
+    }
+    const timer = window.setTimeout(() => setDebouncedQuery(query), 220);
+    return () => window.clearTimeout(timer);
+  }, [query]);
 
-  const filteredItems = useMemo(
-    () =>
-      filterCatalogAssets(catalogItems, {
-        query,
+  const offlinePageSize = isMobileViewport ? 6 : 12;
+
+  // Server-paged search with requestSeq + AbortController race guard
+  useEffect(() => {
+    const seq = ++requestSeqRef.current;
+    const controller = new AbortController();
+    setIsSearching(true);
+    void searchCatalogPage(
+      {
+        locale,
+        page,
+        pageSize: LIVE_PAGE_SIZE,
+        offlinePageSize,
+        query: debouncedQuery,
         matchTags,
         selectedPlatforms,
         selectedSupplyStates,
@@ -169,52 +172,60 @@ export function DiscoverCatalogView({
         selectedTaskKeyword,
         selectedAssetKinds,
         selectedPlanTier,
-      }),
-    [
-      catalogItems,
-      query,
-      matchTags,
-      selectedPlatforms,
-      selectedSupplyStates,
-      selectedActionTiers,
-      selectedProblemFamilyId,
-      selectedBizDomainId,
-      selectedTaskKeyword,
-      selectedAssetKinds,
-      selectedPlanTier,
-    ],
-  );
-
-  const kindCounts = useMemo(() => {
-    const counts: Record<AssetKind, number> = {
-      workflow: 0,
-      workbench: 0,
-      skill: 0,
-      knowledge_base: 0,
-      extension_package: 0,
-      tool_service: 0,
+        selectedSkillLayer,
+        selectedSeatRole,
+        selectedCategory,
+      },
+      { signal: controller.signal },
+    )
+      .then((res) => {
+        if (seq !== requestSeqRef.current) return;
+        setSourceState(res.source);
+        setFallbackNotice(res.fallbackNotice);
+        setPagedItems(res.items);
+        setTotalItems(res.totalItems);
+        setTotalPages(Math.max(1, res.totalPages));
+        setSummaryTotal(res.summaryTotal);
+        setSummaryByKind(
+          Object.keys(res.summaryByKind).length > 0 ? res.summaryByKind : res.facets.by_kind,
+        );
+        setIsSearching(false);
+      })
+      .catch(() => {
+        if (seq === requestSeqRef.current) setIsSearching(false);
+      });
+    return () => {
+      controller.abort();
     };
-    for (const item of catalogItems) {
-      counts[item.asset_kind] = (counts[item.asset_kind] ?? 0) + 1;
-    }
-    return counts;
-  }, [catalogItems]);
+  }, [
+    locale,
+    activeAccountId,
+    page,
+    offlinePageSize,
+    debouncedQuery,
+    matchTags,
+    selectedPlatforms,
+    selectedSupplyStates,
+    selectedActionTiers,
+    selectedProblemFamilyId,
+    selectedBizDomainId,
+    selectedTaskKeyword,
+    selectedAssetKinds,
+    selectedPlanTier,
+    selectedSkillLayer,
+    selectedSeatRole,
+    selectedCategory,
+  ]);
 
   const inSupplyMatchCount = useMemo(
     () =>
-      filteredItems.filter(
+      pagedItems.filter(
         (item) => item.declared_supply_state !== 'explicit_gap',
       ).length,
-    [filteredItems],
+    [pagedItems],
   );
 
-  const pageSize = isMobileViewport ? 6 : 12;
-  const totalPages = Math.max(1, Math.ceil(filteredItems.length / pageSize));
-  const safePage = Math.min(page, totalPages);
-  const pagedItems = useMemo(() => {
-    const start = (safePage - 1) * pageSize;
-    return filteredItems.slice(start, start + pageSize);
-  }, [filteredItems, safePage, pageSize]);
+  const safePage = Math.min(page, Math.max(1, totalPages));
 
   const hasActiveFilters =
     query.trim().length > 0 ||
@@ -226,18 +237,23 @@ export function DiscoverCatalogView({
     selectedBizDomainId !== null ||
     selectedTaskKeyword !== null ||
     selectedAssetKinds.length > 0 ||
-    selectedPlanTier !== 'all';
+    selectedPlanTier !== 'all' ||
+    selectedSkillLayer !== 'all' ||
+    selectedSeatRole !== null ||
+    selectedCategory !== null;
 
   const showZeroWave1ReserveCatch =
-    filteredItems.length === 0 ||
-    (query.trim().length > 0 && inSupplyMatchCount === 0);
+    !isSearching &&
+    (pagedItems.length === 0 ||
+      (debouncedQuery.trim().length > 0 && inSupplyMatchCount === 0));
+
+  const categoryLabelMap: Readonly<Record<string, string>> = dict.cards.categoryLabels;
+  const skillLayerLabelMap: Readonly<Record<string, string>> = dict.cards.skillLayerLabels;
 
   return (
     <div className={`space-y-4 ${compareCount > 0 ? 'pb-24' : ''}`}>
-      {/* ① SourcingContextBanner (Whitelist ?matter_ref=M-204 & ?match_tags= max 3) */}
       <SourcingContextBanner locale={locale} />
 
-      {/* Compact First-Viewport Hero + Pinned Search + Quick Filters */}
       <section className="rounded-xl border border-border bg-hero-surface p-4 text-hero-text shadow-apple-md sm:p-6">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <span className="inline-flex items-center rounded-full border border-on-surface-muted/30 bg-on-surface/10 px-2.5 py-0.5 text-[11px] font-medium text-hero-muted">
@@ -279,11 +295,8 @@ export function DiscoverCatalogView({
           {dict.funnel.subtitle}
         </p>
 
-        {/* Pinned Main Search Box with Clear × and ⌘K Hint */}
         <div className="mt-3.5 flex items-center gap-2 rounded-full border border-on-surface-muted/35 bg-surface px-3.5 py-1.5 text-on-surface shadow-apple-sm">
-          <span aria-hidden="true" className="text-xs text-on-surface-muted">
-            ⌕
-          </span>
+          <span aria-hidden="true" className="text-xs text-on-surface-muted">⌕</span>
           <input
             type="search"
             value={query}
@@ -311,11 +324,8 @@ export function DiscoverCatalogView({
           </button>
         </div>
 
-        {/* Platform + Supply State + L4 Action Tier Quick Filter Strip */}
         <div className="mt-3 flex flex-wrap items-center gap-1.5 text-[11px]">
-          <span className="mr-0.5 text-hero-muted">
-            {dict.funnel.filterPlatformLabel}:
-          </span>
+          <span className="mr-0.5 text-hero-muted">{dict.funnel.filterPlatformLabel}:</span>
           {PLATFORM_KEYS.map((pk) => {
             const active = selectedPlatforms.includes(pk);
             return (
@@ -334,9 +344,7 @@ export function DiscoverCatalogView({
             );
           })}
 
-          <span className="ml-2 mr-0.5 text-hero-muted">
-            {dict.funnel.filterSupplyLabel}:
-          </span>
+          <span className="ml-2 mr-0.5 text-hero-muted">{dict.funnel.filterSupplyLabel}:</span>
           {SUPPLY_KEYS.map((sk) => {
             const active = selectedSupplyStates.includes(sk);
             return (
@@ -355,9 +363,7 @@ export function DiscoverCatalogView({
             );
           })}
 
-          <span className="ml-2 mr-0.5 text-hero-muted">
-            {dict.funnel.filterTierLabel}:
-          </span>
+          <span className="ml-2 mr-0.5 text-hero-muted">{dict.funnel.filterTierLabel}:</span>
           {TIER_KEYS.map((tk) => {
             const active = selectedActionTiers.includes(tk);
             return (
@@ -388,10 +394,8 @@ export function DiscoverCatalogView({
         </div>
       </section>
 
-      {/* ② TabbedFacetNavigator (4 Collapsible Dimensions, Default Collapsed for Above-the-Fold Cards) */}
       <TabbedFacetNavigator locale={locale} />
 
-      {/* Live Per-Kind Asset Count Pills Bar */}
       <div
         role="group"
         aria-label={dict.cards.kindFilterAria}
@@ -402,9 +406,7 @@ export function DiscoverCatalogView({
           type="button"
           aria-pressed={selectedAssetKinds.length === 0}
           onClick={() => {
-            for (const kind of selectedAssetKinds) {
-              toggleAssetKind(kind);
-            }
+            for (const kind of selectedAssetKinds) toggleAssetKind(kind);
           }}
           className={`inline-flex min-h-[32px] items-center gap-1.5 rounded-full border px-3 py-1 font-medium spring-transition ${
             selectedAssetKinds.length === 0
@@ -413,7 +415,7 @@ export function DiscoverCatalogView({
           }`}
         >
           <span>{dict.cards.kindAllLabel}</span>
-          <Numeric value={catalogItems.length} mono />
+          <Numeric value={summaryTotal} mono />
         </button>
         {SIX_ASSET_CLASSES.map((cls) => {
           const active = selectedAssetKinds.includes(cls.kind);
@@ -431,13 +433,12 @@ export function DiscoverCatalogView({
               }`}
             >
               <span>{locale === 'en' ? cls.labelEn : cls.labelZh}</span>
-              <Numeric value={kindCounts[cls.kind]} mono />
+              <Numeric value={summaryByKind[cls.kind] ?? 0} mono />
             </button>
           );
         })}
       </div>
 
-      {/* Subscription Tier & Business Scenario Domain Quick Pills */}
       <div className="space-y-2">
         <div
           role="group"
@@ -445,9 +446,7 @@ export function DiscoverCatalogView({
           data-plan-tier-pills="true"
           className="flex flex-wrap items-center gap-1.5 text-xs"
         >
-          <span className="mr-0.5 text-[11px] text-on-surface-muted">
-            {dict.cards.planTierFilterLabel}:
-          </span>
+          <span className="mr-0.5 text-[11px] text-on-surface-muted">{dict.cards.planTierFilterLabel}:</span>
           {PLAN_TIER_FILTER_KEYS.map((tier) => {
             const active = selectedPlanTier === tier;
             return (
@@ -475,9 +474,7 @@ export function DiscoverCatalogView({
           data-biz-domain-pills="true"
           className="flex flex-wrap items-center gap-1.5 text-xs"
         >
-          <span className="mr-0.5 text-[11px] text-on-surface-muted">
-            {dict.cards.domainFilterLabel}:
-          </span>
+          <span className="mr-0.5 text-[11px] text-on-surface-muted">{dict.cards.domainFilterLabel}:</span>
           <button
             type="button"
             aria-pressed={selectedBizDomainId === null}
@@ -510,12 +507,45 @@ export function DiscoverCatalogView({
             );
           })}
         </div>
+
+        {(selectedSeatRole || selectedCategory || selectedSkillLayer !== 'all') && (
+          <div data-active-kilo-filters="true" className="flex flex-wrap items-center gap-1.5 text-xs">
+            {selectedSeatRole && (
+              <button
+                type="button"
+                onClick={() => selectSeatRole(null)}
+                className="inline-flex min-h-[28px] items-center gap-1.5 rounded-full border border-primary bg-surface-tint px-3 py-0.5 font-medium text-primary-text"
+              >
+                <span>{dict.cards.activeSeatRolePrefix}: {selectedSeatRole}</span>
+                <span aria-hidden="true">×</span>
+              </button>
+            )}
+            {selectedCategory && (
+              <button
+                type="button"
+                onClick={() => selectCategory(null)}
+                className="inline-flex min-h-[28px] items-center gap-1.5 rounded-full border border-primary bg-surface-tint px-3 py-0.5 font-medium text-primary-text"
+              >
+                <span>{dict.cards.activeCategoryPrefix}: {categoryLabelMap[selectedCategory] ?? selectedCategory}</span>
+                <span aria-hidden="true">×</span>
+              </button>
+            )}
+            {selectedSkillLayer !== 'all' && (
+              <button
+                type="button"
+                onClick={() => selectSkillLayer('all')}
+                className="inline-flex min-h-[28px] items-center gap-1.5 rounded-full border border-primary bg-surface-tint px-3 py-0.5 font-medium text-primary-text"
+              >
+                <span>{dict.cards.activeSkillLayerPrefix}: {skillLayerLabelMap[selectedSkillLayer] ?? selectedSkillLayer}</span>
+                <span aria-hidden="true">×</span>
+              </button>
+            )}
+          </div>
+        )}
       </div>
 
-      {/* 8 Scenario Skill Starter Packs */}
-      <SkillStarterPacksSection locale={locale} catalogItems={catalogItems} />
+      <ThreeAxisArmingSection locale={locale} />
 
-      {/* ③ Search 0-Result Intelligent Wave 2 Reserve Catch Card */}
       {showZeroWave1ReserveCatch && (
         <ZeroResultGapCard
           locale={locale}
@@ -525,7 +555,10 @@ export function DiscoverCatalogView({
         />
       )}
 
-      {/* ④ Paginated Capability Cards Grid (Desktop 12/page, Mobile 6/page) */}
+      {isSearching && (
+        <p role="status" className="text-xs text-on-surface-muted">{dict.cards.loadingCatalogHint}</p>
+      )}
+
       {pagedItems.length > 0 && (
         <section aria-label={dict.funnel.eyebrow} className="space-y-4">
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
@@ -534,27 +567,20 @@ export function DiscoverCatalogView({
             ))}
           </div>
 
-          {/* Linked Pagination Bar */}
           <nav
             aria-label={dict.cards.paginationAria}
             className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-border bg-surface px-4 py-2.5 text-xs"
           >
             <div className="text-on-surface-muted tabular-nums">
               {dict.cards.paginationSummaryPrefix}{' '}
-              <Numeric
-                value={safePage}
-                className="font-semibold text-on-surface"
-              />{' '}
+              <Numeric value={safePage} className="font-semibold text-on-surface" />{' '}
               {dict.cards.paginationSummaryMid}{' '}
               <Numeric value={totalPages} />{' '}
               {dict.cards.paginationSummarySuffix}{' '}
-              <Numeric
-                value={filteredItems.length}
-                className="font-semibold text-on-surface"
-              />{' '}
+              <Numeric value={totalItems} className="font-semibold text-on-surface" />{' '}
               {dict.cards.paginationItemsUnit}
               <span className="ml-2 hidden sm:inline">
-                ({dict.cards.pageSizeHintDesktop})
+                ({sourceState === 'live_api' ? dict.cards.pageSizeHintLive : dict.cards.pageSizeHintDesktop})
               </span>
             </div>
 
@@ -580,7 +606,6 @@ export function DiscoverCatalogView({
         </section>
       )}
 
-      {/* ⑤ Requirement intake / application deep-link target (#apply) */}
       <section
         id="apply"
         data-store-apply="true"
@@ -588,10 +613,7 @@ export function DiscoverCatalogView({
         className="scroll-mt-24 rounded-xl border border-border bg-surface p-5 text-on-surface sm:p-6"
       >
         <p className="text-xs font-medium text-primary-text">{dict.apply.eyebrow}</p>
-        <h2
-          id="store-apply-title"
-          className="mt-1 text-lg font-semibold tracking-tight sm:text-xl"
-        >
+        <h2 id="store-apply-title" className="mt-1 text-lg font-semibold tracking-tight sm:text-xl">
           {dict.apply.title}
         </h2>
         <p className="mt-2 max-w-3xl text-xs leading-relaxed text-on-surface-muted sm:text-sm">
@@ -613,7 +635,6 @@ export function DiscoverCatalogView({
         </div>
       </section>
 
-      {/* ⑥ Sticky Frosted-Glass Compare Dock with Cross-Layer Guard */}
       <StickyCompareDock locale={locale} />
     </div>
   );
