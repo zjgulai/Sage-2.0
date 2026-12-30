@@ -1,0 +1,76 @@
+{
+  "slug": "sw-device-pairing-onboarding-dropoff-audit",
+  "asset_kind": "skill",
+  "pinned_version": "1.0.0",
+  "capability_standard_version": "1.2.0",
+  "engine_interface_version": "skill-cv-v1",
+  "sanbao_bucket": "扩展",
+  "permission_tier": "read_only",
+  "automation_slot": false,
+  "billing_mode": "included_with_workspace",
+  "unit_price_credits": 0,
+  "min_plan_tier": "ultra",
+  "static_supply_state": "preparing",
+  "biz_domain_id": 4,
+  "problem_family": "product_engineering_qa",
+  "interface_l4": "desktop_mount",
+  "skill_layer": "category",
+  "channels": [
+    "amazon",
+    "shopify_dtc"
+  ],
+  "markets": [
+    "DE",
+    "FR",
+    "IT",
+    "ES"
+  ],
+  "category": "3c_electronics",
+  "fixture_ref": "SYN0000101",
+  "clause_prefix": "SKL-BR-215",
+  "name_zh": "智能设备首次配网激活流失诊断清单",
+  "name_en": "Smart Device First-Time Pairing Onboarding Dropoff Audit",
+  "summary_zh": "拆解买家开箱扫描二维码、账号注册到蓝牙配网全流程卡点，量化多语种引导文案与权限弹窗对首日激活率的影响。",
+  "summary_en": "Read-only cross-border operational review for Smart Device First-Time Pairing Onboarding Dropoff Audit, enforcing evidence verification, deterministic calculation boundaries, and actionable next steps.",
+  "graph": {
+    "l2_zh": "智能软硬件与生态体验",
+    "l2_en": "Connected Software & App Ecosystem",
+    "l3_zh": "智能设备首次配网激活流失诊断清单",
+    "l3_en": "Smart Device First-Time Pairing",
+    "l4_zh": "智能设备首次配网激活流失诊断清单",
+    "l4_en": "Smart Device First-Time Pairing Onboarding Dropoff Audit"
+  },
+  "not_done_zh": "仅提供只读诊断与方案建议，不直接修改店铺、广告、ERP 或支付后台配置，缺失关键数据时返回待补数结论。",
+  "not_done_en": "Read-only assessment only; does not modify storefront, advertising, ERP, or settlement settings directly, and halts on missing required inputs.",
+  "delivery": {
+    "seat_id": "AGT-012",
+    "duty_slot_ids": [],
+    "knowledge_evidence_tier": "K1",
+    "half_life_days": 365,
+    "required_calculators": []
+  },
+  "_internal_trace_meta": {
+    "store_id": "ST-215",
+    "ssl_id": "SSL-215",
+    "wp_id": "WP-ST-215",
+    "soul_capability_ids": [
+      "D04-12",
+      "D04-06",
+      "D09-02"
+    ],
+    "batch": "wave_b2_s2",
+    "blueprint_id": "B1B-215",
+    "wave": "wave_b2",
+    "sub_batch": "wave_b2_s2",
+    "source_origin": "constitution_partd_and_regulation",
+    "jtbd_ids": [
+      "W-4.2-03",
+      "W-2.3-01"
+    ],
+    "value_stream_ids": [
+      "BVS-05",
+      "BVS-02"
+    ],
+    "orchestrated_seat_ids": []
+  }
+}

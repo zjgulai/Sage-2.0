@@ -37,7 +37,7 @@
   "not_done_zh": "不自动申请平台备案或购买防伪耗材，不承诺仅凭标签即可百分百杜绝侵权，也不在缺少单件贴标人工与单价报价时低估防伪成本。",
   "not_done_en": "Does not submit brand-registry enrollments, buy label stock autonomously, promise zero counterfeiting, or underestimate tagging costs without unit-labor and sticker quotes.",
   "delivery": {
-    "seat_id": "AGT-047",
+    "seat_id": "AGT-043",
     "duty_slot_ids": [],
     "knowledge_evidence_tier": "K2",
     "half_life_days": 180,

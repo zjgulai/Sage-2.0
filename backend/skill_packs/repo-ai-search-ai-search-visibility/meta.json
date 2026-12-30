@@ -1,0 +1,72 @@
+{
+  "slug": "repo-ai-search-ai-search-visibility",
+  "asset_kind": "skill",
+  "pinned_version": "1.0.0",
+  "capability_standard_version": "1.2.0",
+  "engine_interface_version": "skill-cv-v1",
+  "sanbao_bucket": "扩展",
+  "permission_tier": "read_only",
+  "automation_slot": false,
+  "billing_mode": "included_with_workspace",
+  "unit_price_credits": 0,
+  "min_plan_tier": "ultra",
+  "static_supply_state": "preparing",
+  "biz_domain_id": 4,
+  "problem_family": "storefront_conversion",
+  "interface_l4": "desktop_mount",
+  "skill_layer": "atomic",
+  "channels": [
+    "amazon"
+  ],
+  "markets": "*",
+  "category": "general",
+  "fixture_ref": "SYN0000101",
+  "clause_prefix": "SKL-BR-228",
+  "name_zh": "可审计 AI 导购搜索可见度（AI 搜索可见度）诊断框架",
+  "name_en": "AI Search AI Search Visibility",
+  "summary_zh": "AI 搜索品牌提及/引用准确度诊断、证据预检与合成/L2 验收边界披露模板。",
+  "summary_en": "Read-only cross-border operational review for AI Search AI Search Visibility, enforcing evidence verification, deterministic calculation boundaries, and actionable next steps.",
+  "graph": {
+    "l2_zh": "站内搜索与商品页转化",
+    "l2_en": "Marketplace Search & Listing Conversion",
+    "l3_zh": "可审计 AI 导购搜索可见度（A",
+    "l3_en": "AI Search AI Search",
+    "l4_zh": "可审计 AI 导购搜索可见度（AI 搜索可见度）诊断框架",
+    "l4_en": "AI Search AI Search Visibility"
+  },
+  "not_done_zh": "仅提供只读诊断与方案建议，不直接修改店铺、广告、ERP 或支付后台配置，缺失关键数据时返回待补数结论。",
+  "not_done_en": "Read-only assessment only; does not modify storefront, advertising, ERP, or settlement settings directly, and halts on missing required inputs.",
+  "delivery": {
+    "seat_id": "AGT-022",
+    "duty_slot_ids": [],
+    "knowledge_evidence_tier": "K2",
+    "half_life_days": 180,
+    "required_calculators": [
+      "listing_compliance_threshold"
+    ]
+  },
+  "_internal_trace_meta": {
+    "store_id": "ST-228",
+    "ssl_id": "SSL-228",
+    "wp_id": "WP-ST-228",
+    "soul_capability_ids": [
+      "D04-13",
+      "D09-04",
+      "D02-02",
+      "D06-01"
+    ],
+    "batch": "wave_b2_s2",
+    "blueprint_id": "B1B-228",
+    "wave": "wave_b2",
+    "sub_batch": "wave_b2_s2",
+    "source_origin": "raw_ore_vein4",
+    "jtbd_ids": [
+      "W-1.2-03"
+    ],
+    "value_stream_ids": [
+      "BVS-04",
+      "BVS-07"
+    ],
+    "orchestrated_seat_ids": []
+  }
+}

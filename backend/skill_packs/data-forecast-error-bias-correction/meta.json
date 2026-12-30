@@ -40,7 +40,7 @@
   "not_done_zh": "不自动覆盖 ERP 备货计划或发出采购指令，不拿断货低销期反向惩罚预测模型调低安全库存，也不在缺少历史对照基线时承诺零误差。",
   "not_done_en": "Does not overwrite live replenishment plans or trigger POs, penalize forecasts for stockout-censored lows, or promise zero-error demand predictions.",
   "delivery": {
-    "seat_id": "AGT-046",
+    "seat_id": "AGT-016",
     "duty_slot_ids": [],
     "knowledge_evidence_tier": "K2",
     "half_life_days": 150,

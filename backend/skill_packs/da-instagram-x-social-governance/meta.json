@@ -1,0 +1,72 @@
+{
+  "slug": "da-instagram-x-social-governance",
+  "asset_kind": "skill",
+  "pinned_version": "1.0.0",
+  "capability_standard_version": "1.2.0",
+  "engine_interface_version": "skill-cv-v1",
+  "sanbao_bucket": "扩展",
+  "permission_tier": "read_only",
+  "automation_slot": false,
+  "billing_mode": "included_with_workspace",
+  "unit_price_credits": 0,
+  "min_plan_tier": "ultra",
+  "static_supply_state": "preparing",
+  "biz_domain_id": 2,
+  "problem_family": "video_creative",
+  "interface_l4": "desktop_mount",
+  "skill_layer": "channel_market",
+  "channels": [
+    "tiktok_shop"
+  ],
+  "markets": "*",
+  "category": "apparel_footwear",
+  "fixture_ref": "SYN0000101",
+  "clause_prefix": "SKL-BR-276",
+  "name_zh": "Instagram 与 X 社媒观察与披露隔离契约",
+  "name_en": "Data Governance: Instagram X Social Governance",
+  "summary_zh": "隔离赞助推广与自动化水军，避免达人种草声量与真实消费者口碑混淆。",
+  "summary_en": "Read-only cross-border operational review for Data Governance: Instagram X Social Governance, enforcing evidence verification, deterministic calculation boundaries, and actionable next steps.",
+  "graph": {
+    "l2_zh": "海外达人与联盟分销",
+    "l2_en": "Creator & Affiliate Partnerships",
+    "l3_zh": "Instagram 与 X 社媒",
+    "l3_en": "Data Governance: Instagram X",
+    "l4_zh": "Instagram 与 X 社媒观察与披露隔离契约",
+    "l4_en": "Data Governance: Instagram X Social Governance"
+  },
+  "not_done_zh": "仅提供只读诊断与方案建议，不直接修改店铺、广告、ERP 或支付后台配置，缺失关键数据时返回待补数结论。",
+  "not_done_en": "Read-only assessment only; does not modify storefront, advertising, ERP, or settlement settings directly, and halts on missing required inputs.",
+  "delivery": {
+    "seat_id": "AGT-033",
+    "duty_slot_ids": [],
+    "knowledge_evidence_tier": "K2",
+    "half_life_days": 180,
+    "required_calculators": [
+      "listing_compliance_threshold",
+      "tiered_1688_procurement_quote"
+    ]
+  },
+  "_internal_trace_meta": {
+    "store_id": "ST-276",
+    "ssl_id": "SSL-276",
+    "wp_id": "WP-ST-276",
+    "soul_capability_ids": [
+      "D02-01",
+      "D02-02",
+      "D04-09"
+    ],
+    "batch": "wave_b2_s4",
+    "blueprint_id": "B1B-276",
+    "wave": "wave_b2",
+    "sub_batch": "wave_b2_s4",
+    "source_origin": "raw_ore_vein5",
+    "jtbd_ids": [
+      "W-7.3-01"
+    ],
+    "value_stream_ids": [
+      "BVS-09",
+      "BVS-02"
+    ],
+    "orchestrated_seat_ids": []
+  }
+}

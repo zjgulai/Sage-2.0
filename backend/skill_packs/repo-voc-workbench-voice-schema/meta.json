@@ -1,0 +1,69 @@
+{
+  "slug": "repo-voc-workbench-voice-schema",
+  "asset_kind": "skill",
+  "pinned_version": "1.0.0",
+  "capability_standard_version": "1.2.0",
+  "engine_interface_version": "skill-cv-v1",
+  "sanbao_bucket": "扩展",
+  "permission_tier": "read_only",
+  "automation_slot": false,
+  "billing_mode": "included_with_workspace",
+  "unit_price_credits": 0,
+  "min_plan_tier": "ultra",
+  "static_supply_state": "preparing",
+  "biz_domain_id": 4,
+  "problem_family": "review_sentiment",
+  "interface_l4": "desktop_mount",
+  "skill_layer": "atomic",
+  "channels": [
+    "cross_channel"
+  ],
+  "markets": "*",
+  "category": "general",
+  "fixture_ref": "SYN0000101",
+  "clause_prefix": "SKL-BR-270",
+  "name_zh": "跨平台 VoiceRecord 归一与金标门禁",
+  "name_en": "VOC Workbench Voice Schema",
+  "summary_zh": "多渠道评论归一 Schema、PII-First 双检与三层金标评测→Serving 审批流水线。",
+  "summary_en": "Read-only cross-border operational review for VOC Workbench Voice Schema, enforcing evidence verification, deterministic calculation boundaries, and actionable next steps.",
+  "graph": {
+    "l2_zh": "消费者洞察与口碑研究",
+    "l2_en": "Customer Voice & VOC Research",
+    "l3_zh": "跨平台 VoiceRecord",
+    "l3_en": "VOC Workbench Voice Schema",
+    "l4_zh": "跨平台 VoiceRecord 归一与金标门禁",
+    "l4_en": "VOC Workbench Voice Schema"
+  },
+  "not_done_zh": "仅提供只读诊断与方案建议，不直接修改店铺、广告、ERP 或支付后台配置，缺失关键数据时返回待补数结论。",
+  "not_done_en": "Read-only assessment only; does not modify storefront, advertising, ERP, or settlement settings directly, and halts on missing required inputs.",
+  "delivery": {
+    "seat_id": "AGT-006",
+    "duty_slot_ids": [],
+    "knowledge_evidence_tier": "K2",
+    "half_life_days": 180,
+    "required_calculators": []
+  },
+  "_internal_trace_meta": {
+    "store_id": "ST-270",
+    "ssl_id": "SSL-270",
+    "wp_id": "WP-ST-270",
+    "soul_capability_ids": [
+      "D04-06",
+      "D06-11",
+      "D08-11"
+    ],
+    "batch": "wave_b2_s3",
+    "blueprint_id": "B1B-270",
+    "wave": "wave_b2",
+    "sub_batch": "wave_b2_s3",
+    "source_origin": "raw_ore_vein4",
+    "jtbd_ids": [
+      "W-2.1-02"
+    ],
+    "value_stream_ids": [
+      "BVS-02",
+      "CVS-02"
+    ],
+    "orchestrated_seat_ids": []
+  }
+}

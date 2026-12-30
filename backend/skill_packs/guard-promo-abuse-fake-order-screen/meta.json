@@ -37,7 +37,7 @@
   "not_done_zh": "不自动封禁真实客户账户或扣押货款，不将合租、家庭共用地址或企业采购误判为羊毛党直接拒单，也不提供规避平台风控的刷单方法。",
   "not_done_en": "Does not ban live buyer accounts or withhold funds autonomously, block shared-household or corporate orders without review, or advise evading marketplace fraud systems.",
   "delivery": {
-    "seat_id": "AGT-049",
+    "seat_id": "AGT-026",
     "duty_slot_ids": [],
     "knowledge_evidence_tier": "K2",
     "half_life_days": 90,

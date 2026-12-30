@@ -1,0 +1,70 @@
+{
+  "slug": "v1s-data-lineage-quality-ops-06",
+  "asset_kind": "skill",
+  "pinned_version": "1.0.0",
+  "capability_standard_version": "1.2.0",
+  "engine_interface_version": "skill-cv-v1",
+  "sanbao_bucket": "扩展",
+  "permission_tier": "read_only",
+  "automation_slot": false,
+  "billing_mode": "included_with_workspace",
+  "unit_price_credits": 0,
+  "min_plan_tier": "ultra",
+  "static_supply_state": "preparing",
+  "biz_domain_id": 6,
+  "problem_family": "experiment_data_governance",
+  "interface_l4": "desktop_mount",
+  "skill_layer": "atomic",
+  "channels": [
+    "cross_channel"
+  ],
+  "markets": "*",
+  "category": "general",
+  "fixture_ref": "SYN0000101",
+  "clause_prefix": "SKL-BR-320",
+  "name_zh": "数据血缘质量与故障根因排查（第6组）",
+  "name_en": "Data Lineage Quality Ops 06",
+  "summary_zh": "去除 ETL/管道/事件溯源底层词，转为数据新鲜度与缺块核查表、跨表血缘排查步骤及异常根因定位清单。",
+  "summary_en": "Read-only cross-border operational review for Data Lineage Quality Ops 06, enforcing evidence verification, deterministic calculation boundaries, and actionable next steps.",
+  "graph": {
+    "l2_zh": "数据质量与采集合规工程",
+    "l2_en": "Data Quality & Collection Governance",
+    "l3_zh": "数据血缘质量与故障根因排查（第6",
+    "l3_en": "Data Lineage Quality Ops",
+    "l4_zh": "数据血缘质量与故障根因排查（第6组）",
+    "l4_en": "Data Lineage Quality Ops 06"
+  },
+  "not_done_zh": "仅提供只读诊断与方案建议，不直接修改店铺、广告、ERP 或支付后台配置，缺失关键数据时返回待补数结论。",
+  "not_done_en": "Read-only assessment only; does not modify storefront, advertising, ERP, or settlement settings directly, and halts on missing required inputs.",
+  "delivery": {
+    "seat_id": "AGT-046",
+    "duty_slot_ids": [],
+    "knowledge_evidence_tier": "K3",
+    "half_life_days": 90,
+    "required_calculators": [
+      "gross_margin_breakeven_roas"
+    ]
+  },
+  "_internal_trace_meta": {
+    "store_id": "ST-320",
+    "ssl_id": "SSL-320",
+    "wp_id": "WP-ST-320",
+    "soul_capability_ids": [
+      "D06-04",
+      "D06-11"
+    ],
+    "batch": "wave_b2_s5",
+    "blueprint_id": "B1B-320",
+    "wave": "wave_b2",
+    "sub_batch": "wave_b2_s5",
+    "source_origin": "raw_ore_vein1",
+    "jtbd_ids": [
+      "W-3.2-03"
+    ],
+    "value_stream_ids": [
+      "BVS-06",
+      "CVS-03"
+    ],
+    "orchestrated_seat_ids": []
+  }
+}

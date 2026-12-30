@@ -1,0 +1,80 @@
+{
+  "slug": "ops-cross-channel-governance-baseline",
+  "asset_kind": "skill",
+  "pinned_version": "1.0.0",
+  "capability_standard_version": "1.2.0",
+  "engine_interface_version": "skill-cv-v1",
+  "sanbao_bucket": "扩展",
+  "permission_tier": "read_only",
+  "automation_slot": false,
+  "billing_mode": "included_with_workspace",
+  "unit_price_credits": 0,
+  "min_plan_tier": "free",
+  "static_supply_state": "preparing",
+  "biz_domain_id": 4,
+  "problem_family": "omnichannel_b2b_retail",
+  "interface_l4": "desktop_mount",
+  "skill_layer": "channel_market",
+  "channels": [
+    "amazon",
+    "shopify_dtc",
+    "tiktok_shop",
+    "walmart"
+  ],
+  "markets": [
+    "MX",
+    "BR",
+    "SA",
+    "AE"
+  ],
+  "category": "general",
+  "fixture_ref": "SYN0000101",
+  "clause_prefix": "SKL-BR-209",
+  "name_zh": "跨平台开店建站与商品资料一致性基线",
+  "name_en": "Cross-Platform Store Onboarding and Catalog Parity Baseline",
+  "summary_zh": "统一多平台开店准入资料、商品主数据、价格阶梯与上架回读核验口径，消除跨站属性错位与合规漏项。",
+  "summary_en": "Read-only cross-border operational review for Cross-Platform Store Onboarding and Catalog Parity Baseline, enforcing evidence verification, deterministic calculation boundaries, and actionable next steps.",
+  "graph": {
+    "l2_zh": "新兴平台与新市场扩张",
+    "l2_en": "Emerging Platforms & Market Entry",
+    "l3_zh": "跨平台开店建站与商品资料一致性基",
+    "l3_en": "Cross-Platform Store Onboarding and",
+    "l4_zh": "跨平台开店建站与商品资料一致性基线",
+    "l4_en": "Cross-Platform Store Onboarding and Catalog Parity Baseline"
+  },
+  "not_done_zh": "仅提供只读诊断与方案建议，不直接修改店铺、广告、ERP 或支付后台配置，缺失关键数据时返回待补数结论。",
+  "not_done_en": "Read-only assessment only; does not modify storefront, advertising, ERP, or settlement settings directly, and halts on missing required inputs.",
+  "delivery": {
+    "seat_id": "AGT-024",
+    "duty_slot_ids": [],
+    "knowledge_evidence_tier": "K1",
+    "half_life_days": 365,
+    "required_calculators": [
+      "listing_compliance_threshold"
+    ]
+  },
+  "_internal_trace_meta": {
+    "store_id": "ST-209",
+    "ssl_id": "SSL-209",
+    "wp_id": "WP-ST-209",
+    "soul_capability_ids": [
+      "D04-13",
+      "D01-04",
+      "D06-03"
+    ],
+    "batch": "wave_b2_s1",
+    "blueprint_id": "B1B-209",
+    "wave": "wave_b2",
+    "sub_batch": "wave_b2_s1",
+    "source_origin": "constitution_partd_and_regulation",
+    "jtbd_ids": [
+      "W-1.2-04",
+      "W-MP1-03",
+      "W-1.4-02"
+    ],
+    "value_stream_ids": [
+      "BVS-04"
+    ],
+    "orchestrated_seat_ids": []
+  }
+}

@@ -37,7 +37,7 @@
   "not_done_zh": "不批准先改后报的紧急切换，不跳过合规与条码唯一性复核。",
   "not_done_en": "Does not permit change-first-report-later swaps or waive compliance and barcode uniqueness checks.",
   "delivery": {
-    "seat_id": "AGT-012",
+    "seat_id": "AGT-011",
     "duty_slot_ids": [],
     "knowledge_evidence_tier": "K2",
     "half_life_days": 270,

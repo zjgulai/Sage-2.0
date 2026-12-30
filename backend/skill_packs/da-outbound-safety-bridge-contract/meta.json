@@ -1,0 +1,74 @@
+{
+  "slug": "da-outbound-safety-bridge-contract",
+  "asset_kind": "skill",
+  "pinned_version": "1.0.0",
+  "capability_standard_version": "1.2.0",
+  "engine_interface_version": "skill-cv-v1",
+  "sanbao_bucket": "扩展",
+  "permission_tier": "read_only",
+  "automation_slot": false,
+  "billing_mode": "included_with_workspace",
+  "unit_price_credits": 0,
+  "min_plan_tier": "ultra",
+  "static_supply_state": "preparing",
+  "biz_domain_id": 2,
+  "problem_family": "conflict_recusal",
+  "interface_l4": "desktop_mount",
+  "skill_layer": "role",
+  "channels": [
+    "amazon",
+    "tiktok_shop",
+    "shopify_dtc"
+  ],
+  "markets": "*",
+  "category": "general",
+  "fixture_ref": "SYN0000101",
+  "clause_prefix": "SKL-BR-280",
+  "name_zh": "采集外访安全边界与 安全数据桥接 证据信封契约",
+  "name_en": "Data Governance: Outbound Safety Bridge Contract",
+  "summary_zh": "固化“只有 offline/restricted 无 unrestricted”、逐跳验域名、5 主机/50 请求/3 跳/60s 硬上限。",
+  "summary_en": "Read-only cross-border operational review for Data Governance: Outbound Safety Bridge Contract, enforcing evidence verification, deterministic calculation boundaries, and actionable next steps.",
+  "graph": {
+    "l2_zh": "信息安全与权限边界审计",
+    "l2_en": "Security & Permission Governance",
+    "l3_zh": "采集外访安全边界与 安全数据桥接",
+    "l3_en": "Data Governance: Outbound Safety",
+    "l4_zh": "采集外访安全边界与 安全数据桥接 证据信封契约",
+    "l4_en": "Data Governance: Outbound Safety Bridge Contract"
+  },
+  "not_done_zh": "仅提供只读诊断与方案建议，不直接修改店铺、广告、ERP 或支付后台配置，缺失关键数据时返回待补数结论。",
+  "not_done_en": "Read-only assessment only; does not modify storefront, advertising, ERP, or settlement settings directly, and halts on missing required inputs.",
+  "delivery": {
+    "seat_id": "AGT-050",
+    "duty_slot_ids": [],
+    "knowledge_evidence_tier": "K2",
+    "half_life_days": 180,
+    "required_calculators": [
+      "gross_margin_breakeven_roas",
+      "listing_compliance_threshold"
+    ]
+  },
+  "_internal_trace_meta": {
+    "store_id": "ST-280",
+    "ssl_id": "SSL-280",
+    "wp_id": "WP-ST-280",
+    "soul_capability_ids": [
+      "D02-02",
+      "D02-07",
+      "D08-03"
+    ],
+    "batch": "wave_b2_s4",
+    "blueprint_id": "B1B-280",
+    "wave": "wave_b2",
+    "sub_batch": "wave_b2_s4",
+    "source_origin": "raw_ore_vein5",
+    "jtbd_ids": [
+      "W-SH4-01"
+    ],
+    "value_stream_ids": [
+      "CVS-04",
+      "CVS-03"
+    ],
+    "orchestrated_seat_ids": []
+  }
+}

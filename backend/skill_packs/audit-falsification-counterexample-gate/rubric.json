@@ -1,0 +1,40 @@
+{
+  "schema_version": "1.0",
+  "skill_id": "audit-falsification-counterexample-gate",
+  "permission_tier": "read_only",
+  "write_risk_level": "WR-L0",
+  "dimensions": [
+    {
+      "id": "DIM-1",
+      "name_zh": "实物与外部硬回执核验",
+      "weight": 25,
+      "pass_criteria": "全部打样实测、合规安全检测与权属排查均附可溯源外部正式回执，杜绝用概念文档或口头承诺替代实物验收。",
+      "warn_criteria": "个别非强制包装辅料检测报告正在出件中，但已明确写入正式下单前必须补全的阻断前提。",
+      "block_criteria": "以渲染图或立项口头保证替代实物检验，或缺少核心安全及合规回执却仍放行大额立项。"
+    },
+    {
+      "id": "DIM-2",
+      "name_zh": "反例构造与替代解释深度",
+      "weight": 30,
+      "pass_criteria": "完整构建需求伪繁荣、定价尺寸跳档与售后缺陷三类致命反例，完成同源证据去重并剥离季节与竞品断货等替代解释。",
+      "warn_criteria": "覆盖两类核心反例并给出基本应对，但对竞争对手跟进降价与流量退潮边界分析偏粗。",
+      "block_criteria": "仅顺着提案叙事做表面润色、回避关键反例，或将同源调研拆解包装成多重独立利好。"
+    },
+    {
+      "id": "DIM-3",
+      "name_zh": "双情景毛利底线复算",
+      "weight": 25,
+      "pass_criteria": "基准与承压两套情景全部外调 gross_margin_breakeven_roas 确定性核算器复核，零心算，缺参数立即返回 INDETERMINATE_MISSING_INPUT。",
+      "warn_criteria": "承压情景毛利贴近安全垫预警线，已提出缩量试产上限与观察期止损触发条件。",
+      "block_criteria": "存在手算估算毛利或保本投产比、缺费率规格仍强行评估，或承压亏穿底线仍未判红阻断。"
+    },
+    {
+      "id": "DIM-4",
+      "name_zh": "结论克制与只读隔离度",
+      "weight": 20,
+      "pass_criteria": "明确界定过关不等于经营必胜或执行授权，留存观察期复核责任，严格维持只读诊断与发起方回避隔离。",
+      "warn_criteria": "观察期复核时间点与退场指标定义略宽泛，但未混淆独立证伪意见与业务审批权限。",
+      "block_criteria": "提案发起方自审自批、将证伪通过冒充打款下单授权，或尝试越权修改店铺价格与广告预算。"
+    }
+  ]
+}

@@ -1,0 +1,69 @@
+{
+  "slug": "repo-multi-role-router-feishu-ingress-gate",
+  "asset_kind": "skill",
+  "pinned_version": "1.0.0",
+  "capability_standard_version": "1.2.0",
+  "engine_interface_version": "skill-cv-v1",
+  "sanbao_bucket": "扩展",
+  "permission_tier": "read_only",
+  "automation_slot": false,
+  "billing_mode": "included_with_workspace",
+  "unit_price_credits": 0,
+  "min_plan_tier": "ultra",
+  "static_supply_state": "preparing",
+  "biz_domain_id": 2,
+  "problem_family": "supply_runtime_audit",
+  "interface_l4": "desktop_mount",
+  "skill_layer": "role",
+  "channels": [
+    "cross_channel"
+  ],
+  "markets": "*",
+  "category": "general",
+  "fixture_ref": "SYN0000101",
+  "clause_prefix": "SKL-BR-251",
+  "name_zh": "飞书双通道入站归一与自述数字对账器",
+  "name_en": "Multi Role Router Feishu Ingress Gate",
+  "summary_zh": "飞书 webhook+长连接归一、可校验化指标卡八项检查器与自述数字对账规则。",
+  "summary_en": "Read-only cross-border operational review for Multi Role Router Feishu Ingress Gate, enforcing evidence verification, deterministic calculation boundaries, and actionable next steps.",
+  "graph": {
+    "l2_zh": "系统集成与业务连接器",
+    "l2_en": "System Integration & Tool Connectors",
+    "l3_zh": "飞书双通道入站归一与自述数字对账",
+    "l3_en": "Multi Role Router Feishu",
+    "l4_zh": "飞书双通道入站归一与自述数字对账器",
+    "l4_en": "Multi Role Router Feishu Ingress Gate"
+  },
+  "not_done_zh": "仅提供只读诊断与方案建议，不直接修改店铺、广告、ERP 或支付后台配置，缺失关键数据时返回待补数结论。",
+  "not_done_en": "Read-only assessment only; does not modify storefront, advertising, ERP, or settlement settings directly, and halts on missing required inputs.",
+  "delivery": {
+    "seat_id": "AGT-047",
+    "duty_slot_ids": [],
+    "knowledge_evidence_tier": "K2",
+    "half_life_days": 180,
+    "required_calculators": []
+  },
+  "_internal_trace_meta": {
+    "store_id": "ST-251",
+    "ssl_id": "SSL-251",
+    "wp_id": "WP-ST-251",
+    "soul_capability_ids": [
+      "D02-01",
+      "D06-01",
+      "D08-11"
+    ],
+    "batch": "wave_b2_s3",
+    "blueprint_id": "B1B-251",
+    "wave": "wave_b2",
+    "sub_batch": "wave_b2_s3",
+    "source_origin": "raw_ore_vein4",
+    "jtbd_ids": [
+      "W-7.4-01"
+    ],
+    "value_stream_ids": [
+      "CVS-03",
+      "CVS-02"
+    ],
+    "orchestrated_seat_ids": []
+  }
+}

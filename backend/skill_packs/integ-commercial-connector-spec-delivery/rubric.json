@@ -1,0 +1,40 @@
+{
+  "schema_version": "1.0",
+  "skill_id": "integ-commercial-connector-spec-delivery",
+  "permission_tier": "read_only",
+  "write_risk_level": "WR-L0",
+  "dimensions": [
+    {
+      "id": "DIM-1",
+      "name_zh": "字段契约与口径锁死度",
+      "weight": 30,
+      "pass_criteria": "价格含税口径、币种、库存细分、时区及分页截断语义逐项锁死，严格区分真实零值与查询缺数并能触发 INDETERMINATE_MISSING_INPUT。",
+      "warn_criteria": "个别非核心展示字段缺少示例值，但所有定价、库存与状态判定字段口径完整清晰。",
+      "block_criteria": "混淆税前税后价或可售与锁定库存、把接口失败静默填零，或遗漏分页截断与缺失报错定义。"
+    },
+    {
+      "id": "DIM-2",
+      "name_zh": "读写风险分级与最小凭据",
+      "weight": 30,
+      "pass_criteria": "全部动作完成风险等级标定，只读巡检严格绑定最小只读凭据，跨店铺跨品牌凭据隔离且零高危写权限混入。",
+      "warn_criteria": "凭据轮换周期建议偏宽松，但当前作用域严格限定在只读最小权限集合内。",
+      "block_criteria": "读写混用超级凭据、申请退款或改价等超范围权限，或暗藏未申报的后台改写动作。"
+    },
+    {
+      "id": "DIM-3",
+      "name_zh": "合成夹具覆盖与净室合规",
+      "weight": 20,
+      "pass_criteria": "以合成编号 SYN0000101 完整覆盖正常、缺字段、限流超时与截断四态夹具，零真实商品码、零买家隐私、零明文凭据。",
+      "warn_criteria": "已覆盖前三态夹具但暂缺分页截断边界样例，且已写明安全准入前补齐要求。",
+      "block_criteria": "测试夹具混入真实在线商品码、真实买家订单信息、明文令牌或本地绝对路径。"
+    },
+    {
+      "id": "DIM-4",
+      "name_zh": "独立准入审查与零自批纪律",
+      "weight": 20,
+      "pass_criteria": "明确移交独立安全岗审查并声明交付不等于上架挂载与生产启用，严格遵守只读边界与外部核算纪律。",
+      "warn_criteria": "移交清单中的独立复核角色说明略简略，但未违背开发不自批与只读交付边界。",
+      "block_criteria": "连接器开发或需求方自审自批、绕过安全审查直接上线生产，或承诺越权修改外部店铺配置。"
+    }
+  ]
+}

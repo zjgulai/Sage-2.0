@@ -40,7 +40,7 @@
   "not_done_zh": "不直接拿各广告后台报表相加作为全盘销售，不将财务绩效分摊伪称为真实因果增量，也不自动调整渠道预算分配比例。",
   "not_done_en": "Does not sum self-reported platform revenues as store totals, treat accounting allocations as causal lift, or reallocate live ad budgets autonomously.",
   "delivery": {
-    "seat_id": "AGT-046",
+    "seat_id": "AGT-035",
     "duty_slot_ids": [],
     "knowledge_evidence_tier": "K2",
     "half_life_days": 120,

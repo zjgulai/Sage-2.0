@@ -37,7 +37,7 @@
   "not_done_zh": "不做个人绩效考评打分或薪酬核算，不自动发起招聘或外包合同。",
   "not_done_en": "Does not score individual appraisals, calculate payroll, or trigger hiring or vendor contracts.",
   "delivery": {
-    "seat_id": "AGT-002",
+    "seat_id": "AGT-004",
     "duty_slot_ids": [],
     "knowledge_evidence_tier": "K2",
     "half_life_days": 180,

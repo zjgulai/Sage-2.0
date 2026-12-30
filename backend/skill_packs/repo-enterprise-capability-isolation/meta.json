@@ -1,0 +1,69 @@
+{
+  "slug": "repo-enterprise-capability-isolation",
+  "asset_kind": "skill",
+  "pinned_version": "1.0.0",
+  "capability_standard_version": "1.2.0",
+  "engine_interface_version": "skill-cv-v1",
+  "sanbao_bucket": "扩展",
+  "permission_tier": "read_only",
+  "automation_slot": false,
+  "billing_mode": "included_with_workspace",
+  "unit_price_credits": 0,
+  "min_plan_tier": "ultra",
+  "static_supply_state": "preparing",
+  "biz_domain_id": 8,
+  "problem_family": "independent_assurance",
+  "interface_l4": "desktop_mount",
+  "skill_layer": "role",
+  "channels": [
+    "cross_channel"
+  ],
+  "markets": "*",
+  "category": "general",
+  "fixture_ref": "SYN0000101",
+  "clause_prefix": "SKL-BR-239",
+  "name_zh": "受限能力令牌载荷与私密数据发布边界",
+  "name_en": "Enterprise Capability Isolation",
+  "summary_zh": "权限签发器 最小权限令牌载荷字段、私密数据发布白名单与敏感产物拦截门。",
+  "summary_en": "Read-only cross-border operational review for Enterprise Capability Isolation, enforcing evidence verification, deterministic calculation boundaries, and actionable next steps.",
+  "graph": {
+    "l2_zh": "风控与合规治理",
+    "l2_en": "Risk & Compliance Governance",
+    "l3_zh": "受限能力令牌载荷与私密数据发布边",
+    "l3_en": "Enterprise Capability Isolation",
+    "l4_zh": "受限能力令牌载荷与私密数据发布边界",
+    "l4_en": "Enterprise Capability Isolation"
+  },
+  "not_done_zh": "仅提供只读诊断与方案建议，不直接修改店铺、广告、ERP 或支付后台配置，缺失关键数据时返回待补数结论。",
+  "not_done_en": "Read-only assessment only; does not modify storefront, advertising, ERP, or settlement settings directly, and halts on missing required inputs.",
+  "delivery": {
+    "seat_id": "MGT-003",
+    "duty_slot_ids": [],
+    "knowledge_evidence_tier": "K2",
+    "half_life_days": 180,
+    "required_calculators": []
+  },
+  "_internal_trace_meta": {
+    "store_id": "ST-239",
+    "ssl_id": "SSL-239",
+    "wp_id": "WP-ST-239",
+    "soul_capability_ids": [
+      "D08-04",
+      "D08-01",
+      "D01-03",
+      "D02-06"
+    ],
+    "batch": "wave_b2_s2",
+    "blueprint_id": "B1B-239",
+    "wave": "wave_b2",
+    "sub_batch": "wave_b2_s2",
+    "source_origin": "raw_ore_vein4",
+    "jtbd_ids": [
+      "W-10.2-01"
+    ],
+    "value_stream_ids": [
+      "CVS-04"
+    ],
+    "orchestrated_seat_ids": []
+  }
+}

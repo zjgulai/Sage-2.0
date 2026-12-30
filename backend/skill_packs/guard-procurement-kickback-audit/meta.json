@@ -37,7 +37,7 @@
   "not_done_zh": "不凭异常线索直接定罪个人受贿或解雇员工，不自动冻结供应商货款，也不公开暴露内部检举人身份或未经证实的疑点名单。",
   "not_done_en": "Does not convict personnel of bribery, terminate staff, freeze vendor payouts autonomously, or expose whistleblower identities or unverified suspect lists.",
   "delivery": {
-    "seat_id": "AGT-050",
+    "seat_id": "AGT-005",
     "duty_slot_ids": [],
     "knowledge_evidence_tier": "K1",
     "half_life_days": 120,

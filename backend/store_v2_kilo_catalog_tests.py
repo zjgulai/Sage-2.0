@@ -181,8 +181,8 @@ class StoreV2KiloCatalogTests(TestCase):
         with mock.patch.object(Path, 'read_text', _guarded_read_text):
             entries = load_skill_pack_entries()
             roster = get_skill_pack_roster_internal()
-        self.assertEqual(len(entries), 154)
-        self.assertEqual(len(roster), 154)
+        self.assertEqual(len(entries), 294)
+        self.assertEqual(len(roster), 294)
         self.assertEqual(body_reads, [])
         self.assertEqual(roster[CANARY_SLUG]['skill_layer'], 'atomic')
         self.assertEqual(roster[CANARY_SLUG]['category'], 'general')

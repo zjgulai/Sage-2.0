@@ -1,0 +1,71 @@
+{
+  "slug": "repo-content-dual-track-audit",
+  "asset_kind": "skill",
+  "pinned_version": "1.0.0",
+  "capability_standard_version": "1.2.0",
+  "engine_interface_version": "skill-cv-v1",
+  "sanbao_bucket": "扩展",
+  "permission_tier": "read_only",
+  "automation_slot": false,
+  "billing_mode": "included_with_workspace",
+  "unit_price_credits": 0,
+  "min_plan_tier": "ultra",
+  "static_supply_state": "preparing",
+  "biz_domain_id": 7,
+  "problem_family": "supply_compliance",
+  "interface_l4": "desktop_mount",
+  "skill_layer": "atomic",
+  "channels": [
+    "cross_channel"
+  ],
+  "markets": "*",
+  "category": "general",
+  "fixture_ref": "SYN0000101",
+  "clause_prefix": "SKL-BR-234",
+  "name_zh": "双轨内容合规审查与契约校验方法",
+  "name_en": "Content Dual Track Audit",
+  "summary_zh": "双轨内容审查状态契约、工具调用护栏与引擎契约回归校验清单。",
+  "summary_en": "Read-only cross-border operational review for Content Dual Track Audit, enforcing evidence verification, deterministic calculation boundaries, and actionable next steps.",
+  "graph": {
+    "l2_zh": "产品认证与隐私合规",
+    "l2_en": "Product Safety & Privacy Compliance",
+    "l3_zh": "双轨内容合规审查与契约校验方法",
+    "l3_en": "Content Dual Track Audit",
+    "l4_zh": "双轨内容合规审查与契约校验方法",
+    "l4_en": "Content Dual Track Audit"
+  },
+  "not_done_zh": "仅提供只读诊断与方案建议，不直接修改店铺、广告、ERP 或支付后台配置，缺失关键数据时返回待补数结论。",
+  "not_done_en": "Read-only assessment only; does not modify storefront, advertising, ERP, or settlement settings directly, and halts on missing required inputs.",
+  "delivery": {
+    "seat_id": "AGT-044",
+    "duty_slot_ids": [],
+    "knowledge_evidence_tier": "K2",
+    "half_life_days": 180,
+    "required_calculators": [
+      "listing_compliance_threshold"
+    ]
+  },
+  "_internal_trace_meta": {
+    "store_id": "ST-234",
+    "ssl_id": "SSL-234",
+    "wp_id": "WP-ST-234",
+    "soul_capability_ids": [
+      "D07-01",
+      "D08-03",
+      "D10-07"
+    ],
+    "batch": "wave_b2_s2",
+    "blueprint_id": "B1B-234",
+    "wave": "wave_b2",
+    "sub_batch": "wave_b2_s2",
+    "source_origin": "raw_ore_vein4",
+    "jtbd_ids": [
+      "W-1.3-06"
+    ],
+    "value_stream_ids": [
+      "BVS-04",
+      "CVS-04"
+    ],
+    "orchestrated_seat_ids": []
+  }
+}

@@ -1,0 +1,72 @@
+{
+  "slug": "org-lead-worker-handoff-arrangement",
+  "asset_kind": "skill",
+  "pinned_version": "1.0.0",
+  "capability_standard_version": "1.2.0",
+  "engine_interface_version": "skill-cv-v1",
+  "sanbao_bucket": "扩展",
+  "permission_tier": "read_only",
+  "automation_slot": false,
+  "billing_mode": "included_with_workspace",
+  "unit_price_credits": 0,
+  "min_plan_tier": "ultra",
+  "static_supply_state": "preparing",
+  "biz_domain_id": 3,
+  "problem_family": "org_capability_planning",
+  "interface_l4": "desktop_mount",
+  "skill_layer": "role",
+  "channels": [
+    "cross_channel"
+  ],
+  "markets": "*",
+  "category": "general",
+  "fixture_ref": "SYN0000101",
+  "clause_prefix": "SKL-BR-193",
+  "name_zh": "跨岗位主协协作与跨时区交班编排",
+  "name_en": "Cross-Role Lead-Worker Handoff and Timezone Shift Plan",
+  "summary_zh": "定义主责与协同岗位的交接产物、前置生效条件、复核升级路径与跨时区责任续接规则，防止多岗并行丢单或空转。",
+  "summary_en": "Read-only cross-border operational review for Cross-Role Lead-Worker Handoff and Timezone Shift Plan, enforcing evidence verification, deterministic calculation boundaries, and actionable next steps.",
+  "graph": {
+    "l2_zh": "组织能力与岗位治理",
+    "l2_en": "Org Capability & Role Readiness",
+    "l3_zh": "跨岗位主协协作与跨时区交班编排",
+    "l3_en": "Cross-Role Lead-Worker Handoff and",
+    "l4_zh": "跨岗位主协协作与跨时区交班编排",
+    "l4_en": "Cross-Role Lead-Worker Handoff and Timezone Shift Plan"
+  },
+  "not_done_zh": "仅提供只读诊断与方案建议，不直接修改店铺、广告、ERP 或支付后台配置，缺失关键数据时返回待补数结论。",
+  "not_done_en": "Read-only assessment only; does not modify storefront, advertising, ERP, or settlement settings directly, and halts on missing required inputs.",
+  "delivery": {
+    "seat_id": "AGT-004",
+    "duty_slot_ids": [
+      "DUTY-AGT-004-04"
+    ],
+    "knowledge_evidence_tier": "K1",
+    "half_life_days": 365,
+    "required_calculators": []
+  },
+  "_internal_trace_meta": {
+    "store_id": "ST-193",
+    "ssl_id": "SSL-193",
+    "wp_id": "WP-ST-193",
+    "soul_capability_ids": [
+      "D03-11",
+      "D03-05",
+      "D04-01"
+    ],
+    "batch": "wave_b2_s1",
+    "blueprint_id": "B1B-193",
+    "wave": "wave_b2",
+    "sub_batch": "wave_b2_s1",
+    "source_origin": "constitution_partd_and_regulation",
+    "jtbd_ids": [
+      "W-6.1-02",
+      "W-10.1-02"
+    ],
+    "value_stream_ids": [
+      "CVS-01",
+      "BVS-08"
+    ],
+    "orchestrated_seat_ids": []
+  }
+}

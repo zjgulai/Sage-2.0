@@ -1,0 +1,72 @@
+{
+  "slug": "cx-voc-defect-severity-feedback-loop",
+  "asset_kind": "skill",
+  "pinned_version": "1.0.0",
+  "capability_standard_version": "1.2.0",
+  "engine_interface_version": "skill-cv-v1",
+  "sanbao_bucket": "扩展",
+  "permission_tier": "read_only",
+  "automation_slot": false,
+  "billing_mode": "included_with_workspace",
+  "unit_price_credits": 0,
+  "min_plan_tier": "pro",
+  "static_supply_state": "preparing",
+  "biz_domain_id": 9,
+  "problem_family": "review_sentiment",
+  "interface_l4": "desktop_mount",
+  "skill_layer": "role",
+  "channels": [
+    "amazon",
+    "shopify_dtc"
+  ],
+  "markets": "*",
+  "category": "general",
+  "fixture_ref": "SYN0000101",
+  "clause_prefix": "SKL-BR-204",
+  "name_zh": "售后体验痛点分级与研发改良回传闭环",
+  "name_en": "Aftersales Defect Severity Grading and R&D Feedback Loop",
+  "summary_zh": "汇总售前未答疑问、退货理由与星级差评，按安全隐患、功能失效与说明误解三级量化严重度并生成研发改良清单。",
+  "summary_en": "Read-only cross-border operational review for Aftersales Defect Severity Grading and R&D Feedback Loop, enforcing evidence verification, deterministic calculation boundaries, and actionable next steps.",
+  "graph": {
+    "l2_zh": "体验洞察与质量反馈",
+    "l2_en": "CX Insights & Quality Feedback",
+    "l3_zh": "售后体验痛点分级与研发改良回传闭",
+    "l3_en": "Aftersales Defect Severity Grading",
+    "l4_zh": "售后体验痛点分级与研发改良回传闭环",
+    "l4_en": "Aftersales Defect Severity Grading and R&D Feedback Loop"
+  },
+  "not_done_zh": "仅提供只读诊断与方案建议，不直接修改店铺、广告、ERP 或支付后台配置，缺失关键数据时返回待补数结论。",
+  "not_done_en": "Read-only assessment only; does not modify storefront, advertising, ERP, or settlement settings directly, and halts on missing required inputs.",
+  "delivery": {
+    "seat_id": "AGT-038",
+    "duty_slot_ids": [],
+    "knowledge_evidence_tier": "K1",
+    "half_life_days": 365,
+    "required_calculators": []
+  },
+  "_internal_trace_meta": {
+    "store_id": "ST-204",
+    "ssl_id": "SSL-204",
+    "wp_id": "WP-ST-204",
+    "soul_capability_ids": [
+      "D09-02",
+      "D04-06",
+      "D08-09"
+    ],
+    "batch": "wave_b2_s1",
+    "blueprint_id": "B1B-204",
+    "wave": "wave_b2",
+    "sub_batch": "wave_b2_s1",
+    "source_origin": "constitution_partd_and_regulation",
+    "jtbd_ids": [
+      "W-4.2-03",
+      "W-4.5-01",
+      "W-2.3-01"
+    ],
+    "value_stream_ids": [
+      "BVS-05",
+      "BVS-02"
+    ],
+    "orchestrated_seat_ids": []
+  }
+}

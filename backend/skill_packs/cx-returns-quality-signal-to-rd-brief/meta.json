@@ -1,0 +1,75 @@
+{
+  "slug": "cx-returns-quality-signal-to-rd-brief",
+  "asset_kind": "skill",
+  "pinned_version": "1.0.0",
+  "capability_standard_version": "1.2.0",
+  "engine_interface_version": "skill-cv-v1",
+  "sanbao_bucket": "扩展",
+  "permission_tier": "read_only",
+  "automation_slot": false,
+  "billing_mode": "included_with_workspace",
+  "unit_price_credits": 0,
+  "min_plan_tier": "pro_plus",
+  "static_supply_state": "preparing",
+  "biz_domain_id": 8,
+  "problem_family": "review_sentiment",
+  "interface_l4": "desktop_mount",
+  "skill_layer": "role",
+  "channels": [
+    "amazon",
+    "walmart"
+  ],
+  "markets": [
+    "US"
+  ],
+  "category": "bulky_home",
+  "fixture_ref": "SYN0000101",
+  "clause_prefix": "SKL-BR-203",
+  "name_zh": "退货质检信号转译产品迭代简报",
+  "name_en": "Return Inspection Quality Signal to Product Iteration Brief",
+  "summary_zh": "把海外仓退货拆检照片与高频坏损部位转译为研发可执行的结构包装改进简报，同步核算降退货后的单件毛利回升空间。",
+  "summary_en": "Read-only cross-border operational review for Return Inspection Quality Signal to Product Iteration Brief, enforcing evidence verification, deterministic calculation boundaries, and actionable next steps.",
+  "graph": {
+    "l2_zh": "体验洞察与质量反馈",
+    "l2_en": "CX Insights & Quality Feedback",
+    "l3_zh": "退货质检信号转译产品迭代简报",
+    "l3_en": "Return Inspection Quality Signal",
+    "l4_zh": "退货质检信号转译产品迭代简报",
+    "l4_en": "Return Inspection Quality Signal to Product Iteration Brief"
+  },
+  "not_done_zh": "仅提供只读诊断与方案建议，不直接修改店铺、广告、ERP 或支付后台配置，缺失关键数据时返回待补数结论。",
+  "not_done_en": "Read-only assessment only; does not modify storefront, advertising, ERP, or settlement settings directly, and halts on missing required inputs.",
+  "delivery": {
+    "seat_id": "AGT-038",
+    "duty_slot_ids": [],
+    "knowledge_evidence_tier": "K1",
+    "half_life_days": 365,
+    "required_calculators": [
+      "first_leg_dimensional_freight"
+    ]
+  },
+  "_internal_trace_meta": {
+    "store_id": "ST-203",
+    "ssl_id": "SSL-203",
+    "wp_id": "WP-ST-203",
+    "soul_capability_ids": [
+      "D08-09",
+      "D09-02",
+      "D04-06"
+    ],
+    "batch": "wave_b2_s1",
+    "blueprint_id": "B1B-203",
+    "wave": "wave_b2",
+    "sub_batch": "wave_b2_s1",
+    "source_origin": "constitution_partd_and_regulation",
+    "jtbd_ids": [
+      "W-2.3-02",
+      "W-4.3-01"
+    ],
+    "value_stream_ids": [
+      "BVS-05",
+      "BVS-02"
+    ],
+    "orchestrated_seat_ids": []
+  }
+}

@@ -1,0 +1,73 @@
+{
+  "slug": "da-voc-12-forbidden-conclusions-gate",
+  "asset_kind": "skill",
+  "pinned_version": "1.0.0",
+  "capability_standard_version": "1.2.0",
+  "engine_interface_version": "skill-cv-v1",
+  "sanbao_bucket": "扩展",
+  "permission_tier": "read_only",
+  "automation_slot": false,
+  "billing_mode": "included_with_workspace",
+  "unit_price_credits": 0,
+  "min_plan_tier": "ultra",
+  "static_supply_state": "preparing",
+  "biz_domain_id": 7,
+  "problem_family": "independent_assurance",
+  "interface_l4": "desktop_mount",
+  "skill_layer": "role",
+  "channels": [
+    "amazon",
+    "tiktok_shop",
+    "shopify_dtc"
+  ],
+  "markets": "*",
+  "category": "general",
+  "fixture_ref": "SYN0000101",
+  "clause_prefix": "SKL-BR-287",
+  "name_zh": "VOC 12 类禁止结论机检拦截闸与弃权协议",
+  "name_en": "Data Governance: VOC 12 Forbidden Conclusions Gate",
+  "summary_zh": "把 FC-01..FC-12 变成输出前自动阻断的红线闸：命中即 fail closed 并给出安全改写话术。",
+  "summary_en": "Read-only cross-border operational review for Data Governance: VOC 12 Forbidden Conclusions Gate, enforcing evidence verification, deterministic calculation boundaries, and actionable next steps.",
+  "graph": {
+    "l2_zh": "内控审计与独立复核",
+    "l2_en": "Internal Audit & Independent Review",
+    "l3_zh": "VOC 12 类禁止结论机检拦截",
+    "l3_en": "Data Governance: VOC 12",
+    "l4_zh": "VOC 12 类禁止结论机检拦截闸与弃权协议",
+    "l4_en": "Data Governance: VOC 12 Forbidden Conclusions Gate"
+  },
+  "not_done_zh": "仅提供只读诊断与方案建议，不直接修改店铺、广告、ERP 或支付后台配置，缺失关键数据时返回待补数结论。",
+  "not_done_en": "Read-only assessment only; does not modify storefront, advertising, ERP, or settlement settings directly, and halts on missing required inputs.",
+  "delivery": {
+    "seat_id": "AGT-005",
+    "duty_slot_ids": [],
+    "knowledge_evidence_tier": "K2",
+    "half_life_days": 180,
+    "required_calculators": [
+      "listing_compliance_threshold"
+    ]
+  },
+  "_internal_trace_meta": {
+    "store_id": "ST-287",
+    "ssl_id": "SSL-287",
+    "wp_id": "WP-ST-287",
+    "soul_capability_ids": [
+      "D07-03",
+      "D07-05",
+      "D06-11"
+    ],
+    "batch": "wave_b2_s4",
+    "blueprint_id": "B1B-287",
+    "wave": "wave_b2",
+    "sub_batch": "wave_b2_s4",
+    "source_origin": "raw_ore_vein5",
+    "jtbd_ids": [
+      "W-2.2-01"
+    ],
+    "value_stream_ids": [
+      "BVS-02",
+      "BVS-07"
+    ],
+    "orchestrated_seat_ids": []
+  }
+}

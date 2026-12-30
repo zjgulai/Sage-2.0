@@ -37,7 +37,7 @@
   "not_done_zh": "不代替官方召回法务公告，不跳过在途与在仓同批次风险隔离。",
   "not_done_en": "Does not substitute for official recall counsel notices or skip quarantine of in-transit and stocked affected lots.",
   "delivery": {
-    "seat_id": "AGT-012",
+    "seat_id": "AGT-018",
     "duty_slot_ids": [],
     "knowledge_evidence_tier": "K2",
     "half_life_days": 180,

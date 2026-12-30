@@ -37,7 +37,7 @@
   "not_done_zh": "不自动签署备选供应商框架或转移客户数据，不假定备选厂无需打样认证即可无缝接产，也不在缺少模具归属核查时承诺可随时迁厂。",
   "not_done_en": "Does not sign live backup contracts, assume uncertified backup plants can swap seamlessly, or guarantee relocation without verified tooling-ownership clauses.",
   "delivery": {
-    "seat_id": "AGT-049",
+    "seat_id": "AGT-014",
     "duty_slot_ids": [],
     "knowledge_evidence_tier": "K2",
     "half_life_days": 180,

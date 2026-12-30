@@ -37,7 +37,7 @@
   "not_done_zh": "不自动向支付机构提交抗辩或发起退款，不伪造签收证明、IP 日志或聊天记录，也不在超过卡组织截止期或证据明显不足时盲目硬扛罚金。",
   "not_done_en": "Does not submit live representments or refunds, fabricate delivery or IP logs, or contest claims blindly past network deadlines or without viable evidence.",
   "delivery": {
-    "seat_id": "AGT-047",
+    "seat_id": "AGT-040",
     "duty_slot_ids": [],
     "knowledge_evidence_tier": "K1",
     "half_life_days": 90,

@@ -37,7 +37,7 @@
   "not_done_zh": "不自动取消真实订单或直接执行仓库锁单指令，不基于国籍、种族或单一邮编执行歧视性拦截，也不在未联系持卡人核验前永久扣留货款。",
   "not_done_en": "Does not cancel live orders or hold warehouse picks autonomously, discriminate by nationality or zip code alone, or retain funds permanently without cardholder verification.",
   "delivery": {
-    "seat_id": "AGT-050",
+    "seat_id": "AGT-023",
     "duty_slot_ids": [],
     "knowledge_evidence_tier": "K1",
     "half_life_days": 90,

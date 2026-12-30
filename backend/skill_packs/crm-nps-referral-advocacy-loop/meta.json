@@ -39,7 +39,7 @@
   "not_done_zh": "不将推荐奖励与公开留评挂钩，不自动发放现金或大额返现，不隐藏推广激励披露要求，也不在缺少单客毛利与获客成本上限时启动裂变。",
   "not_done_en": "Does not tie referral perks to public reviews, disburse cash or rewards autonomously, omit referral disclosures, or launch loops without CAC caps and margin checks.",
   "delivery": {
-    "seat_id": "AGT-038",
+    "seat_id": "AGT-034",
     "duty_slot_ids": [],
     "knowledge_evidence_tier": "K2",
     "half_life_days": 150,

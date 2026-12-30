@@ -343,7 +343,7 @@ class StoreSkillCommercialTierTests(TestCase):
             self.assertFalse(FORBIDDEN_WIRE_KEYS & set(payload.keys()))
             wire_item = payload['items'][0]
             self.assertFalse(FORBIDDEN_WIRE_KEYS & set(wire_item.keys()))
-            self.assertEqual(wire_item['seat_id'], 'AGT-047')
+            self.assertEqual(wire_item['seat_id'], 'AGT-040')
             expected_sha = wire_item['artifact_delivery']['artifact_sha256']
             art = self.client.get(f'/api/desktop/store/access-plans/{plan_code}/artifacts/{ultra_slug}', **d_hdrs)
             self.assertEqual(art.status_code, 200, art.content)
@@ -353,3 +353,50 @@ class StoreSkillCommercialTierTests(TestCase):
             self.assertNotIn('sagepackBundle', bundle)
             self.assertEqual([f['path'] for f in bundle['files']], ['SKILL.md', 'rubric.json'])
             self.assertEqual(hashlib.sha256(canonical_json_bytes(bundle['files'])).hexdigest(), expected_sha)
+
+    @override_settings(STORE_SUPPLY_ACTIVATION_ENABLED=True, STORE_WORKFLOW_LIVE_CHARGE_ENABLED=False)
+    def test_wave_b2_s1_to_s5_admit_rehomed_14_seats_and_326_pagination(self):
+        roster = get_skill_pack_roster_internal()
+        self.assertEqual((len(ASSET_REGISTRY), len(roster)), (326, 294))
+        tier_counts: dict[str, int] = {}
+        for slug in roster:
+            tier = REGISTRY_BY_SLUG[slug]['min_plan_tier']
+            tier_counts[tier] = tier_counts.get(tier, 0) + 1
+        self.assertEqual(tier_counts, {'free': 22, 'pro': 50, 'pro_plus': 63, 'ultra': 159})
+
+        rehomed_14 = {
+            'ceo-org-capacity-bottleneck-audit': 'AGT-004', 'rd-8d-capa-complaint-loop': 'AGT-018',
+            'rd-ecn-change-control-gate': 'AGT-011', 'scm-peak-capacity-countdown-lock': 'AGT-015',
+            'crm-crisis-comms-tiered-response': 'AGT-029', 'crm-nps-referral-advocacy-loop': 'AGT-034',
+            'guard-preship-fraud-order-hold': 'AGT-023', 'guard-procurement-kickback-audit': 'AGT-005',
+            'data-forecast-error-bias-correction': 'AGT-016', 'data-full-funnel-attribution-cal': 'AGT-035',
+            'guard-brand-registry-anticounterfeit': 'AGT-043', 'guard-chargeback-dispute-packet': 'AGT-040',
+            'guard-promo-abuse-fake-order-screen': 'AGT-026', 'guard-single-source-bcp-plan': 'AGT-014',
+        }
+        for slug, expected_seat in rehomed_14.items():
+            self.assertEqual(resolve_desktop_wire_seat_id(slug), expected_seat, slug)
+
+        rebuilt_seats = ('AGT-012', 'AGT-038', 'AGT-046', 'AGT-047', 'AGT-049', 'AGT-050')
+        wave_b2_seats = {
+            resolve_desktop_wire_seat_id(slug) for slug, info in roster.items()
+            if info['batch'].startswith('wave_b2_s')
+        }
+        for seat in rebuilt_seats:
+            self.assertIn(seat, wave_b2_seats, seat)
+
+        staff = self._staff_args()
+        for idx in range(1, 6):
+            batch = f'wave_b2_s{idx}'
+            dry = _run_batch_cmd(*staff, '--batch', batch, '--dry-run')
+            self.assertEqual((dry['ok'], dry['dry_run'], dry['counts']['would_publish'], dry['counts']['failed']), (True, True, 28, 0), batch)
+            pub = _run_batch_cmd(*staff, '--batch', batch, '--confirm')
+            self.assertEqual((pub['ok'], pub['dry_run'], pub['counts']['published'], pub['counts']['failed']), (True, False, 28, 0), batch)
+
+        client = Client()
+        p1 = client.get('/api/store/v1/catalog?page_size=300&page=1')
+        p2 = client.get('/api/store/v1/catalog?page_size=300&page=2')
+        self.assertEqual((p1.status_code, p2.status_code), (200, 200))
+        b1, b2 = p1.json(), p2.json()
+        self.assertEqual((len(b1['items']), b1['pagination']['total_pages'], len(b2['items'])), (300, 2, 26))
+        self.assertEqual(len({i['slug'] for i in b1['items'] + b2['items']}), 326)
+        self.assertEqual((scan_seller_payload_leaks(b1), scan_seller_payload_leaks(b2)), ([], []))

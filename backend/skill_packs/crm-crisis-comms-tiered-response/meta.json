@@ -38,7 +38,7 @@
   "not_done_zh": "不自动公开发布道歉声明、辟谣帖或媒体回函，不掩盖安全隐患或删评对抗用户，也不在事实未查清前抢发武断承诺或甩锅消费者。",
   "not_done_en": "Does not publish apologies, rebuttals, or press replies autonomously, conceal safety defects, censor critics, or issue unverified blame statements.",
   "delivery": {
-    "seat_id": "AGT-038",
+    "seat_id": "AGT-029",
     "duty_slot_ids": [],
     "knowledge_evidence_tier": "K1",
     "half_life_days": 90,

@@ -37,7 +37,7 @@
   "not_done_zh": "不担保船司或港口不发生极端不可抗力甩柜，不代替货代订舱确认书。",
   "not_done_en": "Does not guarantee carriers against force-majeure rollovers or replace signed freight booking confirmations.",
   "delivery": {
-    "seat_id": "AGT-018",
+    "seat_id": "AGT-015",
     "duty_slot_ids": [],
     "knowledge_evidence_tier": "K2",
     "half_life_days": 120,

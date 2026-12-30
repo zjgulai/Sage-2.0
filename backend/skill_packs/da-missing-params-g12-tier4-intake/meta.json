@@ -1,0 +1,74 @@
+{
+  "slug": "da-missing-params-g12-tier4-intake",
+  "asset_kind": "skill",
+  "pinned_version": "1.0.0",
+  "capability_standard_version": "1.2.0",
+  "engine_interface_version": "skill-cv-v1",
+  "sanbao_bucket": "扩展",
+  "permission_tier": "read_only",
+  "automation_slot": false,
+  "billing_mode": "included_with_workspace",
+  "unit_price_credits": 0,
+  "min_plan_tier": "ultra",
+  "static_supply_state": "preparing",
+  "biz_domain_id": 6,
+  "problem_family": "executive_strategy",
+  "interface_l4": "desktop_mount",
+  "skill_layer": "role",
+  "channels": [
+    "amazon",
+    "shopify_dtc",
+    "tiktok_shop"
+  ],
+  "markets": "*",
+  "category": "general",
+  "fixture_ref": "SYN0000101",
+  "clause_prefix": "SKL-BR-278",
+  "name_zh": "12 项经营参数与 4 项核算契约缺口拒估受理",
+  "name_en": "Data Governance: Missing Params G12 Tier4 Intake",
+  "summary_zh": "将 G-01..G-12 与 K-01..K-04 固化为“未由客户签署前一律拒估、严禁模型硬编码拍脑袋”。",
+  "summary_en": "Read-only cross-border operational review for Data Governance: Missing Params G12 Tier4 Intake, enforcing evidence verification, deterministic calculation boundaries, and actionable next steps.",
+  "graph": {
+    "l2_zh": "经营财务与现金流管理",
+    "l2_en": "Operating Finance & Cashflow",
+    "l3_zh": "12 项经营参数与 4 项核算契",
+    "l3_en": "Data Governance: Missing Params",
+    "l4_zh": "12 项经营参数与 4 项核算契约缺口拒估受理",
+    "l4_en": "Data Governance: Missing Params G12 Tier4 Intake"
+  },
+  "not_done_zh": "仅提供只读诊断与方案建议，不直接修改店铺、广告、ERP 或支付后台配置，缺失关键数据时返回待补数结论。",
+  "not_done_en": "Read-only assessment only; does not modify storefront, advertising, ERP, or settlement settings directly, and halts on missing required inputs.",
+  "delivery": {
+    "seat_id": "AGT-041",
+    "duty_slot_ids": [],
+    "knowledge_evidence_tier": "K2",
+    "half_life_days": 180,
+    "required_calculators": [
+      "listing_compliance_threshold",
+      "gross_margin_breakeven_roas"
+    ]
+  },
+  "_internal_trace_meta": {
+    "store_id": "ST-278",
+    "ssl_id": "SSL-278",
+    "wp_id": "WP-ST-278",
+    "soul_capability_ids": [
+      "D06-01",
+      "D06-02",
+      "D01-06"
+    ],
+    "batch": "wave_b2_s4",
+    "blueprint_id": "B1B-278",
+    "wave": "wave_b2",
+    "sub_batch": "wave_b2_s4",
+    "source_origin": "raw_ore_vein5",
+    "jtbd_ids": [
+      "W-MP4-01"
+    ],
+    "value_stream_ids": [
+      "BVS-08",
+      "BVS-06"
+    ],
+    "orchestrated_seat_ids": []
+  }
+}

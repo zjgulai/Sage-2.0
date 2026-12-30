@@ -1,0 +1,73 @@
+{
+  "slug": "da-voc-g0-g10-research-gates",
+  "asset_kind": "skill",
+  "pinned_version": "1.0.0",
+  "capability_standard_version": "1.2.0",
+  "engine_interface_version": "skill-cv-v1",
+  "sanbao_bucket": "扩展",
+  "permission_tier": "read_only",
+  "automation_slot": false,
+  "billing_mode": "included_with_workspace",
+  "unit_price_credits": 0,
+  "min_plan_tier": "ultra",
+  "static_supply_state": "preparing",
+  "biz_domain_id": 6,
+  "problem_family": "independent_assurance",
+  "interface_l4": "desktop_mount",
+  "skill_layer": "role",
+  "channels": [
+    "amazon",
+    "tiktok_shop",
+    "shopify_dtc"
+  ],
+  "markets": "*",
+  "category": "general",
+  "fixture_ref": "SYN0000101",
+  "clause_prefix": "SKL-BR-289",
+  "name_zh": "VOC G0–G10 十一门禁与六级证据成熟度状态机",
+  "name_en": "Data Governance: VOC G0 G10 Research Gates",
+  "summary_zh": "把双盲 G7、先 inspect 再 run 与“成熟度是状态不是打分”翻译为业务拍板前必查闸。",
+  "summary_en": "Read-only cross-border operational review for Data Governance: VOC G0 G10 Research Gates, enforcing evidence verification, deterministic calculation boundaries, and actionable next steps.",
+  "graph": {
+    "l2_zh": "内控审计与独立复核",
+    "l2_en": "Internal Audit & Independent Review",
+    "l3_zh": "VOC G0–G10 十一门禁与",
+    "l3_en": "Data Governance: VOC G0",
+    "l4_zh": "VOC G0–G10 十一门禁与六级证据成熟度状态机",
+    "l4_en": "Data Governance: VOC G0 G10 Research Gates"
+  },
+  "not_done_zh": "仅提供只读诊断与方案建议，不直接修改店铺、广告、ERP 或支付后台配置，缺失关键数据时返回待补数结论。",
+  "not_done_en": "Read-only assessment only; does not modify storefront, advertising, ERP, or settlement settings directly, and halts on missing required inputs.",
+  "delivery": {
+    "seat_id": "AGT-005",
+    "duty_slot_ids": [],
+    "knowledge_evidence_tier": "K2",
+    "half_life_days": 180,
+    "required_calculators": [
+      "listing_compliance_threshold"
+    ]
+  },
+  "_internal_trace_meta": {
+    "store_id": "ST-289",
+    "ssl_id": "SSL-289",
+    "wp_id": "WP-ST-289",
+    "soul_capability_ids": [
+      "D06-11",
+      "D03-05",
+      "D07-01"
+    ],
+    "batch": "wave_b2_s4",
+    "blueprint_id": "B1B-289",
+    "wave": "wave_b2",
+    "sub_batch": "wave_b2_s4",
+    "source_origin": "raw_ore_vein5",
+    "jtbd_ids": [
+      "W-2.4-02"
+    ],
+    "value_stream_ids": [
+      "CVS-02",
+      "BVS-02"
+    ],
+    "orchestrated_seat_ids": []
+  }
+}

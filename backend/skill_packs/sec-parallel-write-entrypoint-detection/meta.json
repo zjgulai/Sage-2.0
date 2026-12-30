@@ -1,0 +1,72 @@
+{
+  "slug": "sec-parallel-write-entrypoint-detection",
+  "asset_kind": "skill",
+  "pinned_version": "1.0.0",
+  "capability_standard_version": "1.2.0",
+  "engine_interface_version": "skill-cv-v1",
+  "sanbao_bucket": "扩展",
+  "permission_tier": "read_only",
+  "automation_slot": false,
+  "billing_mode": "included_with_workspace",
+  "unit_price_credits": 0,
+  "min_plan_tier": "ultra",
+  "static_supply_state": "preparing",
+  "biz_domain_id": 7,
+  "problem_family": "supply_runtime_audit",
+  "interface_l4": "desktop_mount",
+  "skill_layer": "role",
+  "channels": [
+    "cross_channel"
+  ],
+  "markets": "*",
+  "category": "general",
+  "fixture_ref": "SYN0000101",
+  "clause_prefix": "SKL-BR-197",
+  "name_zh": "平行写入入口盘点与权限封顶核查",
+  "name_en": "Parallel Write Entrypoint Discovery and Permission Ceiling Audit",
+  "summary_zh": "盘点同一店铺或广告账户下所有潜在平行写入口，标记未受控通道并自动执行只读封顶复核，防止旁路变更穿透治理防线。",
+  "summary_en": "Read-only cross-border operational review for Parallel Write Entrypoint Discovery and Permission Ceiling Audit, enforcing evidence verification, deterministic calculation boundaries, and actionable next steps.",
+  "graph": {
+    "l2_zh": "信息安全与权限边界审计",
+    "l2_en": "Security & Permission Governance",
+    "l3_zh": "平行写入入口盘点与权限封顶核查",
+    "l3_en": "Parallel Write Entrypoint Discovery",
+    "l4_zh": "平行写入入口盘点与权限封顶核查",
+    "l4_en": "Parallel Write Entrypoint Discovery and Permission Ceiling Audit"
+  },
+  "not_done_zh": "仅提供只读诊断与方案建议，不直接修改店铺、广告、ERP 或支付后台配置，缺失关键数据时返回待补数结论。",
+  "not_done_en": "Read-only assessment only; does not modify storefront, advertising, ERP, or settlement settings directly, and halts on missing required inputs.",
+  "delivery": {
+    "seat_id": "AGT-050",
+    "duty_slot_ids": [
+      "DUTY-AGT-050-02"
+    ],
+    "knowledge_evidence_tier": "K1",
+    "half_life_days": 365,
+    "required_calculators": []
+  },
+  "_internal_trace_meta": {
+    "store_id": "ST-197",
+    "ssl_id": "SSL-197",
+    "wp_id": "WP-ST-197",
+    "soul_capability_ids": [
+      "D07-05",
+      "D08-03",
+      "D09-10"
+    ],
+    "batch": "wave_b2_s1",
+    "blueprint_id": "B1B-197",
+    "wave": "wave_b2",
+    "sub_batch": "wave_b2_s1",
+    "source_origin": "constitution_partd_and_regulation",
+    "jtbd_ids": [
+      "W-SH4-01",
+      "W-4.4-01"
+    ],
+    "value_stream_ids": [
+      "CVS-03",
+      "CVS-04"
+    ],
+    "orchestrated_seat_ids": []
+  }
+}

@@ -1,0 +1,75 @@
+{
+  "slug": "creator-sample-commission-ledger-ops",
+  "asset_kind": "skill",
+  "pinned_version": "1.0.0",
+  "capability_standard_version": "1.2.0",
+  "engine_interface_version": "skill-cv-v1",
+  "sanbao_bucket": "扩展",
+  "permission_tier": "read_only",
+  "automation_slot": false,
+  "billing_mode": "included_with_workspace",
+  "unit_price_credits": 0,
+  "min_plan_tier": "pro",
+  "static_supply_state": "preparing",
+  "biz_domain_id": 9,
+  "problem_family": "video_creative",
+  "interface_l4": "desktop_mount",
+  "skill_layer": "channel_market",
+  "channels": [
+    "tiktok_shop",
+    "shopify_dtc"
+  ],
+  "markets": [
+    "US"
+  ],
+  "category": "beauty_personal_care",
+  "fixture_ref": "SYN0000101",
+  "clause_prefix": "SKL-BR-200",
+  "name_zh": "海外达人寄样跟踪与阶梯佣金复盘台账",
+  "name_en": "Overseas Creator Sample Seeding and Commission Ledger",
+  "summary_zh": "跟踪达人寄样签收、履约出片率、带货成交与佣金结算明细，按周核算寄样损耗率与单达人净贡献回报。",
+  "summary_en": "Read-only cross-border operational review for Overseas Creator Sample Seeding and Commission Ledger, enforcing evidence verification, deterministic calculation boundaries, and actionable next steps.",
+  "graph": {
+    "l2_zh": "海外达人与联盟分销",
+    "l2_en": "Creator & Affiliate Partnerships",
+    "l3_zh": "海外达人寄样跟踪与阶梯佣金复盘台",
+    "l3_en": "Overseas Creator Sample Seeding",
+    "l4_zh": "海外达人寄样跟踪与阶梯佣金复盘台账",
+    "l4_en": "Overseas Creator Sample Seeding and Commission Ledger"
+  },
+  "not_done_zh": "仅提供只读诊断与方案建议，不直接修改店铺、广告、ERP 或支付后台配置，缺失关键数据时返回待补数结论。",
+  "not_done_en": "Read-only assessment only; does not modify storefront, advertising, ERP, or settlement settings directly, and halts on missing required inputs.",
+  "delivery": {
+    "seat_id": "AGT-033",
+    "duty_slot_ids": [],
+    "knowledge_evidence_tier": "K1",
+    "half_life_days": 365,
+    "required_calculators": [
+      "gross_margin_breakeven_roas"
+    ]
+  },
+  "_internal_trace_meta": {
+    "store_id": "ST-200",
+    "ssl_id": "SSL-200",
+    "wp_id": "WP-ST-200",
+    "soul_capability_ids": [
+      "D09-02",
+      "D09-01",
+      "D04-09"
+    ],
+    "batch": "wave_b2_s1",
+    "blueprint_id": "B1B-200",
+    "wave": "wave_b2",
+    "sub_batch": "wave_b2_s1",
+    "source_origin": "constitution_partd_and_regulation",
+    "jtbd_ids": [
+      "W-8.3-02",
+      "W-TT2-02",
+      "W-7.3-02"
+    ],
+    "value_stream_ids": [
+      "BVS-09"
+    ],
+    "orchestrated_seat_ids": []
+  }
+}
