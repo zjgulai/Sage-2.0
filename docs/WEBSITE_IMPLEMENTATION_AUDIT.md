@@ -1,12 +1,28 @@
 ---
 title: 官网前后端实现审计与开发计划
 date: 2026-10-06
-updated: 2026-12-26
-status: Wave L3-Finish-Web 已就绪（待基于本提交 SHA 执行 :55432 隔离 PG16 全量 22/22 门禁与生产 web 单容器滚动切流）：官网桌面单一版本源已切至 v0.3.5 GA（435.6 MB，L2 P0 三项缺陷闭环，Contract Epoch 1.4 44/44 锁定，STORE_WORKFLOW_LIVE_CHARGE_ENABLED=False 保持不变；生产 app 保持 4d9a32b6d0fa1c209f8f0414d1f42bbd5a196530 重打标签不重建，仅 web 滚动）
+updated: 2026-12-29
+status: Wave D10-Cloud 已就绪（基于本提交 SHA 执行隔离 PG16 全量 22/22 门禁与生产 web 单容器滚动切流）：官网桌面单一版本源已切至 v0.4.1 GA（429.4 MB，Atelier 3.0 商务稳重默认 · 20 轮深度强化 96/100，Contract Epoch 1.5 48/48 锁定，STORE_WORKFLOW_LIVE_CHARGE_ENABLED=False 保持不变；生产 app 保持 cd5bb0651a5ef77314acd4d8f315fa17760e4ca7 重打标签不重建，仅 web 滚动）
 scope: 全官网、账户与 Sage Store V2 的商业上线演进；早期排除支付与录屏的范围仅为历史
 ---
 
 # 结论与审计边界
+
+## Wave D10-Cloud · Sage Cloud & Website v0.4.1 GA 发布台账（Atelier 3.0 商务默认 · 20 轮强化 96/100 + Ego Lite 零 Chrome 门禁 + Contract Epoch 1.5 48/48） · 2026-12-29
+
+- **切版范围与锚点**：将官网桌面单一版本源 `src/desktop-release.json` 切换至 `0.4.1`（`429.4 MB`、`KUCMBTLGS8`），同步更新 `README.md` 第 5 节并重新渲染 `pages/download.html` / `pages/download-en.html`。本次波次零改动后端代码、`contracts-pin.json`（保持 Contract Epoch `1.5` **48/48**、`soul_commit` `388f5cc6`）、`backend/settings.py`（`STORE_WORKFLOW_LIVE_CHARGE_ENABLED=False` 及全部收费/实扣开关默认值保持 `False` 不变）、compose 编排与 `web-store` 源码；生产 `app` 保持 `cd5bb0651a5ef77314acd4d8f315fa17760e4ca7` 重打标签不重建，仅做 `web` 单容器滚动与 `/releases/` 切流。
+- **已核验 0.4.1 交付物（4/4）**：
+  - `Sage-0.4.1-arm64.dmg`：`450210837` bytes，SHA-256 `64febfe2072bc303e6fa8600206453b185ba45bd112fbfc8afec9f62d1dcbdbb`
+  - `Sage-0.4.1-mac.zip`：`324864963` bytes，SHA-256 `e68f918f5c200db4cc24ad7218f9a5d98babb1a3a435d692971011a0fa55c4d7`
+  - `latest-mac.json`：`1018` bytes，SHA-256 `c2a2f36fbde12946c6125c926580550a6dd852f26ee19f693e73451b57f3f737`
+  - `sanbao-v2-crowdtest-0.4.1.tar.gz`：`3969491` bytes，SHA-256 `6cd9fb0dd7836bdded29e6a89eb4d92264f6c99a16a0d94e6a37d0033392f42c`
+- **构建与 Apple 公证凭证**：
+  - `buildCommitSha`：`c8e80f105fedbc632ee4ffdb74608142d9da9e3c`
+  - `promotionCommitSha`：`ab4f04b156707d47a8c1197eff613da38b3af2a4`
+  - `appNotarySubmissionId`：`295a84b8-df4b-44b2-9c5e-633c9a2dd9c0`
+  - `dmgNotarySubmissionId`：`4b9d5e5b-a38c-4c57-8c45-99db10499baa`
+- **质量与契约口径**：`Contract Epoch 1.5 48/48` 锁定不变；`STORE-09` 验签文案严格保留：`src/desktop-release.json` 的 `notes.zh` / `notes.en` 及渲染后的 `pages/download.html` / `pages/download-en.html` 均包含 `AccessPlan HMAC-SHA256` 与 `.sagepack Ed25519`，且不含 `AccessPlan Ed25519` 或 `Ed25519-verified Store AccessPlan`。
+- **发布锚点纪律**：严守 `headCommit === HEAD` 铁律——先完成全部构建与静态页渲染并提交唯一发布提交，再基于该提交 SHA 在 `:55433` 隔离 PG16 上以 `SAGE_BROWSER_APP=ego-lite`（零 Google Chrome）执行全量 `22/22` 零跳过门禁（不触碰本机 `:55432`）；门禁通过后绝不追加提交或 `--amend`，生产 `web` 单容器滚动严格基于该提交 SHA 执行。
 
 ## Wave L3-Finish-Web · Sage Cloud & Website v0.3.5 GA 发布台账（L2 P0 三项缺陷闭环 + Ego Lite 零 Chrome 门禁 + Contract Epoch 1.4 44/44） · 2026-12-26
 

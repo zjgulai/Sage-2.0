@@ -1,10 +1,10 @@
 {
-  "version": "0.3.5",
-  "size_mb": 435.6,
-  "sha256": "fdbebb751ee30e7e9e01cea9273a5f70051f5d56643c653f9e71113f9efa836f",
+  "version": "0.4.1",
+  "size_mb": 429.4,
+  "sha256": "64febfe2072bc303e6fa8600206453b185ba45bd112fbfc8afec9f62d1dcbdbb",
   "developer_id": "KUCMBTLGS8",
   "notes": {
-    "zh": "0.3.5 正式版（2026-12-26）：修复云端接入计划全品牌通配范围校验与摘要一致性、全新桌面数据根首次云端登录及冷启工作区策略自动初始化，以及桌面端直接首登身份同步与官网首次账号激活引导闭环，全量桌面界面同步升级至 0.3.5；延续 Contract Epoch 1.4、53 位跨境专家与 94 份 SKILL.md、四大定点十进制核算器、多计费主体云端账本、Store AccessPlan HMAC-SHA256 计划验签 · .sagepack Ed25519 制品签名、六层知识权限真交集与 .xlsx 字节级回滚，并支持 SHA-256 校验自更新。",
-    "en": "0.3.5 GA (2026-12-26): fixes Store AccessPlan wildcard brand scope validation with digest parity, automatic default organization policy provisioning on fresh Cloud OIDC desktop roots and cold-boot hydration, and desktop-first OIDC email/phone identity sync with website activation guidance, aligning all desktop views to 0.3.5; preserves Contract Epoch 1.4, 53 trade specialists and 94 built-in SKILL.md files, four fixed-decimal calculators, multi-account cloud ledgers, Store AccessPlan HMAC-SHA256 plan verification · .sagepack Ed25519 artifact signing, six-layer knowledge access intersection, byte-level .xlsx rollback, and SHA-256 verified auto-updates."
+    "zh": "0.4.1 正式版（2026-12-29）：升级 Atelier 3.0「商务 · 稳重」冷白石板蓝默认外观（14px 工作流卡片圆角、零暖色串色），完成真实模型对话体验加固、侧边栏网格与唯一右侧舞台多标签排版、三档执行权限与 60s 只读示例沙盒、多工作表表格预览、三路网络连通探针与本地数据库升级前自动快照保护，通过 20 轮深度强化验收（96/100）；延续 53 位跨境专家与 94 份 SKILL.md、四大定点十进制核算器、多计费主体云端账本、Store AccessPlan HMAC-SHA256 计划验签 · .sagepack Ed25519 制品签名、六层知识权限真交集与 .xlsx 字节级回滚，并支持 SHA-256 校验自更新。",
+    "en": "0.4.1 GA (2026-12-29): introduces the Atelier 3.0 Business default light appearance (cool slate palette, 14px workflow card radius, zero warm bleed), hardens live model streaming sessions, sidebar grid and unified right-hand multi-tab artifact stage, three execution permission presets, 60-second read-only demo sandbox, multi-sheet workbook preview, three-way connectivity probes, and pre-upgrade SQLite rollback snapshots across 20 hardening loops (96/100 scorecard); preserves 53 trade specialists and 94 built-in SKILL.md files, four fixed-decimal calculators, multi-account cloud ledgers, Store AccessPlan HMAC-SHA256 plan verification · .sagepack Ed25519 artifact signing, six-layer knowledge access intersection, byte-level .xlsx rollback, and SHA-256 verified auto-updates."
   }
 }
