@@ -1,0 +1,57 @@
+{
+  "slug": "constraint-boundary-ledger-check",
+  "asset_kind": "skill",
+  "pinned_version": "1.0.0",
+  "capability_standard_version": "1.2.0",
+  "engine_interface_version": "skill-cv-v1",
+  "sanbao_bucket": "扩展",
+  "permission_tier": "read_only",
+  "automation_slot": false,
+  "billing_mode": "included_with_workspace",
+  "unit_price_credits": 0,
+  "min_plan_tier": "pro_plus",
+  "static_supply_state": "preparing",
+  "biz_domain_id": 7,
+  "problem_family": "constraint_governance",
+  "interface_l4": "desktop_mount",
+  "channels": [
+    "amazon",
+    "shopify",
+    "tiktok_shop"
+  ],
+  "markets": "*",
+  "fixture_ref": "SYN0000101",
+  "clause_prefix": "SKL-CONST",
+  "name_zh": "经营约束台账与边界条件核验",
+  "name_en": "Operating Constraint Ledger & Boundary Condition Check",
+  "summary_zh": "只读核验企业经营约束台账的红线/底线/默认分类、规则版本与生效边界、记录者/冻结者/执行校验者三权分离及版本切换偏差；仅输出影子核查建议与状态投影，绝不发布规则、豁免红线或持有写密钥。",
+  "summary_en": "Read-only check of operating constraint ledgers covering redline/floor/default classification, versioned effective boundaries, recorder/freezer/enforcer separation, and transition drift; outputs shadow recommendations and status projections only with zero rule-publishing or write authority.",
+  "graph": {
+    "l2_zh": "经营边界与规则治理",
+    "l2_en": "Operating Boundary & Rule Governance",
+    "l3_zh": "约束台账与版本切换核验",
+    "l3_en": "Constraint Ledger & Version Transition Check",
+    "l4_zh": "桌面只读挂载核查技能",
+    "l4_en": "Desktop Read-Only Mounted Check Skill"
+  },
+  "not_done_zh": "本技能不代为发布或修改正式经营规则，不豁免任何外部法规或平台红线，不签署限期例外审批，不持有资金或业务系统写密钥，也不替代无利益关联人类负责人的独立复核签字。",
+  "not_done_en": "Does not publish or modify standing rules, waive external legal or platform redlines, approve temporary exceptions, hold funds or write keys, or replace independent human governance sign-off.",
+  "delivery": {
+    "seat_id": "MGT-003",
+    "duty_slot_ids": [
+      "SKILL-MGT-003-03"
+    ],
+    "knowledge_evidence_tier": "K1",
+    "half_life_days": 90,
+    "required_calculators": []
+  },
+  "_internal_trace_meta": {
+    "store_id": "ST-050",
+    "ssl_id": "SSL-50",
+    "wp_id": "WP-ST-050",
+    "soul_capability_ids": [
+      "D01-11"
+    ],
+    "batch": "batch1"
+  }
+}

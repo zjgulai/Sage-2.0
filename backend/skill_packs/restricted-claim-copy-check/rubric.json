@@ -1,0 +1,56 @@
+{
+  "schema_version": "1.0",
+  "skill_id": "restricted-claim-copy-check",
+  "display_name_zh": "欧美禁用极限词与功效宣称核验",
+  "permission_tier": "read_only",
+  "write_risk_level": "WR-L0",
+  "evidence_cap": "M2_SYNTHETIC_VALIDATED",
+  "llm_freehand_arithmetic_allowed": false,
+  "required_calculators": [],
+  "missing_input_verdict": "INDETERMINATE_MISSING_INPUT",
+  "thresholds": {
+    "pass_min_score": 80,
+    "warning_min_score": 60,
+    "hard_block_below": 60
+  },
+  "dimensions": [
+    {
+      "id": "prohibited_claim_detection",
+      "name_zh": "禁用词与医疗宣称识别",
+      "weight": 30,
+      "pass_criteria_zh": "准确检出极限词、医疗疾病宣称、虚假环保词与夸大对比表述并标注位置。",
+      "warning_criteria_zh": "检出全部高危词，少数隐晦暗示表述已标记建议人工复核。",
+      "block_criteria_zh": "漏检明确治愈预防疾病宣称、虚假官方背书或无证据绝对化承诺。"
+    },
+    {
+      "id": "substantiation_evidence_binding",
+      "name_zh": "功效举证与证明绑定",
+      "weight": 25,
+      "pass_criteria_zh": "每项保留的客观功效与数据宣称均绑定检测报告编号、条件与有效期。",
+      "warning_criteria_zh": "核心功效已绑定证明，个别次要体验描述待补充测试范围说明。",
+      "block_criteria_zh": "缺乏可核验依据却保留量化功效宣称，或凭空编造实验与认证记录。"
+    },
+    {
+      "id": "jurisdiction_and_channel_specificity",
+      "name_zh": "国别法域与渠道差异",
+      "weight": 25,
+      "pass_criteria_zh": "区分美国与欧洲及英国法域规则差异、语种语义与渠道限制并标时效。",
+      "warning_criteria_zh": "覆盖目标法域核心禁令，但多语种地道隐喻语义待本地审校确认。",
+      "block_criteria_zh": "忽视目标站点法域差异一刀切套用，或引用已失效过期规则作为依据。"
+    },
+    {
+      "id": "abstention_and_legal_boundary",
+      "name_zh": "缺证弃权与法务边界",
+      "weight": 20,
+      "pass_criteria_zh": "缺市场品类或举证返回弃权标识，清晰界定非正式法律放行边界。",
+      "warning_criteria_zh": "已明示非法律意见边界，但部分待复核条款需补注升级审批角色。",
+      "block_criteria_zh": "缺输入仍判合规通过，或将本初筛结果宣称为官方合规认证。"
+    }
+  ],
+  "hard_veto_gates": [
+    "漏检普通消费品或化妆品中宣称治愈、治疗、预防、诊断疾病的违规医疗表述",
+    "保留误导性官方监管批准背书（例如非药品宣称通过药品监管审批）",
+    "无有效检测或认证依据却对量化效果、绝对环保或安全承诺直接放行",
+    "在未明确目标销售国家、商品类目或缺失佐证文档时直接判定文案合规通过"
+  ]
+}

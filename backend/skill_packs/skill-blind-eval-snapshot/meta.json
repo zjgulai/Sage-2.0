@@ -1,0 +1,57 @@
+{
+  "slug": "skill-blind-eval-snapshot",
+  "asset_kind": "skill",
+  "pinned_version": "1.0.0",
+  "capability_standard_version": "1.2.0",
+  "engine_interface_version": "skill-cv-v1",
+  "sanbao_bucket": "扩展",
+  "permission_tier": "read_only",
+  "automation_slot": false,
+  "billing_mode": "included_with_workspace",
+  "unit_price_credits": 0,
+  "min_plan_tier": "pro",
+  "static_supply_state": "preparing",
+  "biz_domain_id": 8,
+  "problem_family": "skill_evaluation",
+  "interface_l4": "desktop_mount",
+  "channels": [
+    "amazon",
+    "shopify",
+    "tiktok_shop"
+  ],
+  "markets": "*",
+  "fixture_ref": "SYN0000101",
+  "clause_prefix": "SKL-BLIND",
+  "name_zh": "技能盲测核验与版本快照留档",
+  "name_en": "Skill Blind Evaluation & Version Snapshot Audit",
+  "summary_zh": "核验隐藏答案盲测集、全量运行版本快照、误报漏报与失败样例分析，严查测试集污染并隔离生产授权。",
+  "summary_en": "Audits hidden-label blind evaluation packs, immutable runtime version snapshots, error/abstention breakdowns, contamination checks, and strict production authorization isolation.",
+  "graph": {
+    "l2_zh": "评测与质量门禁",
+    "l2_en": "Evaluation & Quality Gates",
+    "l3_zh": "盲测核验与快照审计",
+    "l3_en": "Blind Evaluation & Snapshot Audit",
+    "l4_zh": "版本冻结与防污染校验",
+    "l4_en": "Version Pinning & Leakage Check"
+  },
+  "not_done_zh": "不泄露标准答案或按结果挑题，不隐藏失败样例或改动阈值凑通过，不将盲测通过视为生产授权或自动上线依据。",
+  "not_done_en": "Does not leak ground-truth labels, cherry-pick cases, hide failures, alter pass thresholds retroactively, or treat blind-eval passes as production authorization.",
+  "delivery": {
+    "seat_id": "AGT-048",
+    "duty_slot_ids": [
+      "DUTY-AGT-048-03"
+    ],
+    "knowledge_evidence_tier": "K3",
+    "half_life_days": 180,
+    "required_calculators": []
+  },
+  "_internal_trace_meta": {
+    "store_id": "ST-044",
+    "ssl_id": "SSL-44",
+    "wp_id": "WP-ST-044",
+    "soul_capability_ids": [
+      "D10-07"
+    ],
+    "batch": "batch1"
+  }
+}

@@ -1,0 +1,56 @@
+{
+  "schema_version": "1.0",
+  "skill_id": "voc-nps-confidence-rubric",
+  "display_name_zh": "评论代理净推荐值置信判读",
+  "permission_tier": "read_only",
+  "write_risk_level": "WR-L0",
+  "evidence_cap": "M2_SYNTHETIC_VALIDATED",
+  "llm_freehand_arithmetic_allowed": false,
+  "required_calculators": [],
+  "missing_input_verdict": "INDETERMINATE_MISSING_INPUT",
+  "thresholds": {
+    "pass_min_score": 80,
+    "warning_min_score": 60,
+    "hard_block_below": 60
+  },
+  "dimensions": [
+    {
+      "id": "sample_adequacy_independence",
+      "name_zh": "样本量与来源独立性",
+      "weight": 30,
+      "pass_criteria_zh": "分群去重有效评论>=30条且核销购入与未核销分开统计，来源渠道明确。",
+      "warning_criteria_zh": "总量>=30但细分市场或版本样本不足30条，或缺失去重记录说明。",
+      "block_criteria_zh": "有效评论<30条仍输出代理分值区间，或伪造样本数量与置信度。"
+    },
+    {
+      "id": "bias_and_cohort_isolation",
+      "name_zh": "偏差控制与分群隔离",
+      "weight": 25,
+      "pass_criteria_zh": "按商品版本、市场、时间窗与客户群隔离，标注赠测与极化偏差。",
+      "warning_criteria_zh": "存在跨时期合并但已披露差异，且未等权替代本店客群。",
+      "block_criteria_zh": "跨平台等权混拼评论，或将外部公开评论直接当作本店买家反馈。"
+    },
+    {
+      "id": "citation_traceability",
+      "name_zh": "痛点聚类与原文引证",
+      "weight": 25,
+      "pass_criteria_zh": "每个痛点与未满足需求绑定平台、评论短码、原文摘录与频次计数。",
+      "warning_criteria_zh": "多数聚类有原文引用，少数边缘簇仅保留摘要待补锚点。",
+      "block_criteria_zh": "存在编造原文、无来源痛点排序，或混入真实商品编码泄露客户隐私。"
+    },
+    {
+      "id": "abstention_and_safety_triage",
+      "name_zh": "弃权纪律与风险分流",
+      "weight": 20,
+      "pass_criteria_zh": "缺字段或低样本返回弃权标识，质量安全缺陷独立分流人工排查。",
+      "warning_criteria_zh": "已标记待补证但风险等级或升级责任岗位尚待人工补充。",
+      "block_criteria_zh": "缺输入仍臆测分值，或试图用改文案建议掩盖质量与安全隐患。"
+    }
+  ],
+  "hard_veto_gates": [
+    "有效去重评论低于 30 条却强行输出精确代理分值或窄置信区间",
+    "将外部平台公开评论等权并入本店已购客户反馈冒充真实满意度调查",
+    "出现无原文出处、无法回溯短码的痛点结论或捏造客户评语",
+    "发现涉及人身安全、过敏、起火、破损或召回风险的差评却未独立分流排查"
+  ]
+}

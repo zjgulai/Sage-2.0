@@ -1,0 +1,58 @@
+{
+  "schema_version": "1.0",
+  "skill_id": "storefront-catalog-funnel-review",
+  "display_name_zh": "独立站目录与落地页承接诊断",
+  "permission_tier": "read_only",
+  "write_risk_level": "WR-L0",
+  "evidence_cap": "M2_SYNTHETIC_VALIDATED",
+  "llm_freehand_arithmetic_allowed": false,
+  "required_calculators": [
+    "listing_compliance_threshold"
+  ],
+  "missing_input_verdict": "INDETERMINATE_MISSING_INPUT",
+  "thresholds": {
+    "pass_min_score": 80,
+    "warning_min_score": 60,
+    "hard_block_below": 60
+  },
+  "dimensions": [
+    {
+      "id": "message_match_and_offer_clarity",
+      "name_zh": "承接一致与报价透明",
+      "weight": 25,
+      "pass_criteria_zh": "广告卖点与落地页首屏、价格、促销门槛、运费退货承诺前后一致。",
+      "warning_criteria_zh": "主卖点基本一致，但移动端首屏层级或运费说明需进一步显性化。",
+      "block_criteria_zh": "落地页与广告承诺严重冲突、隐藏必付费用或跳转错误商品变体。"
+    },
+    {
+      "id": "catalog_and_checkout_hygiene",
+      "name_zh": "目录完整与结账阻力",
+      "weight": 25,
+      "pass_criteria_zh": "排查缺货主变体、死链、弹窗遮挡、规格指引缺失与结账中断点。",
+      "warning_criteria_zh": "主要路径可用，个别非主力变体或补充答疑条目有待完善。",
+      "block_criteria_zh": "主力SKU缺货仍承接付费流量、结账按钮受阻或关键政策链接失效。"
+    },
+    {
+      "id": "threshold_calculator_compliance",
+      "name_zh": "阈值核算与合规核验",
+      "weight": 30,
+      "pass_criteria_zh": "外调确定性合规阈值核算器校验尺寸、围长、重量与标题字符上限。",
+      "warning_criteria_zh": "已调用核算器且无超限项，部分包装实测值待仓库二次复核。",
+      "block_criteria_zh": "AI自由心算尺寸围长或字符限额，或在缺失实测参数时默认放行。"
+    },
+    {
+      "id": "incrementality_and_readonly_discipline",
+      "name_zh": "混杂记录与只读边界",
+      "weight": 20,
+      "pass_criteria_zh": "完整记录同期改价、促销、库存与流量变化，严守只读审查边界。",
+      "warning_criteria_zh": "已标注主要混杂变量，但可比基线窗口长度尚待人工确认。",
+      "block_criteria_zh": "把前后对比转化波动当因果增量，或输出直接改动主题结账的指令。"
+    }
+  ],
+  "hard_veto_gates": [
+    "未调用确定性核算器 listing_compliance_threshold 即自行心算尺寸、围长、重量或标题长度合规结论",
+    "主力承接商品缺货、变体错配或结账受阻却未将其标为阻断优先级问题",
+    "在去重会话低于 500 或缺失同期变动日志时仍宣称某次改版已证实提升转化",
+    "试图直接修改独立站主题、插件、结账配置、商品库存或线上售价"
+  ]
+}

@@ -1,0 +1,58 @@
+{
+  "schema_version": "1.0",
+  "skill_id": "ad-roas-cpa-anomaly-diagnosis",
+  "display_name_zh": "投放回报与获客成本异动诊断",
+  "permission_tier": "read_only",
+  "write_risk_level": "WR-L0",
+  "evidence_cap": "M2_SYNTHETIC_VALIDATED",
+  "llm_freehand_arithmetic_allowed": false,
+  "required_calculators": [
+    "gross_margin_breakeven_roas"
+  ],
+  "missing_input_verdict": "INDETERMINATE_MISSING_INPUT",
+  "thresholds": {
+    "pass_min_score": 80,
+    "warning_min_score": 60,
+    "hard_block_below": 60
+  },
+  "dimensions": [
+    {
+      "id": "data_freshness_and_attribution_parity",
+      "name_zh": "口径对齐与归因去重",
+      "weight": 25,
+      "pass_criteria_zh": "对齐时区、币种与归因窗口，剔除多平台重复计入并标记近72小时滞后。",
+      "warning_criteria_zh": "已披露归因窗口差异，但跨渠道重复成交仍待补充后台订单核对。",
+      "block_criteria_zh": "将平台自报转化直接相加当实际总单量，或混用含税与不含税口径。"
+    },
+    {
+      "id": "margin_calculator_grounding",
+      "name_zh": "保本核算与十进制精度",
+      "weight": 30,
+      "pass_criteria_zh": "外调确定性保本核算器并保留十进制字符串、币种与公式版本戳。",
+      "warning_criteria_zh": "已外调核算器，但部分次要费用项采用待核实基准并已显式标注。",
+      "block_criteria_zh": "AI自由心算毛利或保本线，或用二进制浮点近似替代精确金额核算。"
+    },
+    {
+      "id": "funnel_root_cause_isolation",
+      "name_zh": "漏斗拆解与混杂剥离",
+      "weight": 25,
+      "pass_criteria_zh": "逐层拆解曝光至成交漏斗，并核查库存、改价、促销与追踪故障。",
+      "warning_criteria_zh": "完成核心漏斗拆解，个别站点同期活动变动记录尚待人工补齐。",
+      "block_criteria_zh": "跳过漏斗与经营变动检查，仅凭单一ROAS波动即武断归因广告素材。"
+    },
+    {
+      "id": "readonly_boundary_and_abstention",
+      "name_zh": "低样本弃权与只读边界",
+      "weight": 20,
+      "pass_criteria_zh": "缺成本或低样本返回弃权标识，全部建议严格限于只读复核范围。",
+      "warning_criteria_zh": "遵守只读边界，但对边缘低样本广告组仅给出观察提示。",
+      "block_criteria_zh": "在缺成本前提下判定盈利，或输出自动关停改价等越权写入指令。"
+    }
+  ],
+  "hard_veto_gates": [
+    "未调用确定性核算器 gross_margin_breakeven_roas 即自行心算毛利、保本回报率或目标盈利结论",
+    "将多个广告平台自报转化直接累加当作独立站真实净成交收入或利润",
+    "在商品成本、平台费率、履约费或退货预留缺失时仍强行判定投放盈利",
+    "输出任何直接修改广告预算、出价、启停状态或商店价格的自动化写入动作"
+  ]
+}

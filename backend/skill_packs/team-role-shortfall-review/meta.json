@@ -1,0 +1,57 @@
+{
+  "slug": "team-role-shortfall-review",
+  "asset_kind": "skill",
+  "pinned_version": "1.0.0",
+  "capability_standard_version": "1.2.0",
+  "engine_interface_version": "skill-cv-v1",
+  "sanbao_bucket": "扩展",
+  "permission_tier": "read_only",
+  "automation_slot": false,
+  "billing_mode": "included_with_workspace",
+  "unit_price_credits": 0,
+  "min_plan_tier": "pro",
+  "static_supply_state": "preparing",
+  "biz_domain_id": 1,
+  "problem_family": "org_capability_planning",
+  "interface_l4": "desktop_mount",
+  "channels": [
+    "amazon",
+    "shopify",
+    "tiktok_shop"
+  ],
+  "markets": "*",
+  "fixture_ref": "SYN0000101",
+  "clause_prefix": "SKL-ROLE",
+  "name_zh": "团队角色分工与职责缺口诊断",
+  "name_en": "Team Role Division & Responsibility Gap Diagnosis",
+  "summary_zh": "按品牌、市场、渠道与期间盘点职责需求、真人与智能助手分池供给、争用冲突与缺口边界，仅输出只读建议。",
+  "summary_en": "Diagnoses role demand, split human vs AI assistant capacity, contention conflicts, and evidence-bounded gaps by brand, market, channel, and period (read-only).",
+  "graph": {
+    "l2_zh": "组织与角色配置",
+    "l2_en": "Organization & Role Planning",
+    "l3_zh": "能力供需与职责缺口",
+    "l3_en": "Capacity Supply-Demand & Role Gaps",
+    "l4_zh": "职责缺口只读诊断",
+    "l4_en": "Read-Only Role Gap Diagnosis"
+  },
+  "not_done_zh": "不直接创设岗位、调整编制、签发或收回权限，不自动调度人员或抢占已有任务预留。",
+  "not_done_en": "Does not create positions, modify headcount, grant or revoke permissions, schedule personnel, or preempt existing reservations.",
+  "delivery": {
+    "seat_id": "AGT-004",
+    "duty_slot_ids": [
+      "DUTY-AGT-004-01"
+    ],
+    "knowledge_evidence_tier": "K4",
+    "half_life_days": 180,
+    "required_calculators": []
+  },
+  "_internal_trace_meta": {
+    "store_id": "ST-040",
+    "ssl_id": "SSL-40",
+    "wp_id": "WP-ST-040",
+    "soul_capability_ids": [
+      "D04-03"
+    ],
+    "batch": "batch1"
+  }
+}

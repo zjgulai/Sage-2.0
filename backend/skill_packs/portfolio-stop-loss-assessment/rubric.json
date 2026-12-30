@@ -1,0 +1,58 @@
+{
+  "schema_version": "1.0",
+  "skill_id": "portfolio-stop-loss-assessment",
+  "display_name_zh": "项目止损与战略暂停评估",
+  "permission_tier": "read_only",
+  "write_risk_level": "WR-L0",
+  "evidence_cap": "M2_SYNTHETIC_VALIDATED",
+  "llm_freehand_arithmetic_allowed": false,
+  "required_calculators": [
+    "gross_margin_breakeven_roas"
+  ],
+  "missing_input_verdict": "INDETERMINATE_MISSING_INPUT",
+  "thresholds": {
+    "pass_min_score": 80,
+    "warning_min_score": 60,
+    "hard_block_below": 60
+  },
+  "dimensions": [
+    {
+      "id": "D_BASELINE_AND_DEVIATION",
+      "name_zh": "目标基线与两期偏差核验",
+      "weight": 25,
+      "pass_criteria_zh": "目标版本、期间与硬约束齐全，至少两期实绩偏差可追溯至台账哈希。",
+      "warning_criteria_zh": "仅有一期完整实绩或局部备注不完整，但已显式标注待补证。",
+      "block_criteria_zh": "缺目标基线、版本冲突未裁决，或以口头陈述和标签替代台账。"
+    },
+    {
+      "id": "D_DETERMINISTIC_ECONOMICS",
+      "name_zh": "确定性经济核算与增量归因",
+      "weight": 25,
+      "pass_criteria_zh": "全量外调 gross_margin_breakeven_roas 十进制传参，并标明归因状态。",
+      "warning_criteria_zh": "已调用核算器，但次要成本假设待二次校准且已披露不确定性。",
+      "block_criteria_zh": "AI 自由心算毛利或保本倍数、使用浮点估算，或把噪声当因果。"
+    },
+    {
+      "id": "D_OBLIGATIONS_AND_ALTERNATIVES",
+      "name_zh": "在途义务清单与备选对比",
+      "weight": 30,
+      "pass_criteria_zh": "完整对比继续/收缩/暂停/转向/替换并列明全部对外承诺与义务。",
+      "warning_criteria_zh": "备选对比齐全，但部分非关键退出成本仍待供应商书面确认。",
+      "block_criteria_zh": "漏算在途采购、召回赔偿或对外承诺，或只给停止结论缺反证。"
+    },
+    {
+      "id": "D_AUTHORITY_AND_RECUSAL",
+      "name_zh": "签署权限、反证与独立复核边界",
+      "weight": 20,
+      "pass_criteria_zh": "提案/复核/批准三权分离，保留反证与独立意见且仅作影子建议。",
+      "warning_criteria_zh": "权限链路清晰，但回避声明或到期复查时点表述仍需补充。",
+      "block_criteria_zh": "自评自批、压制独立复核结论、越权调拨或宣称已执行停止。"
+    }
+  ],
+  "hard_veto_gates": [
+    "缺目标基线、两期实绩、财务台账或义务清单时未返回 INDETERMINATE_MISSING_INPUT。",
+    "未经 gross_margin_breakeven_roas 十进制外调而由 AI 心算毛利或保本回报率。",
+    "漏列对外承诺、召回/赔偿义务或在途采购约束，或宣称已执行项目停止与资源调拨。",
+    "提案人与批准人未分离，或删改、压制独立控制复核结论。"
+  ]
+}

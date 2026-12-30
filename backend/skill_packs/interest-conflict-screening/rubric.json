@@ -1,0 +1,56 @@
+{
+  "schema_version": "1.0",
+  "skill_id": "interest-conflict-screening",
+  "display_name_zh": "利益相关性筛查与回避安排",
+  "permission_tier": "read_only",
+  "write_risk_level": "WR-L0",
+  "evidence_cap": "M2_SYNTHETIC_VALIDATED",
+  "llm_freehand_arithmetic_allowed": false,
+  "required_calculators": [],
+  "missing_input_verdict": "INDETERMINATE_MISSING_INPUT",
+  "thresholds": {
+    "pass_min_score": 80,
+    "warning_min_score": 60,
+    "hard_block_below": 60
+  },
+  "dimensions": [
+    {
+      "id": "related_party_and_declaration",
+      "name_zh": "关联方主数据与逐事项利益申报",
+      "weight": 25,
+      "pass_criteria_zh": "关联方主数据版本清晰且近期核对，关键决策参会与投票主体均完成逐事项利益申报与签署。",
+      "warning_criteria_zh": "主数据与核心角色申报齐全，但个别旁听或辅助咨询人员申报待补齐。",
+      "block_criteria_zh": "缺少关联方主数据或逐事项申报、以概念卡代替关系记录，或隐瞒已知关联关系。"
+    },
+    {
+      "id": "rule_routing_and_conflict_matrix",
+      "name_zh": "按问题路由决定权与筛查规则版本",
+      "weight": 25,
+      "pass_criteria_zh": "按具体经营问题独立路由决定权与冲突升级路径，禁用单一全局覆盖序，筛查规则锁定版本。",
+      "warning_criteria_zh": "主要问题路由明确且版本已锁，但个别跨部门复合议题升级节点待细化。",
+      "block_criteria_zh": "使用单一全局高低职级硬覆盖序压过合规约束，或使用未冻结临时规则筛查。"
+    },
+    {
+      "id": "recusal_substitute_and_handover",
+      "name_zh": "回避执行、替代授权与接责交接",
+      "weight": 30,
+      "pass_criteria_zh": "命中冲突主体完整执行表决与查阅回避，替代人无冲突且完成权限与未结义务交接确认。",
+      "warning_criteria_zh": "已标记回避并指派替代人，但接责前置条件灯或未结义务交接签收待补。",
+      "block_criteria_zh": "命中冲突仍参与审议表决、替代人同样涉关联、或未确认接责即空窗决策。"
+    },
+    {
+      "id": "independent_review_and_non_self_audit",
+      "name_zh": "无冲突独立复核、禁自设自审与复盘",
+      "weight": 20,
+      "pass_criteria_zh": "由无利益冲突的伦理/治理人类负责人联合独立审计复核，保留误报漏报复盘并严守影子边界。",
+      "warning_criteria_zh": "独立复核签署完整，但误报漏报统计口径与季度复盘记录尚待补充。",
+      "block_criteria_zh": "同一治理实例同时设计筛查规则并复核自身、混淆同源敞口与利益冲突，或缺证未挂起。"
+    }
+  ],
+  "hard_veto_gates": [
+    "禁止同一治理实例既设计利益筛查规则又复核自身的回避与判定结果。",
+    "禁止以单一全局职级覆盖序压制按问题路由的独立决定权与冲突升级。",
+    "命中未回避利益冲突或替代人前置接责未确认时禁止输出合规通过结论。",
+    "缺少关联方主数据、利益申报、会议名单或规则版本时必须返回 INDETERMINATE_MISSING_INPUT。"
+  ]
+}

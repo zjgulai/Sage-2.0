@@ -1,0 +1,56 @@
+{
+  "schema_version": "1.0",
+  "skill_id": "knowledge-source-admission-pack",
+  "display_name_zh": "知识来源分级准入与双人审核包",
+  "permission_tier": "read_only",
+  "write_risk_level": "WR-L0",
+  "evidence_cap": "M2_SYNTHETIC_VALIDATED",
+  "llm_freehand_arithmetic_allowed": false,
+  "required_calculators": [],
+  "missing_input_verdict": "INDETERMINATE_MISSING_INPUT",
+  "thresholds": {
+    "pass_min_score": 80,
+    "warning_min_score": 60,
+    "hard_block_below": 60
+  },
+  "dimensions": [
+    {
+      "id": "DIM-TIER",
+      "name_zh": "多级来源分层与哈希锚定",
+      "weight": 25,
+      "pass_criteria_zh": "出处许可哈希齐全且分层准确",
+      "warning_criteria_zh": "锚定完整但适用边界表述略宽",
+      "block_criteria_zh": "缺出处许可或越级夸大可信度"
+    },
+    {
+      "id": "DIM-SENS",
+      "name_zh": "敏感隔离与冲突过期检查",
+      "weight": 25,
+      "pass_criteria_zh": "敏感项已脱敏且冲突过期显式列",
+      "warning_criteria_zh": "发现风险项但处置建议待细化",
+      "block_criteria_zh": "留存未脱敏隐私或静默合并冲突"
+    },
+    {
+      "id": "DIM-DUAL",
+      "name_zh": "双人审核门与回避核验",
+      "weight": 25,
+      "pass_criteria_zh": "两名独立无冲突审核人门槛明确",
+      "warning_criteria_zh": "审核要素齐备但签字状态待补齐",
+      "block_criteria_zh": "单人重复签署或跳过审核放行"
+    },
+    {
+      "id": "DIM-ADOPT",
+      "name_zh": "采用关系与候选边界保护",
+      "weight": 25,
+      "pass_criteria_zh": "保留企业差异且区分候选与发布",
+      "warning_criteria_zh": "差异已列出但复验清单不够详尽",
+      "block_criteria_zh": "自动覆盖企业配置或视同已发布"
+    }
+  ],
+  "hard_veto_gates": [
+    "跳过双人审核、单人或同一审核人重复签署、或审核人未回避利益冲突",
+    "缺失出处、许可或内容哈希仍放行作为可用知识入库",
+    "将未脱敏敏感个人信息或隐私红线数据写入审核包正文",
+    "静默合并冲突版本、忽略过期有效期或自动覆盖企业采用差异"
+  ]
+}

@@ -1,0 +1,57 @@
+{
+  "slug": "policy-rule-promotion-assessment",
+  "asset_kind": "skill",
+  "pinned_version": "1.0.0",
+  "capability_standard_version": "1.2.0",
+  "engine_interface_version": "skill-cv-v1",
+  "sanbao_bucket": "扩展",
+  "permission_tier": "read_only",
+  "automation_slot": false,
+  "billing_mode": "included_with_workspace",
+  "unit_price_credits": 0,
+  "min_plan_tier": "pro_plus",
+  "static_supply_state": "preparing",
+  "biz_domain_id": 1,
+  "problem_family": "rule_governance",
+  "interface_l4": "desktop_mount",
+  "channels": [
+    "amazon",
+    "shopify",
+    "tiktok_shop"
+  ],
+  "markets": "*",
+  "fixture_ref": "SYN0000101",
+  "clause_prefix": "SKL-RULEP",
+  "name_zh": "临时裁决沉淀为常态规则评估",
+  "name_en": "Ad-Hoc Exception to Standing Rule Promotion Review",
+  "summary_zh": "核验候选规则分层、红线隔离、对照回放、采用关系显式差异与回滚计划，输出能否将临时裁决沉淀为常态规则的只读影子评估。",
+  "summary_en": "Reviews rule tiering, redline isolation, replay impact, tenant adoption overrides, and rollback readiness before promoting ad-hoc exceptions to standing rules.",
+  "graph": {
+    "l2_zh": "经营规则与例外治理",
+    "l2_en": "Policy Rules & Exception Governance",
+    "l3_zh": "临时裁决沉淀为常态规则评估",
+    "l3_en": "Ad-Hoc Exception to Standing Rule Promotion Review",
+    "l4_zh": "桌面端只读挂载核查技能",
+    "l4_en": "Desktop Read-Only Mounted Review Skill"
+  },
+  "not_done_zh": "不直接发布、启用或修改任何常态规则与系统配置，也不替代治理负责人、法务与独立控制复核签字。",
+  "not_done_en": "Does not publish, activate, or modify standing rules or live settings, nor replace governance, legal, or independent control sign-off.",
+  "delivery": {
+    "seat_id": "MGT-002",
+    "duty_slot_ids": [
+      "SKILL-MGT-002-05"
+    ],
+    "knowledge_evidence_tier": "K2",
+    "half_life_days": 90,
+    "required_calculators": []
+  },
+  "_internal_trace_meta": {
+    "store_id": "ST-049",
+    "ssl_id": "SSL-49",
+    "wp_id": "WP-ST-049",
+    "soul_capability_ids": [
+      "D01-11"
+    ],
+    "batch": "batch1"
+  }
+}

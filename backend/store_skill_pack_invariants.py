@@ -18,12 +18,12 @@ from .store_v2_serializers import (
 )
 from .store_v2_skill_packs import (
     ENGINE_INTERFACE_VERSION,
-    build_data_driven_skill_bundle,
     get_skill_pack_roster_internal,
 )
 from .store_v2_wave2_bundles import (
     FIXED_BUNDLE_EXPORTED_AT,
     build_signed_sagepack_bundle,
+    build_wave2_skill_bundle_payload,
     verify_sagepack_bundle,
 )
 
@@ -161,15 +161,23 @@ def verify_declarative_skill_admission_invariants(
     """Verify a data-driven skill pack for admission, or return None if not one."""
     canonical = (slug or '').strip().lower()
     roster = get_skill_pack_roster_internal().get(canonical)
-    if roster is None:
+    if roster is None and (
+        reg_entry is None
+        or reg_entry.get('asset_kind') != 'skill'
+        or reg_entry.get('static_supply_state') == 'explicit_gap'
+    ):
         return None
     from .store_v2_supply_admission import OfficialReviewPublishRequiredError
 
     if reg_entry is None:
         raise OfficialReviewPublishRequiredError(f'skill pack {canonical!r} missing from asset registry')
-    if reg_entry.get('asset_kind') != 'skill' or reg_entry.get('permission_tier') != 'read_only':
-        raise OfficialReviewPublishRequiredError(f'skill pack {canonical!r} violates skill/read_only ceiling')
-    if reg_entry.get('automation_slot') is not False:
+    if reg_entry.get('asset_kind') != 'skill':
+        raise OfficialReviewPublishRequiredError(f'skill pack {canonical!r} violates skill asset_kind')
+    allowed_perm = ('read_only',) if roster is not None else (None, 'read_only')
+    if reg_entry.get('permission_tier') not in allowed_perm:
+        raise OfficialReviewPublishRequiredError(f'skill pack {canonical!r} violates read_only ceiling')
+    allowed_auto = (False,) if roster is not None else (None, False)
+    if reg_entry.get('automation_slot') not in allowed_auto:
         raise OfficialReviewPublishRequiredError(f'skill pack {canonical!r} violates automation_slot=False')
     if reg_entry.get('versions', {}).get('engine_interface_version') != ENGINE_INTERFACE_VERSION:
         raise OfficialReviewPublishRequiredError(f'skill pack {canonical!r} engine_interface_version mismatch')
@@ -177,17 +185,23 @@ def verify_declarative_skill_admission_invariants(
         raise OfficialReviewPublishRequiredError(f'skill pack {canonical!r} must keep unit_price_credits=0')
 
     eff_ver = (solution_version or '').strip() or reg_entry['versions']['solution_release_version']
-    bundle = build_data_driven_skill_bundle(canonical, eff_ver)
+    bundle = build_wave2_skill_bundle_payload(canonical, eff_ver)
     if not isinstance(bundle, dict) or not isinstance(bundle.get('files'), list):
         raise OfficialReviewPublishRequiredError(f'skill pack {canonical!r} failed to build atomic files')
+    if roster is None:
+        md = next((f.get('content', '') for f in bundle['files'] if f.get('path') == 'SKILL.md'), '')
+        fm_end = md.find('\n---\n', 4)
+        if not md.startswith('---\n') or fm_end == -1 or '\npermission_ceiling: read_only\n' not in (md[:fm_end] + '\n'):
+            raise OfficialReviewPublishRequiredError(f'skill pack {canonical!r} missing read_only frontmatter ceiling')
     findings = scan_skill_files_ast_and_redaction(bundle['files'], reg_entry)
     if findings:
         raise OfficialReviewPublishRequiredError(f'skill pack {canonical!r} failed invariant {findings[0][0]} ({findings[0][1]})')
 
     file_pairs = [(f['path'], f['content']) for f in bundle['files']]
+    name_zh = roster['name_zh'] if roster else str(reg_entry['name_zh'])
     signed = build_signed_sagepack_bundle(
         exported_at=FIXED_BUNDLE_EXPORTED_AT,
-        expert={'id': f'skill-gov-{canonical}'[:64], 'name': roster['name_zh'], 'role': '只读技能治理签核'},
+        expert={'id': f'skill-gov-{canonical}'[:64], 'name': name_zh, 'role': '只读技能治理签核'},
         sop=['read_only', 'atomic_skill_bundle', 'governance_only_signature'],
         toolsets=['skill_readonly_mount'], approval_scopes=['read_only', 'sage_pack'],
         files=file_pairs, bundle_id=canonical, artifact_kind='skill',

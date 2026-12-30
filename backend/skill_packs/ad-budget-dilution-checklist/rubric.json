@@ -1,0 +1,58 @@
+{
+  "schema_version": "1.0",
+  "skill_id": "ad-budget-dilution-checklist",
+  "display_name_zh": "广告预算稀释排查与只读调优清单",
+  "permission_tier": "read_only",
+  "write_risk_level": "WR-L0",
+  "evidence_cap": "M2_SYNTHETIC_VALIDATED",
+  "llm_freehand_arithmetic_allowed": false,
+  "required_calculators": [
+    "gross_margin_breakeven_roas"
+  ],
+  "missing_input_verdict": "INDETERMINATE_MISSING_INPUT",
+  "thresholds": {
+    "pass_min_score": 80,
+    "warning_min_score": 60,
+    "hard_block_below": 60
+  },
+  "dimensions": [
+    {
+      "id": "fragmentation_and_overlap_coverage",
+      "name_zh": "碎片化与重叠识别",
+      "weight": 25,
+      "pass_criteria_zh": "覆盖广告组碎片化、受众重叠、品牌词挤占、断码空耗与低效版位五类稀释。",
+      "warning_criteria_zh": "覆盖主要稀释项，个别版位或长尾商品的消耗明细尚待补齐。",
+      "block_criteria_zh": "遗漏核心稀释维度或未区分拉新与再营销结构即提出合并建议。"
+    },
+    {
+      "id": "breakeven_margin_anchoring",
+      "name_zh": "盈亏线核算与精度",
+      "weight": 30,
+      "pass_criteria_zh": "外调确定性保本核算器校验各系列盈亏门槛并保留十进制字符串与版本戳。",
+      "warning_criteria_zh": "核心主力系列已外调核算，少量试水系列缺失费用待标注补充。",
+      "block_criteria_zh": "AI自由心算保本回报率或节省金额，或在缺成本时推荐扩量或砍预算。"
+    },
+    {
+      "id": "causal_guard_and_lag_isolation",
+      "name_zh": "归因滞后与混杂控制",
+      "weight": 25,
+      "pass_criteria_zh": "排除近72小时学习重置与滞后影响，区分季节波动与结构性稀释。",
+      "warning_criteria_zh": "已标记滞后期数据，但大促前后可比基线窗口待人工核对。",
+      "block_criteria_zh": "用未成熟短周期数据判断低效，或承诺关停后必然节省固定金额。"
+    },
+    {
+      "id": "readonly_checklist_actionability",
+      "name_zh": "清单可执行与只读边界",
+      "weight": 20,
+      "pass_criteria_zh": "每项建议附前置核查、回退条件与审批角色，全程严守只读不写入。",
+      "warning_criteria_zh": "建议方向清晰且只读合规，部分回退触发条件需进一步量化。",
+      "block_criteria_zh": "输出自动调预算/关停指令，或绕过库存与利润负责人审批直接执行。"
+    }
+  ],
+  "hard_veto_gates": [
+    "未调用确定性核算器 gross_margin_breakeven_roas 即自行心算各广告组盈亏线或预期节省预算",
+    "未核查缺货状态、学习期重置或近 72 小时转化滞后即建议大比例削减预算",
+    "将品牌词搜索或再营销回报率直接与冷启动拉新广告组横向排序砍预算",
+    "包含任何直接调用接口启停广告、更改出价或迁移账户资金的写入动作"
+  ]
+}

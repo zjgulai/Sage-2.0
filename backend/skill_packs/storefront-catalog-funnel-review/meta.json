@@ -1,0 +1,59 @@
+{
+  "slug": "storefront-catalog-funnel-review",
+  "asset_kind": "skill",
+  "pinned_version": "1.0.0",
+  "capability_standard_version": "1.2.0",
+  "engine_interface_version": "skill-cv-v1",
+  "sanbao_bucket": "扩展",
+  "permission_tier": "read_only",
+  "automation_slot": false,
+  "billing_mode": "included_with_workspace",
+  "unit_price_credits": 0,
+  "min_plan_tier": "free",
+  "static_supply_state": "preparing",
+  "biz_domain_id": 4,
+  "problem_family": "storefront_conversion",
+  "interface_l4": "desktop_mount",
+  "channels": [
+    "shopify",
+    "meta_ads",
+    "google_ads"
+  ],
+  "markets": "*",
+  "fixture_ref": "SYN0000101",
+  "clause_prefix": "SKL-FUNNEL",
+  "name_zh": "独立站目录与落地页承接诊断",
+  "name_en": "Storefront Catalog & Landing Funnel Review",
+  "summary_zh": "只读审查独立站公开商品目录、广告落地页承接一致性与结账漏斗阻力，结合合规阈值核算器核验尺寸重量与标题长度边界。",
+  "summary_en": "Read-only audit of storefront public catalogs, ad-to-landing-page handoff friction, and deterministic listing threshold compliance checks.",
+  "graph": {
+    "l2_zh": "独立站陈列与转化承接",
+    "l2_en": "Storefront Merchandising & Funnel Handoff",
+    "l3_zh": "目录体检与落地页审校",
+    "l3_en": "Catalog Audit & Landing Page Review",
+    "l4_zh": "目录与落地页承接诊断",
+    "l4_en": "Catalog & Landing Funnel Review"
+  },
+  "not_done_zh": "不修改独立站主题代码、结账流程、库存数量、售价折扣或应用插件，不将改版前后转化差异等同于文案自身因果增量。",
+  "not_done_en": "Does not modify storefront themes, checkout flows, inventory, pricing, or apps, nor equate raw before-after conversion shifts to copy incrementality.",
+  "delivery": {
+    "seat_id": "AGT-023",
+    "duty_slot_ids": [
+      "SKILL-AGT-023-02"
+    ],
+    "knowledge_evidence_tier": "K3",
+    "half_life_days": 180,
+    "required_calculators": [
+      "listing_compliance_threshold"
+    ]
+  },
+  "_internal_trace_meta": {
+    "store_id": "ST-036",
+    "ssl_id": "SSL-36",
+    "wp_id": "WP-ST-036",
+    "soul_capability_ids": [
+      "D08-11"
+    ],
+    "batch": "batch1"
+  }
+}

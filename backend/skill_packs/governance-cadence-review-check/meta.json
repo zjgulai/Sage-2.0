@@ -1,0 +1,57 @@
+{
+  "slug": "governance-cadence-review-check",
+  "asset_kind": "skill",
+  "pinned_version": "1.0.0",
+  "capability_standard_version": "1.2.0",
+  "engine_interface_version": "skill-cv-v1",
+  "sanbao_bucket": "扩展",
+  "permission_tier": "read_only",
+  "automation_slot": false,
+  "billing_mode": "included_with_workspace",
+  "unit_price_credits": 0,
+  "min_plan_tier": "pro_plus",
+  "static_supply_state": "preparing",
+  "biz_domain_id": 1,
+  "problem_family": "cadence_governance",
+  "interface_l4": "desktop_mount",
+  "channels": [
+    "amazon",
+    "shopify",
+    "tiktok_shop"
+  ],
+  "markets": "*",
+  "fixture_ref": "SYN0000101",
+  "clause_prefix": "SKL-CADEN",
+  "name_zh": "经营复盘节拍与超时升级核查",
+  "name_en": "Operating Review Cadence & Timeout Escalation Check",
+  "summary_zh": "只读核查经营复盘节拍日历与议程、冻结口径指标快照、四轨结构化决策包、超期自动升级路由与跟进清结记录；严禁超时静默通过与聊天框混批，主持人不得独自认证完整性，仅输出影子建议与状态投影。",
+  "summary_en": "Read-only check of operating review cadence calendars, frozen-definition metric snapshots, four-track structured decision packs, timeout escalation routes, and follow-up closure ledgers; blocks silent timeout approval and chat-thread batch approvals.",
+  "graph": {
+    "l2_zh": "管理节拍与决策路由",
+    "l2_en": "Governance Cadence & Decision Routing",
+    "l3_zh": "复盘节拍与超时升级核查",
+    "l3_en": "Review Cadence & Timeout Escalation Check",
+    "l4_zh": "桌面只读挂载核查技能",
+    "l4_en": "Desktop Read-Only Mounted Check Skill"
+  },
+  "not_done_zh": "本技能不代为召开会议或签发会议决议，不将超时未处理决策包自动推进为同意，不认可聊天框口头混批，不修改权威指标口径版本，也不替代治理秘书、合规人类负责人与独立控制的完整性认证。",
+  "not_done_en": "Does not convene meetings or sign resolutions, auto-approve timed-out decision packs, validate chat-thread batch approvals, alter frozen metric definitions, or replace independent completeness certification.",
+  "delivery": {
+    "seat_id": "MGT-003",
+    "duty_slot_ids": [
+      "SKILL-MGT-003-06"
+    ],
+    "knowledge_evidence_tier": "K2",
+    "half_life_days": 90,
+    "required_calculators": []
+  },
+  "_internal_trace_meta": {
+    "store_id": "ST-053",
+    "ssl_id": "SSL-53",
+    "wp_id": "WP-ST-053",
+    "soul_capability_ids": [
+      "D07-09"
+    ],
+    "batch": "batch1"
+  }
+}

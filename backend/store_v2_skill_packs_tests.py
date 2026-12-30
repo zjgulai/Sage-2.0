@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections import Counter
 from datetime import timedelta
 import hashlib
 from io import StringIO
@@ -28,9 +29,12 @@ from .store_skill_pack_invariants import (
 )
 from .store_v2_registry import REGISTRY_BY_SLUG
 from .store_v2_serializers import scan_seller_payload_leaks
-from .store_v2_skill_packs import build_data_driven_skill_bundle
+from .store_v2_skill_packs import build_data_driven_skill_bundle, load_skill_pack_entries
 from .store_v2_supply_admission import OfficialReviewPublishRequiredError, execute_supply_state_transition
-from .store_v2_wave2_bundles import canonical_json_bytes, reset_ephemeral_test_signing_key
+from .store_v2_wave2_bundles import (
+    build_artifact_delivery_descriptor, build_wave2_skill_bundle_payload,
+    canonical_json_bytes, reset_ephemeral_test_signing_key,
+)
 
 CANARY_SLUG = 'customer-review-evidence-audit'
 SAMPLE_SCOPE = {
@@ -100,13 +104,15 @@ class StoreV2SkillPacksTests(TestCase):
         cls.staff_c = user_model.objects.create_user(username='sk_dec', email='sk_dec@example.test', is_staff=True)
         cls.owner = user_model.objects.create_user(username='sk_owner', email='sk_owner@example.test')
         cls.pro_owner = user_model.objects.create_user(username='sk_pro', email='sk_pro@example.test')
-        ExternalIdentity.objects.create(issuer=ISSUER, subject='sk-owner-sub', user=cls.owner)
-        ExternalIdentity.objects.create(issuer=ISSUER, subject='sk-pro-sub', user=cls.pro_owner)
+        cls.plus_owner = user_model.objects.create_user(username='sk_plus', email='sk_plus@example.test')
+        for sub, usr in (('sk-owner-sub', cls.owner), ('sk-pro-sub', cls.pro_owner), ('sk-plus-sub', cls.plus_owner)):
+            ExternalIdentity.objects.create(issuer=ISSUER, subject=sub, user=usr)
         cls.account = BillingAccount.objects.create(kind='business', name='Skill Free 测试店')
         cls.pro_account = BillingAccount.objects.create(kind='business', name='Skill Pro 测试店')
+        cls.plus_account = BillingAccount.objects.create(kind='business', name='Skill Plus 测试店')
         Membership.objects.create(account=cls.account, user=cls.owner, role='owner', is_active=True)
-        pro_member = Membership.objects.create(account=cls.pro_account, user=cls.pro_owner, role='owner', is_active=True)
-        _create_active_subscription_period(cls.pro_account, cls.pro_owner, pro_member, plan_code='pro')
+        for acc, usr, tier in ((cls.pro_account, cls.pro_owner, 'pro'), (cls.plus_account, cls.plus_owner, 'pro_plus')):
+            _create_active_subscription_period(acc, usr, Membership.objects.create(account=acc, user=usr, role='owner', is_active=True), plan_code=tier)
 
     def setUp(self):
         desktop_auth.reset_jwks_cache()
@@ -148,8 +154,12 @@ class StoreV2SkillPacksTests(TestCase):
         cat = client.get('/api/store/v1/catalog?page_size=200')
         self.assertEqual(cat.status_code, 200, cat.content)
         body = cat.json()
-        self.assertGreaterEqual(body['summary_counts']['total'], 33)
-        self.assertEqual(len(body['items']), body['summary_counts']['total'])
+        packs = load_skill_pack_entries()
+        self.assertEqual(len(packs), 22)
+        self.assertEqual(dict(Counter(p['min_plan_tier'] for p in packs)), {'free': 7, 'pro': 6, 'pro_plus': 9})
+        self.assertEqual(body['summary_counts']['total'], 54)
+        self.assertEqual(body['summary_counts']['by_kind']['skill'], 25)
+        self.assertEqual(len(body['items']), 54)
         self.assertEqual(scan_seller_payload_leaks(body), [])
 
         detail = client.get(f'/api/store/v1/catalog/{CANARY_SLUG}')
@@ -196,6 +206,13 @@ class StoreV2SkillPacksTests(TestCase):
                 issues = scan_skill_files_ast_and_redaction(files, entry)
                 self.assertTrue(issues, f'expected invariant failure for {label}')
 
+        for slug in [p['slug'] for p in load_skill_pack_entries()] + ['review-topic-clustering', 'safety-distance-measure']:
+            res = verify_declarative_skill_admission_invariants(slug, REGISTRY_BY_SLUG[slug])
+            self.assertIsNotNone(res, slug)
+            b = build_wave2_skill_bundle_payload(slug, '1.0.0')
+            desc = build_artifact_delivery_descriptor(slug, 'skill', '1.0.0')
+            self.assertEqual(hashlib.sha256(canonical_json_bytes(b['files'])).hexdigest(), desc['artifact_sha256'], slug)
+        self.assertIsNone(verify_declarative_skill_admission_invariants('proxy-nps-confidence', REGISTRY_BY_SLUG['proxy-nps-confidence']))
         with mock.patch.dict(entry, {'permission_tier': 'write'}):
             with self.assertRaises(OfficialReviewPublishRequiredError):
                 verify_declarative_skill_admission_invariants(CANARY_SLUG, entry)
@@ -210,50 +227,28 @@ class StoreV2SkillPacksTests(TestCase):
             AuditEvent.objects.count(),
         )
         dry = _run_batch_cmd(
-            '--submitter-id', str(self.staff_a.pk),
-            '--verifier-id', str(self.staff_b.pk),
-            '--decider-id', str(self.staff_c.pk),
-            '--all-skill-packs',
-            '--dry-run',
+            '--submitter-id', str(self.staff_a.pk), '--verifier-id', str(self.staff_b.pk),
+            '--decider-id', str(self.staff_c.pk), '--all-skill-packs', '--dry-run',
         )
-        self.assertTrue(dry['dry_run'])
-        self.assertTrue(dry['ok'])
-        self.assertEqual(dry['counts']['would_publish'], 1)
-        self.assertEqual(
-            before,
-            (
-                StoreOfficialReviewRecord.objects.count(),
-                CapabilityCandidateRecord.objects.count(),
-                CompetencyEvidenceRecord.objects.count(),
-                AuditEvent.objects.count(),
-            ),
-        )
+        self.assertTrue(dry['dry_run'] and dry['ok'])
+        self.assertEqual(dry['counts']['would_publish'], 22)
+        self.assertEqual(before, (StoreOfficialReviewRecord.objects.count(), CapabilityCandidateRecord.objects.count(), CompetencyEvidenceRecord.objects.count(), AuditEvent.objects.count()))
 
-        # 2. Duplicate actor IDs fail closed with SEPARATION_OF_DUTIES_VIOLATION
+        # 2. Duplicate actor IDs fail closed; proxy-nps-confidence fails closed as explicit_gap
         with self.assertRaises(CommandError) as sod_ctx:
-            _run_batch_cmd(
-                '--submitter-id', str(self.staff_a.pk),
-                '--verifier-id', str(self.staff_a.pk),
-                '--decider-id', str(self.staff_c.pk),
-                '--slugs', CANARY_SLUG,
-                '--confirm',
-            )
+            _run_batch_cmd('--submitter-id', str(self.staff_a.pk), '--verifier-id', str(self.staff_a.pk), '--decider-id', str(self.staff_c.pk), '--slugs', CANARY_SLUG, '--confirm')
         self.assertIn('SEPARATION_OF_DUTIES_VIOLATION', str(sod_ctx.exception))
+        gap_out = StringIO()
+        with self.assertRaises(CommandError) as gap_ctx:
+            call_command('store_skill_batch_admit', '--submitter-id', str(self.staff_a.pk), '--verifier-id', str(self.staff_b.pk), '--decider-id', str(self.staff_c.pk), '--slugs', 'proxy-nps-confidence', '--confirm', stdout=gap_out)
+        self.assertIn('EXPLICIT_GAP_SKILL_BLOCKED', str(gap_ctx.exception))
+        self.assertEqual(before, (StoreOfficialReviewRecord.objects.count(), CapabilityCandidateRecord.objects.count(), CompetencyEvidenceRecord.objects.count(), AuditEvent.objects.count()))
 
-        # 3. Real --confirm publishes with 3 distinct staff -> +1 review, +1 candidate, +2 evidence
-        pub = _run_batch_cmd(
-            '--submitter-id', str(self.staff_a.pk),
-            '--verifier-id', str(self.staff_b.pk),
-            '--decider-id', str(self.staff_c.pk),
-            '--slugs', CANARY_SLUG,
-            '--confirm',
-        )
-        self.assertTrue(pub['ok'])
-        self.assertFalse(pub['dry_run'])
+        # 3. Real --confirm publishes canary with 3 distinct staff -> +1 review, +1 candidate, +2 evidence
+        pub = _run_batch_cmd('--submitter-id', str(self.staff_a.pk), '--verifier-id', str(self.staff_b.pk), '--decider-id', str(self.staff_c.pk), '--slugs', CANARY_SLUG, '--confirm')
+        self.assertTrue(pub['ok'] and not pub['dry_run'])
         self.assertEqual(pub['counts']['published'], 1)
-        self.assertEqual(StoreOfficialReviewRecord.objects.count(), before[0] + 1)
-        self.assertEqual(CapabilityCandidateRecord.objects.count(), before[1] + 1)
-        self.assertEqual(CompetencyEvidenceRecord.objects.count(), before[2] + 2)
+        self.assertEqual((StoreOfficialReviewRecord.objects.count(), CapabilityCandidateRecord.objects.count(), CompetencyEvidenceRecord.objects.count()), (before[0] + 1, before[1] + 1, before[2] + 2))
 
         detail = Client().get(f'/api/store/v1/catalog/{CANARY_SLUG}').json()
         self.assertEqual(detail['item']['declared_supply_state'], 'runnable')
@@ -296,29 +291,26 @@ class StoreV2SkillPacksTests(TestCase):
         self.assertEqual([f['path'] for f in bundle['files']], ['SKILL.md', 'rubric.json'])
         self.assertEqual(hashlib.sha256(canonical_json_bytes(bundle['files'])).hexdigest(), expected_sha)
 
-        # 5. Re-run is idempotent (skipped_already_published, zero new rows)
-        counts_mid = (
-            StoreOfficialReviewRecord.objects.count(),
-            CapabilityCandidateRecord.objects.count(),
-            CompetencyEvidenceRecord.objects.count(),
-        )
-        rerun = _run_batch_cmd(
-            '--submitter-id', str(self.staff_a.pk),
-            '--verifier-id', str(self.staff_b.pk),
-            '--decider-id', str(self.staff_c.pk),
-            '--slugs', CANARY_SLUG,
-            '--confirm',
-        )
-        self.assertTrue(rerun['ok'])
-        self.assertEqual(rerun['counts']['skipped_already_published'], 1)
-        self.assertEqual(
-            counts_mid,
-            (
-                StoreOfficialReviewRecord.objects.count(),
-                CapabilityCandidateRecord.objects.count(),
-                CompetencyEvidenceRecord.objects.count(),
-            ),
-        )
+        # 5. --batch batch1 --confirm publishes remaining 21 & skips canary; re-run is idempotent
+        b1 = _run_batch_cmd('--submitter-id', str(self.staff_a.pk), '--verifier-id', str(self.staff_b.pk), '--decider-id', str(self.staff_c.pk), '--batch', 'batch1', '--confirm')
+        self.assertEqual((b1['ok'], b1['counts']['published'], b1['counts']['skipped_already_published'], b1['counts']['failed']), (True, 21, 1, 0))
+        counts_mid = (StoreOfficialReviewRecord.objects.count(), CapabilityCandidateRecord.objects.count(), CompetencyEvidenceRecord.objects.count())
+        rerun = _run_batch_cmd('--submitter-id', str(self.staff_a.pk), '--verifier-id', str(self.staff_b.pk), '--decider-id', str(self.staff_c.pk), '--slugs', CANARY_SLUG, '--confirm')
+        self.assertEqual((rerun['ok'], rerun['counts']['skipped_already_published']), (True, 1))
+        self.assertEqual(counts_mid, (StoreOfficialReviewRecord.objects.count(), CapabilityCandidateRecord.objects.count(), CompetencyEvidenceRecord.objects.count()))
+
+        # 5b. Real free/pro/pro_plus tier matrix across free, pro, and pro_plus accounts
+        accts = ((0, self.owner, self.account, 'sk-owner-sub'), (1, self.pro_owner, self.pro_account, 'sk-pro-sub'), (2, self.plus_owner, self.plus_account, 'sk-plus-sub'))
+        for min_rank, sk_slug in ((0, 'ad-roas-cpa-anomaly-diagnosis'), (1, 'four-axis-independent-review'), (2, 'portfolio-stop-loss-assessment')):
+            for rank, usr, acc, sub in accts:
+                wc, wh = self._web_client(usr, acc)
+                pr = wc.post('/api/store/v1/access-plans', data=json.dumps({'operating_scope': SAMPLE_SCOPE, 'selected_slugs': [sk_slug]}), content_type='application/json', **wh)
+                if rank < min_rank:
+                    self.assertEqual((pr.status_code, pr.json()['error']['code']), (403, 'SUBSCRIPTION_TIER_REQUIRED'), (rank, sk_slug))
+                else:
+                    self.assertEqual(pr.status_code, 201, (rank, sk_slug, pr.content))
+                    ar = self.client.get(f"/api/desktop/store/access-plans/{pr.json()['access_plan']['plan_code']}/artifacts/{sk_slug}", **self._desktop_headers(sub, acc))
+                    self.assertEqual((ar.status_code, ar.json()['artifact_delivery']['delivery_mode']), (200, 'atomic_skill_bundle'), (rank, sk_slug))
 
         # 6. Emergency rollback (withdrawn) locks out batch re-admission
         rb = execute_supply_state_transition(

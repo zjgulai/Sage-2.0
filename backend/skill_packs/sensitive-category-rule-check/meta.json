@@ -1,0 +1,59 @@
+{
+  "slug": "sensitive-category-rule-check",
+  "asset_kind": "skill",
+  "pinned_version": "1.0.0",
+  "capability_standard_version": "1.2.0",
+  "engine_interface_version": "skill-cv-v1",
+  "sanbao_bucket": "扩展",
+  "permission_tier": "read_only",
+  "automation_slot": false,
+  "billing_mode": "included_with_workspace",
+  "unit_price_credits": 0,
+  "min_plan_tier": "free",
+  "static_supply_state": "preparing",
+  "biz_domain_id": 2,
+  "problem_family": "visual_compliance",
+  "interface_l4": "desktop_mount",
+  "channels": [
+    "amazon",
+    "shopify",
+    "tiktok_shop"
+  ],
+  "markets": "*",
+  "fixture_ref": "SYN0000101",
+  "clause_prefix": "SKL-SENS",
+  "name_zh": "母婴等高敏类目上架细则审查",
+  "name_en": "Maternity & High-Sensitivity Category Listing Rule Check",
+  "summary_zh": "针对母婴、儿童、食品接触与贴身护理等高敏类目开展上架前只读细则审查，核对警示语、资质范围与合规尺寸标题阈值。",
+  "summary_en": "Read-only pre-listing review for maternity, infant, and high-sensitivity categories covering warnings, cert scope checks, and threshold verification.",
+  "graph": {
+    "l2_zh": "高敏类目准入与内容核查",
+    "l2_en": "High-Sensitivity Category Listing Review",
+    "l3_zh": "母婴及接触类细则预审",
+    "l3_en": "Maternity & Contact-Safety Pre-Review",
+    "l4_zh": "高敏类目上架细则审查",
+    "l4_en": "Sensitive Category Rule Check"
+  },
+  "not_done_zh": "不签发或验证政府法定认证真实性，不直接提交平台类目解封或上架审核，不以文案修饰替代缺失的实物安全检测或整改。",
+  "not_done_en": "Does not issue or authenticate statutory certificates, submit marketplace approvals, or substitute copy edits for missing safety testing.",
+  "delivery": {
+    "seat_id": "AGT-030",
+    "duty_slot_ids": [
+      "SKILL-AGT-030-03"
+    ],
+    "knowledge_evidence_tier": "K1",
+    "half_life_days": 90,
+    "required_calculators": [
+      "listing_compliance_threshold"
+    ]
+  },
+  "_internal_trace_meta": {
+    "store_id": "ST-039",
+    "ssl_id": "SSL-39",
+    "wp_id": "WP-ST-039",
+    "soul_capability_ids": [
+      "D04-09"
+    ],
+    "batch": "batch1"
+  }
+}

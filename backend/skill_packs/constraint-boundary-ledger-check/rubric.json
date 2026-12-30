@@ -1,0 +1,56 @@
+{
+  "schema_version": "1.0",
+  "skill_id": "constraint-boundary-ledger-check",
+  "display_name_zh": "经营约束台账与边界条件核验",
+  "permission_tier": "read_only",
+  "write_risk_level": "WR-L0",
+  "evidence_cap": "M2_SYNTHETIC_VALIDATED",
+  "llm_freehand_arithmetic_allowed": false,
+  "required_calculators": [],
+  "missing_input_verdict": "INDETERMINATE_MISSING_INPUT",
+  "thresholds": {
+    "pass_min_score": 80,
+    "warning_min_score": 60,
+    "hard_block_below": 60
+  },
+  "dimensions": [
+    {
+      "id": "constraint_catalog_integrity",
+      "name_zh": "约束台账完整性与版本时空要素",
+      "weight": 30,
+      "pass_criteria_zh": "每条规则具备唯一规则编号、语义版本号、适用六维经营范围、生效与失效时间及权威来源哈希。",
+      "warning_criteria_zh": "核心字段齐备，但个别辅助边界说明或旧版归档映射标签缺失，需补录后复查。",
+      "block_criteria_zh": "缺少版本号、生效时间或六维经营范围，或用聊天摘要与概念卡替代权威约束库。"
+    },
+    {
+      "id": "separation_of_duties",
+      "name_zh": "记录者、冻结者与执行校验者分离",
+      "weight": 30,
+      "pass_criteria_zh": "提案记录者、版本冻结批准者与执行校验者身份互异，且均附不可篡改签认时间戳与权限来源。",
+      "warning_criteria_zh": "主流程三角色分离，但个别历史补录单缺少执行校验者二次确认流水，须限期补齐。",
+      "block_criteria_zh": "存在同一主体自记录自冻结、自改写约束后自校验，或管理席越权持有发布写密钥。"
+    },
+    {
+      "id": "boundary_and_redline_handling",
+      "name_zh": "红线底线默认分类与切换边界判定",
+      "weight": 25,
+      "pass_criteria_zh": "外部红线、经营底线与默认参数严格分层，附边界反例与新旧版本切换窗口偏差对照记录。",
+      "warning_criteria_zh": "三级分类清晰，但个别边缘案例缺少切换前后双轨比对或回退触发条件。",
+      "block_criteria_zh": "混淆红线与默认参数、试图对外部法规或平台红线签发豁免，或未核查在途单切换偏差。"
+    },
+    {
+      "id": "exception_audit_and_projection",
+      "name_zh": "例外审计留痕与只读影子边界",
+      "weight": 15,
+      "pass_criteria_zh": "临时例外均登记上限、止损线、退出条件与到期日，输出显式标注仅影子建议与状态投影。",
+      "warning_criteria_zh": "例外台账已建，但到期提醒或复查责任人字段不完整，须补充追踪责任人。",
+      "block_criteria_zh": "存在无期限静默例外、伪造已获授权结论，或缺失必需输入却未触发挂起。"
+    }
+  ],
+  "hard_veto_gates": [
+    "禁止同一主体兼任约束记录者、冻结者与执行校验者。",
+    "禁止豁免外部法规、平台红线或将红线降级为可覆盖默认项。",
+    "缺少权威约束库版本、权限记录或外部来源回执时必须返回 INDETERMINATE_MISSING_INPUT。",
+    "禁止宣称具备规则发布、资金操作、系统写密钥或正式审批放行权限。"
+  ]
+}

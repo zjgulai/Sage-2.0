@@ -1,0 +1,57 @@
+{
+  "slug": "supply-runtime-compliance-audit",
+  "asset_kind": "skill",
+  "pinned_version": "1.0.0",
+  "capability_standard_version": "1.2.0",
+  "engine_interface_version": "skill-cv-v1",
+  "sanbao_bucket": "扩展",
+  "permission_tier": "read_only",
+  "automation_slot": false,
+  "billing_mode": "included_with_workspace",
+  "unit_price_credits": 0,
+  "min_plan_tier": "pro_plus",
+  "static_supply_state": "preparing",
+  "biz_domain_id": 8,
+  "problem_family": "supply_runtime_audit",
+  "interface_l4": "desktop_mount",
+  "channels": [
+    "amazon",
+    "shopify",
+    "tiktok_shop"
+  ],
+  "markets": "*",
+  "fixture_ref": "SYN0000101",
+  "clause_prefix": "SKL-SUPAUD",
+  "name_zh": "工具供给准入与日常运行审计",
+  "name_en": "Capability Supply Admission & Runtime Compliance Audit",
+  "summary_zh": "只读审计工具与技能供给的身份/范围注册表、实例配额与运行日志、双七维独立事实状态、发布包与隔离态（Quarantined）及授权撤权记录；严禁被审计运行团队自审，仅输出影子审计建议与状态投影。",
+  "summary_en": "Read-only audit of capability supply admission and runtime compliance covering identity/scope registries, instance quota and run logs, dual seven-dimension independent facts, release bundles/quarantined states, and authorization records with strict anti-self-audit boundaries.",
+  "graph": {
+    "l2_zh": "能力供给与运行治理",
+    "l2_en": "Capability Supply & Runtime Governance",
+    "l3_zh": "双七维准入与运行审计",
+    "l3_en": "Dual Seven-Dimension Admission & Runtime Audit",
+    "l4_zh": "桌面只读挂载核查技能",
+    "l4_en": "Desktop Read-Only Mounted Check Skill"
+  },
+  "not_done_zh": "本技能不安装、启用、停用或隔离任何工具扩展，不签发或吊销官方签名密钥与租户授权，不访问任何凭据保险库或明文密钥，也不替代平台运行人类负责人与独立审计团队的正式签字。",
+  "not_done_en": "Does not install, enable, disable, or quarantine extensions, issue or revoke signing keys or tenant authorizations, access credential vaults or plaintext secrets, or replace independent human platform audit sign-off.",
+  "delivery": {
+    "seat_id": "MGT-003",
+    "duty_slot_ids": [
+      "SKILL-MGT-003-05"
+    ],
+    "knowledge_evidence_tier": "K2",
+    "half_life_days": 90,
+    "required_calculators": []
+  },
+  "_internal_trace_meta": {
+    "store_id": "ST-052",
+    "ssl_id": "SSL-52",
+    "wp_id": "WP-ST-052",
+    "soul_capability_ids": [
+      "D08-10"
+    ],
+    "batch": "batch1"
+  }
+}

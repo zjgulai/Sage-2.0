@@ -1,0 +1,56 @@
+{
+  "schema_version": "1.0",
+  "skill_id": "team-role-shortfall-review",
+  "display_name_zh": "团队角色分工与职责缺口诊断",
+  "permission_tier": "read_only",
+  "write_risk_level": "WR-L0",
+  "evidence_cap": "M2_SYNTHETIC_VALIDATED",
+  "llm_freehand_arithmetic_allowed": false,
+  "required_calculators": [],
+  "missing_input_verdict": "INDETERMINATE_MISSING_INPUT",
+  "thresholds": {
+    "pass_min_score": 80,
+    "warning_min_score": 60,
+    "hard_block_below": 60
+  },
+  "dimensions": [
+    {
+      "id": "DIM-SCOPE",
+      "name_zh": "范围与输入完整性",
+      "weight": 25,
+      "pass_criteria_zh": "六维范围、职责与双池来源版本齐全",
+      "warning_criteria_zh": "次要说明有小缺口但已标假设",
+      "block_criteria_zh": "缺关键供给或承诺却强行出结论"
+    },
+    {
+      "id": "DIM-SPLIT",
+      "name_zh": "人机分池核算规范",
+      "weight": 25,
+      "pass_criteria_zh": "真人与助手分池且无重复计数",
+      "warning_criteria_zh": "分池清晰但约束说明略简略",
+      "block_criteria_zh": "混算为单一FTE或以名录当供给"
+    },
+    {
+      "id": "DIM-CONTEND",
+      "name_zh": "争用识别与方案边界",
+      "weight": 25,
+      "pass_criteria_zh": "显式列出冲突约束与备选方案",
+      "warning_criteria_zh": "识别冲突但备选权衡不够具体",
+      "block_criteria_zh": "擅自抢占预留或越权改优先级"
+    },
+    {
+      "id": "DIM-BOUND",
+      "name_zh": "有界表达与建议属性",
+      "weight": 25,
+      "pass_criteria_zh": "用区间与假设保留未知并标升级",
+      "warning_criteria_zh": "有界表述完整但补证顺序待细化",
+      "block_criteria_zh": "伪造精确单点缺口或创设编制"
+    }
+  ],
+  "hard_veto_gates": [
+    "将角色名录、卡片数量或口头满配宣称计为真实可用供给",
+    "将真人可用工时与智能助手实例并发合并为单一FTE",
+    "擅自抢占既有资源预留、调减既有承诺或创设岗位编制与授权",
+    "缺少关键输入时未返回INDETERMINATE_MISSING_INPUT仍输出精确缺口"
+  ]
+}

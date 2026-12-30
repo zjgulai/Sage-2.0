@@ -1,0 +1,57 @@
+{
+  "slug": "restricted-claim-copy-check",
+  "asset_kind": "skill",
+  "pinned_version": "1.0.0",
+  "capability_standard_version": "1.2.0",
+  "engine_interface_version": "skill-cv-v1",
+  "sanbao_bucket": "扩展",
+  "permission_tier": "read_only",
+  "automation_slot": false,
+  "billing_mode": "included_with_workspace",
+  "unit_price_credits": 0,
+  "min_plan_tier": "free",
+  "static_supply_state": "preparing",
+  "biz_domain_id": 2,
+  "problem_family": "visual_compliance",
+  "interface_l4": "desktop_mount",
+  "channels": [
+    "amazon",
+    "shopify",
+    "tiktok_shop"
+  ],
+  "markets": "*",
+  "fixture_ref": "SYN0000101",
+  "clause_prefix": "SKL-CLAIM",
+  "name_zh": "欧美禁用极限词与功效宣称核验",
+  "name_en": "US/EU Restricted Superlative & Efficacy Claim Check",
+  "summary_zh": "只读核验面向欧美市场的商品标题、卖点、详情页及创意脚本中的禁用极限词、未证实环保宣称与违规医疗功效表述。",
+  "summary_en": "Read-only pre-publication check flagging prohibited superlatives, unsubstantiated green claims, and illegal medical claims for US/EU/GB channels.",
+  "graph": {
+    "l2_zh": "内容合规与宣称把关",
+    "l2_en": "Content Compliance & Claim Governance",
+    "l3_zh": "跨市场广告文案审查",
+    "l3_en": "Cross-Market Copy Screening",
+    "l4_zh": "禁用极限词与功效核验",
+    "l4_en": "Restricted Superlative & Efficacy Check"
+  },
+  "not_done_zh": "不替代执业律师或正式监管机构出具法律意见书，不自动修改或发布线上文案，不伪造检测报告或认证编号以佐证宣称。",
+  "not_done_en": "Does not constitute legal advice or regulatory clearance, edit live listings, or fabricate lab reports or certifications to substantiate claims.",
+  "delivery": {
+    "seat_id": "AGT-030",
+    "duty_slot_ids": [
+      "SKILL-AGT-030-02"
+    ],
+    "knowledge_evidence_tier": "K0",
+    "half_life_days": 90,
+    "required_calculators": []
+  },
+  "_internal_trace_meta": {
+    "store_id": "ST-038",
+    "ssl_id": "SSL-38",
+    "wp_id": "WP-ST-038",
+    "soul_capability_ids": [
+      "D04-09"
+    ],
+    "batch": "batch1"
+  }
+}

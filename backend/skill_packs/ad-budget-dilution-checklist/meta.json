@@ -1,0 +1,59 @@
+{
+  "slug": "ad-budget-dilution-checklist",
+  "asset_kind": "skill",
+  "pinned_version": "1.0.0",
+  "capability_standard_version": "1.2.0",
+  "engine_interface_version": "skill-cv-v1",
+  "sanbao_bucket": "扩展",
+  "permission_tier": "read_only",
+  "automation_slot": false,
+  "billing_mode": "included_with_workspace",
+  "unit_price_credits": 0,
+  "min_plan_tier": "free",
+  "static_supply_state": "preparing",
+  "biz_domain_id": 5,
+  "problem_family": "ad_attribution",
+  "interface_l4": "desktop_mount",
+  "channels": [
+    "meta_ads",
+    "tiktok_ads",
+    "google_ads"
+  ],
+  "markets": "*",
+  "fixture_ref": "SYN0000101",
+  "clause_prefix": "SKL-BUDGET",
+  "name_zh": "广告预算稀释排查与只读调优清单",
+  "name_en": "Ad Budget Dilution Read-Only Checklist",
+  "summary_zh": "排查跨渠道广告账户的预算碎片化、受众重叠、缺货空耗与低效版位稀释问题，结合保本核算输出待人工审批的只读调优清单。",
+  "summary_en": "Read-only checklist diagnosing ad budget fragmentation, audience overlap, and stockout waste anchored by deterministic breakeven math.",
+  "graph": {
+    "l2_zh": "效果广告与预算治理",
+    "l2_en": "Paid Media & Budget Governance",
+    "l3_zh": "预算效率与结构排查",
+    "l3_en": "Budget Efficiency & Structure Audit",
+    "l4_zh": "预算稀释只读调优清单",
+    "l4_en": "Budget Dilution Read-Only Checklist"
+  },
+  "not_done_zh": "不直接调用广告后台关停系列、合并广告组或重分配预算，不以账户内归因回报代替真实增量利润，不执行无人值守自动调价。",
+  "not_done_en": "Does not pause campaigns, merge ad sets, reallocate budgets, substitute platform attribution for incremental profit, or run unattended bidding.",
+  "delivery": {
+    "seat_id": "AGT-023",
+    "duty_slot_ids": [
+      "SKILL-AGT-023-03"
+    ],
+    "knowledge_evidence_tier": "K3",
+    "half_life_days": 180,
+    "required_calculators": [
+      "gross_margin_breakeven_roas"
+    ]
+  },
+  "_internal_trace_meta": {
+    "store_id": "ST-037",
+    "ssl_id": "SSL-37",
+    "wp_id": "WP-ST-037",
+    "soul_capability_ids": [
+      "D04-12"
+    ],
+    "batch": "batch1"
+  }
+}

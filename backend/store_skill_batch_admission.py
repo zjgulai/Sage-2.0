@@ -128,6 +128,8 @@ def _admit_single_skill(
         raise BatchAdmissionError('ASSET_NOT_FOUND', f'unknown skill slug {canonical!r}', status=404)
     if reg_entry.get('asset_kind') != 'skill':
         raise BatchAdmissionError('INVALID_ASSET_KIND', f'{canonical!r} is not a skill asset', status=422)
+    if reg_entry.get('static_supply_state') == 'explicit_gap':
+        raise BatchAdmissionError('EXPLICIT_GAP_SKILL_BLOCKED', f'{canonical!r} is an explicit_gap skill', status=422)
 
     versions = reg_entry['versions']
     cap_ver = str(versions['capability_standard_version'])

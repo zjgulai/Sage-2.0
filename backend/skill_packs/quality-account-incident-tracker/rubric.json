@@ -1,0 +1,56 @@
+{
+  "schema_version": "1.0",
+  "skill_id": "quality-account-incident-tracker",
+  "display_name_zh": "质量与店铺账号事件状态跟踪",
+  "permission_tier": "read_only",
+  "write_risk_level": "WR-L0",
+  "evidence_cap": "M2_SYNTHETIC_VALIDATED",
+  "llm_freehand_arithmetic_allowed": false,
+  "required_calculators": [],
+  "missing_input_verdict": "INDETERMINATE_MISSING_INPUT",
+  "thresholds": {
+    "pass_min_score": 80,
+    "warning_min_score": 60,
+    "hard_block_below": 60
+  },
+  "dimensions": [
+    {
+      "id": "immutable_log_and_receipt",
+      "name_zh": "不可变事件日志与外部权威回执",
+      "weight": 30,
+      "pass_criteria_zh": "事件日志按时间只追加且含链式摘要，关键外部状态均附带时间戳与来源的权威回执。",
+      "warning_criteria_zh": "主日志连续不可改写，但个别非关键节点回执仍在途且已显式标注待回执状态。",
+      "block_criteria_zh": "日志存在篡改删改痕迹、缺少外部权威回执却标为已解决，或用截图替代官方回执。"
+    },
+    {
+      "id": "stage_gate_and_anomaly_state",
+      "name_zh": "阶段门禁协同与三类异常态路由",
+      "weight": 25,
+      "pass_criteria_zh": "八阶段流转门禁与证据缺口等待、退回重做、红线冻结三类异常态归类精确且无跳步。",
+      "warning_criteria_zh": "主阶段状态一致，但个别子单异常原因标签过宽，需细化后方可归档追踪。",
+      "block_criteria_zh": "存在跳过独立复核直奔关闭、将红线冻结降级为普通待办，或异常态被静默吞没。"
+    },
+    {
+      "id": "remediation_and_obligation_ledger",
+      "name_zh": "整改验收与召回赔偿承诺台账",
+      "weight": 25,
+      "pass_criteria_zh": "每项整改具独立验收签认，对外承诺、产品召回与客户赔偿义务完整登记期限与兑现真态。",
+      "warning_criteria_zh": "整改与承诺清单齐全，但个别低风险尾项缺少复查日期或未关联批次短码。",
+      "block_criteria_zh": "未验收整改即宣称闭环、隐瞒在途召回或赔偿义务，或混同库存偏差与质量事件。"
+    },
+    {
+      "id": "closure_independence_and_reopen",
+      "name_zh": "独立关闭审批、重开留痕与只读边界",
+      "weight": 20,
+      "pass_criteria_zh": "关闭审批与处置执行人分离，外部回执提供方仅核事实，晚到信号可受控重开并保留旧案轨迹。",
+      "warning_criteria_zh": "关闭审批已分离，但重开触发阈值或观察期到期提醒尚未完整挂账。",
+      "block_criteria_zh": "执行人自批关闭、由外部回执方直接认证内部关闭，或缺失必需输入未挂起。"
+    }
+  ],
+  "hard_veto_gates": [
+    "禁止修改、覆盖或删除不可变事件日志历史记录。",
+    "缺少外部权威回执时禁止将外部平台或召回动作投影为已闭环。",
+    "禁止外部回执提供方替代内部独立复核角色出具关闭审批。",
+    "缺少必需日志、回执或义务台账时必须返回 INDETERMINATE_MISSING_INPUT。"
+  ]
+}

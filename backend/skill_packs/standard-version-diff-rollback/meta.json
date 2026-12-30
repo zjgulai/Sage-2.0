@@ -1,0 +1,57 @@
+{
+  "slug": "standard-version-diff-rollback",
+  "asset_kind": "skill",
+  "pinned_version": "1.0.0",
+  "capability_standard_version": "1.2.0",
+  "engine_interface_version": "skill-cv-v1",
+  "sanbao_bucket": "扩展",
+  "permission_tier": "read_only",
+  "automation_slot": false,
+  "billing_mode": "included_with_workspace",
+  "unit_price_credits": 0,
+  "min_plan_tier": "pro",
+  "static_supply_state": "preparing",
+  "biz_domain_id": 8,
+  "problem_family": "version_continuity",
+  "interface_l4": "desktop_mount",
+  "channels": [
+    "amazon",
+    "shopify",
+    "tiktok_shop"
+  ],
+  "markets": "*",
+  "fixture_ref": "SYN0000101",
+  "clause_prefix": "SKL-VDIFF",
+  "name_zh": "行业规则版本差异与回退接续评估",
+  "name_en": "Standard Rule Version Diff & Rollback Continuity Review",
+  "summary_zh": "对比行业规则新旧版本差异与企业采用关系，评估受影响职责与在途事项并分离发布、采用与启用三阶段，给出回退方案。",
+  "summary_en": "Compares rule version diffs against enterprise adoption choices, maps impacted duties and in-flight work, separates publish/adopt/enable stages, and outlines rollback continuity.",
+  "graph": {
+    "l2_zh": "变更治理与版本接续",
+    "l2_en": "Change Governance & Continuity",
+    "l3_zh": "版本差异与影响评估",
+    "l3_en": "Version Diff & Impact Review",
+    "l4_zh": "三阶段分离与回退接续",
+    "l4_en": "Stage Separation & Rollback Plan"
+  },
+  "not_done_zh": "不自动覆盖企业配置或切换在途工单版本，不跳过启用审批，不改写历史结论，也不将行业发布视作企业已采用或启用。",
+  "not_done_en": "Does not overwrite enterprise settings or switch in-flight versions automatically, skip enablement approval, rewrite historical conclusions, or equate publishing with adoption or enablement.",
+  "delivery": {
+    "seat_id": "AGT-048",
+    "duty_slot_ids": [
+      "DUTY-AGT-048-04"
+    ],
+    "knowledge_evidence_tier": "K2",
+    "half_life_days": 180,
+    "required_calculators": []
+  },
+  "_internal_trace_meta": {
+    "store_id": "ST-045",
+    "ssl_id": "SSL-45",
+    "wp_id": "WP-ST-045",
+    "soul_capability_ids": [
+      "D05-12"
+    ],
+    "batch": "batch1"
+  }
+}

@@ -3,7 +3,7 @@
 Usage:
   manage.py store_skill_batch_admit \
     --submitter-id <id> --verifier-id <id> --decider-id <id> \
-    (--slugs s1,s2 | --all-skill-packs) [--dry-run | --confirm] [--resume]
+    (--all-skill-packs | [--batch <name>] [--slugs s1,s2]) [--dry-run | --confirm] [--resume]
 """
 
 from __future__ import annotations
@@ -31,6 +31,7 @@ class Command(BaseCommand):
         parser.add_argument('--verifier-id', type=int, required=True)
         parser.add_argument('--decider-id', type=int, required=True)
         parser.add_argument('--slugs', default='')
+        parser.add_argument('--batch', default='')
         parser.add_argument('--all-skill-packs', action='store_true')
         parser.add_argument('--dry-run', action='store_true')
         parser.add_argument('--confirm', action='store_true')
@@ -40,16 +41,24 @@ class Command(BaseCommand):
         if options.get('dry_run') and options.get('confirm'):
             raise CommandError('INVALID_ARGUMENT: cannot pass both --dry-run and --confirm')
         raw_slugs = str(options.get('slugs') or '').strip()
+        batch_name = str(options.get('batch') or '').strip()
         all_packs = bool(options.get('all_skill_packs'))
-        if bool(raw_slugs) == all_packs:
-            raise CommandError('INVALID_ARGUMENT: specify exactly one of --slugs or --all-skill-packs')
+        if (all_packs and (raw_slugs or batch_name)) or not (all_packs or raw_slugs or batch_name):
+            raise CommandError('INVALID_ARGUMENT: specify --all-skill-packs, or --batch and/or --slugs')
 
         try:
-            slugs = (
-                sorted(get_skill_pack_roster_internal().keys())
-                if all_packs
-                else parse_slug_list(raw_slugs)
-            )
+            roster = get_skill_pack_roster_internal()
+            if all_packs:
+                slugs = sorted(roster.keys())
+            else:
+                slugs = []
+                if batch_name:
+                    matched = sorted(k for k, v in roster.items() if v.get('batch') == batch_name)
+                    if not matched:
+                        raise CommandError(f'UNKNOWN_BATCH: no skill packs matched batch {batch_name!r}')
+                    slugs.extend(matched)
+                if raw_slugs:
+                    slugs.extend(s for s in parse_slug_list(raw_slugs) if s not in slugs)
             dry_run = not bool(options.get('confirm'))
             receipt = run_skill_batch_admission(
                 slugs,

@@ -1,0 +1,60 @@
+{
+  "slug": "ad-roas-cpa-anomaly-diagnosis",
+  "asset_kind": "skill",
+  "pinned_version": "1.0.0",
+  "capability_standard_version": "1.2.0",
+  "engine_interface_version": "skill-cv-v1",
+  "sanbao_bucket": "扩展",
+  "permission_tier": "read_only",
+  "automation_slot": false,
+  "billing_mode": "included_with_workspace",
+  "unit_price_credits": 0,
+  "min_plan_tier": "free",
+  "static_supply_state": "preparing",
+  "biz_domain_id": 5,
+  "problem_family": "ad_attribution",
+  "interface_l4": "desktop_mount",
+  "channels": [
+    "meta_ads",
+    "tiktok_ads",
+    "google_ads",
+    "shopify"
+  ],
+  "markets": "*",
+  "fixture_ref": "SYN0000101",
+  "clause_prefix": "SKL-ROAS",
+  "name_zh": "投放回报与获客成本异动诊断",
+  "name_en": "Ad ROAS & CPA Anomaly Diagnosis",
+  "summary_zh": "只读诊断 Meta、TikTok、Google 广告与独立站之间的投放回报和获客成本异动，结合确定性保本核算与漏斗拆解定位根因。",
+  "summary_en": "Read-only diagnosis of ROAS and CPA anomalies across paid ad platforms and storefront settlement data with deterministic breakeven math.",
+  "graph": {
+    "l2_zh": "效果广告与投放分析",
+    "l2_en": "Paid Media & Acquisition Analysis",
+    "l3_zh": "投放异动与盈亏核查",
+    "l3_en": "Ad Anomaly & Profitability Audit",
+    "l4_zh": "回报率与获客成本诊断",
+    "l4_en": "ROAS & CPA Anomaly Diagnosis"
+  },
+  "not_done_zh": "不直接调用广告后台修改预算、出价、受众或启停广告组，不输出未扣除退货与税费的虚假盈利承诺，不替代正式因果增量实验。",
+  "not_done_en": "Does not pause ads, change budgets or bids, promise profitability without tax and return deductions, or replace formal incrementality tests.",
+  "delivery": {
+    "seat_id": "AGT-023",
+    "duty_slot_ids": [
+      "SKILL-AGT-023-01"
+    ],
+    "knowledge_evidence_tier": "K3",
+    "half_life_days": 180,
+    "required_calculators": [
+      "gross_margin_breakeven_roas"
+    ]
+  },
+  "_internal_trace_meta": {
+    "store_id": "ST-035",
+    "ssl_id": "SSL-35",
+    "wp_id": "WP-ST-035",
+    "soul_capability_ids": [
+      "D04-12"
+    ],
+    "batch": "batch1"
+  }
+}

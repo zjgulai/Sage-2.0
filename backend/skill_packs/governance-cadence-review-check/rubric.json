@@ -1,0 +1,56 @@
+{
+  "schema_version": "1.0",
+  "skill_id": "governance-cadence-review-check",
+  "display_name_zh": "经营复盘节拍与超时升级核查",
+  "permission_tier": "read_only",
+  "write_risk_level": "WR-L0",
+  "evidence_cap": "M2_SYNTHETIC_VALIDATED",
+  "llm_freehand_arithmetic_allowed": false,
+  "required_calculators": [],
+  "missing_input_verdict": "INDETERMINATE_MISSING_INPUT",
+  "thresholds": {
+    "pass_min_score": 80,
+    "warning_min_score": 60,
+    "hard_block_below": 60
+  },
+  "dimensions": [
+    {
+      "id": "calendar_agenda_and_metric_snapshot",
+      "name_zh": "批准节拍日历、议程与冻结口径快照",
+      "weight": 25,
+      "pass_criteria_zh": "具备经批准的节拍日历、固定议程与带权威口径版本号、冻结时间戳的只读指标快照。",
+      "warning_criteria_zh": "日历与主指标快照齐备，但个别辅助参考维度缺少口径对比说明。",
+      "block_criteria_zh": "无批准日历临时拼会、混用未冻结口径数字或事后回改往期对比快照。"
+    },
+    {
+      "id": "decision_pack_and_no_chat_batch",
+      "name_zh": "结构化决策包与防聊天框混批",
+      "weight": 25,
+      "pass_criteria_zh": "全部事项按四轨结构化决策包分发，红线拦停置顶锁定，逐项明确责任人、时限与授权选项。",
+      "warning_criteria_zh": "决策包已结构化，但个别低优常规项缺失归并检查摘要或备选代价栏。",
+      "block_criteria_zh": "在聊天群口头混批决议、常规消息冲走红线拦停轨，或决策包缺失责任人与时限。"
+    },
+    {
+      "id": "timeout_escalation_no_silent_pass",
+      "name_zh": "超期升级路由与零静默通过验证",
+      "weight": 30,
+      "pass_criteria_zh": "每份决策包均设截止时限与升级链，超期自动推送上级并留存升级事件，绝无超时默认同意。",
+      "warning_criteria_zh": "升级链已配置且无静默通过，但个别临期项的二次督办通知记录尚待补全。",
+      "block_criteria_zh": "存在超时自动同意/静默放行、超期未触发升级路由或私下修改截止时间戳。"
+    },
+    {
+      "id": "chair_independence_and_followup",
+      "name_zh": "主持人禁独证完整性与跟进清结闭环",
+      "weight": 20,
+      "pass_criteria_zh": "会议完整性由独立治理秘书或合规复核认证，往期决议按清结证据闭环跟踪并注明缺证挂起。",
+      "warning_criteria_zh": "独立认证机制已落实，但个别延期决议未更新下一复查节点。",
+      "block_criteria_zh": "由节拍主持人独自认证会议完整性、伪造清结状态或缺失必需输入未挂起。"
+    }
+  ],
+  "hard_veto_gates": [
+    "严禁任何决策包因超时未审批而自动通过或静默生效。",
+    "严禁将聊天框口头回复或打包混批视为有效治理审批证据。",
+    "严禁节拍主持人独自认证本场节拍与决策包的完整性。",
+    "缺少批准日历、口径快照、决策包或超期升级记录时必须返回 INDETERMINATE_MISSING_INPUT。"
+  ]
+}

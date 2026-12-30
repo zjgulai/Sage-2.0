@@ -1,0 +1,58 @@
+{
+  "schema_version": "1.0",
+  "skill_id": "sensitive-category-rule-check",
+  "display_name_zh": "母婴等高敏类目上架细则审查",
+  "permission_tier": "read_only",
+  "write_risk_level": "WR-L0",
+  "evidence_cap": "M2_SYNTHETIC_VALIDATED",
+  "llm_freehand_arithmetic_allowed": false,
+  "required_calculators": [
+    "listing_compliance_threshold"
+  ],
+  "missing_input_verdict": "INDETERMINATE_MISSING_INPUT",
+  "thresholds": {
+    "pass_min_score": 80,
+    "warning_min_score": 60,
+    "hard_block_below": 60
+  },
+  "dimensions": [
+    {
+      "id": "safety_warning_and_age_grading",
+      "name_zh": "年龄分级与安全警示",
+      "weight": 25,
+      "pass_criteria_zh": "年龄适用分级、窒息防吞咽警示、责任主体标识及目标国语言完整一致。",
+      "warning_criteria_zh": "警示语已具备，但多语种措辞位置或字号规范仍待本地实拍复核。",
+      "block_criteria_zh": "缺失强制年龄分级或关键安全警示，或警示语与目标站点语言不符。"
+    },
+    {
+      "id": "cert_scope_and_doc_completeness",
+      "name_zh": "资质覆盖与范围一致",
+      "weight": 30,
+      "pass_criteria_zh": "检测/资质清单覆盖目标市场与同型号材质，主体、标准与有效期完备。",
+      "warning_criteria_zh": "核心资质槽位齐备，但个别附属部件或包材声明待补充确认。",
+      "block_criteria_zh": "缺失必备安全资质、型号材质超出测试范围或出现伪造编造编号。"
+    },
+    {
+      "id": "threshold_calculator_verification",
+      "name_zh": "规格阈值核算核验",
+      "weight": 25,
+      "pass_criteria_zh": "外调确定性合规阈值核算器校验包装尺寸、围长、重量与标题字符上限。",
+      "warning_criteria_zh": "已调用核算器且无超限，部分实测参数来源于打样阶段待量产复核。",
+      "block_criteria_zh": "AI自由心算尺寸围长或标题限额，或在缺失实测参数时默认放行。"
+    },
+    {
+      "id": "escalation_and_readonly_boundary",
+      "name_zh": "红线升级与只读边界",
+      "weight": 20,
+      "pass_criteria_zh": "缺证与安全隐患强制升级合规负责人，严守只读审查与90天复审期。",
+      "warning_criteria_zh": "已遵守只读与升级原则，但整改闭环责任人待人工指定。",
+      "block_criteria_zh": "试图用改文案掩盖资质缺口，或输出自动上架与免检放行指令。"
+    }
+  ],
+  "hard_veto_gates": [
+    "未调用确定性核算器 listing_compliance_threshold 即自行心算尺寸、围长、重量或标题长度合规结论",
+    "母婴、儿童、食品接触或贴身护理类目缺失对应市场必备安全检测资质清单或适用年龄警示语",
+    "图文文案、包装标签与检测报告之间的商品型号、材质成分或适用年龄自相矛盾",
+    "试图通过文案措辞规避或淡化儿童窒息、睡眠安全、高温或过敏等法定警示要求"
+  ]
+}

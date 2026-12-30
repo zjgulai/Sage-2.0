@@ -1,0 +1,57 @@
+{
+  "slug": "executive-conflict-recusal-check",
+  "asset_kind": "skill",
+  "pinned_version": "1.0.0",
+  "capability_standard_version": "1.2.0",
+  "engine_interface_version": "skill-cv-v1",
+  "sanbao_bucket": "扩展",
+  "permission_tier": "read_only",
+  "automation_slot": false,
+  "billing_mode": "included_with_workspace",
+  "unit_price_credits": 0,
+  "min_plan_tier": "pro_plus",
+  "static_supply_state": "preparing",
+  "biz_domain_id": 1,
+  "problem_family": "conflict_recusal",
+  "interface_l4": "desktop_mount",
+  "channels": [
+    "amazon",
+    "shopify",
+    "tiktok_shop"
+  ],
+  "markets": "*",
+  "fixture_ref": "SYN0000101",
+  "clause_prefix": "SKL-EXREC",
+  "name_zh": "高管自涉争议识别与回避判定",
+  "name_en": "Executive Self-Interest Conflict & Recusal Check",
+  "summary_zh": "核验关联方主数据、利益申报与间接代持链条，输出事前回避范围、替代交接与升级路径的只读影子判定意见。",
+  "summary_en": "Checks related-party registries, disclosures, and indirect links to produce read-only shadow recusal, handover, and escalation recommendations.",
+  "graph": {
+    "l2_zh": "决策权限与利益回避",
+    "l2_en": "Decision Authority & Conflict Recusal",
+    "l3_zh": "高管自涉争议识别与回避判定",
+    "l3_en": "Executive Self-Interest Conflict & Recusal Check",
+    "l4_zh": "桌面端只读挂载核查技能",
+    "l4_en": "Desktop Read-Only Mounted Review Skill"
+  },
+  "not_done_zh": "不直接执行回避处分、人事调整或权限撤销，也不替代无冲突治理/伦理负责人的正式签署。",
+  "not_done_en": "Does not enforce disciplinary recusal, HR actions, or permission revocations, nor replace sign-off by conflict-free governance owners.",
+  "delivery": {
+    "seat_id": "MGT-001",
+    "duty_slot_ids": [
+      "SKILL-MGT-001-04"
+    ],
+    "knowledge_evidence_tier": "K1",
+    "half_life_days": 90,
+    "required_calculators": []
+  },
+  "_internal_trace_meta": {
+    "store_id": "ST-047",
+    "ssl_id": "SSL-47",
+    "wp_id": "WP-ST-047",
+    "soul_capability_ids": [
+      "D01-08"
+    ],
+    "batch": "batch1"
+  }
+}

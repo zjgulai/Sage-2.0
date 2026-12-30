@@ -1,0 +1,57 @@
+{
+  "slug": "knowledge-source-admission-pack",
+  "asset_kind": "skill",
+  "pinned_version": "1.0.0",
+  "capability_standard_version": "1.2.0",
+  "engine_interface_version": "skill-cv-v1",
+  "sanbao_bucket": "扩展",
+  "permission_tier": "read_only",
+  "automation_slot": false,
+  "billing_mode": "included_with_workspace",
+  "unit_price_credits": 0,
+  "min_plan_tier": "pro",
+  "static_supply_state": "preparing",
+  "biz_domain_id": 8,
+  "problem_family": "knowledge_governance",
+  "interface_l4": "desktop_mount",
+  "channels": [
+    "amazon",
+    "shopify",
+    "tiktok_shop"
+  ],
+  "markets": "*",
+  "fixture_ref": "SYN0000101",
+  "clause_prefix": "SKL-KBADM",
+  "name_zh": "知识来源分级准入与双人审核包",
+  "name_en": "Knowledge Source Tiered Admission & Dual-Review Pack",
+  "summary_zh": "对拟入库知识开展多级来源可信度分层、哈希锚定、敏感脱敏、冲突与有效期核查并生成双人审核包，候选不等于发布。",
+  "summary_en": "Performs multi-tier source credibility classification, hash anchoring, PII sanitization, conflict/expiry checks, and dual-review pack assembly without auto-publishing.",
+  "graph": {
+    "l2_zh": "知识库与治理",
+    "l2_en": "Knowledge Base & Governance",
+    "l3_zh": "来源准入与双人审核",
+    "l3_en": "Source Admission & Dual Review",
+    "l4_zh": "分层校验与审核包生成",
+    "l4_en": "Tiered Verification & Review Pack"
+  },
+  "not_done_zh": "不绕过双人审核自动发布至正式知识库，不写入未脱敏敏感信息，不擅自裁决冲突版本，也不覆盖企业采用差异。",
+  "not_done_en": "Does not bypass dual review to publish into the official knowledge base, store unsanitized sensitive data, resolve version conflicts silently, or overwrite enterprise adoption choices.",
+  "delivery": {
+    "seat_id": "AGT-048",
+    "duty_slot_ids": [
+      "DUTY-AGT-048-01"
+    ],
+    "knowledge_evidence_tier": "K1",
+    "half_life_days": 180,
+    "required_calculators": []
+  },
+  "_internal_trace_meta": {
+    "store_id": "ST-042",
+    "ssl_id": "SSL-42",
+    "wp_id": "WP-ST-042",
+    "soul_capability_ids": [
+      "D06-04"
+    ],
+    "batch": "batch1"
+  }
+}

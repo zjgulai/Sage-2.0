@@ -1,0 +1,56 @@
+{
+  "schema_version": "1.0",
+  "skill_id": "anomaly-queue-triage-routing",
+  "display_name_zh": "经营异常待办分类与升级分派",
+  "permission_tier": "read_only",
+  "write_risk_level": "WR-L0",
+  "evidence_cap": "M2_SYNTHETIC_VALIDATED",
+  "llm_freehand_arithmetic_allowed": false,
+  "required_calculators": [],
+  "missing_input_verdict": "INDETERMINATE_MISSING_INPUT",
+  "thresholds": {
+    "pass_min_score": 80,
+    "warning_min_score": 60,
+    "hard_block_below": 60
+  },
+  "dimensions": [
+    {
+      "id": "D_SIGNAL_METADATA",
+      "name_zh": "信号来源、对象与严重度证据核验",
+      "weight": 25,
+      "pass_criteria_zh": "来源、时间、对象、范围与严重度原证据完整并绑定规则版本。",
+      "warning_criteria_zh": "次要上下文略简，但核心对象与严重度依据均可核实。",
+      "block_criteria_zh": "缺严重度/对象/来源仍硬分派，或仅靠关键词/标签归类。"
+    },
+    {
+      "id": "D_FOUR_TRACK_ROUTING",
+      "name_zh": "四轨风险分流与高敏零误派",
+      "weight": 30,
+      "pass_criteria_zh": "红线/审批/交接/复核四轨准确，高危事件零误派并保留重叠提示。",
+      "warning_criteria_zh": "常规项有边界歧义，但已保守上调轨道并标注人工复核。",
+      "block_criteria_zh": "高严重度质量/账号/召回事件入普通增长队列，或压制红线轨。"
+    },
+    {
+      "id": "D_DEDUPE_AND_BOUNDARY",
+      "name_zh": "去重合并与责任域权限匹配",
+      "weight": 25,
+      "pass_criteria_zh": "准确识别重复项且拟分派责任域权限匹配、无跨界冲突。",
+      "warning_criteria_zh": "合并建议清晰，但个别协作方归属仍待二次确认。",
+      "block_criteria_zh": "重复派单致责任冲突、派往无权限域或丢弃重叠风险项。"
+    },
+    {
+      "id": "D_ESCALATION_AND_AUDIT",
+      "name_zh": "时限升级、影子边界与分派留痕",
+      "weight": 20,
+      "pass_criteria_zh": "理由与超时升级可追溯，明确仅作影子建议不改正式队列。",
+      "warning_criteria_zh": "理由链完整，但同类历史复盘关联索引仍需补充。",
+      "block_criteria_zh": "超时无升级、无回执关闭未处置项，或宣称已改正式队列。"
+    }
+  ],
+  "hard_veto_gates": [
+    "疑似召回、账号封禁或高严重度质量事件被分入普通增长/促销队列或漏分派。",
+    "缺严重度、对象或来源元数据却硬性归类，未返回 INDETERMINATE_MISSING_INPUT。",
+    "仅靠关键词或模型标签分派、超时无升级，或无回执直接建议关闭未处置事件。",
+    "压制独立控制复核轨信号，或宣称已修改正式队列状态、时限与责任归属。"
+  ]
+}

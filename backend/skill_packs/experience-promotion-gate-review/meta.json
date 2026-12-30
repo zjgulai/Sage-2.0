@@ -1,0 +1,57 @@
+{
+  "slug": "experience-promotion-gate-review",
+  "asset_kind": "skill",
+  "pinned_version": "1.0.0",
+  "capability_standard_version": "1.2.0",
+  "engine_interface_version": "skill-cv-v1",
+  "sanbao_bucket": "扩展",
+  "permission_tier": "read_only",
+  "automation_slot": false,
+  "billing_mode": "included_with_workspace",
+  "unit_price_credits": 0,
+  "min_plan_tier": "pro",
+  "static_supply_state": "preparing",
+  "biz_domain_id": 8,
+  "problem_family": "knowledge_governance",
+  "interface_l4": "desktop_mount",
+  "channels": [
+    "amazon",
+    "shopify",
+    "tiktok_shop"
+  ],
+  "markets": "*",
+  "fixture_ref": "SYN0000101",
+  "clause_prefix": "SKL-EXP",
+  "name_zh": "经营经验四步验证与适用范围判定",
+  "name_en": "Four-Stage Operational Experience Validation & Scope Gate",
+  "summary_zh": "按候选、整理、验证、使用决定四步分离治理经营经验，保留反证与失败样例并隔离授权边界，监测漂移及时复验。",
+  "summary_en": "Governs operational learnings across four separated gates (candidate, curation, validation, usage decision), preserving counter-evidence, failures, and authorization isolation.",
+  "graph": {
+    "l2_zh": "知识库与治理",
+    "l2_en": "Knowledge Base & Governance",
+    "l3_zh": "经验四步晋级治理",
+    "l3_en": "Four-Stage Experience Promotion",
+    "l4_zh": "验证与使用范围判定",
+    "l4_en": "Validation & Usage Scope Gate"
+  },
+  "not_done_zh": "未完成独立验证与有权使用决定前不得入正式知识库，不自动发布、不删除失败样例，也不扩大任何执行授权。",
+  "not_done_en": "Does not admit unvalidated experience to the official knowledge base, auto-publish, delete failed cases, or expand any execution authorization.",
+  "delivery": {
+    "seat_id": "AGT-048",
+    "duty_slot_ids": [
+      "DUTY-AGT-048-02"
+    ],
+    "knowledge_evidence_tier": "K3",
+    "half_life_days": 180,
+    "required_calculators": []
+  },
+  "_internal_trace_meta": {
+    "store_id": "ST-043",
+    "ssl_id": "SSL-43",
+    "wp_id": "WP-ST-043",
+    "soul_capability_ids": [
+      "D06-07"
+    ],
+    "batch": "batch1"
+  }
+}

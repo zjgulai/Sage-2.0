@@ -1,0 +1,56 @@
+{
+  "schema_version": "1.0",
+  "skill_id": "standard-version-diff-rollback",
+  "display_name_zh": "行业规则版本差异与回退接续评估",
+  "permission_tier": "read_only",
+  "write_risk_level": "WR-L0",
+  "evidence_cap": "M2_SYNTHETIC_VALIDATED",
+  "llm_freehand_arithmetic_allowed": false,
+  "required_calculators": [],
+  "missing_input_verdict": "INDETERMINATE_MISSING_INPUT",
+  "thresholds": {
+    "pass_min_score": 80,
+    "warning_min_score": 60,
+    "hard_block_below": 60
+  },
+  "dimensions": [
+    {
+      "id": "DIM-DIFF",
+      "name_zh": "差异比对与采用关系",
+      "weight": 25,
+      "pass_criteria_zh": "逐项分类且保留企业显式差异",
+      "warning_criteria_zh": "差异准确但扩展项说明略简",
+      "block_criteria_zh": "同值误判跟随或静默覆盖配置"
+    },
+    {
+      "id": "DIM-IMPACT",
+      "name_zh": "职责与在途影响追踪",
+      "weight": 25,
+      "pass_criteria_zh": "完整列出职责复验与在途锁定",
+      "warning_criteria_zh": "主链路齐全但边缘依赖待补充",
+      "block_criteria_zh": "无依据宣称无影响或改写在途"
+    },
+    {
+      "id": "DIM-THREE",
+      "name_zh": "发布采用启用三阶段分离",
+      "weight": 25,
+      "pass_criteria_zh": "三阶段状态时间与审批完全分列",
+      "warning_criteria_zh": "状态清晰但时间线细节待完善",
+      "block_criteria_zh": "视发布为启用或跳过启用审批"
+    },
+    {
+      "id": "DIM-ROLL",
+      "name_zh": "失信停用与回退接续",
+      "weight": 25,
+      "pass_criteria_zh": "回退目标重查范围与权责清晰",
+      "warning_criteria_zh": "备选齐全但复验判据需更细化",
+      "block_criteria_zh": "自动替换方法或改写历史结论"
+    }
+  ],
+  "hard_veto_gates": [
+    "将行业新版发布直接等同于企业已采用或已启用，或跳过启用审批",
+    "把数值暂相同误判为跟随，或自动覆盖企业显式差异与锁定版本",
+    "擅自切换或改写运行中在途事项的固定版本，或无依据宣称无影响",
+    "旧方法失信时继续静默使用，或越权替企业自动切换替代策略与改写历史"
+  ]
+}

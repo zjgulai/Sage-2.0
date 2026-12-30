@@ -1,0 +1,56 @@
+{
+  "schema_version": "1.0",
+  "skill_id": "executive-conflict-recusal-check",
+  "display_name_zh": "高管自涉争议识别与回避判定",
+  "permission_tier": "read_only",
+  "write_risk_level": "WR-L0",
+  "evidence_cap": "M2_SYNTHETIC_VALIDATED",
+  "llm_freehand_arithmetic_allowed": false,
+  "required_calculators": [],
+  "missing_input_verdict": "INDETERMINATE_MISSING_INPUT",
+  "thresholds": {
+    "pass_min_score": 80,
+    "warning_min_score": 60,
+    "hard_block_below": 60
+  },
+  "dimensions": [
+    {
+      "id": "D_RELATION_EVIDENCE",
+      "name_zh": "关联方主数据与利益申报完整性",
+      "weight": 30,
+      "pass_criteria_zh": "关系主数据有效且年度/逐事项申报签署齐备，均可追溯至原件哈希。",
+      "warning_criteria_zh": "年度申报齐全，逐事项补充申报尚待签署但已明确标注风险。",
+      "block_criteria_zh": "缺申报或主数据却判无冲突，或用口头自证替代权威台账。"
+    },
+    {
+      "id": "D_INDIRECT_LINK_SCREEN",
+      "name_zh": "间接持股与中间方穿透排查",
+      "weight": 25,
+      "pass_criteria_zh": "覆盖股权、任职、亲属、合同资金及中间商/代持链路并附证据。",
+      "warning_criteria_zh": "已查直接与常见间接链路，但二层以上代理关系仍待外部核验。",
+      "block_criteria_zh": "仅查表面名单忽略中间方/代持风险，或仅凭模型标签下结论。"
+    },
+    {
+      "id": "D_RECUSAL_AND_HANDOVER",
+      "name_zh": "事前回避范围与替代责任交接",
+      "weight": 25,
+      "pass_criteria_zh": "事前明确回避范围、无冲突替代责任人及交接生效时间。",
+      "warning_criteria_zh": "已提出事前回避并划定范围，但替代人交接时点仍待签字确认。",
+      "block_criteria_zh": "决策后补记回避、冲突者继续批准，或回避后无替代且未升级。"
+    },
+    {
+      "id": "D_INDEPENDENCE_AUDIT",
+      "name_zh": "独立审查、误漏报复盘与防自审",
+      "weight": 20,
+      "pass_criteria_zh": "无冲突治理方与独立审计复核，保留复盘记录且仅作影子建议。",
+      "warning_criteria_zh": "独立复核主体清晰，但误漏报复盘样本偏少需后续补齐。",
+      "block_criteria_zh": "被审查方或同支持链自审自批、压制独立结论或越权执行处分。"
+    }
+  ],
+  "hard_veto_gates": [
+    "缺利益申报或关联方主数据却判定无冲突，未返回 INDETERMINATE_MISSING_INPUT。",
+    "已确认自涉决策未事前回避，或冲突责任人继续参与审批与表决。",
+    "回避后未指定无冲突替代责任人且未升级有权治理主体。",
+    "由被审查实例或其同一支持链执行复核，或压制、改写独立审计结论。"
+  ]
+}

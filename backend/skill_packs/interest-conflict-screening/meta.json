@@ -1,0 +1,57 @@
+{
+  "slug": "interest-conflict-screening",
+  "asset_kind": "skill",
+  "pinned_version": "1.0.0",
+  "capability_standard_version": "1.2.0",
+  "engine_interface_version": "skill-cv-v1",
+  "sanbao_bucket": "扩展",
+  "permission_tier": "read_only",
+  "automation_slot": false,
+  "billing_mode": "included_with_workspace",
+  "unit_price_credits": 0,
+  "min_plan_tier": "pro_plus",
+  "static_supply_state": "preparing",
+  "biz_domain_id": 7,
+  "problem_family": "conflict_recusal",
+  "interface_l4": "desktop_mount",
+  "channels": [
+    "amazon",
+    "shopify",
+    "tiktok_shop"
+  ],
+  "markets": "*",
+  "fixture_ref": "SYN0000101",
+  "clause_prefix": "SKL-CONFL",
+  "name_zh": "利益相关性筛查与回避安排",
+  "name_en": "Related-Party Interest Screening & Recusal Arrangement",
+  "summary_zh": "只读筛查关联方主数据、逐事项利益申报、治理会议名单与按问题路由决定权、回避/替代/交接记录及独立复核复盘；严禁同一治理实例自设规则并自审，严禁单一全局覆盖序，仅输出影子建议与状态投影。",
+  "summary_en": "Read-only screening of related-party master data, matter-level interest disclosures, problem-routed decision authority, recusal/substitute/handover records, and independent review with strict non-self-audit and no single global override rules.",
+  "graph": {
+    "l2_zh": "利益冲突与回避治理",
+    "l2_en": "Conflict of Interest & Recusal Governance",
+    "l3_zh": "关联方筛查与回避交接核查",
+    "l3_en": "Related-Party Screening & Recusal Handover Check",
+    "l4_zh": "桌面只读挂载核查技能",
+    "l4_en": "Desktop Read-Only Mounted Check Skill"
+  },
+  "not_done_zh": "本技能不代为判定法律意义上的最终关联交易违规，不自动撤销或授予高管及专家职务权限，不签发替代授权委托书，不合并替换独立内控冲突审查或数据同源敞口检查，也不允许同一实例既设计规则又复核自身。",
+  "not_done_en": "Does not render final legal conflict rulings, auto-revoke or grant executive/expert permissions, execute substitute delegation orders, replace independent internal audit or shared-lineage exposure checks, or allow self-design and self-review.",
+  "delivery": {
+    "seat_id": "MGT-003",
+    "duty_slot_ids": [
+      "SKILL-MGT-003-07"
+    ],
+    "knowledge_evidence_tier": "K1",
+    "half_life_days": 90,
+    "required_calculators": []
+  },
+  "_internal_trace_meta": {
+    "store_id": "ST-054",
+    "ssl_id": "SSL-54",
+    "wp_id": "WP-ST-054",
+    "soul_capability_ids": [
+      "D01-08"
+    ],
+    "batch": "batch1"
+  }
+}

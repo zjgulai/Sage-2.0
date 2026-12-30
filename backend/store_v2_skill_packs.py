@@ -237,7 +237,7 @@ def get_skill_pack_roster_internal() -> dict[str, dict[str, Any]]:
             'seat_id': d['seat_id'], 'duty_slot_ids': tuple(d['duty_slot_ids']),
             'knowledge_evidence_tier': d['knowledge_evidence_tier'], 'half_life_days': d['half_life_days'],
             'store_id': t['store_id'], 'ssl_id': t['ssl_id'], 'wp_id': t['wp_id'],
-            'soul_capability_ids': tuple(t['soul_capability_ids']),
+            'soul_capability_ids': tuple(t['soul_capability_ids']), 'batch': t.get('batch', ''),
         }
     return roster
 

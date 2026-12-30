@@ -1,0 +1,57 @@
+{
+  "slug": "quality-account-incident-tracker",
+  "asset_kind": "skill",
+  "pinned_version": "1.0.0",
+  "capability_standard_version": "1.2.0",
+  "engine_interface_version": "skill-cv-v1",
+  "sanbao_bucket": "扩展",
+  "permission_tier": "read_only",
+  "automation_slot": false,
+  "billing_mode": "included_with_workspace",
+  "unit_price_credits": 0,
+  "min_plan_tier": "pro_plus",
+  "static_supply_state": "preparing",
+  "biz_domain_id": 4,
+  "problem_family": "incident_governance",
+  "interface_l4": "desktop_mount",
+  "channels": [
+    "amazon",
+    "shopify",
+    "tiktok_shop"
+  ],
+  "markets": "*",
+  "fixture_ref": "SYN0000101",
+  "clause_prefix": "SKL-INCID",
+  "name_zh": "质量与店铺账号事件状态跟踪",
+  "name_en": "Product Quality & Storefront Account Incident Tracker",
+  "summary_zh": "只读跟踪产品质量与店铺账号事件的不可变日志、外部权威回执、阶段门禁与三类异常态、整改验收、召回/赔偿承诺台账及独立关闭审批与重开记录；外部回执方仅核对事实，仅输出状态投影与影子建议。",
+  "summary_en": "Read-only tracker for product quality and storefront account incidents verifying immutable event logs, external authoritative receipts, stage gates and anomaly states, remediation and recall/compensation ledgers, plus independent closure approval and reopen traces.",
+  "graph": {
+    "l2_zh": "质量风险与账号治理",
+    "l2_en": "Quality Risk & Account Governance",
+    "l3_zh": "事件日志与闭环状态跟踪",
+    "l3_en": "Incident Log & Closure State Tracking",
+    "l4_zh": "桌面只读挂载核查技能",
+    "l4_en": "Desktop Read-Only Mounted Check Skill"
+  },
+  "not_done_zh": "本技能不直接向店铺或外部平台提交申诉、召回、退款或赔偿指令，不改写或删除不可变事件日志，不代替质量/账号治理人类负责人执行关闭审批，也不以外部回执替代内部独立复核结论。",
+  "not_done_en": "Does not submit appeals, recalls, refunds, or compensation to storefronts, edit or delete immutable incident logs, approve incident closure on behalf of humans, or treat external receipts as internal assurance sign-off.",
+  "delivery": {
+    "seat_id": "MGT-003",
+    "duty_slot_ids": [
+      "SKILL-MGT-003-04"
+    ],
+    "knowledge_evidence_tier": "K1",
+    "half_life_days": 90,
+    "required_calculators": []
+  },
+  "_internal_trace_meta": {
+    "store_id": "ST-051",
+    "ssl_id": "SSL-51",
+    "wp_id": "WP-ST-051",
+    "soul_capability_ids": [
+      "D03-05"
+    ],
+    "batch": "batch1"
+  }
+}

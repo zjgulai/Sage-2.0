@@ -1,0 +1,56 @@
+{
+  "schema_version": "1.0",
+  "skill_id": "four-axis-independent-review",
+  "display_name_zh": "独立证据复核与整改跟踪",
+  "permission_tier": "read_only",
+  "write_risk_level": "WR-L0",
+  "evidence_cap": "M2_SYNTHETIC_VALIDATED",
+  "llm_freehand_arithmetic_allowed": false,
+  "required_calculators": [],
+  "missing_input_verdict": "INDETERMINATE_MISSING_INPUT",
+  "thresholds": {
+    "pass_min_score": 80,
+    "warning_min_score": 60,
+    "hard_block_below": 60
+  },
+  "dimensions": [
+    {
+      "id": "DIM-AUTH",
+      "name_zh": "权限轴与独立性校验",
+      "weight": 25,
+      "pass_criteria_zh": "发起与复核分离且只读边界清晰",
+      "warning_criteria_zh": "分离成立但支持链说明待补细",
+      "block_criteria_zh": "自审或换模型冒充独立复核"
+    },
+    {
+      "id": "DIM-EVID",
+      "name_zh": "原证据直查与血缘完整",
+      "weight": 25,
+      "pass_criteria_zh": "直查原件且哈希引用链完全闭环",
+      "warning_criteria_zh": "原件已查但局部元信息待核补",
+      "block_criteria_zh": "仅读摘要自证或哈希不一致放行"
+    },
+    {
+      "id": "DIM-DEF",
+      "name_zh": "口径一致与同源敞口披露",
+      "weight": 25,
+      "pass_criteria_zh": "五类同源齐全且明确披露残余敞口",
+      "warning_criteria_zh": "覆盖主路径但个别假设披露偏简",
+      "block_criteria_zh": "宣称完全独立抹除同源或误判"
+    },
+    {
+      "id": "DIM-TRACK",
+      "name_zh": "不可改写与整改跟踪闭环",
+      "weight": 25,
+      "pass_criteria_zh": "结论追加留痕且整改责任时限清晰",
+      "warning_criteria_zh": "整改项齐全但复验节点需补充",
+      "block_criteria_zh": "改写原结论或混同利益冲突边界"
+    }
+  ],
+  "hard_veto_gates": [
+    "发起者自审、业务方压后结论或将更换模型身份冒充独立复核",
+    "绕过权威原证据直查，直接复读发起方摘要并给出通过结论",
+    "改写、覆盖或删除既有独立复核结论及原版本哈希记录",
+    "以披露同源敞口代替补证，或将利益冲突混入同源敞口不予升级"
+  ]
+}

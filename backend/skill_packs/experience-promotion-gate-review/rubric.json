@@ -1,0 +1,56 @@
+{
+  "schema_version": "1.0",
+  "skill_id": "experience-promotion-gate-review",
+  "display_name_zh": "经营经验四步验证与适用范围判定",
+  "permission_tier": "read_only",
+  "write_risk_level": "WR-L0",
+  "evidence_cap": "M2_SYNTHETIC_VALIDATED",
+  "llm_freehand_arithmetic_allowed": false,
+  "required_calculators": [],
+  "missing_input_verdict": "INDETERMINATE_MISSING_INPUT",
+  "thresholds": {
+    "pass_min_score": 80,
+    "warning_min_score": 60,
+    "hard_block_below": 60
+  },
+  "dimensions": [
+    {
+      "id": "DIM-STAGE",
+      "name_zh": "候选整理与反证完整",
+      "weight": 25,
+      "pass_criteria_zh": "主张边界清晰且正反证据齐全",
+      "warning_criteria_zh": "前提完整但反证列举不够充分",
+      "block_criteria_zh": "单次轶事泛化或删减失败背景"
+    },
+    {
+      "id": "DIM-VAL",
+      "name_zh": "留出验证与失败保留",
+      "weight": 25,
+      "pass_criteria_zh": "采用独立留出反例且保留失败",
+      "warning_criteria_zh": "验证独立但样本覆盖面偏窄",
+      "block_criteria_zh": "训练集自测或隐藏失败样例"
+    },
+    {
+      "id": "DIM-USE",
+      "name_zh": "使用决定与授权隔离",
+      "weight": 25,
+      "pass_criteria_zh": "有权方限定范围期限且不扩权",
+      "warning_criteria_zh": "范围清晰但到期复验节点待补",
+      "block_criteria_zh": "验证即自动发布或自动扩授权"
+    },
+    {
+      "id": "DIM-DRIFT",
+      "name_zh": "漂移监测与复验停用",
+      "weight": 25,
+      "pass_criteria_zh": "过期冲突有暂停复验与留痕",
+      "warning_criteria_zh": "设有复验触发但影响范围偏粗",
+      "block_criteria_zh": "静默续用过期经验或改写历史"
+    }
+  ],
+  "hard_veto_gates": [
+    "将单次成功轶事或未经对照验证的相关性直接晋级为正式规则",
+    "只挑选正面样例、用整理集自测、改写验证样本或删除失败记录",
+    "将验证通过等同于自动发布至正式知识库或自动扩大经营授权",
+    "证据过期或出现冲突漂移后继续静默使用或悄悄改写历史结论"
+  ]
+}

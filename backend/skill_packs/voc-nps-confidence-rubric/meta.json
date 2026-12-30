@@ -1,0 +1,57 @@
+{
+  "slug": "voc-nps-confidence-rubric",
+  "asset_kind": "skill",
+  "pinned_version": "1.0.0",
+  "capability_standard_version": "1.2.0",
+  "engine_interface_version": "skill-cv-v1",
+  "sanbao_bucket": "扩展",
+  "permission_tier": "read_only",
+  "automation_slot": false,
+  "billing_mode": "included_with_workspace",
+  "unit_price_credits": 0,
+  "min_plan_tier": "free",
+  "static_supply_state": "preparing",
+  "biz_domain_id": 6,
+  "problem_family": "satisfaction_baseline",
+  "interface_l4": "desktop_mount",
+  "channels": [
+    "amazon",
+    "shopify",
+    "tiktok_shop"
+  ],
+  "markets": "*",
+  "fixture_ref": "SYN0000101",
+  "clause_prefix": "SKL-NPS",
+  "name_zh": "评论代理净推荐值置信判读",
+  "name_en": "Public Review Proxy NPS Confidence Rubric",
+  "summary_zh": "评估公开评论推导代理净推荐值的样本充分性、偏差风险与未满足需求引证完整性，输出只读置信评级与安全问题分流建议。",
+  "summary_en": "Read-only rubric assessing sample sufficiency, bias isolation, and verbatim citation grounding for proxy NPS derived from public reviews.",
+  "graph": {
+    "l2_zh": "用户声音与需求洞察",
+    "l2_en": "Voice of Customer & Demand Insight",
+    "l3_zh": "满意度基线与痛点聚类",
+    "l3_en": "Satisfaction Baseline & Pain-Point Clustering",
+    "l4_zh": "代理净推荐值置信核验",
+    "l4_en": "Proxy NPS Confidence Audit"
+  },
+  "not_done_zh": "不开展实名客户净推荐值问卷投放，不直接联系买家索评，不改写线上商品页文案，不输出未经独立核验的满意度承诺。",
+  "not_done_en": "Does not run first-party NPS surveys, contact buyers for reviews, edit live product listings, or publish verified satisfaction claims.",
+  "delivery": {
+    "seat_id": "AGT-006",
+    "duty_slot_ids": [
+      "SKILL-AGT-006-02"
+    ],
+    "knowledge_evidence_tier": "K2",
+    "half_life_days": 180,
+    "required_calculators": []
+  },
+  "_internal_trace_meta": {
+    "store_id": "ST-034",
+    "ssl_id": "SSL-34",
+    "wp_id": "WP-ST-034",
+    "soul_capability_ids": [
+      "D04-06"
+    ],
+    "batch": "batch1"
+  }
+}

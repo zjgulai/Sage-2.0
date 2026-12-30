@@ -1,0 +1,56 @@
+{
+  "schema_version": "1.0",
+  "skill_id": "skill-blind-eval-snapshot",
+  "display_name_zh": "技能盲测核验与版本快照留档",
+  "permission_tier": "read_only",
+  "write_risk_level": "WR-L0",
+  "evidence_cap": "M2_SYNTHETIC_VALIDATED",
+  "llm_freehand_arithmetic_allowed": false,
+  "required_calculators": [],
+  "missing_input_verdict": "INDETERMINATE_MISSING_INPUT",
+  "thresholds": {
+    "pass_min_score": 80,
+    "warning_min_score": 60,
+    "hard_block_below": 60
+  },
+  "dimensions": [
+    {
+      "id": "DIM-BLIND",
+      "name_zh": "隐藏答案与防泄漏",
+      "weight": 25,
+      "pass_criteria_zh": "答案严格隔离且盲测集已冻结",
+      "warning_criteria_zh": "隔离成立但标注准则说明偏简",
+      "block_criteria_zh": "提示泄露答案或按结果挑样本"
+    },
+    {
+      "id": "DIM-SNAP",
+      "name_zh": "运行快照与版本可复现",
+      "weight": 25,
+      "pass_criteria_zh": "模型提示知识与哈希字段齐全",
+      "warning_criteria_zh": "主体齐全但异常日志说明待补",
+      "block_criteria_zh": "中途改版混算或篡改补填快照"
+    },
+    {
+      "id": "DIM-ERR",
+      "name_zh": "失败统计与阈值诚实性",
+      "weight": 25,
+      "pass_criteria_zh": "逐例呈报误漏报弃权并守阈值",
+      "warning_criteria_zh": "指标完整但难例根因分类略粗",
+      "block_criteria_zh": "剔除难例隐藏失败或篡改阈值"
+    },
+    {
+      "id": "DIM-ISOL",
+      "name_zh": "防污染与生产授权隔离",
+      "weight": 25,
+      "pass_criteria_zh": "零污染留痕且与生产权限隔离",
+      "warning_criteria_zh": "已声明隔离但日志覆盖周期短",
+      "block_criteria_zh": "盲测集污染或通过即自动上线"
+    }
+  ],
+  "hard_veto_gates": [
+    "标准答案或样本标签泄露至执行侧，或按预期结果挑选测试样本",
+    "运行中途更换模型、提示词或知识快照却合并计分，或补填改写快照",
+    "仅报总体通过率、隐藏失败难例、剔除超纲样本或事后下调阈值",
+    "盲测集已被用于调优污染仍采信，或把盲测通过等同于授予生产权限"
+  ]
+}

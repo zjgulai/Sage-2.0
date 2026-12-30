@@ -1,0 +1,56 @@
+{
+  "schema_version": "1.0",
+  "skill_id": "supply-runtime-compliance-audit",
+  "display_name_zh": "工具供给准入与日常运行审计",
+  "permission_tier": "read_only",
+  "write_risk_level": "WR-L0",
+  "evidence_cap": "M2_SYNTHETIC_VALIDATED",
+  "llm_freehand_arithmetic_allowed": false,
+  "required_calculators": [],
+  "missing_input_verdict": "INDETERMINATE_MISSING_INPUT",
+  "thresholds": {
+    "pass_min_score": 80,
+    "warning_min_score": 60,
+    "hard_block_below": 60
+  },
+  "dimensions": [
+    {
+      "id": "identity_scope_and_quota_logs",
+      "name_zh": "身份范围注册表、配额与运行日志",
+      "weight": 25,
+      "pass_criteria_zh": "工具与实例均绑定唯一身份、六维适用经营范围、并发/额度上限与连续可追溯运行日志。",
+      "warning_criteria_zh": "注册表与主日志完整，但个别低频实例的配额告警阈值或日志归档索引需补全。",
+      "block_criteria_zh": "存在未登记野实例、缺失经营范围绑定、配额限制失灵或运行日志存在大段缺口。"
+    },
+    {
+      "id": "seven_dim_admission_and_runtime",
+      "name_zh": "双七维独立事实核验与非坍缩投影",
+      "weight": 30,
+      "pass_criteria_zh": "供给准入七维与运行就绪七维全部独立取证展示，严禁坍缩为单一开关，且区分云端准入与专家胜任。",
+      "warning_criteria_zh": "七维均分开列出，但个别维度缺少近期复验时间戳，需在有效窗口前重核。",
+      "block_criteria_zh": "用单一启用开关掩盖未授权/不兼容/未准入事实，或把供给准入写成业务专家已胜任。"
+    },
+    {
+      "id": "bundle_quarantine_and_auth_trace",
+      "name_zh": "发布包版本锁、隔离态与授权撤权留痕",
+      "weight": 25,
+      "pass_criteria_zh": "不可变发布包固定版本与官方签名验证链完整，隔离态即时阻断调用，授权撤权与退场六步齐全。",
+      "warning_criteria_zh": "发布包签名与授权台账完整，但个别已停用包缺少退场数据归档复核回执。",
+      "block_criteria_zh": "接受包内自带公钥或自签放行、隔离态仍被派发、或存在平行未受控写入口未锁限。"
+    },
+    {
+      "id": "audit_independence_and_fail_closed",
+      "name_zh": "审计独立性、故障追溯与只读边界",
+      "weight": 20,
+      "pass_criteria_zh": "审计方严格独立于被审计运行团队，故障与漂移处置全留痕，异常一律失败封闭且仅影子投影。",
+      "warning_criteria_zh": "独立审计签署齐全，但个别历史漂移样本缺少复发监测结论。",
+      "block_criteria_zh": "由被审计运行团队自审自批、隐瞒故障或漂移记录，或缺失必需证据未挂起。"
+    }
+  ],
+  "hard_veto_gates": [
+    "禁止被审计的平台运行团队自我审批或出具独立审计通过结论。",
+    "禁止将包内自带公钥或自签证书视为官方信任根。",
+    "禁止将双七维状态坍缩为单一布尔开关，或将供给上架准入渲染为企业专家已胜任。",
+    "缺少身份注册表、运行日志、七维事实或授权记录时必须返回 INDETERMINATE_MISSING_INPUT。"
+  ]
+}

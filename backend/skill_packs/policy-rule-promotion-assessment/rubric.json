@@ -1,0 +1,56 @@
+{
+  "schema_version": "1.0",
+  "skill_id": "policy-rule-promotion-assessment",
+  "display_name_zh": "临时裁决沉淀为常态规则评估",
+  "permission_tier": "read_only",
+  "write_risk_level": "WR-L0",
+  "evidence_cap": "M2_SYNTHETIC_VALIDATED",
+  "llm_freehand_arithmetic_allowed": false,
+  "required_calculators": [],
+  "missing_input_verdict": "INDETERMINATE_MISSING_INPUT",
+  "thresholds": {
+    "pass_min_score": 80,
+    "warning_min_score": 60,
+    "hard_block_below": 60
+  },
+  "dimensions": [
+    {
+      "id": "D_RULE_CLASS_AND_REDLINE",
+      "name_zh": "规则分层识别与红线不可下沉",
+      "weight": 30,
+      "pass_criteria_zh": "清晰区分红线/底线/默认三层，无触碰红线或弱化独立控制权限。",
+      "warning_criteria_zh": "分层基本清晰，但底线例外边界仍需补写书面限定条件。",
+      "block_criteria_zh": "将强制红线或独立复核权下沉为可配置/可例外规则。"
+    },
+    {
+      "id": "D_HISTORY_AND_IMPACT",
+      "name_zh": "例外频次、对照回放与业务影响评估",
+      "weight": 25,
+      "pass_criteria_zh": "含多期例外统计、对照回放与预算/利润/库存/合规全维度评估。",
+      "warning_criteria_zh": "已有回放与主要影响评估，但部分次要联动场景样本偏少。",
+      "block_criteria_zh": "仅凭单次活动或无对照结果定全局规则，或缺失影响评估。"
+    },
+    {
+      "id": "D_ADOPTION_AND_INFLIGHT",
+      "name_zh": "采用关系保护与在途工单处置",
+      "weight": 25,
+      "pass_criteria_zh": "核验跟随/扩展/独立模式、锁定版本差异与在途工单过渡方案。",
+      "warning_criteria_zh": "识别主要在途影响，但少量低风险显式差异仍待签认。",
+      "block_criteria_zh": "缺采用关系仍推演、静默覆盖显式差异或漏算在途承诺。"
+    },
+    {
+      "id": "D_ROLLBACK_AND_SEPARATION",
+      "name_zh": "回滚监控方案与提案批准分离",
+      "weight": 20,
+      "pass_criteria_zh": "具备回滚/监控/到期复评机制且提案、复核与冻结三权分离。",
+      "warning_criteria_zh": "监控复评周期明确，但回滚触发阈值仍需补全可观测口径。",
+      "block_criteria_zh": "无回滚监控、未分离提案与批准冻结权，或宣称已发布启用。"
+    }
+  ],
+  "hard_veto_gates": [
+    "将外部强制红线或独立复核权限错误下沉为可配置或可例外规则。",
+    "缺采用关系、决定权矩阵、例外历史或回滚计划，未返回 INDETERMINATE_MISSING_INPUT。",
+    "静默覆盖企业显式差异（含同值不同依据），或漏算在途工单与既有承诺。",
+    "仅凭单次活动定全局规则，提案人与批准冻结人未分离，或宣称规则已发布启用。"
+  ]
+}
