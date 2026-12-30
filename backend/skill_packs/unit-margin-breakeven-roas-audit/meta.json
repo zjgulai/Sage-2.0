@@ -1,0 +1,60 @@
+{
+  "slug": "unit-margin-breakeven-roas-audit",
+  "asset_kind": "skill",
+  "pinned_version": "1.0.0",
+  "capability_standard_version": "1.2.0",
+  "engine_interface_version": "skill-cv-v1",
+  "sanbao_bucket": "扩展",
+  "permission_tier": "read_only",
+  "automation_slot": false,
+  "billing_mode": "included_with_workspace",
+  "unit_price_credits": 0,
+  "min_plan_tier": "pro",
+  "static_supply_state": "preparing",
+  "biz_domain_id": 7,
+  "problem_family": "ad_attribution",
+  "interface_l4": "desktop_mount",
+  "channels": [
+    "amazon",
+    "shopify",
+    "tiktok_shop"
+  ],
+  "markets": "*",
+  "fixture_ref": "SYN0000101",
+  "clause_prefix": "SKL-UNITMRG",
+  "name_zh": "单品全链路毛利与保本 ROAS 核检",
+  "name_en": "SKU Full-Chain Unit Margin & Breakeven ROAS Audit",
+  "summary_zh": "围绕单品售价、采购、头程、关税汇率、平台佣金、阶梯履约费与退货期望准备金搭建三段式贡献瀑布，核查固定费用分摊口径冲突并调用确定性核算器输出保本 ROAS 与盈亏红线。",
+  "summary_en": "Audits SKU-level unit economics across pricing, sourcing, freight, tariff/FX exposure, marketplace commissions, tiered fulfillment, and return reserves, flagging allocation-basis conflicts and routing arithmetic to a deterministic breakeven ROAS calculator.",
+  "graph": {
+    "l2_zh": "经营财务核算与单品盈利护栏",
+    "l2_en": "Operating Finance & Unit Profitability Guardrails",
+    "l3_zh": "全链路贡献瀑布与保本投放阈值核检",
+    "l3_en": "Full-Chain Contribution Waterfall & Breakeven ROAS Audit",
+    "l4_zh": "单品保本 ROAS 只读审计底稿",
+    "l4_en": "Read-only SKU breakeven ROAS audit workpaper"
+  },
+  "not_done_zh": "不直接修改平台售价、广告出价或投放预算，不凭估算或口算生成毛利与保本数值，不绕过缺失成本项强行判定停投或扩量，不做正式财税审计签章。",
+  "not_done_en": "Does not change live prices, ad bids, or budgets; does not estimate or mentally compute margin or breakeven figures; does not force scale/pause verdicts when cost inputs are missing; does not replace statutory tax or audit sign-off.",
+  "delivery": {
+    "seat_id": "AGT-041",
+    "duty_slot_ids": [],
+    "knowledge_evidence_tier": "K2",
+    "half_life_days": 90,
+    "required_calculators": [
+      "gross_margin_breakeven_roas"
+    ]
+  },
+  "_internal_trace_meta": {
+    "store_id": "ST-085",
+    "ssl_id": "SSL-85",
+    "wp_id": "WP-ST-085",
+    "soul_capability_ids": [
+      "D04-10",
+      "D06-01",
+      "D09-03"
+    ],
+    "batch": "batch2b",
+    "blueprint_id": "S2-6.1"
+  }
+}

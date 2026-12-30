@@ -29,7 +29,7 @@ from .store_skill_pack_invariants import (
 )
 from .store_v2_registry import REGISTRY_BY_SLUG
 from .store_v2_serializers import scan_seller_payload_leaks
-from .store_v2_skill_packs import build_data_driven_skill_bundle, load_skill_pack_entries
+from .store_v2_skill_packs import build_data_driven_skill_bundle, get_skill_pack_roster_internal, load_skill_pack_entries
 from .store_v2_supply_admission import OfficialReviewPublishRequiredError, execute_supply_state_transition
 from .store_v2_wave2_bundles import (
     build_artifact_delivery_descriptor, build_wave2_skill_bundle_payload,
@@ -155,11 +155,20 @@ class StoreV2SkillPacksTests(TestCase):
         self.assertEqual(cat.status_code, 200, cat.content)
         body = cat.json()
         packs = load_skill_pack_entries()
-        self.assertEqual(len(packs), 22)
-        self.assertEqual(dict(Counter(p['min_plan_tier'] for p in packs)), {'free': 7, 'pro': 6, 'pro_plus': 9})
-        self.assertEqual(body['summary_counts']['total'], 54)
-        self.assertEqual(body['summary_counts']['by_kind']['skill'], 25)
-        self.assertEqual(len(body['items']), 54)
+        roster = get_skill_pack_roster_internal()
+        self.assertEqual(len(packs), 58)
+        self.assertEqual(dict(Counter(p['min_plan_tier'] for p in packs)), {'free': 7, 'pro': 18, 'pro_plus': 33})
+        self.assertEqual(dict(Counter(r['batch'] for r in roster.values())), {'batch1': 22, 'batch2a': 18, 'batch2b': 18})
+        s2_rows = [r for r in roster.values() if r['batch'] in {'batch2a', 'batch2b'}]
+        self.assertEqual((len(s2_rows), all(r['duty_slot_ids'] == () for r in s2_rows)), (36, True))
+        allowed_calcs = {
+            'gross_margin_breakeven_roas', 'first_leg_dimensional_freight',
+            'listing_compliance_threshold', 'tiered_1688_procurement_quote',
+        }
+        self.assertTrue(all(set(r['required_calculators']) <= allowed_calcs for r in roster.values()))
+        self.assertEqual(body['summary_counts']['total'], 90)
+        self.assertEqual(body['summary_counts']['by_kind']['skill'], 61)
+        self.assertEqual(len(body['items']), 90)
         self.assertEqual(scan_seller_payload_leaks(body), [])
 
         detail = client.get(f'/api/store/v1/catalog/{CANARY_SLUG}')
@@ -231,7 +240,7 @@ class StoreV2SkillPacksTests(TestCase):
             '--decider-id', str(self.staff_c.pk), '--all-skill-packs', '--dry-run',
         )
         self.assertTrue(dry['dry_run'] and dry['ok'])
-        self.assertEqual(dry['counts']['would_publish'], 22)
+        self.assertEqual(dry['counts']['would_publish'], 58)
         self.assertEqual(before, (StoreOfficialReviewRecord.objects.count(), CapabilityCandidateRecord.objects.count(), CompetencyEvidenceRecord.objects.count(), AuditEvent.objects.count()))
 
         # 2. Duplicate actor IDs fail closed; proxy-nps-confidence fails closed as explicit_gap
@@ -291,11 +300,18 @@ class StoreV2SkillPacksTests(TestCase):
         self.assertEqual([f['path'] for f in bundle['files']], ['SKILL.md', 'rubric.json'])
         self.assertEqual(hashlib.sha256(canonical_json_bytes(bundle['files'])).hexdigest(), expected_sha)
 
-        # 5. --batch batch1 --confirm publishes remaining 21 & skips canary; re-run is idempotent
-        b1 = _run_batch_cmd('--submitter-id', str(self.staff_a.pk), '--verifier-id', str(self.staff_b.pk), '--decider-id', str(self.staff_c.pk), '--batch', 'batch1', '--confirm')
+        # 5. --batch batch1/batch2a/batch2b --confirm publish all 58 & re-runs are idempotent
+        staff_args = ('--submitter-id', str(self.staff_a.pk), '--verifier-id', str(self.staff_b.pk), '--decider-id', str(self.staff_c.pk))
+        b1 = _run_batch_cmd(*staff_args, '--batch', 'batch1', '--confirm')
         self.assertEqual((b1['ok'], b1['counts']['published'], b1['counts']['skipped_already_published'], b1['counts']['failed']), (True, 21, 1, 0))
+        b2a = _run_batch_cmd(*staff_args, '--batch', 'batch2a', '--confirm')
+        self.assertEqual((b2a['ok'], b2a['counts']['published'], b2a['counts']['failed']), (True, 18, 0))
+        b2b = _run_batch_cmd(*staff_args, '--batch', 'batch2b', '--confirm')
+        self.assertEqual((b2b['ok'], b2b['counts']['published'], b2b['counts']['failed']), (True, 18, 0))
         counts_mid = (StoreOfficialReviewRecord.objects.count(), CapabilityCandidateRecord.objects.count(), CompetencyEvidenceRecord.objects.count())
-        rerun = _run_batch_cmd('--submitter-id', str(self.staff_a.pk), '--verifier-id', str(self.staff_b.pk), '--decider-id', str(self.staff_c.pk), '--slugs', CANARY_SLUG, '--confirm')
+        b2a_re = _run_batch_cmd(*staff_args, '--batch', 'batch2a', '--confirm')
+        self.assertEqual((b2a_re['ok'], b2a_re['counts']['skipped_already_published'], b2a_re['counts'].get('published', 0), b2a_re['counts']['failed']), (True, 18, 0, 0))
+        rerun = _run_batch_cmd(*staff_args, '--slugs', CANARY_SLUG, '--confirm')
         self.assertEqual((rerun['ok'], rerun['counts']['skipped_already_published']), (True, 1))
         self.assertEqual(counts_mid, (StoreOfficialReviewRecord.objects.count(), CapabilityCandidateRecord.objects.count(), CompetencyEvidenceRecord.objects.count()))
 

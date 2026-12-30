@@ -1,0 +1,58 @@
+{
+  "slug": "settlement-variance-hidden-fee-reconcile",
+  "asset_kind": "skill",
+  "pinned_version": "1.0.0",
+  "capability_standard_version": "1.2.0",
+  "engine_interface_version": "skill-cv-v1",
+  "sanbao_bucket": "扩展",
+  "permission_tier": "read_only",
+  "automation_slot": false,
+  "billing_mode": "included_with_workspace",
+  "unit_price_credits": 0,
+  "min_plan_tier": "pro_plus",
+  "static_supply_state": "preparing",
+  "biz_domain_id": 7,
+  "problem_family": "ad_attribution",
+  "interface_l4": "desktop_mount",
+  "channels": [
+    "amazon",
+    "shopify",
+    "tiktok_shop"
+  ],
+  "markets": "*",
+  "fixture_ref": "SYN0000101",
+  "clause_prefix": "SKL-SETREC",
+  "name_zh": "平台结算账单差异与广告退货隐性扣费对账清单",
+  "name_en": "Marketplace Settlement Variance & Hidden Ad/Return Fee Reconciliation Checklist",
+  "summary_zh": "在三单对账与隐性扣费勾稽专用算子挂载前，以只读模式执行主键齐套、最小货币整数与舍入规则核验，按版本化价簿穿透广告/退货/支付通道隐性扣费并输出可索赔、时点差、重复错三分类举证清单。",
+  "summary_en": "Provides a read-only reconciliation checklist verifying join keys, minor-unit integer currency hygiene, and rounding rules, tracing hidden ad/return/gateway deductions against versioned fee schedules, and classifying breaks as claimable, timing lag, or duplicate/fraud while explicitly disclosing that dedicated three-way reconciliation operators are not yet mounted.",
+  "graph": {
+    "l2_zh": "结算关账稽核与资金防漏风控",
+    "l2_en": "Settlement Close Audit & Revenue Leakage Control",
+    "l3_zh": "三单勾稽口径检查、隐性扣费穿透与差异三分类",
+    "l3_en": "Three-Way Key Hygiene, Hidden Fee Audit & Break Triage",
+    "l4_zh": "结算账单差异与隐性扣费只读清单",
+    "l4_en": "Read-only settlement variance and hidden fee checklist"
+  },
+  "not_done_zh": "不回写财务账本、不代发平台索赔工单或调整付款指令，不在专用三单对账与勾稽算子挂载前心算核对差额、净结算差异率或汇兑损益，不绕过缺失明细强行平账关账。",
+  "not_done_en": "Does not write back to accounting ledgers, submit live platform claims, or alter payment runs; does not mentally compute reconciliation breaks, variance rates, or FX gains/losses before dedicated operators are mounted; does not force-close periods with missing lines.",
+  "delivery": {
+    "seat_id": "AGT-040",
+    "duty_slot_ids": [],
+    "knowledge_evidence_tier": "K2",
+    "half_life_days": 90,
+    "required_calculators": []
+  },
+  "_internal_trace_meta": {
+    "store_id": "ST-090",
+    "ssl_id": "SSL-90",
+    "wp_id": "WP-ST-090",
+    "soul_capability_ids": [
+      "D09-03",
+      "D09-01",
+      "D09-09"
+    ],
+    "batch": "batch2b",
+    "blueprint_id": "S2-6.6"
+  }
+}

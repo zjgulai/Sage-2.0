@@ -1,0 +1,40 @@
+{
+  "schema_version": "1.0",
+  "skill_id": "organic-rank-longtail-coverage-audit",
+  "permission_tier": "read_only",
+  "write_risk_level": "WR-L0",
+  "dimensions": [
+    {
+      "id": "DIM-1",
+      "name_zh": "核心词与长尾词收录完整度",
+      "weight": 30,
+      "pass_criteria": "同时采用短期阶跃与长期低位双通道检查收录，并完整涵盖三路长尾缺口词与无关泛词过滤",
+      "warn_criteria": "覆盖主要核心词，但仅看单一波动通道或遗漏场景型长尾缺口",
+      "block_criteria": "未区分掉索引与长期未收录，或直接混入大量与商品无关的泛热词"
+    },
+    {
+      "id": "DIM-2",
+      "name_zh": "类目节点精准度",
+      "weight": 25,
+      "pass_criteria": "对比前排主流竞品节点并清晰说明相关性与竞争门槛权衡，无盲目切大类或偏离类目建议",
+      "warn_criteria": "识别当前节点可能偏泛，但缺少细分对比依据",
+      "block_criteria": "明显放错无关节点仍未预警，或建议强行跨类目钻漏洞"
+    },
+    {
+      "id": "DIM-3",
+      "name_zh": "同店词位内耗风险",
+      "weight": 25,
+      "pass_criteria": "完整排查多款头部词重合度，明确指定主承接款与错位长尾分工，兼顾在库可用状态",
+      "warn_criteria": "提示可能存在重叠，但未给出清晰的款号主次分工方案",
+      "block_criteria": "纵容多款相似商品争抢完全相同的大词，或在主推款缺货时忽视流量空转"
+    },
+    {
+      "id": "DIM-4",
+      "name_zh": "排位波动溯源清晰度",
+      "weight": 20,
+      "pass_criteria": "严格区分排位靠后没看见与靠前却没人点，按六大因子与层级贡献排定主次整改顺序",
+      "warn_criteria": "列出常见影响因子，但未校正位置曝光偏差或缺乏优先级排序",
+      "block_criteria": "仅凭原始点击率直接下结论换图，或编造缺失的搜索量与排名提升数字"
+    }
+  ]
+}

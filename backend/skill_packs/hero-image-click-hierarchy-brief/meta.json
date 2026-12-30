@@ -1,0 +1,58 @@
+{
+  "slug": "hero-image-click-hierarchy-brief",
+  "asset_kind": "skill",
+  "pinned_version": "1.0.0",
+  "capability_standard_version": "1.2.0",
+  "engine_interface_version": "skill-cv-v1",
+  "sanbao_bucket": "扩展",
+  "permission_tier": "read_only",
+  "automation_slot": false,
+  "billing_mode": "included_with_workspace",
+  "unit_price_credits": 0,
+  "min_plan_tier": "pro_plus",
+  "static_supply_state": "preparing",
+  "biz_domain_id": 4,
+  "problem_family": "visual_compliance",
+  "interface_l4": "desktop_mount",
+  "channels": [
+    "amazon",
+    "shopify",
+    "tiktok_shop"
+  ],
+  "markets": "*",
+  "fixture_ref": "SYN0000101",
+  "clause_prefix": "SKL-HEROIMG",
+  "name_zh": "首图高点击视觉卖点策划简报",
+  "name_en": "Hero Image Click Hierarchy Creative Brief",
+  "summary_zh": "基于同屏竞品缩略图对比，规划首图及前三张副图的信息层级、卖点视觉证据、比例参照锚点与拍摄验收标准，输出美工和摄影可直接执行的策划简报与版本追溯表。",
+  "summary_en": "Plans visual hierarchy, claim-to-visual evidence, scale references, and shot acceptance criteria for hero and first three secondary images, producing a versioned brief for design and photography teams.",
+  "graph": {
+    "l2_zh": "商品视觉呈现与点击吸引力企划",
+    "l2_en": "Product Visual Presentation & Click Appeal Planning",
+    "l3_zh": "首图缩略图视觉层级与附图分工梳理",
+    "l3_en": "Hero Thumbnail Hierarchy & Secondary Slot Brief",
+    "l4_zh": "首图高点击视觉策划只读简报",
+    "l4_en": "Read-only hero-image click hierarchy brief"
+  },
+  "not_done_zh": "不做平台主图白底留白与合规条款裁决，不直接生成或上传线上图片资产，不替缺乏类目基线的封面虚构点击率预测分，不代替肖像与素材版权法律审查。",
+  "not_done_en": "Does not rule on marketplace white-background or margin compliance, does not generate or upload live assets, does not fabricate CTR predictions without category baselines, and does not replace legal rights clearance.",
+  "delivery": {
+    "seat_id": "AGT-031",
+    "duty_slot_ids": [],
+    "knowledge_evidence_tier": "K3",
+    "half_life_days": 180,
+    "required_calculators": []
+  },
+  "_internal_trace_meta": {
+    "store_id": "ST-064",
+    "ssl_id": "SSL-64",
+    "wp_id": "WP-ST-064",
+    "soul_capability_ids": [
+      "D04-09",
+      "D03-05",
+      "D06-06"
+    ],
+    "batch": "batch2a",
+    "blueprint_id": "S2-2.4"
+  }
+}

@@ -1,0 +1,61 @@
+{
+  "slug": "bullet-aplus-conversion-stress-test",
+  "asset_kind": "skill",
+  "pinned_version": "1.0.0",
+  "capability_standard_version": "1.2.0",
+  "engine_interface_version": "skill-cv-v1",
+  "sanbao_bucket": "扩展",
+  "permission_tier": "read_only",
+  "automation_slot": false,
+  "billing_mode": "included_with_workspace",
+  "unit_price_credits": 0,
+  "min_plan_tier": "pro",
+  "static_supply_state": "preparing",
+  "biz_domain_id": 4,
+  "problem_family": "visual_compliance",
+  "interface_l4": "desktop_mount",
+  "channels": [
+    "amazon",
+    "shopify",
+    "tiktok_shop"
+  ],
+  "markets": "*",
+  "fixture_ref": "SYN0000101",
+  "clause_prefix": "SKL-BULAPLUS",
+  "name_zh": "五点卖点与图文详情转化压测",
+  "name_en": "Bullet & A+ Content Conversion Stress Test",
+  "summary_zh": "从真实买家下单顾虑出发，对商品标题前段权重、五点卖点结构与图文详情模块做逐条说服力压测，排查移动端折叠风险并设计单一变量对照测试方案，输出按转化影响排序的只读改版清单。",
+  "summary_en": "Stress-tests title hooks, bullet points, and rich product detail modules against shopper objections, flags mobile fold risks, and designs single-variable A/B test plans.",
+  "graph": {
+    "l2_zh": "渠道商品详情页转化诊断",
+    "l2_en": "Marketplace Listing Conversion Audit",
+    "l3_zh": "五点卖点与图文详情证据链压测",
+    "l3_en": "Bullet-Point & Enhanced Content Proof Stress-Test",
+    "l4_zh": "五点与图文转化只读压测报告",
+    "l4_en": "Read-only bullet & enhanced content stress report"
+  },
+  "not_done_zh": "不直接修改平台商品详情或线上图文模块，不自动启动或切换对照实验流量，不做平台极限词与合规条款的最终放行判定，不替产品编造用户好评或测试数据。",
+  "not_done_en": "Does not modify live listing pages or visual modules, does not launch traffic experiments automatically, does not issue final prohibited-claim rulings, and does not fabricate reviews or test metrics.",
+  "delivery": {
+    "seat_id": "AGT-021",
+    "duty_slot_ids": [],
+    "knowledge_evidence_tier": "K3",
+    "half_life_days": 180,
+    "required_calculators": [
+      "listing_compliance_threshold"
+    ]
+  },
+  "_internal_trace_meta": {
+    "store_id": "ST-062",
+    "ssl_id": "SSL-62",
+    "wp_id": "WP-ST-062",
+    "soul_capability_ids": [
+      "D04-09",
+      "D04-13",
+      "D09-02",
+      "D03-08"
+    ],
+    "batch": "batch2a",
+    "blueprint_id": "S2-2.2"
+  }
+}

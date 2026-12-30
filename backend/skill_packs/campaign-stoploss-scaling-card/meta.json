@@ -1,0 +1,62 @@
+{
+  "slug": "campaign-stoploss-scaling-card",
+  "asset_kind": "skill",
+  "pinned_version": "1.0.0",
+  "capability_standard_version": "1.2.0",
+  "engine_interface_version": "skill-cv-v1",
+  "sanbao_bucket": "扩展",
+  "permission_tier": "read_only",
+  "automation_slot": false,
+  "billing_mode": "included_with_workspace",
+  "unit_price_credits": 0,
+  "min_plan_tier": "pro",
+  "static_supply_state": "preparing",
+  "biz_domain_id": 5,
+  "problem_family": "ad_attribution",
+  "interface_l4": "desktop_mount",
+  "channels": [
+    "amazon",
+    "meta_ads",
+    "tiktok_ads",
+    "google_ads"
+  ],
+  "markets": "*",
+  "fixture_ref": "SYN0000101",
+  "clause_prefix": "SKL-STOPLOSS",
+  "name_zh": "单计划止损关停与阶梯放量决策卡",
+  "name_en": "Campaign Stop-Loss and Step-Scaling Decision Card",
+  "summary_zh": "对齐单品毛利保本底线、延迟转化观测窗、边际饱和拐点与多目标硬约束，对单个广告计划给出立即冻结止损、观察降档、维持稳定或阶梯小步放量的只读决策卡与回看报警线。",
+  "summary_en": "Produces a read-only decision card classifying individual ad campaigns into freeze, step-down watch, hold, or incremental scaling tiers using verified breakeven thresholds, delayed-conversion windows, saturation checks, and multi-objective constraints.",
+  "graph": {
+    "l2_zh": "效果广告预算风控与放量决策",
+    "l2_en": "Performance Ad Risk Control & Scaling Governance",
+    "l3_zh": "保本回报红线校对与单计划阶梯调优",
+    "l3_en": "Breakeven Guardrail Check & Tiered Scaling Decision",
+    "l4_zh": "单计划止损与阶梯放量只读决策卡",
+    "l4_en": "Read-only campaign stop-loss & scaling card"
+  },
+  "not_done_zh": "不自动修改计划启停状态、日预算或出价系数，不在缺少成本、佣金或退货损耗时假设保本底线，也不依据单点汇总或未成熟尾日数据草率判定关停。",
+  "not_done_en": "Does not toggle campaign status, budgets, or bids, does not assume default breakeven margins when cost, fee, or return inputs are missing, and does not issue premature shutdown calls from single-snapshot aggregates or immature trailing days.",
+  "delivery": {
+    "seat_id": "AGT-032",
+    "duty_slot_ids": [],
+    "knowledge_evidence_tier": "K3",
+    "half_life_days": 180,
+    "required_calculators": [
+      "gross_margin_breakeven_roas"
+    ]
+  },
+  "_internal_trace_meta": {
+    "store_id": "ST-068",
+    "ssl_id": "SSL-68",
+    "wp_id": "WP-ST-068",
+    "soul_capability_ids": [
+      "D04-09",
+      "D08-02",
+      "D08-03",
+      "D02-07"
+    ],
+    "batch": "batch2a",
+    "blueprint_id": "S2-3.2"
+  }
+}

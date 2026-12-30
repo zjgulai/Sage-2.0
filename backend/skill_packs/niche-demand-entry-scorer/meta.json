@@ -1,0 +1,62 @@
+{
+  "slug": "niche-demand-entry-scorer",
+  "asset_kind": "skill",
+  "pinned_version": "1.0.0",
+  "capability_standard_version": "1.2.0",
+  "engine_interface_version": "skill-cv-v1",
+  "sanbao_bucket": "扩展",
+  "permission_tier": "read_only",
+  "automation_slot": false,
+  "billing_mode": "included_with_workspace",
+  "unit_price_credits": 0,
+  "min_plan_tier": "pro",
+  "static_supply_state": "preparing",
+  "biz_domain_id": 2,
+  "problem_family": "opportunity_discovery",
+  "interface_l4": "desktop_mount",
+  "channels": [
+    "amazon",
+    "shopify",
+    "tiktok_shop",
+    "reddit"
+  ],
+  "markets": "*",
+  "fixture_ref": "SYN0000101",
+  "clause_prefix": "SKL-NICHEENT",
+  "name_zh": "蓝海细分需求切入评分卡",
+  "name_en": "Niche Demand Entry Scorer",
+  "summary_zh": "将宽泛大类拆解为场景、人群与功能三维细分格，综合真实搜索热度、供给满意度缺口、去节庆持续性与进入门槛执行多维评分排序，产出排名前三的切入候选及反证核查项。",
+  "summary_en": "Breaks broad categories into scene, audience, and feature cells, scoring search momentum, unmet satisfaction gaps, non-seasonal durability, and entry barriers to rank top three niche entry candidates with falsification checks.",
+  "graph": {
+    "l2_zh": "新品机会发现与细分立项",
+    "l2_en": "New Product Opportunity & Niche Discovery",
+    "l3_zh": "细分需求热度与供给拥挤度对比",
+    "l3_en": "Niche Demand Momentum & Supply Density Scoring",
+    "l4_zh": "蓝海细分切入只读评分卡",
+    "l4_en": "Read-only niche demand entry scorecard"
+  },
+  "not_done_zh": "不执行外部平台或社区讨论的自动爬取，不代替人工审批开模与采购投入，不在缺少成本、搜索增速或有效评价样本时虚构机会分数，也不直接修改店铺或广告系统。",
+  "not_done_en": "Does not scrape marketplaces or community forums, approve tooling or purchasing spend, invent opportunity scores without cost or review inputs, or modify store or ad systems.",
+  "delivery": {
+    "seat_id": "AGT-007",
+    "duty_slot_ids": [],
+    "knowledge_evidence_tier": "K3",
+    "half_life_days": 180,
+    "required_calculators": [
+      "gross_margin_breakeven_roas"
+    ]
+  },
+  "_internal_trace_meta": {
+    "store_id": "ST-056",
+    "ssl_id": "SSL-56",
+    "wp_id": "WP-ST-056",
+    "soul_capability_ids": [
+      "D04-06",
+      "D06-11",
+      "D02-01",
+      "D02-02"
+    ],
+    "batch": "batch2a",
+    "blueprint_id": "S2-1.2"
+  }
+}

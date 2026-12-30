@@ -1,0 +1,60 @@
+{
+  "slug": "negative-keyword-invalid-traffic-audit",
+  "asset_kind": "skill",
+  "pinned_version": "1.0.0",
+  "capability_standard_version": "1.2.0",
+  "engine_interface_version": "skill-cv-v1",
+  "sanbao_bucket": "扩展",
+  "permission_tier": "read_only",
+  "automation_slot": false,
+  "billing_mode": "included_with_workspace",
+  "unit_price_credits": 0,
+  "min_plan_tier": "pro_plus",
+  "static_supply_state": "preparing",
+  "biz_domain_id": 5,
+  "problem_family": "ad_attribution",
+  "interface_l4": "desktop_mount",
+  "channels": [
+    "amazon",
+    "google_ads"
+  ],
+  "markets": "*",
+  "fixture_ref": "SYN0000101",
+  "clause_prefix": "SKL-NEGKW",
+  "name_zh": "搜索广告否定词清洗与无效流量拦截",
+  "name_en": "Search Ad Negative Keyword and Invalid Traffic Audit",
+  "summary_zh": "只读清洗站内与搜索引擎搜索词报告，识别与型号、适用规格和用途错配的低效词，执行精准与短语否定防误伤交叉复核，排查异常点击、无效流量与竞品品牌词抢投迹象并生成待审批清单。",
+  "summary_en": "Read-only search-term hygiene audit separating mismatched queries by model, spec, and intent, enforcing exact-vs-phrase false-negative safeguards against converting long-tail and brand terms, and flagging anomalous clicks, invalid traffic cues, and brand-term hijacking.",
+  "graph": {
+    "l2_zh": "站内搜索广告流量净化与提效",
+    "l2_en": "Search Ad Traffic Hygiene & Efficiency Tuning",
+    "l3_zh": "高耗低转搜索词识别与异常点击排查",
+    "l3_en": "Wasted Search Term Isolation & Anomaly Click Check",
+    "l4_zh": "否定词清洗与无效流量只读拦截单",
+    "l4_en": "Read-only negative keyword & invalid traffic audit"
+  },
+  "not_done_zh": "不自动写入否定词列表、暂停搜索词或拉黑投放地域，不对小样本稀疏词草率拉黑，也不在缺乏小时级与行为监测日志时编造无效流量比例或索赔金额。",
+  "not_done_en": "Does not write negative keywords, pause terms, or block regions in live accounts, does not blacklist sparse low-click terms prematurely, and does not fabricate invalid-traffic percentages or claimable refunds without behavioral logs.",
+  "delivery": {
+    "seat_id": "AGT-032",
+    "duty_slot_ids": [],
+    "knowledge_evidence_tier": "K3",
+    "half_life_days": 180,
+    "required_calculators": [
+      "gross_margin_breakeven_roas"
+    ]
+  },
+  "_internal_trace_meta": {
+    "store_id": "ST-071",
+    "ssl_id": "SSL-71",
+    "wp_id": "WP-ST-071",
+    "soul_capability_ids": [
+      "D04-09",
+      "D04-13",
+      "D02-02",
+      "D08-03"
+    ],
+    "batch": "batch2a",
+    "blueprint_id": "S2-3.5"
+  }
+}

@@ -1,0 +1,63 @@
+{
+  "slug": "cross-channel-incrementality-audit",
+  "asset_kind": "skill",
+  "pinned_version": "1.0.0",
+  "capability_standard_version": "1.2.0",
+  "engine_interface_version": "skill-cv-v1",
+  "sanbao_bucket": "扩展",
+  "permission_tier": "read_only",
+  "automation_slot": false,
+  "billing_mode": "included_with_workspace",
+  "unit_price_credits": 0,
+  "min_plan_tier": "pro_plus",
+  "static_supply_state": "preparing",
+  "biz_domain_id": 5,
+  "problem_family": "ad_attribution",
+  "interface_l4": "desktop_mount",
+  "channels": [
+    "amazon",
+    "shopify",
+    "meta_ads",
+    "tiktok_ads",
+    "google_ads"
+  ],
+  "markets": "*",
+  "fixture_ref": "SYN0000101",
+  "clause_prefix": "SKL-INCREM",
+  "name_zh": "跨渠道投放真实增量与归因校准",
+  "name_en": "Cross-Channel Ad Incrementality and Attribution Audit",
+  "summary_zh": "对齐多平台转化归因窗口并与店铺真实去重订单账本对账，核查区域留白对照或暂停实验质量及投放波动度，输出财务分摊与真实增量双栏报告；无对照证据时如实标为无法归因。",
+  "summary_en": "Read-only attribution reconciliation that harmonizes platform conversion windows against deduplicated store ledgers, audits regional holdout or pause-test quality and spend variance, and outputs a dual-column financial-vs-incremental report with strict unattributable abstention when holdouts are absent.",
+  "graph": {
+    "l2_zh": "跨渠道营销归因与真实增量评估",
+    "l2_en": "Cross-Channel Attribution & Incrementality Review",
+    "l3_zh": "平台重复认领剥离与自然基线对照核验",
+    "l3_en": "Double-Counting Stripping & Baseline Lift Calibration",
+    "l4_zh": "跨渠道投放真实增量只读校准报告",
+    "l4_en": "Read-only cross-channel incrementality audit report"
+  },
+  "not_done_zh": "不直接修改归因窗口或跨渠道预算配额，不擅自启动暂停实验，在缺少留白对照证据或真实去重订单账本时绝不编造增量销售额、增量回报率或归因膨胀率。",
+  "not_done_en": "Does not alter attribution settings or channel budgets, does not launch live holdout experiments, and never fabricates incremental revenue, incremental returns, or attribution inflation without valid holdout evidence and deduplicated order ledgers.",
+  "delivery": {
+    "seat_id": "AGT-035",
+    "duty_slot_ids": [],
+    "knowledge_evidence_tier": "K3",
+    "half_life_days": 180,
+    "required_calculators": [
+      "gross_margin_breakeven_roas"
+    ]
+  },
+  "_internal_trace_meta": {
+    "store_id": "ST-072",
+    "ssl_id": "SSL-72",
+    "wp_id": "WP-ST-072",
+    "soul_capability_ids": [
+      "D09-04",
+      "D09-03",
+      "D09-05",
+      "D04-12"
+    ],
+    "batch": "batch2a",
+    "blueprint_id": "S2-3.6"
+  }
+}

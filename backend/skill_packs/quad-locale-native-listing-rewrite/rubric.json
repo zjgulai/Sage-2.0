@@ -1,0 +1,40 @@
+{
+  "schema_version": "1.0",
+  "skill_id": "quad-locale-native-listing-rewrite",
+  "permission_tier": "read_only",
+  "write_risk_level": "WR-L0",
+  "dimensions": [
+    {
+      "id": "DIM-1",
+      "name_zh": "母语自然流畅度",
+      "weight": 25,
+      "pass_criteria": "符合英、德、法、日各自正常语序与商务口吻，无直译腔、无英式/美式混用、日语礼仪得体",
+      "warn_criteria": "个别长句语序略偏书面或偏硬，但不影响买家理解核心卖点",
+      "block_criteria": "明显逐字机翻、语法错误影响理解，或出现生硬自夸与失礼表述"
+    },
+    {
+      "id": "DIM-2",
+      "name_zh": "当地搜索词命中度",
+      "weight": 25,
+      "pass_criteria": "核心品类词与高频修饰词对齐当地真实搜词习惯（有词表验证时），卖点顺序贴合本地决策重心",
+      "warn_criteria": "语言自然但缺少当地高频场景词，仅沿用英文词组直译结构",
+      "block_criteria": "关键词与目标市场常见称谓错位，导致买家根本搜不到商品"
+    },
+    {
+      "id": "DIM-3",
+      "name_zh": "文化语境与礼仪安全度",
+      "weight": 25,
+      "pass_criteria": "三层风险筛查完整，无夸大对比、无医疗化误译，长词优先标黄清晰，高风险句已单列二审",
+      "warn_criteria": "存在个别营销语气过重或节庆场景未适配处，已作温和提示",
+      "block_criteria": "含德国禁用无据最高级宣称、日本夸大疗效误译或明显文化禁忌表述"
+    },
+    {
+      "id": "DIM-4",
+      "name_zh": "跨语种规格参数一致性",
+      "weight": 25,
+      "pass_criteria": "四语种核心尺寸、容量、电压、配件清单与限制条件完全忠实源主档，单位本地化统一且术语全程一致",
+      "warn_criteria": "存在 1–2 处非关键部件同义混用或单位展示未附常用换算",
+      "block_criteria": "删漏安全警示限制、电压/插头制式照抄出错，或跨语种参数彼此矛盾"
+    }
+  ]
+}

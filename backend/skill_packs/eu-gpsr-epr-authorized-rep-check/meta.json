@@ -1,0 +1,60 @@
+{
+  "slug": "eu-gpsr-epr-authorized-rep-check",
+  "asset_kind": "skill",
+  "pinned_version": "1.0.0",
+  "capability_standard_version": "1.2.0",
+  "engine_interface_version": "skill-cv-v1",
+  "sanbao_bucket": "扩展",
+  "permission_tier": "read_only",
+  "automation_slot": false,
+  "billing_mode": "included_with_workspace",
+  "unit_price_credits": 0,
+  "min_plan_tier": "pro_plus",
+  "static_supply_state": "preparing",
+  "biz_domain_id": 7,
+  "problem_family": "supply_compliance",
+  "interface_l4": "desktop_mount",
+  "channels": [
+    "amazon",
+    "shopify",
+    "tiktok_shop"
+  ],
+  "markets": "*",
+  "fixture_ref": "SYN0000101",
+  "clause_prefix": "SKL-EUGPSR",
+  "name_zh": "欧盟通用产品安全与生产者责任及欧代合规自检",
+  "name_en": "EU General Product Safety, Extended Producer Responsibility & Authorized Rep Check",
+  "summary_zh": "围绕欧盟通用产品安全法规风险评估与欧代责任人、德法等国包装及电子电池生产者责任注册、以及锂电与化学属性危险品运输分类，执行入欧前全要素完备度自检与缺口阻断。",
+  "summary_en": "Checks EU General Product Safety Regulation documentation and authorized representative info, Extended Producer Responsibility registrations across EU member states, and dangerous-goods shipping classifications for lithium battery and chemical items.",
+  "graph": {
+    "l2_zh": "欧盟市场安全法规与生产者责任准入",
+    "l2_en": "EU Product Safety & EPR Market Entry Compliance",
+    "l3_zh": "通用产品安全欧代回收及危险品自检",
+    "l3_en": "GPSR, Authorized Rep, EPR & DG Readiness Check",
+    "l4_zh": "入欧安全责任与运输只读放行台账",
+    "l4_en": "Read-only EU safety, EPR & DG entry ledger"
+  },
+  "not_done_zh": "不代办欧代委任合同或各国环保机构注册编号，不替代货代或关务人员签署危险品航空海运申报单，不在缺乏专用环保计费算子时心算回收费分摊金额，也不直接修改店铺后台合规属性。",
+  "not_done_en": "Does not execute authorized representative contracts or register EPR numbers, does not sign dangerous-goods transport declarations, does not estimate recycling fees without a dedicated calculator, and does not edit live marketplace fields.",
+  "delivery": {
+    "seat_id": "AGT-044",
+    "duty_slot_ids": [],
+    "knowledge_evidence_tier": "K1",
+    "half_life_days": 90,
+    "required_calculators": [
+      "listing_compliance_threshold"
+    ]
+  },
+  "_internal_trace_meta": {
+    "store_id": "ST-083",
+    "ssl_id": "SSL-83",
+    "wp_id": "WP-ST-083",
+    "soul_capability_ids": [
+      "D04-08",
+      "D07-01",
+      "D06-06"
+    ],
+    "batch": "batch2b",
+    "blueprint_id": "S2-5.5"
+  }
+}

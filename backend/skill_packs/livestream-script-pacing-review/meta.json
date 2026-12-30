@@ -1,0 +1,58 @@
+{
+  "slug": "livestream-script-pacing-review",
+  "asset_kind": "skill",
+  "pinned_version": "1.0.0",
+  "capability_standard_version": "1.2.0",
+  "engine_interface_version": "skill-cv-v1",
+  "sanbao_bucket": "扩展",
+  "permission_tier": "read_only",
+  "automation_slot": false,
+  "billing_mode": "included_with_workspace",
+  "unit_price_credits": 0,
+  "min_plan_tier": "pro_plus",
+  "static_supply_state": "preparing",
+  "biz_domain_id": 4,
+  "problem_family": "video_creative",
+  "interface_l4": "desktop_mount",
+  "channels": [
+    "tiktok_shop",
+    "youtube",
+    "instagram"
+  ],
+  "markets": "*",
+  "fixture_ref": "SYN0000101",
+  "clause_prefix": "SKL-LIVEPACE",
+  "name_zh": "跨境直播间话术钩子与留存转化节奏复盘",
+  "name_en": "Cross-Border Livestream Script Hook & Retention Pacing Review",
+  "summary_zh": "专注直播循环话术节奏、30 秒切片情感曲线、冷启动货盘节拍、弹幕意图切换、流失窗口定位与高光片段二次切片清单复盘；明确不承担主图安全留白审查、静态商品文案极限词与医疗功效合规裁决及高敏类目上架细则签核。",
+  "summary_en": "Read-only post-stream pacing review focused on looping script cadence, 30-second transcript slicing, cold-start merchandising rhythm, chat-intent switching, drop-off window diagnostics, and highlight clipping—explicitly excluding hero-image safe-margin checks, static listing claim adjudication, and sensitive category launch sign-off.",
+  "graph": {
+    "l2_zh": "跨境直播运营与话术节奏优化",
+    "l2_en": "Cross-Border Livestream Operations & Script Pacing",
+    "l3_zh": "流失窗口诊断与高光切片复盘",
+    "l3_en": "Drop-Off Window Diagnosis & Highlight Clipping Review",
+    "l4_zh": "直播话术节奏与切片只读复盘台账",
+    "l4_en": "Read-only livestream script pacing & highlight review log"
+  },
+  "not_done_zh": "仅专注直播循环话术节奏、流失窗口定位与高光片段切片复盘；不做主图安全留白审查，不做静态商品文案极限词与医疗功效合规裁决，不做高敏类目上架细则签核，也不直接控制直播推流、改价或自动剪辑发布。",
+  "not_done_en": "Strictly scoped to livestream looping script pacing, drop-off window diagnostics, and highlight clipping review; excludes hero-image safe-margin checks, static listing prohibited-claim or medical-efficacy adjudication, sensitive-category listing sign-off, live stream control, price edits, and automatic clip publishing.",
+  "delivery": {
+    "seat_id": "AGT-030",
+    "duty_slot_ids": [],
+    "knowledge_evidence_tier": "K3",
+    "half_life_days": 180,
+    "required_calculators": []
+  },
+  "_internal_trace_meta": {
+    "store_id": "ST-076",
+    "ssl_id": "SSL-76",
+    "wp_id": "WP-ST-076",
+    "soul_capability_ids": [
+      "D04-09",
+      "D04-12",
+      "D09-02"
+    ],
+    "batch": "batch2b",
+    "blueprint_id": "S2-4.4"
+  }
+}

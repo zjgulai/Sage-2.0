@@ -1,0 +1,60 @@
+{
+  "slug": "multilingual-policy-claim-evidence-gate",
+  "asset_kind": "skill",
+  "pinned_version": "1.0.0",
+  "capability_standard_version": "1.2.0",
+  "engine_interface_version": "skill-cv-v1",
+  "sanbao_bucket": "扩展",
+  "permission_tier": "read_only",
+  "automation_slot": false,
+  "billing_mode": "included_with_workspace",
+  "unit_price_credits": 0,
+  "min_plan_tier": "pro",
+  "static_supply_state": "preparing",
+  "biz_domain_id": 7,
+  "problem_family": "visual_compliance",
+  "interface_l4": "desktop_mount",
+  "channels": [
+    "amazon",
+    "shopify",
+    "tiktok_shop"
+  ],
+  "markets": "*",
+  "fixture_ref": "SYN0000101",
+  "clause_prefix": "SKL-CLMEVID",
+  "name_zh": "上架前多语种平台政策红线与功能环保宣称证实证据链初筛",
+  "name_en": "Pre-Launch Multilingual Policy & Functional Eco-Claim Evidence Gate",
+  "summary_zh": "在商品多站点上架前，把标题、卖点与页面中的量化性能、环保低碳与安全功能宣称拆成可核对的单条命题，逐市场匹配政策红线与规则时效，核验第三方检测报告或官方免责说明是否齐套，并按最严市场输出只读阻断与补证清单。",
+  "summary_en": "Decomposes multilingual product titles and bullets into verifiable performance, eco, and safety claims, evaluates each target market separately against active policy rules and third-party substantiation dossiers, and outputs a strictest-market blocking and remediation checklist.",
+  "graph": {
+    "l2_zh": "多市场商品上架合规与宣称证据审查",
+    "l2_en": "Multi-Market Pre-Launch Policy & Claim Evidence Review",
+    "l3_zh": "多语种功能与环保宣称证实证据链初筛",
+    "l3_en": "Multilingual Functional & Eco-Claim Substantiation Gate",
+    "l4_zh": "上架前多语种宣称证据链只读初筛单",
+    "l4_en": "Read-only pre-launch claim evidence screening sheet"
+  },
+  "not_done_zh": "不直接修改平台线上商品详情页，不代替律师或合规机构出具法律意见，不伪造或代签检测报告与环保认证，不做单纯的商品极限词润色改写，也不执行任何上架提交动作。",
+  "not_done_en": "Does not modify live marketplace listings, does not provide formal legal advice, does not fabricate or sign lab reports or eco certifications, does not perform pure copywriting polish, and does not submit listings.",
+  "delivery": {
+    "seat_id": "AGT-027",
+    "duty_slot_ids": [],
+    "knowledge_evidence_tier": "K1",
+    "half_life_days": 90,
+    "required_calculators": [
+      "listing_compliance_threshold"
+    ]
+  },
+  "_internal_trace_meta": {
+    "store_id": "ST-079",
+    "ssl_id": "SSL-79",
+    "wp_id": "WP-ST-079",
+    "soul_capability_ids": [
+      "D04-08",
+      "D06-11",
+      "D07-01"
+    ],
+    "batch": "batch2b",
+    "blueprint_id": "S2-5.1"
+  }
+}

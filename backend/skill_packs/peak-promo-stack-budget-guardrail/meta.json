@@ -1,0 +1,62 @@
+{
+  "slug": "peak-promo-stack-budget-guardrail",
+  "asset_kind": "skill",
+  "pinned_version": "1.0.0",
+  "capability_standard_version": "1.2.0",
+  "engine_interface_version": "skill-cv-v1",
+  "sanbao_bucket": "扩展",
+  "permission_tier": "read_only",
+  "automation_slot": false,
+  "billing_mode": "included_with_workspace",
+  "unit_price_credits": 0,
+  "min_plan_tier": "pro_plus",
+  "static_supply_state": "preparing",
+  "biz_domain_id": 5,
+  "problem_family": "ad_attribution",
+  "interface_l4": "desktop_mount",
+  "channels": [
+    "amazon",
+    "shopify",
+    "tiktok_shop",
+    "meta_ads"
+  ],
+  "markets": "*",
+  "fixture_ref": "SYN0000101",
+  "clause_prefix": "SKL-PROMOSTK",
+  "name_zh": "大促秒杀促销叠加与竞价预算护栏",
+  "name_en": "Peak Promo Stacking and Bidding Budget Guardrail",
+  "summary_zh": "穷举大促秒杀价、优惠券、满减码与会员折扣的全部重叠叠加路径，拦截跌破保本底线的亏本组合，设定高峰日弹性预算硬上限、竞品抢量分级防守与大促后剔除透支效应的复盘清单。",
+  "summary_en": "Read-only pre-launch and post-event guardrail enumerating overlapping flash-sale, coupon, bundle, and member discount stacks to prevent below-cost leakage while setting peak-day flexible budget caps, competitor surge defenses, and pull-forward retrospectives.",
+  "graph": {
+    "l2_zh": "大促折扣叠加与投放预算风控",
+    "l2_en": "Peak Promotion Discount Stacking & Budget Guardrail",
+    "l3_zh": "多重优惠券秒杀折后毛利与竞价护栏核查",
+    "l3_en": "Stacked Coupon/Deal Margin & Bid Ceiling Verification",
+    "l4_zh": "大促促销叠加与预算护栏只读核查单",
+    "l4_en": "Read-only peak promo stack & budget guardrail sheet"
+  },
+  "not_done_zh": "不直接修改平台定价、优惠券互斥规则或广告日预算，不在缺少成本与退货损耗时放行任何促销组合，也不在历史观测折扣区间外外推销量或净增量。",
+  "not_done_en": "Does not edit live pricing, coupon exclusivity, or ad budgets, does not approve promotion stacks when cost or return inputs are missing, and refuses to extrapolate discounts or net lift beyond observed historical ranges.",
+  "delivery": {
+    "seat_id": "AGT-026",
+    "duty_slot_ids": [],
+    "knowledge_evidence_tier": "K3",
+    "half_life_days": 180,
+    "required_calculators": [
+      "gross_margin_breakeven_roas"
+    ]
+  },
+  "_internal_trace_meta": {
+    "store_id": "ST-070",
+    "ssl_id": "SSL-70",
+    "wp_id": "WP-ST-070",
+    "soul_capability_ids": [
+      "D04-10",
+      "D08-04",
+      "D02-07",
+      "D04-09"
+    ],
+    "batch": "batch2a",
+    "blueprint_id": "S2-3.4"
+  }
+}

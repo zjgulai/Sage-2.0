@@ -1,0 +1,60 @@
+{
+  "slug": "creator-outreach-vetting-tier-card",
+  "asset_kind": "skill",
+  "pinned_version": "1.0.0",
+  "capability_standard_version": "1.2.0",
+  "engine_interface_version": "skill-cv-v1",
+  "sanbao_bucket": "扩展",
+  "permission_tier": "read_only",
+  "automation_slot": false,
+  "billing_mode": "included_with_workspace",
+  "unit_price_credits": 0,
+  "min_plan_tier": "pro",
+  "static_supply_state": "preparing",
+  "biz_domain_id": 5,
+  "problem_family": "video_creative",
+  "interface_l4": "desktop_mount",
+  "channels": [
+    "tiktok_shop",
+    "instagram",
+    "youtube"
+  ],
+  "markets": "*",
+  "fixture_ref": "SYN0000101",
+  "clause_prefix": "SKL-KOLTIER",
+  "name_zh": "海外达人建联筛选与带货潜力分级卡",
+  "name_en": "Creator Outreach Vetting & Sales Potential Tier Card",
+  "summary_zh": "通过三级筛选漏斗、六维匹配尽调、微达人优先级判断、商业合作密度排雷与寄样错峰策略，输出只读达人分层建联档案，并强制外调确定性核算器校核寄样保本单量与盈亏平衡门槛。",
+  "summary_en": "Read-only creator vetting and tiering card applying a three-stage screening funnel, six-dimension fit checks, micro-creator prioritization, saturation-aware seeding pacing, and mandatory external breakeven calculation before sample commitments.",
+  "graph": {
+    "l2_zh": "海外达人拓展评估与寄样管理",
+    "l2_en": "Overseas Creator Discovery & Seeding Governance",
+    "l3_zh": "达人带货匹配分级与寄样保本核算边界",
+    "l3_en": "Creator Sales-Fit Tiering & Seeding Breakeven Gate",
+    "l4_zh": "海外达人建联筛选与分级只读档案",
+    "l4_en": "Read-only creator outreach vetting & tier card"
+  },
+  "not_done_zh": "不自动发送建联私信或邮件，不扣减库存或下达寄样物流单，不存储或外传私人电话与住宅地址，不绕过外部核算器人工估算保本单量与净增量回报。",
+  "not_done_en": "Does not send outreach messages or emails automatically, does not deduct stock or submit sample shipping orders, does not store private phone numbers or home addresses, and never manually estimates breakeven orders or incremental return outside the deterministic calculator.",
+  "delivery": {
+    "seat_id": "AGT-033",
+    "duty_slot_ids": [],
+    "knowledge_evidence_tier": "K3",
+    "half_life_days": 180,
+    "required_calculators": [
+      "gross_margin_breakeven_roas"
+    ]
+  },
+  "_internal_trace_meta": {
+    "store_id": "ST-074",
+    "ssl_id": "SSL-74",
+    "wp_id": "WP-ST-074",
+    "soul_capability_ids": [
+      "D04-09",
+      "D06-11",
+      "D09-04"
+    ],
+    "batch": "batch2b",
+    "blueprint_id": "S2-4.2"
+  }
+}

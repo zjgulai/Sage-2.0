@@ -1,0 +1,59 @@
+{
+  "slug": "social-comment-engagement-deescalation",
+  "asset_kind": "skill",
+  "pinned_version": "1.0.0",
+  "capability_standard_version": "1.2.0",
+  "engine_interface_version": "skill-cv-v1",
+  "sanbao_bucket": "扩展",
+  "permission_tier": "read_only",
+  "automation_slot": false,
+  "billing_mode": "included_with_workspace",
+  "unit_price_credits": 0,
+  "min_plan_tier": "pro_plus",
+  "static_supply_state": "preparing",
+  "biz_domain_id": 6,
+  "problem_family": "review_sentiment",
+  "interface_l4": "desktop_mount",
+  "channels": [
+    "tiktok_shop",
+    "instagram",
+    "youtube",
+    "reddit"
+  ],
+  "markets": "*",
+  "fixture_ref": "SYN0000101",
+  "clause_prefix": "SKL-CMTDEESC",
+  "name_zh": "社媒评论区互动种草与负面舆情降温应对卡",
+  "name_en": "Social Comment Seeding Engagement & Sentiment De-escalation Card",
+  "summary_zh": "提供社媒评论区六类意图分流、双轨事实核验、分级坦诚回应、情感七日滚动监测预警及高共识社区反馈共创沉淀规程，严守不越权承诺赔偿、不强删合理批评、不自动发帖回复的只读底线。",
+  "summary_en": "Read-only social comment triage and de-escalation SOP covering six intent categories, dual-track fact verification, tiered candid responses, 7-day rolling sentiment alerts, and community feedback capture—strictly forbidding unauthorized compensation promises, deleting valid criticism, or auto-posting replies.",
+  "graph": {
+    "l2_zh": "社媒评论区互动运维与舆情降温",
+    "l2_en": "Social Comment Operations & Sentiment De-escalation",
+    "l3_zh": "六类意图分流与双轨事实核验应答",
+    "l3_en": "Six-Intent Triage & Dual-Track Fact-Verified Replies",
+    "l4_zh": "评论区互动种草与舆情降温只读应对卡",
+    "l4_en": "Read-only comment engagement & de-escalation response card"
+  },
+  "not_done_zh": "不自动连接账号批量发帖回复，不越权向用户承诺退款、赔付、召回或私下补偿，不建议删除或压制合理批评与真实差评，不公开内部未核实猜测，也不情绪化与评论者对线。",
+  "not_done_en": "Does not auto-post replies to social platforms, does not promise refunds, payouts, recalls, or private compensation without authorization, never advises deleting or suppressing legitimate criticism, never leaks unverified internal speculation, and never argues emotionally with commenters.",
+  "delivery": {
+    "seat_id": "AGT-039",
+    "duty_slot_ids": [],
+    "knowledge_evidence_tier": "K2",
+    "half_life_days": 180,
+    "required_calculators": []
+  },
+  "_internal_trace_meta": {
+    "store_id": "ST-078",
+    "ssl_id": "SSL-78",
+    "wp_id": "WP-ST-078",
+    "soul_capability_ids": [
+      "D04-12",
+      "D07-08",
+      "D09-07"
+    ],
+    "batch": "batch2b",
+    "blueprint_id": "S2-4.6"
+  }
+}

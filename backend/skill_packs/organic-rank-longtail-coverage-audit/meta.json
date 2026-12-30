@@ -1,0 +1,61 @@
+{
+  "slug": "organic-rank-longtail-coverage-audit",
+  "asset_kind": "skill",
+  "pinned_version": "1.0.0",
+  "capability_standard_version": "1.2.0",
+  "engine_interface_version": "skill-cv-v1",
+  "sanbao_bucket": "扩展",
+  "permission_tier": "read_only",
+  "automation_slot": false,
+  "billing_mode": "included_with_workspace",
+  "unit_price_credits": 0,
+  "min_plan_tier": "pro_plus",
+  "static_supply_state": "preparing",
+  "biz_domain_id": 4,
+  "problem_family": "locale_adaptation",
+  "interface_l4": "desktop_mount",
+  "channels": [
+    "amazon",
+    "shopify",
+    "tiktok_shop"
+  ],
+  "markets": "*",
+  "fixture_ref": "SYN0000101",
+  "clause_prefix": "SKL-ORGRANK",
+  "name_zh": "搜索词自然位与长尾意图覆盖诊断",
+  "name_en": "Organic Rank & Long-Tail Coverage Audit",
+  "summary_zh": "核验核心词与长尾词双通道收录健康、所属类目节点精准度及同店多款互抢排位内耗，校正靠前位置点击偏差后按影响权重排定自然位补强顺序，输出只读词位分工表。",
+  "summary_en": "Audits dual-channel keyword index health, browse-node placement, and cross-listing cannibalization, accounts for top-slot click bias, and prioritizes organic coverage gaps read-only.",
+  "graph": {
+    "l2_zh": "站内自然搜索流量与词位覆盖诊断",
+    "l2_en": "Marketplace Organic Search & Keyword Coverage Audit",
+    "l3_zh": "核心词自然位波动与长尾意图缺口拆解",
+    "l3_en": "Core Rank Shift & Long-Tail Intent Gap Breakdown",
+    "l4_zh": "自然排位与长尾覆盖只读诊断卡",
+    "l4_en": "Read-only organic rank & long-tail coverage card"
+  },
+  "not_done_zh": "不直接修改平台类目节点或后台检索词槽位，不自动调整商品竞价或广告出价，不替缺数据词条伪造搜索量或自然排名预测值。",
+  "not_done_en": "Does not alter live browse nodes or backend search terms, does not modify ad bids, and does not fabricate search volumes or organic rank forecasts where inputs are missing.",
+  "delivery": {
+    "seat_id": "AGT-022",
+    "duty_slot_ids": [],
+    "knowledge_evidence_tier": "K3",
+    "half_life_days": 180,
+    "required_calculators": [
+      "listing_compliance_threshold"
+    ]
+  },
+  "_internal_trace_meta": {
+    "store_id": "ST-065",
+    "ssl_id": "SSL-65",
+    "wp_id": "WP-ST-065",
+    "soul_capability_ids": [
+      "D04-09",
+      "D04-13",
+      "D06-01",
+      "D09-09"
+    ],
+    "batch": "batch2a",
+    "blueprint_id": "S2-2.5"
+  }
+}

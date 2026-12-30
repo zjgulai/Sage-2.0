@@ -1,0 +1,58 @@
+{
+  "slug": "account-health-poa-appeal-verifier",
+  "asset_kind": "skill",
+  "pinned_version": "1.0.0",
+  "capability_standard_version": "1.2.0",
+  "engine_interface_version": "skill-cv-v1",
+  "sanbao_bucket": "扩展",
+  "permission_tier": "read_only",
+  "automation_slot": false,
+  "billing_mode": "included_with_workspace",
+  "unit_price_credits": 0,
+  "min_plan_tier": "pro_plus",
+  "static_supply_state": "preparing",
+  "biz_domain_id": 4,
+  "problem_family": "supply_compliance",
+  "interface_l4": "desktop_mount",
+  "channels": [
+    "amazon",
+    "tiktok_shop",
+    "shopify"
+  ],
+  "markets": "*",
+  "fixture_ref": "SYN0000101",
+  "clause_prefix": "SKL-POAVER",
+  "name_zh": "店铺绩效预警与违规下架申诉行动计划撰写核验",
+  "name_en": "Storefront Account Health Alert & Reinstatement Plan of Action Verifier",
+  "summary_zh": "针对电商店铺绩效指标预警、商品违规下架与账户受限事件，分流误判举证、合规整改与封停高危三类路径，核验根因、即时补救与长期预防三段式行动计划的证据挂接与可执行性，严防无据模板与造假风险。",
+  "summary_en": "Triages storefront account health alerts, listing takedowns, and account restriction notices into false-positive dispute, remediation, or high-severity escalation paths, verifying evidence-backed root cause, corrective action, and preventive control plans.",
+  "graph": {
+    "l2_zh": "店铺账户健康预警与违规申诉核验",
+    "l2_en": "Storefront Account Health & Reinstatement Governance",
+    "l3_zh": "绩效预警与行动计划证据链撰写核验",
+    "l3_en": "Health Alert & Plan of Action Evidence Verification",
+    "l4_zh": "申诉行动计划只读核验回执单",
+    "l4_en": "Read-only appeal plan verification sheet"
+  },
+  "not_done_zh": "不自动登录后台或代卖家点击提交申诉，不伪造采购发票、授权书或物流凭证，不承诺申诉必定恢复或解封时效，不提供诉讼代理意见，也不替代官方客服沟通。",
+  "not_done_en": "Does not submit appeals automatically, does not fabricate invoices, authorizations, or carrier receipts, does not guarantee reinstatement outcomes or timelines, and does not provide legal representation.",
+  "delivery": {
+    "seat_id": "AGT-027",
+    "duty_slot_ids": [],
+    "knowledge_evidence_tier": "K2",
+    "half_life_days": 90,
+    "required_calculators": []
+  },
+  "_internal_trace_meta": {
+    "store_id": "ST-082",
+    "ssl_id": "SSL-82",
+    "wp_id": "WP-ST-082",
+    "soul_capability_ids": [
+      "D04-08",
+      "D07-05",
+      "D09-09"
+    ],
+    "batch": "batch2b",
+    "blueprint_id": "S2-5.4"
+  }
+}

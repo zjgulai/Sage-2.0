@@ -1,0 +1,59 @@
+{
+  "slug": "presales-faq-buying-guide-card",
+  "asset_kind": "skill",
+  "pinned_version": "1.0.0",
+  "capability_standard_version": "1.2.0",
+  "engine_interface_version": "skill-cv-v1",
+  "sanbao_bucket": "扩展",
+  "permission_tier": "read_only",
+  "automation_slot": false,
+  "billing_mode": "included_with_workspace",
+  "unit_price_credits": 0,
+  "min_plan_tier": "pro_plus",
+  "static_supply_state": "preparing",
+  "biz_domain_id": 6,
+  "problem_family": "review_sentiment",
+  "interface_l4": "desktop_mount",
+  "channels": [
+    "amazon",
+    "shopify",
+    "tiktok_shop"
+  ],
+  "markets": "*",
+  "fixture_ref": "SYN0000101",
+  "clause_prefix": "SKL-PREFAQ",
+  "name_zh": "售前高频疑问与选型导购问答卡",
+  "name_en": "Presales FAQ & Buying Guide Card",
+  "summary_zh": "从咨询、评论与退货理由中按去重支持度归集售前高频疑问，绑定单一商品编码与官方参数建立零猜测配件兼容矩阵，并设计先问约束再推荐型号的导购决策树与诚实拒答边界。",
+  "summary_en": "Extracts deduplicated presales questions, grounds every answer in single-SKU verified specs and compatibility tables, builds constraint-first selection trees, and enforces honest escalation rules.",
+  "graph": {
+    "l2_zh": "售前咨询导购与购买异议化解",
+    "l2_en": "Pre-Sale Consultation & Buying Objection Resolution",
+    "l3_zh": "高频选型疑问提炼与说明书证据绑定",
+    "l3_en": "Recurring Sizing/Spec FAQ & Manual Grounding",
+    "l4_zh": "售前高频疑问与选型导购只读问答卡",
+    "l4_en": "Read-only pre-sale FAQ & buying guide card"
+  },
+  "not_done_zh": "不直接自动回复线上买家或改写店铺问答区，不对未收录配件组合做兼容性猜测，不作医疗疗效或绝对安全承诺，不以非代表性评论比例虚报整体满意度。",
+  "not_done_en": "Does not reply to live shoppers or edit store Q&A automatically, does not guess unverified accessory compatibility, does not claim medical or absolute safety outcomes, and does not fabricate population satisfaction rates.",
+  "delivery": {
+    "seat_id": "AGT-036",
+    "duty_slot_ids": [],
+    "knowledge_evidence_tier": "K3",
+    "half_life_days": 180,
+    "required_calculators": []
+  },
+  "_internal_trace_meta": {
+    "store_id": "ST-066",
+    "ssl_id": "SSL-66",
+    "wp_id": "WP-ST-066",
+    "soul_capability_ids": [
+      "D04-12",
+      "D06-06",
+      "D06-09",
+      "D09-07"
+    ],
+    "batch": "batch2a",
+    "blueprint_id": "S2-2.6"
+  }
+}

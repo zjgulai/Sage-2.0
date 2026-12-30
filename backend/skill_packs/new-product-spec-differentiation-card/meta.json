@@ -1,0 +1,62 @@
+{
+  "slug": "new-product-spec-differentiation-card",
+  "asset_kind": "skill",
+  "pinned_version": "1.0.0",
+  "capability_standard_version": "1.2.0",
+  "engine_interface_version": "skill-cv-v1",
+  "sanbao_bucket": "扩展",
+  "permission_tier": "read_only",
+  "automation_slot": false,
+  "billing_mode": "included_with_workspace",
+  "unit_price_credits": 0,
+  "min_plan_tier": "pro_plus",
+  "static_supply_state": "preparing",
+  "biz_domain_id": 2,
+  "problem_family": "opportunity_discovery",
+  "interface_l4": "desktop_mount",
+  "channels": [
+    "amazon",
+    "shopify",
+    "tiktok_shop"
+  ],
+  "markets": "*",
+  "fixture_ref": "SYN0000101",
+  "clause_prefix": "SKL-SPECDIFF",
+  "name_zh": "新品差异化规格定义卡",
+  "name_en": "New Product Spec Differentiation Card",
+  "summary_zh": "将目标客群痛点转译为可测量的结构、材质、尺寸、包装与配套规格，按四档优先级冻结首版范围，建立规则到规格再到出厂检验标准的完整追溯表并暴露断链风险。",
+  "summary_en": "Translates verified customer pain points into measurable structure, material, dimension, packaging, and accessory specifications, prioritizing initial launch scope and building traceable rule-to-inspection matrices with explicit gap alerts.",
+  "graph": {
+    "l2_zh": "新品规格定义与卖点收敛",
+    "l2_en": "New Product Specification & Value Convergence",
+    "l3_zh": "痛点到规格参数与采购成本映射",
+    "l3_en": "Pain-Point to Specification & Cost Mapping",
+    "l4_zh": "新品差异化规格只读定义卡",
+    "l4_en": "Read-only new product spec differentiation card"
+  },
+  "not_done_zh": "不代替结构工程师出具图纸或模具方案，不代替认证机构签发合规检测报告，不自动向工厂发单询价，也不在缺乏阶梯报价或合规阈值数据时编造物料成本与盈亏结论。",
+  "not_done_en": "Does not produce engineering CAD drawings or tooling plans, issue formal compliance certificates, send automated supplier purchase orders, or invent bill-of-materials costs without verified quote inputs.",
+  "delivery": {
+    "seat_id": "AGT-009",
+    "duty_slot_ids": [],
+    "knowledge_evidence_tier": "K3",
+    "half_life_days": 180,
+    "required_calculators": [
+      "listing_compliance_threshold",
+      "tiered_1688_procurement_quote"
+    ]
+  },
+  "_internal_trace_meta": {
+    "store_id": "ST-058",
+    "ssl_id": "SSL-58",
+    "wp_id": "WP-ST-058",
+    "soul_capability_ids": [
+      "D04-07",
+      "D04-06",
+      "D03-05",
+      "D06-06"
+    ],
+    "batch": "batch2a",
+    "blueprint_id": "S2-1.4"
+  }
+}

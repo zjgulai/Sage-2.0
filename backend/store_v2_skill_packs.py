@@ -101,7 +101,8 @@ def _validate_meta(dir_name: str, meta: Any) -> dict[str, Any]:
     seat_id = delivery.get('seat_id')
     if not isinstance(seat_id, str) or not SEAT_ID_RE.fullmatch(seat_id):
         raise ValueError(f'SKILL_PACK_SEAT_INVALID:{slug}')
-    if not _is_str_list(delivery.get('duty_slot_ids')):
+    slots = delivery.get('duty_slot_ids')
+    if not isinstance(slots, list) or not all(_non_empty_str(v) for v in slots):
         raise ValueError(f'SKILL_PACK_DUTY_SLOTS_INVALID:{slug}')
     half_life = delivery.get('half_life_days')
     if not _non_empty_str(delivery.get('knowledge_evidence_tier')) or type(half_life) is not int or half_life <= 0:
@@ -237,7 +238,7 @@ def get_skill_pack_roster_internal() -> dict[str, dict[str, Any]]:
             'seat_id': d['seat_id'], 'duty_slot_ids': tuple(d['duty_slot_ids']),
             'knowledge_evidence_tier': d['knowledge_evidence_tier'], 'half_life_days': d['half_life_days'],
             'store_id': t['store_id'], 'ssl_id': t['ssl_id'], 'wp_id': t['wp_id'],
-            'soul_capability_ids': tuple(t['soul_capability_ids']), 'batch': t.get('batch', ''),
+            'soul_capability_ids': tuple(t['soul_capability_ids']), 'batch': t.get('batch', ''), 'required_calculators': tuple(d.get('required_calculators') or ()),
         }
     return roster
 

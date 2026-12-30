@@ -1,0 +1,61 @@
+{
+  "slug": "quad-locale-native-listing-rewrite",
+  "asset_kind": "skill",
+  "pinned_version": "1.0.0",
+  "capability_standard_version": "1.2.0",
+  "engine_interface_version": "skill-cv-v1",
+  "sanbao_bucket": "扩展",
+  "permission_tier": "read_only",
+  "automation_slot": false,
+  "billing_mode": "included_with_workspace",
+  "unit_price_credits": 0,
+  "min_plan_tier": "pro_plus",
+  "static_supply_state": "preparing",
+  "biz_domain_id": 4,
+  "problem_family": "locale_adaptation",
+  "interface_l4": "desktop_mount",
+  "channels": [
+    "amazon",
+    "shopify",
+    "tiktok_shop"
+  ],
+  "markets": "*",
+  "fixture_ref": "SYN0000101",
+  "clause_prefix": "SKL-QUADLOC",
+  "name_zh": "英德法日四语种母语级本土化改写",
+  "name_en": "Quad-Locale Native Listing Rewrite (EN/DE/FR/JA)",
+  "summary_zh": "先锁定商品核心参数与强制术语真值表，再按英、德、法、日四站点买家真实搜词习惯、计量单位与文化礼仪完成母语级改写与风险标黄，杜绝生硬直译与跨语种参数漂移。",
+  "summary_en": "Locks product facts and mandatory glossary terms first, then rewrites listings natively for English, German, French, and Japanese shopper search habits, units, and cultural norms.",
+  "graph": {
+    "l2_zh": "多语种本土化表达与站点适配",
+    "l2_en": "Multilingual Localization & Marketplace Adaptation",
+    "l3_zh": "英德法日母语语境与度量衡一致性改写",
+    "l3_en": "EN/DE/FR/JP Native Phrasing & Unit Parity Rewrite",
+    "l4_zh": "四语种本土化商品文案只读草案",
+    "l4_en": "Read-only four-locale native listing draft"
+  },
+  "not_done_zh": "不直接将多语种草稿覆盖上线至各站点后台，不替代当地执业律师或母语审校终签，不替产品新增未经目标站点核实的法规宣称或认证编号。",
+  "not_done_en": "Does not push localized drafts live to marketplace backends, does not replace legal counsel or native-speaker final sign-off, and does not add unverified regulatory claims or certifications.",
+  "delivery": {
+    "seat_id": "AGT-028",
+    "duty_slot_ids": [],
+    "knowledge_evidence_tier": "K3",
+    "half_life_days": 180,
+    "required_calculators": [
+      "listing_compliance_threshold"
+    ]
+  },
+  "_internal_trace_meta": {
+    "store_id": "ST-063",
+    "ssl_id": "SSL-63",
+    "wp_id": "WP-ST-063",
+    "soul_capability_ids": [
+      "D04-08",
+      "D04-09",
+      "D06-02",
+      "D06-06"
+    ],
+    "batch": "batch2a",
+    "blueprint_id": "S2-2.3"
+  }
+}

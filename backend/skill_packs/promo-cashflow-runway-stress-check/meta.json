@@ -1,0 +1,60 @@
+{
+  "slug": "promo-cashflow-runway-stress-check",
+  "asset_kind": "skill",
+  "pinned_version": "1.0.0",
+  "capability_standard_version": "1.2.0",
+  "engine_interface_version": "skill-cv-v1",
+  "sanbao_bucket": "扩展",
+  "permission_tier": "read_only",
+  "automation_slot": false,
+  "billing_mode": "included_with_workspace",
+  "unit_price_credits": 0,
+  "min_plan_tier": "pro_plus",
+  "static_supply_state": "preparing",
+  "biz_domain_id": 7,
+  "problem_family": "supply_compliance",
+  "interface_l4": "desktop_mount",
+  "channels": [
+    "amazon",
+    "shopify",
+    "tiktok_shop"
+  ],
+  "markets": "*",
+  "fixture_ref": "SYN0000101",
+  "clause_prefix": "SKL-CASHRUN",
+  "name_zh": "大促备货账期与现金流安全垫压力核算",
+  "name_en": "Peak-Season Inventory Payment Terms & Cashflow Runway Stress Check",
+  "summary_zh": "严格隔离刚性合同支出与弹性预期回款，围绕采购定金尾款、在途占款与平台滚动预留金搭建大促现金流排期框架；采购段衔接阶梯报价核算器，跨周三档压力精确缺口明确待专用压力算子挂载后输出。",
+  "summary_en": "Separates rigid contractual outflows from elastic expected inflows across peak-season inventory staging, transit lag, and platform reserves; links PO segments to the tiered procurement calculator while honestly deferring exact weekly deficit calculations across three stress scenarios until a dedicated cashflow stress operator is mounted.",
+  "graph": {
+    "l2_zh": "营运资金安全与大促流动性风控",
+    "l2_en": "Working Capital Safety & Peak-Season Liquidity Control",
+    "l3_zh": "备货账期错位、刚性弹性隔离与三档压力框架",
+    "l3_en": "Staging Terms Mismatch, Rigid/Elastic Isolation & 3-Scenario Stress",
+    "l4_zh": "大促现金流安全垫压力核查单",
+    "l4_en": "Read-only peak-season cashflow runway stress check"
+  },
+  "not_done_zh": "不执行银行付款、贷款申请、锁汇签约或冻结采购单，不在专用现金流压力核算器尚未挂载前心算跨周余额或精确周次缺口，不将未落袋弹性回款直接抵扣刚性到期支出。",
+  "not_done_en": "Does not execute payments, loans, FX hedges, or PO freezes; does not mentally compute weekly cash balances or deficit weeks before a dedicated cashflow stress operator is mounted; does not offset rigid due outflows with unconfirmed elastic inflows.",
+  "delivery": {
+    "seat_id": "AGT-041",
+    "duty_slot_ids": [],
+    "knowledge_evidence_tier": "K2",
+    "half_life_days": 90,
+    "required_calculators": [
+      "tiered_1688_procurement_quote"
+    ]
+  },
+  "_internal_trace_meta": {
+    "store_id": "ST-088",
+    "ssl_id": "SSL-88",
+    "wp_id": "WP-ST-088",
+    "soul_capability_ids": [
+      "D01-09",
+      "D04-11",
+      "D09-03"
+    ],
+    "batch": "batch2b",
+    "blueprint_id": "S2-6.4"
+  }
+}

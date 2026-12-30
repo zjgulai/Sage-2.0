@@ -1,0 +1,61 @@
+{
+  "slug": "category-size-concentration-check",
+  "asset_kind": "skill",
+  "pinned_version": "1.0.0",
+  "capability_standard_version": "1.2.0",
+  "engine_interface_version": "skill-cv-v1",
+  "sanbao_bucket": "扩展",
+  "permission_tier": "read_only",
+  "automation_slot": false,
+  "billing_mode": "included_with_workspace",
+  "unit_price_credits": 0,
+  "min_plan_tier": "pro",
+  "static_supply_state": "preparing",
+  "biz_domain_id": 2,
+  "problem_family": "opportunity_discovery",
+  "interface_l4": "desktop_mount",
+  "channels": [
+    "amazon",
+    "shopify",
+    "tiktok_shop"
+  ],
+  "markets": "*",
+  "fixture_ref": "SYN0000101",
+  "clause_prefix": "SKL-CATCONC",
+  "name_zh": "类目容量与头部集中度评估",
+  "name_en": "Category Size & Concentration Check",
+  "summary_zh": "在选品立项前对目标跨境类目执行双轨容量估算、常态与节庆双口径趋势校准、头部品牌集中度诊断与供需缺口评估，产出进入、细分切入或观望放弃三档只读结论及待补查证据清单。",
+  "summary_en": "Evaluates target cross-border category market capacity, baseline vs. seasonal trend shifts, top-brand concentration, and supply-demand gaps before product commitment, delivering read-only go, niche-entry, or hold recommendations.",
+  "graph": {
+    "l2_zh": "新品机会发现与市场容量评估",
+    "l2_en": "New Product Opportunity & Market Sizing",
+    "l3_zh": "类目体量与头部集中度核算",
+    "l3_en": "Category Volume & Top-Seller Concentration Check",
+    "l4_zh": "类目容量与集中度只读评估卡",
+    "l4_en": "Read-only category size & concentration card"
+  },
+  "not_done_zh": "不执行任何外部平台数据自动抓取，不代替人工审批立项与下单备货，不在缺少销售成本、认证周期或真实月份销量数据时编造市场容量或保本指标，也不直接修改店铺、广告或供应链系统。",
+  "not_done_en": "Does not scrape external marketplaces, approve product launches or inventory orders, fabricate market sizes or breakeven metrics when inputs are missing, or write to store, ad, or supply-chain systems.",
+  "delivery": {
+    "seat_id": "AGT-007",
+    "duty_slot_ids": [],
+    "knowledge_evidence_tier": "K3",
+    "half_life_days": 180,
+    "required_calculators": [
+      "gross_margin_breakeven_roas"
+    ]
+  },
+  "_internal_trace_meta": {
+    "store_id": "ST-055",
+    "ssl_id": "SSL-55",
+    "wp_id": "WP-ST-055",
+    "soul_capability_ids": [
+      "D04-06",
+      "D06-01",
+      "D06-11",
+      "D01-06"
+    ],
+    "batch": "batch2a",
+    "blueprint_id": "S2-1.1"
+  }
+}

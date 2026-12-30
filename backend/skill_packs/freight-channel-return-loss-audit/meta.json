@@ -1,0 +1,61 @@
+{
+  "slug": "freight-channel-return-loss-audit",
+  "asset_kind": "skill",
+  "pinned_version": "1.0.0",
+  "capability_standard_version": "1.2.0",
+  "engine_interface_version": "skill-cv-v1",
+  "sanbao_bucket": "扩展",
+  "permission_tier": "read_only",
+  "automation_slot": false,
+  "billing_mode": "included_with_workspace",
+  "unit_price_credits": 0,
+  "min_plan_tier": "pro_plus",
+  "static_supply_state": "preparing",
+  "biz_domain_id": 3,
+  "problem_family": "supply_compliance",
+  "interface_l4": "desktop_mount",
+  "channels": [
+    "amazon",
+    "shopify",
+    "tiktok_shop"
+  ],
+  "markets": "*",
+  "fixture_ref": "SYN0000101",
+  "clause_prefix": "SKL-FRTRET",
+  "name_zh": "跨境头程海空运渠道比选与尾程履约退货损耗诊断",
+  "name_en": "First-Leg Ocean/Air Freight Channel Comparison & Return Write-Off Audit",
+  "summary_zh": "统筹进存销三段物流成本与海空运渠道比选，调用确定性核算器核检头程计费重抛重与外箱尺寸跳档门槛，并按互斥、去重与汇率拒算铁律开展退货损耗诊断（诚实标明逆向汇总专算子尚未挂载）。",
+  "summary_en": "Compares ocean vs air first-leg channels across total landed and holding cost, routes dimensional weight and box-tier threshold checks to deterministic calculators, and audits return write-off rules with explicit disclosure that a dedicated reverse-logistics aggregation operator is not yet mounted.",
+  "graph": {
+    "l2_zh": "跨境物流通道与逆向履约降本",
+    "l2_en": "Cross-Border Freight Channels & Reverse Logistics Control",
+    "l3_zh": "头程抛重比选、应急空运门控与退货损耗诊断",
+    "l3_en": "First-Leg Dim-Weight Routing, Emergency Air Gate & Return Loss Audit",
+    "l4_zh": "头程渠道与退货损耗只读诊断报告",
+    "l4_en": "Read-only freight channel and return write-off audit"
+  },
+  "not_done_zh": "不向货代下单订舱、不触发自动空运审批或销毁工单，不在逆向退货专用汇总算子尚未挂载时心算净退货损失或年化损耗金额，不以过期汇率表估算外币物流成本。",
+  "not_done_en": "Does not book freight forwarders, approve emergency air shipments, or trigger disposal orders; does not mentally compute net return losses before a dedicated reverse-logistics operator is mounted; does not use stale FX tables.",
+  "delivery": {
+    "seat_id": "AGT-019",
+    "duty_slot_ids": [],
+    "knowledge_evidence_tier": "K2",
+    "half_life_days": 90,
+    "required_calculators": [
+      "first_leg_dimensional_freight",
+      "listing_compliance_threshold"
+    ]
+  },
+  "_internal_trace_meta": {
+    "store_id": "ST-089",
+    "ssl_id": "SSL-89",
+    "wp_id": "WP-ST-089",
+    "soul_capability_ids": [
+      "D04-11",
+      "D09-03",
+      "D06-02"
+    ],
+    "batch": "batch2b",
+    "blueprint_id": "S2-6.5"
+  }
+}

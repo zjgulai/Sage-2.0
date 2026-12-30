@@ -1,0 +1,58 @@
+{
+  "slug": "privacy-tax-customs-access-check",
+  "asset_kind": "skill",
+  "pinned_version": "1.0.0",
+  "capability_standard_version": "1.2.0",
+  "engine_interface_version": "skill-cv-v1",
+  "sanbao_bucket": "扩展",
+  "permission_tier": "read_only",
+  "automation_slot": false,
+  "billing_mode": "included_with_workspace",
+  "unit_price_credits": 0,
+  "min_plan_tier": "pro_plus",
+  "static_supply_state": "preparing",
+  "biz_domain_id": 7,
+  "problem_family": "supply_compliance",
+  "interface_l4": "desktop_mount",
+  "channels": [
+    "amazon",
+    "shopify",
+    "tiktok_shop"
+  ],
+  "markets": "*",
+  "fixture_ref": "SYN0000101",
+  "clause_prefix": "SKL-TAXPRIV",
+  "name_zh": "欧美跨境隐私条款与目的国税务海关准入风险自检",
+  "name_en": "US/EU Privacy Policy, Destination Tax & Customs Access Risk Self-Check",
+  "summary_zh": "面向欧美独立站及多渠道跨境商品，协同排查数据隐私同意与删除查询请求流程、目的国增值税注册门槛与开票主体供应地一致性、以及海关编码材质描述与原产地单证完备度，标明非税务法律意见及税费算子未挂载边界。",
+  "summary_en": "Co-audits US/EU privacy consent defaults and data subject request workflows, destination VAT registration thresholds and invoicing place-of-supply alignment, and customs classification descriptions and origin dossiers, explicitly flagging non-advisory limits and unmounted tax calculators.",
+  "graph": {
+    "l2_zh": "跨境隐私税务与海关准入风险协同审查",
+    "l2_en": "Cross-Border Privacy, Tax & Customs Risk Review",
+    "l3_zh": "隐私同意税务主体与清关单证三轴自检",
+    "l3_en": "Three-Axis Privacy, Tax Entity & Customs Self-Check",
+    "l4_zh": "欧美隐私税务海关只读风险卡",
+    "l4_en": "Read-only privacy, tax & customs risk card"
+  },
+  "not_done_zh": "不构成正式税务筹划、报关裁定或法律意见，不在专项税费核算算子未挂载前心算增值税、关税或清关罚金金额，不代为向税局或海关申报，不替用户直接修改独立站隐私弹窗代码。",
+  "not_done_en": "Does not constitute formal tax advice, customs binding rulings, or legal opinions, does not compute VAT or duty amounts without a mounted tax calculator, does not file returns, and does not edit live site privacy banners.",
+  "delivery": {
+    "seat_id": "AGT-042",
+    "duty_slot_ids": [],
+    "knowledge_evidence_tier": "K1",
+    "half_life_days": 90,
+    "required_calculators": []
+  },
+  "_internal_trace_meta": {
+    "store_id": "ST-084",
+    "ssl_id": "SSL-84",
+    "wp_id": "WP-ST-084",
+    "soul_capability_ids": [
+      "D04-08",
+      "D07-01",
+      "D09-10"
+    ],
+    "batch": "batch2b",
+    "blueprint_id": "S2-5.6"
+  }
+}

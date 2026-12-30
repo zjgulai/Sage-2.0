@@ -1,0 +1,60 @@
+{
+  "slug": "product-cert-label-dossier-checklist",
+  "asset_kind": "skill",
+  "pinned_version": "1.0.0",
+  "capability_standard_version": "1.2.0",
+  "engine_interface_version": "skill-cv-v1",
+  "sanbao_bucket": "扩展",
+  "permission_tier": "read_only",
+  "automation_slot": false,
+  "billing_mode": "included_with_workspace",
+  "unit_price_credits": 0,
+  "min_plan_tier": "pro_plus",
+  "static_supply_state": "preparing",
+  "biz_domain_id": 7,
+  "problem_family": "supply_compliance",
+  "interface_l4": "desktop_mount",
+  "channels": [
+    "amazon",
+    "shopify",
+    "tiktok_shop"
+  ],
+  "markets": "*",
+  "fixture_ref": "SYN0000101",
+  "clause_prefix": "SKL-CERTDOS",
+  "name_zh": "儿童与食品接触及电子电器物理准入认证标签技术文档清单",
+  "name_en": "Children, Food-Contact & Electronics Certification and Label Dossier Checklist",
+  "summary_zh": "针对儿童玩具与学具、食品接触器具和带电电子电器等物理准入品类，系统核查强制认证与实验室检测报告、欧盟符合性声明、实物铭牌警示语、溯源批号以及申请主体型号一致性，输出三态对账与补件清单。",
+  "summary_en": "Audits mandatory certification and lab test dossiers, EU declarations of conformity, physical markings, warning labels, traceability batch codes, and applicant-model alignment for children's products, food-contact items, and electronics.",
+  "graph": {
+    "l2_zh": "商品物理准入认证与标签档案治理",
+    "l2_en": "Physical Product Certification & Label Dossier Governance",
+    "l3_zh": "儿童食品接触与电子电器文档对账清单",
+    "l3_en": "Children, Food-Contact & Electronics Dossier Reconciliation",
+    "l4_zh": "物理准入认证标签只读对账补件单",
+    "l4_en": "Read-only certification and label reconciliation sheet"
+  },
+  "not_done_zh": "不开展店铺标题或卖点文案润色审查，不替代认可实验室出具实测报告，不签发或伪造符合性声明与认证编号，不替供应商担保实物与送检样完全一致，也不自动向监管或平台上传档案。",
+  "not_done_en": "Does not review storefront copywriting rules, does not replace accredited lab testing, does not sign or fabricate conformity certificates, does not guarantee mass-production equivalence, and does not upload dossiers.",
+  "delivery": {
+    "seat_id": "AGT-044",
+    "duty_slot_ids": [],
+    "knowledge_evidence_tier": "K1",
+    "half_life_days": 90,
+    "required_calculators": [
+      "listing_compliance_threshold"
+    ]
+  },
+  "_internal_trace_meta": {
+    "store_id": "ST-081",
+    "ssl_id": "SSL-81",
+    "wp_id": "WP-ST-081",
+    "soul_capability_ids": [
+      "D04-08",
+      "D04-07",
+      "D07-01"
+    ],
+    "batch": "batch2b",
+    "blueprint_id": "S2-5.3"
+  }
+}

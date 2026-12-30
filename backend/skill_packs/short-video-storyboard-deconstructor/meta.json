@@ -1,0 +1,59 @@
+{
+  "slug": "short-video-storyboard-deconstructor",
+  "asset_kind": "skill",
+  "pinned_version": "1.0.0",
+  "capability_standard_version": "1.2.0",
+  "engine_interface_version": "skill-cv-v1",
+  "sanbao_bucket": "扩展",
+  "permission_tier": "read_only",
+  "automation_slot": false,
+  "billing_mode": "included_with_workspace",
+  "unit_price_credits": 0,
+  "min_plan_tier": "pro",
+  "static_supply_state": "preparing",
+  "biz_domain_id": 5,
+  "problem_family": "video_creative",
+  "interface_l4": "desktop_mount",
+  "channels": [
+    "tiktok_shop",
+    "instagram",
+    "youtube",
+    "tiktok_ads"
+  ],
+  "markets": "*",
+  "fixture_ref": "SYN0000101",
+  "clause_prefix": "SKL-VIDSTORY",
+  "name_zh": "TikTok 与 Reels 爆款短视频分镜脚手架拆解",
+  "name_en": "Short-Video Viral Storyboard & Hook Teardown",
+  "summary_zh": "围绕开篇留人机制、分镜时间轴、购买意图与商品卖点映射、视觉保真要素及团队可复刻门槛，将爆款短视频拆解为可直接交由拍摄组落地的只读分镜脚手架与二次起量复盘提示。",
+  "summary_en": "Read-only teardown framework that converts viral short videos into shoot-ready storyboard scaffolds by clustering opening hooks, mapping buyer intent to concrete product features, auditing visual fidelity cues, and grading team replicability.",
+  "graph": {
+    "l2_zh": "爆款短视频内容拆解与脚本策划",
+    "l2_en": "Viral Short-Video Teardown & Script Planning",
+    "l3_zh": "钩子机制聚类与分镜脚手架复刻评估",
+    "l3_en": "Hook Mechanism Clustering & Storyboard Replicability Grading",
+    "l4_zh": "爆款短视频分镜脚手架只读拆解卡",
+    "l4_en": "Read-only short-video viral storyboard teardown card"
+  },
+  "not_done_zh": "不自动剪辑、渲染或发布成片，不抓取未授权账号私密数据，不复刻受版权保护的配乐与口播原稿，也不在缺乏真实播放曲线时虚构起量窗口或投放预算结论。",
+  "not_done_en": "Does not edit, render, or publish videos automatically, does not pull unauthorized private account data, does not clone copyrighted audio or verbatim scripts, and never fabricates second-wave timing or ad budget numbers without real playback curves.",
+  "delivery": {
+    "seat_id": "AGT-031",
+    "duty_slot_ids": [],
+    "knowledge_evidence_tier": "K3",
+    "half_life_days": 180,
+    "required_calculators": []
+  },
+  "_internal_trace_meta": {
+    "store_id": "ST-073",
+    "ssl_id": "SSL-73",
+    "wp_id": "WP-ST-073",
+    "soul_capability_ids": [
+      "D04-09",
+      "D06-06",
+      "D06-11"
+    ],
+    "batch": "batch2b",
+    "blueprint_id": "S2-4.1"
+  }
+}

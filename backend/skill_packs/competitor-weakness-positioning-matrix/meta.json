@@ -1,0 +1,58 @@
+{
+  "slug": "competitor-weakness-positioning-matrix",
+  "asset_kind": "skill",
+  "pinned_version": "1.0.0",
+  "capability_standard_version": "1.2.0",
+  "engine_interface_version": "skill-cv-v1",
+  "sanbao_bucket": "扩展",
+  "permission_tier": "read_only",
+  "automation_slot": false,
+  "billing_mode": "included_with_workspace",
+  "unit_price_credits": 0,
+  "min_plan_tier": "pro_plus",
+  "static_supply_state": "preparing",
+  "biz_domain_id": 2,
+  "problem_family": "opportunity_discovery",
+  "interface_l4": "desktop_mount",
+  "channels": [
+    "amazon",
+    "shopify",
+    "tiktok_shop"
+  ],
+  "markets": "*",
+  "fixture_ref": "SYN0000101",
+  "clause_prefix": "SKL-COMPWEAK",
+  "name_zh": "竞品弱点与差评卡位矩阵",
+  "name_en": "Competitor Weakness Positioning Matrix",
+  "summary_zh": "锁定 5 至 10 个核心对标竞品，采用统一主题口径与品牌内占比法开展多维评价对标，叠加搜索词差集与上新前置信号，产出三象限卡位矩阵及禁止推导的结论清单。",
+  "summary_en": "Benchmarks 5 to 10 core competitors using a unified attribute taxonomy and within-brand share normalization, layered with keyword gaps and launch-readiness signals to produce a positioning matrix and forbidden-conclusions list.",
+  "graph": {
+    "l2_zh": "消费者痛点洞察与差异化卡位",
+    "l2_en": "Customer Pain-Point Insight & Positioning",
+    "l3_zh": "竞品差评短板聚类与反证核对",
+    "l3_en": "Competitor Negative Review Clustering & Counter-Check",
+    "l4_zh": "竞品弱点与卡位优先级矩阵",
+    "l4_en": "Competitor weakness positioning matrix"
+  },
+  "not_done_zh": "不执行任何外部竞品评论与页面自动抓取，不对未达到最小样本量的属性强行排序或下结论，不直接替代研发完成结构改版或法务侵权判定，也不直接写入店铺与广告后台。",
+  "not_done_en": "Does not scrape competitor listings or reviews, force conclusions on under-sampled attributes, replace engineering redesign or legal IP review, or write changes to store or ad consoles.",
+  "delivery": {
+    "seat_id": "AGT-007",
+    "duty_slot_ids": [],
+    "knowledge_evidence_tier": "K3",
+    "half_life_days": 180,
+    "required_calculators": []
+  },
+  "_internal_trace_meta": {
+    "store_id": "ST-057",
+    "ssl_id": "SSL-57",
+    "wp_id": "WP-ST-057",
+    "soul_capability_ids": [
+      "D04-06",
+      "D04-09",
+      "D06-11"
+    ],
+    "batch": "batch2a",
+    "blueprint_id": "S2-1.3"
+  }
+}

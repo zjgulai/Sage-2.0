@@ -1,0 +1,58 @@
+{
+  "slug": "multi-site-safety-stock-reorder-alert",
+  "asset_kind": "skill",
+  "pinned_version": "1.0.0",
+  "capability_standard_version": "1.2.0",
+  "engine_interface_version": "skill-cv-v1",
+  "sanbao_bucket": "扩展",
+  "permission_tier": "read_only",
+  "automation_slot": false,
+  "billing_mode": "included_with_workspace",
+  "unit_price_credits": 0,
+  "min_plan_tier": "pro",
+  "static_supply_state": "preparing",
+  "biz_domain_id": 3,
+  "problem_family": "supply_compliance",
+  "interface_l4": "desktop_mount",
+  "channels": [
+    "amazon",
+    "shopify",
+    "tiktok_shop"
+  ],
+  "markets": "*",
+  "fixture_ref": "SYN0000101",
+  "clause_prefix": "SKL-SAFESTK",
+  "name_zh": "多站点安全库存与断货滞销补货预警决策",
+  "name_en": "Multi-Marketplace Safety Stock, Stockout & Slow-Mover Reorder Alert",
+  "summary_zh": "在专用安全库存与补货点核算算子挂载前，执行可售、在途、预留与不可售四态库龄分层，清洗断货失真期与大促脉冲，输出四档补货预警、跨站调拨优先级与缺参弃权回执。",
+  "summary_en": "Performs four-bucket inventory aging triage (fulfillable, inbound, reserved, unfulfillable), cleans stockout-distorted and promo-spike history, and produces four-tier reorder/transfer alerts with explicit disclosure that dedicated safety-stock/ROP arithmetic operators are not yet mounted.",
+  "graph": {
+    "l2_zh": "多站点库存健康与补货风控",
+    "l2_en": "Multi-Site Inventory Health & Reorder Risk Control",
+    "l3_zh": "库龄分层、交期波动识别与断货滞销预警",
+    "l3_en": "Aging Triage, Lead-Time Drift & Stockout/Slow-Mover Alerting",
+    "l4_zh": "多站点库存预警与调拨建议卡",
+    "l4_en": "Read-only multi-site stock alert and transfer guidance card"
+  },
+  "not_done_zh": "不直接向仓储系统写入再订货点或创建采购补货单，不在专用算子未挂载时心算安全库存件数、再订货点或订货批量，不以断货期与大促尖峰直接外推日常补货基线。",
+  "not_done_en": "Does not write live reorder points or create purchase orders in WMS/ERP; does not mentally compute safety stock, ROP, or order quantities while dedicated operators remain unmounted; does not project baseline demand from stockout or promo-spike periods.",
+  "delivery": {
+    "seat_id": "AGT-016",
+    "duty_slot_ids": [],
+    "knowledge_evidence_tier": "K2",
+    "half_life_days": 90,
+    "required_calculators": []
+  },
+  "_internal_trace_meta": {
+    "store_id": "ST-086",
+    "ssl_id": "SSL-86",
+    "wp_id": "WP-ST-086",
+    "soul_capability_ids": [
+      "D04-11",
+      "D06-02",
+      "D09-02"
+    ],
+    "batch": "batch2b",
+    "blueprint_id": "S2-6.2"
+  }
+}

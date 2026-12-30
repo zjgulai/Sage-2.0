@@ -1,0 +1,62 @@
+{
+  "slug": "video-hook-fatigue-scorecard",
+  "asset_kind": "skill",
+  "pinned_version": "1.0.0",
+  "capability_standard_version": "1.2.0",
+  "engine_interface_version": "skill-cv-v1",
+  "sanbao_bucket": "扩展",
+  "permission_tier": "read_only",
+  "automation_slot": false,
+  "billing_mode": "included_with_workspace",
+  "unit_price_credits": 0,
+  "min_plan_tier": "pro_plus",
+  "static_supply_state": "preparing",
+  "biz_domain_id": 5,
+  "problem_family": "video_creative",
+  "interface_l4": "desktop_mount",
+  "channels": [
+    "tiktok_shop",
+    "tiktok_ads",
+    "meta_ads",
+    "youtube"
+  ],
+  "markets": "*",
+  "fixture_ref": "SYN0000101",
+  "clause_prefix": "SKL-HOOKFATG",
+  "name_zh": "广告视频前 3 秒钩子与素材衰减评分",
+  "name_en": "Video Ad First-3-Second Hook and Creative Fatigue Scorecard",
+  "summary_zh": "拆解短视频广告前 3 秒留人钩子、电商商品保真度、中段情绪方向与转化引导时机，结合真实时序指标评估生命周期与轮换优先级；缺时序曲线时仅作结构评估，不虚构衰减阈值。",
+  "summary_en": "Read-only scorecard evaluating short-video ad opening hooks, product visual fidelity, emotional arc direction, call-to-action timing, and lifecycle rotation cues; strictly limits output to structural review when real time-series curves are absent.",
+  "graph": {
+    "l2_zh": "短视频广告素材效率与疲劳监测",
+    "l2_en": "Video Ad Creative Efficiency & Fatigue Tracking",
+    "l3_zh": "前三秒完播钩子与频次点击衰减评估",
+    "l3_en": "Three-Second Hook Hold & Frequency Decay Scoring",
+    "l4_zh": "视频钩子与素材衰减只读评分卡",
+    "l4_en": "Read-only video hook & creative fatigue scorecard"
+  },
+  "not_done_zh": "不自动上传、停投或替换在线视频素材，不建议惊悚夸大或违背落地页参数的钩子文案，在缺乏真实时序曲线时绝不虚构疲劳衰减阈值或退役天数。",
+  "not_done_en": "Does not upload, pause, or swap live video creatives, does not recommend deceptive or alarmist hooks inconsistent with product pages, and never fabricates decay thresholds or retirement timelines without real time-series curves.",
+  "delivery": {
+    "seat_id": "AGT-031",
+    "duty_slot_ids": [],
+    "knowledge_evidence_tier": "K3",
+    "half_life_days": 180,
+    "required_calculators": [
+      "gross_margin_breakeven_roas"
+    ]
+  },
+  "_internal_trace_meta": {
+    "store_id": "ST-069",
+    "ssl_id": "SSL-69",
+    "wp_id": "WP-ST-069",
+    "soul_capability_ids": [
+      "D04-09",
+      "D04-12",
+      "D02-01",
+      "D09-02"
+    ],
+    "batch": "batch2a",
+    "blueprint_id": "S2-3.3"
+  }
+}

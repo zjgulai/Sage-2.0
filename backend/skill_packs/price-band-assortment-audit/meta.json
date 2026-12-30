@@ -1,0 +1,61 @@
+{
+  "slug": "price-band-assortment-audit",
+  "asset_kind": "skill",
+  "pinned_version": "1.0.0",
+  "capability_standard_version": "1.2.0",
+  "engine_interface_version": "skill-cv-v1",
+  "sanbao_bucket": "扩展",
+  "permission_tier": "read_only",
+  "automation_slot": false,
+  "billing_mode": "included_with_workspace",
+  "unit_price_credits": 0,
+  "min_plan_tier": "pro_plus",
+  "static_supply_state": "preparing",
+  "biz_domain_id": 2,
+  "problem_family": "opportunity_discovery",
+  "interface_l4": "desktop_mount",
+  "channels": [
+    "amazon",
+    "shopify",
+    "tiktok_shop"
+  ],
+  "markets": "*",
+  "fixture_ref": "SYN0000101",
+  "clause_prefix": "SKL-PRCBAND",
+  "name_zh": "价格带与产品组合布局诊断",
+  "name_en": "Price Band & Assortment Audit",
+  "summary_zh": "横向排布自家与竞品价格带空档与配置倒挂，结合评价价格感知与弹性反内生纪律，评估新品替代互食风险与捆绑组合策略，输出引流、利润、组合与拟淘汰四类组合调整建议。",
+  "summary_en": "Maps own and competitor price bands to spot gaps and inverted value tiers, incorporates review price-perception signals and cannibalization checks, and delivers read-only traffic, core-profit, bundle, and sunset assortment guidance.",
+  "graph": {
+    "l2_zh": "产品线组合与价格带规划",
+    "l2_en": "Assortment Architecture & Price-Band Planning",
+    "l3_zh": "价格区间角色分工与毛利结构拆解",
+    "l3_en": "Price-Band Role Division & Margin Breakdown",
+    "l4_zh": "价格带与组合布局只读诊断表",
+    "l4_en": "Read-only price-band assortment audit sheet"
+  },
+  "not_done_zh": "不执行线上商品自动改价或促销提交，不在缺少采购成本、履约费或老品库存水位数据时编造毛利与清仓折损结论，也不代替经营例会批准新品定价或旧款退市方案。",
+  "not_done_en": "Does not auto-reprice live listings or submit promotions, fabricate margins or liquidation losses without cost and inventory inputs, or replace management sign-off for pricing and sunset decisions.",
+  "delivery": {
+    "seat_id": "AGT-008",
+    "duty_slot_ids": [],
+    "knowledge_evidence_tier": "K3",
+    "half_life_days": 180,
+    "required_calculators": [
+      "gross_margin_breakeven_roas"
+    ]
+  },
+  "_internal_trace_meta": {
+    "store_id": "ST-059",
+    "ssl_id": "SSL-59",
+    "wp_id": "WP-ST-059",
+    "soul_capability_ids": [
+      "D04-10",
+      "D04-06",
+      "D01-09",
+      "D01-10"
+    ],
+    "batch": "batch2a",
+    "blueprint_id": "S2-1.5"
+  }
+}

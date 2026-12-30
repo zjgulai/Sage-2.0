@@ -1,0 +1,61 @@
+{
+  "slug": "ai-shopping-assistant-intent-fit",
+  "asset_kind": "skill",
+  "pinned_version": "1.0.0",
+  "capability_standard_version": "1.2.0",
+  "engine_interface_version": "skill-cv-v1",
+  "sanbao_bucket": "扩展",
+  "permission_tier": "read_only",
+  "automation_slot": false,
+  "billing_mode": "included_with_workspace",
+  "unit_price_credits": 0,
+  "min_plan_tier": "pro",
+  "static_supply_state": "preparing",
+  "biz_domain_id": 4,
+  "problem_family": "locale_adaptation",
+  "interface_l4": "desktop_mount",
+  "channels": [
+    "amazon",
+    "shopify",
+    "tiktok_shop"
+  ],
+  "markets": "*",
+  "fixture_ref": "SYN0000101",
+  "clause_prefix": "SKL-SHOPINT",
+  "name_zh": "平台 AI 导购语义意图适配体检",
+  "name_en": "AI Shopping Assistant Intent Fit Audit",
+  "summary_zh": "用真实口语购物提问建题库，诊断商品标题、五点卖点、结构化属性与后台检索槽位是否完整回应平台智能导购与常识意图匹配引擎的引用诉求，输出只读缺口清单与改写建议。",
+  "summary_en": "Builds a natural-language shopper question bank and audits titles, bullet points, structured attributes, and search slots for alignment with platform conversational shopping assistants.",
+  "graph": {
+    "l2_zh": "渠道商品详情页转化与语义适配",
+    "l2_en": "Marketplace Listing Conversion & Semantic Fit",
+    "l3_zh": "自然导购提问与结构化属性对齐体检",
+    "l3_en": "Conversational Query & Structured Attribute Alignment",
+    "l4_zh": "智能导购意图适配只读体检单",
+    "l4_en": "Read-only shopping assistant intent-fit audit"
+  },
+  "not_done_zh": "不直接修改电商平台后台商品属性或标题，不承诺平台智能导购推荐位次，不替商品编造缺失认证、材质或实测参数，不做合规最终放行裁决。",
+  "not_done_en": "Does not edit live marketplace attributes or titles, does not guarantee assistant placement, does not fabricate missing specs or certifications, and does not issue final compliance clearance.",
+  "delivery": {
+    "seat_id": "AGT-022",
+    "duty_slot_ids": [],
+    "knowledge_evidence_tier": "K3",
+    "half_life_days": 180,
+    "required_calculators": [
+      "listing_compliance_threshold"
+    ]
+  },
+  "_internal_trace_meta": {
+    "store_id": "ST-061",
+    "ssl_id": "SSL-61",
+    "wp_id": "WP-ST-061",
+    "soul_capability_ids": [
+      "D04-09",
+      "D04-13",
+      "D06-09",
+      "D06-11"
+    ],
+    "batch": "batch2a",
+    "blueprint_id": "S2-2.1"
+  }
+}

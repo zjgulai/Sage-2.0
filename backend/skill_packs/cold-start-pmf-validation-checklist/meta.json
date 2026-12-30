@@ -1,0 +1,61 @@
+{
+  "slug": "cold-start-pmf-validation-checklist",
+  "asset_kind": "skill",
+  "pinned_version": "1.0.0",
+  "capability_standard_version": "1.2.0",
+  "engine_interface_version": "skill-cv-v1",
+  "sanbao_bucket": "扩展",
+  "permission_tier": "read_only",
+  "automation_slot": false,
+  "billing_mode": "included_with_workspace",
+  "unit_price_credits": 0,
+  "min_plan_tier": "pro_plus",
+  "static_supply_state": "preparing",
+  "biz_domain_id": 2,
+  "problem_family": "opportunity_discovery",
+  "interface_l4": "desktop_mount",
+  "channels": [
+    "amazon",
+    "shopify",
+    "tiktok_shop"
+  ],
+  "markets": "*",
+  "fixture_ref": "SYN0000101",
+  "clause_prefix": "SKL-COLDPMF",
+  "name_zh": "新品冷启动小步市场验证清单",
+  "name_en": "Cold-Start PMF Validation Checklist",
+  "summary_zh": "在新品小批量试卖前后执行五维开卖准入门控、无历史市场双风险校验、预算翻倍边际稀释警示与分段序列复核，输出加单扩量、改版复测或限损下架三选一验证结论。",
+  "summary_en": "Runs a five-gate launch readiness review, zero-history demand risk checks, diminishing-return budget cautions, and staged trial checkpoints for new products, delivering scale, iterate-and-retest, or stop-loss exit guidance.",
+  "graph": {
+    "l2_zh": "新品冷启动与早期市场验证",
+    "l2_en": "New Launch Cold-Start & Early Market Validation",
+    "l3_zh": "小步测试里程碑与止损放量门槛核对",
+    "l3_en": "Pilot Milestone & Go/No-Go Threshold Check",
+    "l4_zh": "新品冷启动验证只读清单",
+    "l4_en": "Read-only cold-start validation checklist"
+  },
+  "not_done_zh": "不代替质量负责人特批放行未通过的测试项目，不自动下达加单采购或广告放量指令，不在缺少成本、退货损耗或最小观测样本时编造转化结论与保本阈值，也不写入外部系统。",
+  "not_done_en": "Does not waive failed test gates, auto-place restock orders or scale ad spend, invent conversion outcomes or breakeven metrics without cost and sample inputs, or write to external systems.",
+  "delivery": {
+    "seat_id": "AGT-013",
+    "duty_slot_ids": [],
+    "knowledge_evidence_tier": "K3",
+    "half_life_days": 180,
+    "required_calculators": [
+      "gross_margin_breakeven_roas"
+    ]
+  },
+  "_internal_trace_meta": {
+    "store_id": "ST-060",
+    "ssl_id": "SSL-60",
+    "wp_id": "WP-ST-060",
+    "soul_capability_ids": [
+      "D04-07",
+      "D03-08",
+      "D09-02",
+      "D09-04"
+    ],
+    "batch": "batch2a",
+    "blueprint_id": "S2-1.6"
+  }
+}

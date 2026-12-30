@@ -1,0 +1,60 @@
+{
+  "slug": "supplier-quote-comparison-moq-check",
+  "asset_kind": "skill",
+  "pinned_version": "1.0.0",
+  "capability_standard_version": "1.2.0",
+  "engine_interface_version": "skill-cv-v1",
+  "sanbao_bucket": "扩展",
+  "permission_tier": "read_only",
+  "automation_slot": false,
+  "billing_mode": "included_with_workspace",
+  "unit_price_credits": 0,
+  "min_plan_tier": "pro_plus",
+  "static_supply_state": "preparing",
+  "biz_domain_id": 3,
+  "problem_family": "supply_compliance",
+  "interface_l4": "desktop_mount",
+  "channels": [
+    "amazon",
+    "shopify",
+    "tiktok_shop"
+  ],
+  "markets": "*",
+  "fixture_ref": "SYN0000101",
+  "clause_prefix": "SKL-SUPQUOTE",
+  "name_zh": "国内供应链与代工供应商综合比价及起订量谈判核查卡",
+  "name_en": "OEM Supplier Tiered Quote Comparison & MOQ Negotiation Check Card",
+  "summary_zh": "归一化多家工厂的阶梯单价、起订量、开模打样费、国内运费、税点包材、交期与账期条款，调用确定性阶梯采购报价核算器核检低于起订量报错边界，并输出准入合规与谈判要点清单。",
+  "summary_en": "Normalizes multi-factory tiered pricing, MOQ, tooling fees, domestic freight, tax/packaging terms, lead times, and payment cycles; enforces deterministic tiered procurement calculator checks (blocking sub-MOQ quotes) and outputs negotiation and onboarding checklists.",
+  "graph": {
+    "l2_zh": "供应商寻源比价与采购风控",
+    "l2_en": "Supplier Sourcing Comparison & Procurement Risk Control",
+    "l3_zh": "多厂阶梯报价归一化、起订量与账期核查",
+    "l3_en": "Multi-Factory Tiered Quote Normalization, MOQ & Terms Check",
+    "l4_zh": "供应商综合比价与谈判核查卡",
+    "l4_en": "Read-only supplier quote comparison and MOQ check card"
+  },
+  "not_done_zh": "不直接向供应商发送询盘或下单签合同，不在采购量低于起订量时强行推算低阶梯单价，不替代现场验厂与法定检测报告，不由对话侧口算综合采购总额或账期折算金额。",
+  "not_done_en": "Does not send live RFQs, execute POs, or sign contracts; does not force-price orders below MOQ thresholds; does not substitute for onsite audits or accredited lab tests; does not mentally compute total procurement spend or financing terms.",
+  "delivery": {
+    "seat_id": "AGT-014",
+    "duty_slot_ids": [],
+    "knowledge_evidence_tier": "K2",
+    "half_life_days": 90,
+    "required_calculators": [
+      "tiered_1688_procurement_quote"
+    ]
+  },
+  "_internal_trace_meta": {
+    "store_id": "ST-087",
+    "ssl_id": "SSL-87",
+    "wp_id": "WP-ST-087",
+    "soul_capability_ids": [
+      "D04-07",
+      "D04-10",
+      "D04-11"
+    ],
+    "batch": "batch2b",
+    "blueprint_id": "S2-6.3"
+  }
+}

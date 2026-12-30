@@ -1,0 +1,40 @@
+{
+  "schema_version": "1.0",
+  "skill_id": "hero-image-click-hierarchy-brief",
+  "permission_tier": "read_only",
+  "write_risk_level": "WR-L0",
+  "dimensions": [
+    {
+      "id": "DIM-1",
+      "name_zh": "同屏缩略图吸睛反差",
+      "weight": 25,
+      "pass_criteria": "明确对比至少 3 条同屏竞品雷同点，并给出视角、明暗层次或构图上的差异破局方案",
+      "warn_criteria": "提出基础美化方向，但未对照同屏竞品说明差异在哪里",
+      "block_criteria": "照搬同屏最常见平视角度和单调配色，毫无缩略图辨识度"
+    },
+    {
+      "id": "DIM-2",
+      "name_zh": "1 秒内品类与差异可读性",
+      "weight": 30,
+      "pass_criteria": "首图与前三张副图各司其职，核心差异对应具体画面证据，比例参照物真实清晰",
+      "warn_criteria": "主次层级基本合理，但副图单页承载过多卖点或缺少尺寸参照物",
+      "block_criteria": "信息堆砌成杂乱拼图、无法一眼看懂品类，或用抽象口号代替画面证据"
+    },
+    {
+      "id": "DIM-3",
+      "name_zh": "主体细节与材质质感",
+      "weight": 25,
+      "pass_criteria": "光线方向、焦距与色温规范清晰，能真实还原哑光/金属/纹理细节，且保持全套视觉一致",
+      "warn_criteria": "光线描述较泛化，未区分核心材质质感呈现要求",
+      "block_criteria": "画面指令诱导过度修图失真、颜色偏差严重或关键结构比例失调"
+    },
+    {
+      "id": "DIM-4",
+      "name_zh": "拍摄可执行与版本可追溯度",
+      "weight": 20,
+      "pass_criteria": "六槽位齐全、安全区明确、授权状态与产品外观版本号完整记录，设计团队可直接开拍",
+      "warn_criteria": "缺少次要道具限制或跨渠道裁切安全区说明",
+      "block_criteria": "缺少物理尺寸、未标注产品修订版本或忽略商用授权核查"
+    }
+  ]
+}

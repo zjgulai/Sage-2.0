@@ -1,0 +1,40 @@
+{
+  "schema_version": "1.0",
+  "skill_id": "bullet-aplus-conversion-stress-test",
+  "permission_tier": "read_only",
+  "write_risk_level": "WR-L0",
+  "dimensions": [
+    {
+      "id": "DIM-1",
+      "name_zh": "首屏价值主张清晰度",
+      "weight": 30,
+      "pass_criteria": "标题前段与首屏卖点在 3 秒扫读内讲清品类、核心差异与适用场景，无废话堆砌",
+      "warn_criteria": "核心品类清楚，但关键差异点被挤到标题尾段或五点后半部分",
+      "block_criteria": "标题前段被生僻词或空洞形容词占满，买家无法迅速判断为何选购本款"
+    },
+    {
+      "id": "DIM-2",
+      "name_zh": "证据支撑与可信度",
+      "weight": 25,
+      "pass_criteria": "每条核心卖点均具备结论—证据—消疑结构，参数口径前后一致且有可核实依据，兼顾即时转化与品牌信任",
+      "warn_criteria": "部分卖点仅有结论缺乏使用条件或结构证据，存在轻度重复表达",
+      "block_criteria": "大量空洞夸大表述、前后参数矛盾，或编造缺乏依据的检测/耐用数字"
+    },
+    {
+      "id": "DIM-3",
+      "name_zh": "手机端可读性与信息密度",
+      "weight": 25,
+      "pass_criteria": "五点长度适中且前置重点，图文详情按场景—对比—收口分段，小屏扫读无压迫感与字墙",
+      "warn_criteria": "个别模块文字偏密或副标题过长，小屏浏览需额外放大确认核心规格",
+      "block_criteria": "大段粘连文字、关键参数深埋页面底部或图内字号过小无法辨识"
+    },
+    {
+      "id": "DIM-4",
+      "name_zh": "对照测试设计严谨度",
+      "weight": 20,
+      "pass_criteria": "严格一次只改单一变量，锁定完整周期、核心观测指标、回滚条件与异常剔除规则",
+      "warn_criteria": "有测试顺序建议，但未写明避开大促/断货窗口或缺少提前停测条件",
+      "block_criteria": "建议一次性同时替换标题、五点与图文模块且不设对照基线"
+    }
+  ]
+}

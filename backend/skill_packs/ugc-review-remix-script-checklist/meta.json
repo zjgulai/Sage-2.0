@@ -1,0 +1,60 @@
+{
+  "slug": "ugc-review-remix-script-checklist",
+  "asset_kind": "skill",
+  "pinned_version": "1.0.0",
+  "capability_standard_version": "1.2.0",
+  "engine_interface_version": "skill-cv-v1",
+  "sanbao_bucket": "扩展",
+  "permission_tier": "read_only",
+  "automation_slot": false,
+  "billing_mode": "included_with_workspace",
+  "unit_price_credits": 0,
+  "min_plan_tier": "pro_plus",
+  "static_supply_state": "preparing",
+  "biz_domain_id": 5,
+  "problem_family": "video_creative",
+  "interface_l4": "desktop_mount",
+  "channels": [
+    "tiktok_shop",
+    "tiktok_ads",
+    "meta_ads",
+    "instagram",
+    "youtube"
+  ],
+  "markets": "*",
+  "fixture_ref": "SYN0000101",
+  "clause_prefix": "SKL-UGCREMIX",
+  "name_zh": "用户原创评测二创脚本改编清单",
+  "name_en": "User Testimonial & Review Remix Script Adaptation Checklist",
+  "summary_zh": "在改编用户原创评测前把关书面授权链、商业合作披露与肖像声音权，落实原声金句时间戳溯源与禁改原意核验，结合五维挑片、社区共鸣预审、真机细节实拍红线及多端安全区校验产出只读二创脚本清单。",
+  "summary_en": "Read-only gate checklist for remixing user-generated reviews: verifies authorization chains, commercial disclosures, likeness/voice rights, verbatim quote timestamps, meaning integrity, community resonance, real-product shoot rules, and safe-zone compliance.",
+  "graph": {
+    "l2_zh": "用户原创内容筛选与合规二创编审",
+    "l2_en": "UGC Screening & Compliant Remix Editorial Review",
+    "l3_zh": "授权溯源核验与二创分镜改编闸门",
+    "l3_en": "Rights Provenance Audit & Remix Script Adaptation Gate",
+    "l4_zh": "用户评测二创脚本改编只读清单",
+    "l4_en": "Read-only UGC review remix script adaptation checklist"
+  },
+  "not_done_zh": "不抓取未授权私密视频或绕过创作者同意下载复用，不合成他人肖像与克隆人声伪造评价，不用生成画面替代真机结构实拍，也不自动剪辑、投放或绕过素材时长不足强行拼凑成片。",
+  "not_done_en": "Does not scrape unauthorized private clips or reuse footage without creator consent, does not synthesize faces or cloned voices to fake reviews, never replaces real product detail shots with fabricated visuals, and never auto-edits, launches ads, or forces undersized footage into a final cut.",
+  "delivery": {
+    "seat_id": "AGT-031",
+    "duty_slot_ids": [],
+    "knowledge_evidence_tier": "K3",
+    "half_life_days": 180,
+    "required_calculators": []
+  },
+  "_internal_trace_meta": {
+    "store_id": "ST-077",
+    "ssl_id": "SSL-77",
+    "wp_id": "WP-ST-077",
+    "soul_capability_ids": [
+      "D04-09",
+      "D06-06",
+      "D06-11"
+    ],
+    "batch": "batch2b",
+    "blueprint_id": "S2-4.5"
+  }
+}
