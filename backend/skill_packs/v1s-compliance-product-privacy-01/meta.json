@@ -1,0 +1,71 @@
+{
+  "slug": "v1s-compliance-product-privacy-01",
+  "asset_kind": "skill",
+  "pinned_version": "1.0.0",
+  "capability_standard_version": "1.2.0",
+  "engine_interface_version": "skill-cv-v1",
+  "sanbao_bucket": "扩展",
+  "permission_tier": "read_only",
+  "automation_slot": false,
+  "billing_mode": "included_with_workspace",
+  "unit_price_credits": 0,
+  "min_plan_tier": "pro",
+  "static_supply_state": "preparing",
+  "biz_domain_id": 7,
+  "problem_family": "supply_compliance",
+  "interface_l4": "desktop_mount",
+  "skill_layer": "atomic",
+  "channels": [
+    "cross_channel"
+  ],
+  "markets": "*",
+  "category": "general",
+  "fixture_ref": "SYN0000101",
+  "clause_prefix": "SKL-BR-658",
+  "name_zh": "消费品安规标签与隐私执法（第1组）",
+  "name_en": "Compliance Product Privacy 01",
+  "summary_zh": "去除算法排放指标，转为跨境包材与履约碳足迹合规自检及减排优先级表。",
+  "summary_en": "Read-only cross-border operational review for Compliance Product Privacy 01, enforcing evidence verification, deterministic calculation boundaries, and actionable next steps.",
+  "graph": {
+    "l2_zh": "生产协同与质量控制",
+    "l2_en": "Manufacturing & Quality Assurance",
+    "l3_zh": "消费品安规标签与隐私执法（第1组",
+    "l3_en": "Compliance Product Privacy 01",
+    "l4_zh": "消费品安规标签与隐私执法（第1组）",
+    "l4_en": "Compliance Product Privacy 01"
+  },
+  "not_done_zh": "仅提供只读诊断与方案建议，不直接修改店铺、广告、ERP 或支付后台配置，缺失关键数据时返回待补数结论。",
+  "not_done_en": "Read-only assessment only; does not modify storefront, advertising, ERP, or settlement settings directly, and halts on missing required inputs.",
+  "delivery": {
+    "seat_id": "AGT-018",
+    "duty_slot_ids": [],
+    "knowledge_evidence_tier": "K3",
+    "half_life_days": 90,
+    "required_calculators": [
+      "listing_compliance_threshold"
+    ]
+  },
+  "_internal_trace_meta": {
+    "store_id": "ST-658",
+    "ssl_id": "SSL-658",
+    "wp_id": "WP-ST-658",
+    "soul_capability_ids": [
+      "D07-01",
+      "D07-05"
+    ],
+    "batch": "wave_b5_s2",
+    "blueprint_id": "B1B-658",
+    "wave": "wave_b5",
+    "sub_batch": "wave_b5_s2",
+    "source_origin": "raw_ore_vein1",
+    "jtbd_ids": [
+      "W-AM1-01"
+    ],
+    "value_stream_ids": [
+      "BVS-04",
+      "BVS-08",
+      "BVS-07"
+    ],
+    "orchestrated_seat_ids": []
+  }
+}

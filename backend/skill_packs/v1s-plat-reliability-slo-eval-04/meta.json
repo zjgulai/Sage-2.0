@@ -1,0 +1,70 @@
+{
+  "slug": "v1s-plat-reliability-slo-eval-04",
+  "asset_kind": "skill",
+  "pinned_version": "1.0.0",
+  "capability_standard_version": "1.2.0",
+  "engine_interface_version": "skill-cv-v1",
+  "sanbao_bucket": "扩展",
+  "permission_tier": "read_only",
+  "automation_slot": false,
+  "billing_mode": "included_with_workspace",
+  "unit_price_credits": 0,
+  "min_plan_tier": "ultra",
+  "static_supply_state": "preparing",
+  "biz_domain_id": 10,
+  "problem_family": "version_continuity",
+  "interface_l4": "desktop_mount",
+  "skill_layer": "atomic",
+  "channels": [
+    "cross_channel"
+  ],
+  "markets": "*",
+  "category": "general",
+  "fixture_ref": "SYN0000101",
+  "clause_prefix": "SKL-BR-734",
+  "name_zh": "运行稳定性SLO与异常接管门禁（第4组）",
+  "name_en": "Plat Reliability Slo Eval 04",
+  "summary_zh": "去除 SLI/轨迹/沙箱基准黑话，转为运行稳定性体检表、异常冻结与人工接管流程、预算成本控制线与上线回归门槛。",
+  "summary_en": "Read-only cross-border operational review for Plat Reliability Slo Eval 04, enforcing evidence verification, deterministic calculation boundaries, and actionable next steps.",
+  "graph": {
+    "l2_zh": "运行监控与发布保障",
+    "l2_en": "Runtime Reliability & Release Safety",
+    "l3_zh": "运行稳定性SLO与异常接管门禁（",
+    "l3_en": "Plat Reliability Slo Eval",
+    "l4_zh": "运行稳定性SLO与异常接管门禁（第4组）",
+    "l4_en": "Plat Reliability Slo Eval 04"
+  },
+  "not_done_zh": "仅提供只读诊断与方案建议，不直接修改店铺、广告、ERP 或支付后台配置，缺失关键数据时返回待补数结论。",
+  "not_done_en": "Read-only assessment only; does not modify storefront, advertising, ERP, or settlement settings directly, and halts on missing required inputs.",
+  "delivery": {
+    "seat_id": "AGT-049",
+    "duty_slot_ids": [],
+    "knowledge_evidence_tier": "K3",
+    "half_life_days": 90,
+    "required_calculators": [
+      "gross_margin_breakeven_roas"
+    ]
+  },
+  "_internal_trace_meta": {
+    "store_id": "ST-734",
+    "ssl_id": "SSL-734",
+    "wp_id": "WP-ST-734",
+    "soul_capability_ids": [
+      "D10-07",
+      "D10-04"
+    ],
+    "batch": "wave_b5_s5",
+    "blueprint_id": "B1B-734",
+    "wave": "wave_b5",
+    "sub_batch": "wave_b5_s5",
+    "source_origin": "raw_ore_vein1",
+    "jtbd_ids": [
+      "W-1.1-04"
+    ],
+    "value_stream_ids": [
+      "CVS-04",
+      "BVS-06"
+    ],
+    "orchestrated_seat_ids": []
+  }
+}

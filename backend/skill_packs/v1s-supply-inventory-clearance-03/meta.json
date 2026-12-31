@@ -1,0 +1,71 @@
+{
+  "slug": "v1s-supply-inventory-clearance-03",
+  "asset_kind": "skill",
+  "pinned_version": "1.0.0",
+  "capability_standard_version": "1.2.0",
+  "engine_interface_version": "skill-cv-v1",
+  "sanbao_bucket": "扩展",
+  "permission_tier": "read_only",
+  "automation_slot": false,
+  "billing_mode": "included_with_workspace",
+  "unit_price_credits": 0,
+  "min_plan_tier": "pro",
+  "static_supply_state": "preparing",
+  "biz_domain_id": 4,
+  "problem_family": "fulfillment_reverse_logistics",
+  "interface_l4": "desktop_mount",
+  "skill_layer": "atomic",
+  "channels": [
+    "cross_channel"
+  ],
+  "markets": "*",
+  "category": "general",
+  "fixture_ref": "SYN0000101",
+  "clause_prefix": "SKL-BR-650",
+  "name_zh": "多仓调拨同步与清仓降价梯队（第3组）",
+  "name_en": "Supply Inventory Clearance 03",
+  "summary_zh": "去除优化求解/RL 术语，转为多仓调拨参考、多渠道库存同步核对与临期清仓降价阶梯。",
+  "summary_en": "Read-only cross-border operational review for Supply Inventory Clearance 03, enforcing evidence verification, deterministic calculation boundaries, and actionable next steps.",
+  "graph": {
+    "l2_zh": "采购履约与成本控制",
+    "l2_en": "Procurement & Contract Fulfillment",
+    "l3_zh": "多仓调拨同步与清仓降价梯队（第3",
+    "l3_en": "Supply Inventory Clearance 03",
+    "l4_zh": "多仓调拨同步与清仓降价梯队（第3组）",
+    "l4_en": "Supply Inventory Clearance 03"
+  },
+  "not_done_zh": "仅提供只读诊断与方案建议，不直接修改店铺、广告、ERP 或支付后台配置，缺失关键数据时返回待补数结论。",
+  "not_done_en": "Read-only assessment only; does not modify storefront, advertising, ERP, or settlement settings directly, and halts on missing required inputs.",
+  "delivery": {
+    "seat_id": "AGT-015",
+    "duty_slot_ids": [],
+    "knowledge_evidence_tier": "K3",
+    "half_life_days": 90,
+    "required_calculators": [
+      "gross_margin_breakeven_roas",
+      "first_leg_dimensional_freight"
+    ]
+  },
+  "_internal_trace_meta": {
+    "store_id": "ST-650",
+    "ssl_id": "SSL-650",
+    "wp_id": "WP-ST-650",
+    "soul_capability_ids": [
+      "D04-11",
+      "D04-10"
+    ],
+    "batch": "wave_b5_s2",
+    "blueprint_id": "B1B-650",
+    "wave": "wave_b5",
+    "sub_batch": "wave_b5_s2",
+    "source_origin": "raw_ore_vein1",
+    "jtbd_ids": [
+      "W-3.1-02"
+    ],
+    "value_stream_ids": [
+      "BVS-03",
+      "BVS-01"
+    ],
+    "orchestrated_seat_ids": []
+  }
+}

@@ -1,0 +1,70 @@
+{
+  "slug": "v1s-ops-goal-portfolio",
+  "asset_kind": "skill",
+  "pinned_version": "1.0.0",
+  "capability_standard_version": "1.2.0",
+  "engine_interface_version": "skill-cv-v1",
+  "sanbao_bucket": "扩展",
+  "permission_tier": "read_only",
+  "automation_slot": false,
+  "billing_mode": "included_with_workspace",
+  "unit_price_credits": 0,
+  "min_plan_tier": "ultra",
+  "static_supply_state": "preparing",
+  "biz_domain_id": 1,
+  "problem_family": "executive_strategy",
+  "interface_l4": "desktop_mount",
+  "skill_layer": "atomic",
+  "channels": [
+    "cross_channel"
+  ],
+  "markets": "*",
+  "category": "general",
+  "fixture_ref": "SYN0000101",
+  "clause_prefix": "SKL-BR-753",
+  "name_zh": "经营目标拆解与组合优先级",
+  "name_en": "Ops Goal Portfolio",
+  "summary_zh": "去除世界模型/反事实术语，转为目标拆解、增长组合优先级与假设校验表。",
+  "summary_en": "Read-only cross-border operational review for Ops Goal Portfolio, enforcing evidence verification, deterministic calculation boundaries, and actionable next steps.",
+  "graph": {
+    "l2_zh": "经营战略与资源统筹",
+    "l2_en": "Executive Strategy & Capital",
+    "l3_zh": "经营目标拆解与组合优先级",
+    "l3_en": "Ops Goal Portfolio",
+    "l4_zh": "经营目标拆解与组合优先级",
+    "l4_en": "Ops Goal Portfolio"
+  },
+  "not_done_zh": "仅提供只读诊断与方案建议，不直接修改店铺、广告、ERP 或支付后台配置，缺失关键数据时返回待补数结论。",
+  "not_done_en": "Read-only assessment only; does not modify storefront, advertising, ERP, or settlement settings directly, and halts on missing required inputs.",
+  "delivery": {
+    "seat_id": "MGT-001",
+    "duty_slot_ids": [],
+    "knowledge_evidence_tier": "K3",
+    "half_life_days": 90,
+    "required_calculators": [
+      "gross_margin_breakeven_roas"
+    ]
+  },
+  "_internal_trace_meta": {
+    "store_id": "ST-753",
+    "ssl_id": "SSL-753",
+    "wp_id": "WP-ST-753",
+    "soul_capability_ids": [
+      "D01-09",
+      "D01-10"
+    ],
+    "batch": "wave_b5_s6",
+    "blueprint_id": "B1B-753",
+    "wave": "wave_b5",
+    "sub_batch": "wave_b5_s6",
+    "source_origin": "raw_ore_vein1",
+    "jtbd_ids": [
+      "W-SH1-01"
+    ],
+    "value_stream_ids": [
+      "BVS-08",
+      "BVS-01"
+    ],
+    "orchestrated_seat_ids": []
+  }
+}

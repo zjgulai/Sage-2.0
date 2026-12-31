@@ -1,0 +1,70 @@
+{
+  "slug": "v1s-audit-ledger-lineage-02",
+  "asset_kind": "skill",
+  "pinned_version": "1.0.0",
+  "capability_standard_version": "1.2.0",
+  "engine_interface_version": "skill-cv-v1",
+  "sanbao_bucket": "扩展",
+  "permission_tier": "read_only",
+  "automation_slot": false,
+  "billing_mode": "included_with_workspace",
+  "unit_price_credits": 0,
+  "min_plan_tier": "ultra",
+  "static_supply_state": "preparing",
+  "biz_domain_id": 7,
+  "problem_family": "independent_assurance",
+  "interface_l4": "desktop_mount",
+  "skill_layer": "atomic",
+  "channels": [
+    "cross_channel"
+  ],
+  "markets": "*",
+  "category": "general",
+  "fixture_ref": "SYN0000101",
+  "clause_prefix": "SKL-BR-626",
+  "name_zh": "双账本对账与决策审计追踪（第2组）",
+  "name_en": "Audit Ledger Lineage 02",
+  "summary_zh": "隐去图网络与本体术语，转为双账本成本对账差异清单、财务事件时间线核查与审计留痕模板。",
+  "summary_en": "Read-only cross-border operational review for Audit Ledger Lineage 02, enforcing evidence verification, deterministic calculation boundaries, and actionable next steps.",
+  "graph": {
+    "l2_zh": "内控审计与独立复核",
+    "l2_en": "Internal Audit & Independent Review",
+    "l3_zh": "双账本对账与决策审计追踪（第2组",
+    "l3_en": "Audit Ledger Lineage 02",
+    "l4_zh": "双账本对账与决策审计追踪（第2组）",
+    "l4_en": "Audit Ledger Lineage 02"
+  },
+  "not_done_zh": "仅提供只读诊断与方案建议，不直接修改店铺、广告、ERP 或支付后台配置，缺失关键数据时返回待补数结论。",
+  "not_done_en": "Read-only assessment only; does not modify storefront, advertising, ERP, or settlement settings directly, and halts on missing required inputs.",
+  "delivery": {
+    "seat_id": "AGT-005",
+    "duty_slot_ids": [],
+    "knowledge_evidence_tier": "K3",
+    "half_life_days": 90,
+    "required_calculators": [
+      "gross_margin_breakeven_roas",
+      "listing_compliance_threshold"
+    ]
+  },
+  "_internal_trace_meta": {
+    "store_id": "ST-626",
+    "ssl_id": "SSL-626",
+    "wp_id": "WP-ST-626",
+    "soul_capability_ids": [
+      "D07-02",
+      "D07-10"
+    ],
+    "batch": "wave_b5_s1",
+    "blueprint_id": "B1B-626",
+    "wave": "wave_b5",
+    "sub_batch": "wave_b5_s1",
+    "source_origin": "raw_ore_vein1",
+    "jtbd_ids": [
+      "W-6.3-03"
+    ],
+    "value_stream_ids": [
+      "BVS-08"
+    ],
+    "orchestrated_seat_ids": []
+  }
+}

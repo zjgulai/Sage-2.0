@@ -1,0 +1,69 @@
+{
+  "slug": "v1s-kol-ugc-campaign",
+  "asset_kind": "skill",
+  "pinned_version": "1.0.0",
+  "capability_standard_version": "1.2.0",
+  "engine_interface_version": "skill-cv-v1",
+  "sanbao_bucket": "扩展",
+  "permission_tier": "read_only",
+  "automation_slot": false,
+  "billing_mode": "included_with_workspace",
+  "unit_price_credits": 0,
+  "min_plan_tier": "pro",
+  "static_supply_state": "preparing",
+  "biz_domain_id": 4,
+  "problem_family": "video_creative",
+  "interface_l4": "desktop_mount",
+  "skill_layer": "atomic",
+  "channels": [
+    "tiktok_shop"
+  ],
+  "markets": "*",
+  "category": "general",
+  "fixture_ref": "SYN0000101",
+  "clause_prefix": "SKL-BR-678",
+  "name_zh": "达人成本寻源与UGC活动预演",
+  "name_en": "Kol UGC Campaign",
+  "summary_zh": "去除 结构化研判方法/仿真名，转为达人分级寻源成本控制、UGC 共鸣预检与活动上线前预演清单。",
+  "summary_en": "Read-only cross-border operational review for Kol UGC Campaign, enforcing evidence verification, deterministic calculation boundaries, and actionable next steps.",
+  "graph": {
+    "l2_zh": "海外达人与联盟分销",
+    "l2_en": "Creator & Affiliate Partnerships",
+    "l3_zh": "达人成本寻源与UGC活动预演",
+    "l3_en": "Kol UGC Campaign",
+    "l4_zh": "达人成本寻源与UGC活动预演",
+    "l4_en": "Kol UGC Campaign"
+  },
+  "not_done_zh": "仅提供只读诊断与方案建议，不直接修改店铺、广告、ERP 或支付后台配置，缺失关键数据时返回待补数结论。",
+  "not_done_en": "Read-only assessment only; does not modify storefront, advertising, ERP, or settlement settings directly, and halts on missing required inputs.",
+  "delivery": {
+    "seat_id": "AGT-033",
+    "duty_slot_ids": [],
+    "knowledge_evidence_tier": "K3",
+    "half_life_days": 90,
+    "required_calculators": [
+      "gross_margin_breakeven_roas"
+    ]
+  },
+  "_internal_trace_meta": {
+    "store_id": "ST-678",
+    "ssl_id": "SSL-678",
+    "wp_id": "WP-ST-678",
+    "soul_capability_ids": [
+      "D04-09"
+    ],
+    "batch": "wave_b5_s3",
+    "blueprint_id": "B1B-678",
+    "wave": "wave_b5",
+    "sub_batch": "wave_b5_s3",
+    "source_origin": "raw_ore_vein1",
+    "jtbd_ids": [
+      "W-7.1-01"
+    ],
+    "value_stream_ids": [
+      "BVS-09",
+      "BVS-01"
+    ],
+    "orchestrated_seat_ids": []
+  }
+}

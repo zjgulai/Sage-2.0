@@ -1,0 +1,72 @@
+{
+  "slug": "v1s-plat-connector-receipt-audit-03",
+  "asset_kind": "skill",
+  "pinned_version": "1.0.0",
+  "capability_standard_version": "1.2.0",
+  "engine_interface_version": "skill-cv-v1",
+  "sanbao_bucket": "扩展",
+  "permission_tier": "read_only",
+  "automation_slot": false,
+  "billing_mode": "included_with_workspace",
+  "unit_price_credits": 0,
+  "min_plan_tier": "ultra",
+  "static_supply_state": "preparing",
+  "biz_domain_id": 8,
+  "problem_family": "supply_runtime_audit",
+  "interface_l4": "desktop_mount",
+  "skill_layer": "atomic",
+  "channels": [
+    "cross_channel"
+  ],
+  "markets": "*",
+  "category": "general",
+  "fixture_ref": "SYN0000101",
+  "clause_prefix": "SKL-BR-731",
+  "name_zh": "ERP连接器回执与静默故障审查（第3组）",
+  "name_en": "Plat Connector Receipt Audit 03",
+  "summary_zh": "隐去 商业连接器/事务协议名，转为外部接口静默报错核查清单、回执对账步骤与工具能力准入打分表。",
+  "summary_en": "Read-only cross-border operational review for Plat Connector Receipt Audit 03, enforcing evidence verification, deterministic calculation boundaries, and actionable next steps.",
+  "graph": {
+    "l2_zh": "系统集成与业务连接器",
+    "l2_en": "System Integration & Tool Connectors",
+    "l3_zh": "ERP连接器回执与静默故障审查（",
+    "l3_en": "Plat Connector Receipt Audit",
+    "l4_zh": "ERP连接器回执与静默故障审查（第3组）",
+    "l4_en": "Plat Connector Receipt Audit 03"
+  },
+  "not_done_zh": "仅提供只读诊断与方案建议，不直接修改店铺、广告、ERP 或支付后台配置，缺失关键数据时返回待补数结论。",
+  "not_done_en": "Read-only assessment only; does not modify storefront, advertising, ERP, or settlement settings directly, and halts on missing required inputs.",
+  "delivery": {
+    "seat_id": "AGT-047",
+    "duty_slot_ids": [],
+    "knowledge_evidence_tier": "K3",
+    "half_life_days": 90,
+    "required_calculators": [
+      "listing_compliance_threshold"
+    ]
+  },
+  "_internal_trace_meta": {
+    "store_id": "ST-731",
+    "ssl_id": "SSL-731",
+    "wp_id": "WP-ST-731",
+    "soul_capability_ids": [
+      "D08-09",
+      "D08-06",
+      "D08-10",
+      "D08-11"
+    ],
+    "batch": "wave_b5_s5",
+    "blueprint_id": "B1B-731",
+    "wave": "wave_b5",
+    "sub_batch": "wave_b5_s5",
+    "source_origin": "raw_ore_vein1",
+    "jtbd_ids": [
+      "W-7.4-01"
+    ],
+    "value_stream_ids": [
+      "CVS-03",
+      "BVS-06"
+    ],
+    "orchestrated_seat_ids": []
+  }
+}

@@ -358,10 +358,10 @@ class StoreSkillCommercialTierTests(TestCase):
     @override_settings(STORE_SUPPLY_ACTIVATION_ENABLED=True, STORE_WORKFLOW_LIVE_CHARGE_ENABLED=False)
     def test_wave_b2_rehomed_seats_and_three_page_614_catalog_scan(self):
         roster = get_skill_pack_roster_internal()
-        self.assertEqual((len(ASSET_REGISTRY), len(roster)), (614, 582))
+        self.assertEqual((len(ASSET_REGISTRY), len(roster)), (758, 726))
         self.assertEqual(
             dict(Counter(REGISTRY_BY_SLUG[s]['min_plan_tier'] for s in roster)),
-            {'free': 22, 'pro': 127, 'pro_plus': 235, 'ultra': 198},
+            {'free': 22, 'pro': 216, 'pro_plus': 238, 'ultra': 250},
         )
 
         rehomed_14 = {
@@ -387,9 +387,9 @@ class StoreSkillCommercialTierTests(TestCase):
         pages = [client.get(f'/api/store/v1/catalog?page_size=300&page={p}') for p in (1, 2, 3)]
         self.assertEqual([r.status_code for r in pages], [200, 200, 200])
         bodies = [r.json() for r in pages]
-        self.assertEqual([len(b['items']) for b in bodies], [300, 300, 14])
+        self.assertEqual([len(b['items']) for b in bodies], [300, 300, 158])
         self.assertEqual([b['pagination']['total_pages'] for b in bodies], [3, 3, 3])
-        self.assertEqual(len({i['slug'] for b in bodies for i in b['items']}), 614)
+        self.assertEqual(len({i['slug'] for b in bodies for i in b['items']}), 758)
         self.assertTrue(all(scan_seller_payload_leaks(b) == [] for b in bodies))
 
     @override_settings(STORE_SUPPLY_ACTIVATION_ENABLED=True, STORE_WORKFLOW_LIVE_CHARGE_ENABLED=False)
@@ -399,6 +399,7 @@ class StoreSkillCommercialTierTests(TestCase):
             ('wave_b2_s', 5, 28, {'free': 12, 'pro': 6, 'pro_plus': 7, 'ultra': 115}, False, True, ()),
             ('wave_b3_s', 6, 24, {'pro_plus': 134, 'ultra': 10}, True, False, (('pro_plus', 'pro'), ('ultra', 'pro_plus'))),
             ('wave_b4_s', 6, 24, {'pro': 77, 'pro_plus': 38, 'ultra': 29}, True, False, (('pro', 'free'), ('pro_plus', 'pro'), ('ultra', 'pro_plus'))),
+            ('wave_b5_s', 6, 24, {'pro': 89, 'pro_plus': 3, 'ultra': 52}, True, False, (('pro', 'free'), ('pro_plus', 'pro'), ('ultra', 'pro_plus'))),
         )
         for prefix, n_batches, per_batch, exp_tiers, check_empty_duty, confirm_all, tier_checks in wave_specs:
             sub = {s: i for s, i in roster.items() if i['batch'].startswith(prefix)}

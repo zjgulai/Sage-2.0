@@ -1,0 +1,71 @@
+{
+  "slug": "v1s-fin-fx-b2b-credit",
+  "asset_kind": "skill",
+  "pinned_version": "1.0.0",
+  "capability_standard_version": "1.2.0",
+  "engine_interface_version": "skill-cv-v1",
+  "sanbao_bucket": "扩展",
+  "permission_tier": "read_only",
+  "automation_slot": false,
+  "billing_mode": "included_with_workspace",
+  "unit_price_credits": 0,
+  "min_plan_tier": "ultra",
+  "static_supply_state": "preparing",
+  "biz_domain_id": 9,
+  "problem_family": "executive_strategy",
+  "interface_l4": "desktop_mount",
+  "skill_layer": "atomic",
+  "channels": [
+    "offline_b2b"
+  ],
+  "markets": "*",
+  "category": "general",
+  "fixture_ref": "SYN0000101",
+  "clause_prefix": "SKL-BR-707",
+  "name_zh": "外汇对冲与B2B应收催收管理",
+  "name_en": "Fin FX B2B Credit",
+  "summary_zh": "去除金融衍生/信用模型术语，转为汇率对冲比例参考、账期额度阶梯与催收节奏表。",
+  "summary_en": "Read-only cross-border operational review for Fin FX B2B Credit, enforcing evidence verification, deterministic calculation boundaries, and actionable next steps.",
+  "graph": {
+    "l2_zh": "经营财务与现金流管理",
+    "l2_en": "Operating Finance & Cashflow",
+    "l3_zh": "外汇对冲与B2B应收催收管理",
+    "l3_en": "Fin FX B2B Credit",
+    "l4_zh": "外汇对冲与B2B应收催收管理",
+    "l4_en": "Fin FX B2B Credit"
+  },
+  "not_done_zh": "仅提供只读诊断与方案建议，不直接修改店铺、广告、ERP 或支付后台配置，缺失关键数据时返回待补数结论。",
+  "not_done_en": "Read-only assessment only; does not modify storefront, advertising, ERP, or settlement settings directly, and halts on missing required inputs.",
+  "delivery": {
+    "seat_id": "AGT-041",
+    "duty_slot_ids": [],
+    "knowledge_evidence_tier": "K3",
+    "half_life_days": 90,
+    "required_calculators": [
+      "gross_margin_breakeven_roas"
+    ]
+  },
+  "_internal_trace_meta": {
+    "store_id": "ST-707",
+    "ssl_id": "SSL-707",
+    "wp_id": "WP-ST-707",
+    "soul_capability_ids": [
+      "D09-02",
+      "D09-03",
+      "D09-08"
+    ],
+    "batch": "wave_b5_s4",
+    "blueprint_id": "B1B-707",
+    "wave": "wave_b5",
+    "sub_batch": "wave_b5_s4",
+    "source_origin": "raw_ore_vein1",
+    "jtbd_ids": [
+      "W-MP4-01"
+    ],
+    "value_stream_ids": [
+      "BVS-08",
+      "BVS-03"
+    ],
+    "orchestrated_seat_ids": []
+  }
+}
