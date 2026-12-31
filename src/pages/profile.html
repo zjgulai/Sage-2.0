@@ -1,14 +1,56 @@
 <!doctype html>
 <html lang="zh-CN">
 <head>
-  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>个人设置 · Sage</title>
-  <link rel="stylesheet" href="redesign.css"><link rel="stylesheet" href="experience.css"><link rel="stylesheet" href="store-keys.css">
-  <meta name="robots" content="noindex,nofollow"><script src="profile.js" defer></script>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <meta name="theme-color" content="#0b1220" />
+  <meta name="robots" content="noindex,nofollow" />
+  <title data-i18n-en="Personal settings · Sage">个人设置 · Sage</title>
+  <link rel="icon" href="/assets/favicon.svg" />
+  <link rel="stylesheet" href="homepage-v2-pages.css" />
+  <link rel="stylesheet" href="store-keys.css" />
+  <link rel="stylesheet" href="homepage-v2-account.css" />
+  <script src="site-shell.js" defer></script>
+  <script src="homepage-v2-shell.js" defer></script>
+  <script src="profile.js" defer></script>
 </head>
-<body class="sage-page page-profile">
-  <a class="skip-link" href="#main">跳至内容</a>
-  <header class="r-nav"><a class="r-brand" href="../index.html"><img class="sage-logo" src="../assets/brand/sage-logo-product.svg" width="112" height="49" alt="Sage"></a><button id="r-menu-toggle" type="button" aria-expanded="false" aria-controls="r-menu" aria-label="打开导航菜单">菜单</button><nav id="r-menu" class="r-links" aria-label="主导航"><a href="../index.html#product">产品</a><a href="team.html">AI 团队</a><a href="enterprise.html">企业服务</a><a href="pricing.html">价格</a><a href="docs.html">文档</a></nav><div class="r-tools"><a class="trial-account" href="auth.html?return=%2Fpages%2Fprofile.html">登录</a><a class="r-button small" href="download.html">下载</a></div></header>
-  <main id="main" class="sage-profile"><div class="sage-profile-layout"><aside aria-label="个人设置导航"><a href="profile.html" data-profile-view="information" aria-current="page"><img src="icons/person.svg" width="20" height="20" alt=""><span>个人信息</span></a><a href="profile.html#usage" data-profile-view="usage"><img src="icons/file-earmark-text.svg" width="20" height="20" alt=""><span>用量明细</span></a><a href="billing.html"><img src="icons/credit-card.svg" width="20" height="20" alt=""><span>我的账单</span></a><a href="profile.html#organization" data-profile-view="organization"><img src="icons/people.svg" width="20" height="20" alt=""><span>企业管理</span></a><a href="profile.html#security" data-profile-view="security"><img src="icons/shield-lock.svg" width="20" height="20" alt=""><span>安全设置</span></a><a href="profile.html#api-keys" data-profile-view="api-keys"><img src="icons/lock.svg" width="20" height="20" alt=""><span>API Key</span></a><a href="profile.html#runs" data-profile-view="runs"><img src="icons/list-check.svg" width="20" height="20" alt=""><span>运行记录</span></a><a href="profile.html#review" data-profile-view="review"><img src="icons/clipboard-check.svg" width="20" height="20" alt=""><span>待验收与申诉</span></a><details class="store-console-nav" data-store-console><summary>Sage Store 控制台</summary><a href="/store/console/keys/">API Key</a><a href="/store/console/runs/">运行记录</a><a href="/store/console/review/">待验收与申诉</a><a href="/store/console/usage/">用量明细</a></details></aside><section id="organization" class="sage-profile-card" aria-labelledby="profile-title"><h2 id="profile-title">个人信息</h2><div id="sage-profile-data">正在读取账户资料…</div></section></div></main>
+<body data-sage-v2-page="profile" class="sage-page page-profile canvas-mist">
+  <header id="sage-shell-header"></header>
+  <nav class="v2-account-subnav" aria-label="账户中心导航">
+    <div class="sage-ruler v2-account-subnav-inner">
+      <a href="/pages/profile.html" aria-current="page" data-i18n-en="Profile &amp; Organization">个人资料与组织</a>
+      <a href="/pages/billing.html" data-i18n-en="Billing &amp; Subscriptions">订阅与账单</a>
+      <a href="/pages/notifications.html" data-i18n-en="Notifications">通知中心</a>
+      <a href="/pages/trial.html" data-i18n-en="Free Trial">免费体验</a>
+      <a href="/store/" class="v2-subnav-store" data-i18n-en="Back to Sage Store">返回 Sage Store</a>
+    </div>
+  </nav>
+  <main id="main" class="sage-profile">
+    <div class="sage-profile-layout">
+      <aside aria-label="个人设置导航">
+        <a href="/pages/profile.html" data-profile-view="information" aria-current="page"><img src="icons/person.svg" width="20" height="20" alt="" /><span data-i18n-en="Personal information">个人信息</span></a>
+        <a href="/pages/profile.html#usage" data-profile-view="usage"><img src="icons/file-earmark-text.svg" width="20" height="20" alt="" /><span data-i18n-en="Usage details">用量明细</span></a>
+        <a href="/pages/billing.html"><img src="icons/credit-card.svg" width="20" height="20" alt="" /><span data-i18n-en="My bills">我的账单</span></a>
+        <a href="/pages/profile.html#organization" data-profile-view="organization"><img src="icons/people.svg" width="20" height="20" alt="" /><span data-i18n-en="Business management">企业管理</span></a>
+        <a href="/pages/profile.html#security" data-profile-view="security"><img src="icons/shield-lock.svg" width="20" height="20" alt="" /><span data-i18n-en="Security">安全设置</span></a>
+        <a href="/pages/profile.html#api-keys" data-profile-view="api-keys"><img src="icons/lock.svg" width="20" height="20" alt="" /><span data-i18n-en="API keys">API Key</span></a>
+        <a href="/pages/profile.html#runs" data-profile-view="runs"><img src="icons/list-check.svg" width="20" height="20" alt="" /><span data-i18n-en="Runs">运行记录</span></a>
+        <a href="/pages/profile.html#review" data-profile-view="review"><img src="icons/clipboard-check.svg" width="20" height="20" alt="" /><span data-i18n-en="Acceptance &amp; appeals">待验收与申诉</span></a>
+        <details class="store-console-nav" data-store-console>
+          <summary data-i18n-en="Sage Store Console">Sage Store 控制台</summary>
+          <a href="/store/console/keys/" data-i18n-en="API keys">API Key</a>
+          <a href="/store/console/runs/" data-i18n-en="Runs">运行记录</a>
+          <a href="/store/console/review/" data-i18n-en="Acceptance &amp; appeals">待验收与申诉</a>
+          <a href="/store/console/usage/" data-i18n-en="Usage details">用量明细</a>
+        </details>
+      </aside>
+      <section id="organization" class="sage-profile-card" aria-labelledby="profile-title">
+        <h2 id="profile-title" data-i18n-en="Personal information">个人信息</h2>
+        <div id="sage-profile-data" data-i18n-en="Loading account data…">正在读取账户资料…</div>
+        <noscript><p><a href="/pages/auth.html?return=%2Fpages%2Fprofile.html" data-i18n-en="Sign in to manage personal settings">登录以管理个人设置</a></p></noscript>
+      </section>
+    </div>
+  </main>
+  <footer id="sage-shell-footer"><div class="sage-ruler sage-footer-legal"><span lang="zh-CN">© 2026 深圳市众妙之门科技有限公司</span> · <a href="https://beian.miit.gov.cn/" target="_blank" rel="noopener noreferrer" lang="zh-CN">粤ICP备2026173751号</a></div></footer>
 </body>
 </html>

@@ -14,10 +14,17 @@ assert.ok(language.includes("event.key==='Escape'"), 'Language menu supports key
 assert.ok(!read('src/pages/content-pages.css').includes('summary::after'), 'Account name has no dropdown arrow');
 assert.ok(read('src/pages/content-pages.css').includes('.nav-account:not([open])>.account-dropdown{display:none}'), 'Closed account dropdown must not retain overflow geometry');
 assert.ok(read('src/pages/content-pages.css').includes('.nav-account .account-dropdown{right:0;max-width:calc(100vw - 32px)}'), 'Account dropdown stays within the narrow viewport');
-for(const name of ['index.template.html','pages/profile.html','pages/trial.html']){
- const header=read('src/'+name).match(/<header\b[\s\S]*?<\/header>/)[0];
- assert.ok(/href="(?:pages\/)?download\.html">下载/.test(header), `${name}: navigation download opens the download page`);
- assert.ok(!header.includes('咨询和演示'), `${name}: consultation stays out of the top navigation`);
+const v2Shell = read('src/pages/homepage-v2-shell.js');
+assert.ok(v2Shell.includes('pageHref("download")') && v2Shell.includes('class="sage-action-download"'), 'homepage-v2-shell.js: topbar download opens the download page');
+assert.ok(!v2Shell.includes('咨询和演示'), 'homepage-v2-shell.js: consultation stays out of the top navigation');
+for(const navSlug of ['team','enterprise','pricing','docs'])assert.ok(v2Shell.includes(`pageHref("${navSlug}")`), `homepage-v2-shell.js: topbar nav links to ${navSlug}`);
+assert.ok(v2Shell.includes('fetch("/api/consultations"'), 'homepage-v2-shell.js: shared consultation must persist through the API');
+assert.ok(v2Shell.includes('"Idempotency-Key"'), 'homepage-v2-shell.js: unknown submit outcomes must retain the same request identity');
+assert.ok(v2Shell.includes('receipt_id'), 'homepage-v2-shell.js: do not display success without a saved receipt');
+for(const name of ['pages/profile.html','pages/trial.html']){
+ const pageHtml=read('src/'+name);
+ assert.ok(pageHtml.includes('id="sage-shell-header"'), `${name}: mounts shared v2 shell header`);
+ assert.ok(pageHtml.includes('class="v2-account-subnav"'), `${name}: mounts shared account center sub-navigation`);
 }
 for(const name of ['billing']){
  const header=read('src/pages/'+name+'.js').match(/<header\b[\s\S]*?<\/header>/)[0];
@@ -41,7 +48,7 @@ assert.ok(profile.includes('policy_version'), 'Deletion must submit the reviewed
 assert.ok(profile.includes('available'), 'Deletion UI must honor server availability');
 const profilePage=read('src/pages/profile.html');
 assert.ok(!profilePage.includes('返回官网'), 'Personal settings keeps the original site navigation');
-for(const link of ['team.html','enterprise.html','pricing.html','docs.html'])assert.ok(profilePage.includes(link),link);
+assert.ok(profilePage.includes('id="sage-shell-header"') && profilePage.includes('class="v2-account-subnav"'), 'Personal settings mounts v2 shell header and account subnav');
 assert.ok(profile.includes("toggle.setAttribute('role','switch')"));
 const auth=read('src/pages/auth.js');
 const policyBody=shell.match(/window\.sagePasswordError=value=>\{([\s\S]*?)\n \};/);
@@ -107,4 +114,9 @@ for(const token of ['auth-oidc-subtitle','auth-oidc-register','auth-desktop-acti
 }
 const authCss=read('src/pages/auth.css');
 assert.ok(!/(?:linear|radial|conic)-gradient\s*\(/i.test(authCss),'auth.css stays flat with zero gradients');
+const v2AccountCssUrl=new URL('../src/pages/homepage-v2-account.css','file://'+__filename);
+if(fs.existsSync(v2AccountCssUrl)){
+ const v2AccountCss=fs.readFileSync(v2AccountCssUrl,'utf8');
+ assert.ok(!/(?:linear|radial|conic)-gradient\s*\(/i.test(v2AccountCss),'homepage-v2-account.css stays flat with zero gradients');
+}
 console.log('Website account source contracts passed');

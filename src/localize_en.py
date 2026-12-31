@@ -2065,7 +2065,9 @@ def write_v2_public_page(source, destination, name, html):
     """Emit static Chinese and pre-rendered English HTML for redesigned v2 public pages."""
     root = source.parent.parent
     zh = _map_unprotected(html, strip_data_i18n_en)
-    if name == 'download':
+    if name in {'privacy', 'terms'} and '{{SAGE_LEGAL_BODY}}' in zh:
+        zh = zh.replace('{{SAGE_LEGAL_BODY}}', (root / 'src/legal' / f'{name}.zh.html').read_text(encoding='utf-8'))
+    elif name == 'download':
         zh = render_desktop_release(zh, desktop_release(root), english=False)
     elif name == 'docs':
         zh = zh.replace('</noscript>', render_v2_docs_noscript(source, english=False) + '\n        </noscript>', 1)
@@ -2073,7 +2075,9 @@ def write_v2_public_page(source, destination, name, html):
 
     en = _set_html_lang(html, 'en')
     en = _map_unprotected(en, translate_v2_segment)
-    if name == 'team':
+    if name in {'privacy', 'terms'} and '{{SAGE_LEGAL_BODY}}' in en:
+        en = en.replace('{{SAGE_LEGAL_BODY}}', (root / 'src/legal' / f'{name}.en.html').read_text(encoding='utf-8'))
+    elif name == 'team':
         en = en.replace('src="catalog-data.js"', 'src="catalog-data-en.js"')
     elif name == 'docs':
         en = en.replace('src="docs-articles-v2.js"', 'src="docs-articles-en-v2.js"')
@@ -2191,6 +2195,9 @@ def build_localized_pages(root):
         (destination / (path.stem + '-en.html')).write_text(language_dropdown(en, path.stem, True),encoding='utf-8')
     # Legal documents keep separately reviewed Chinese and English bodies.
     for name in ('privacy', 'terms'):
+        src_page = source / f'{name}.html'
+        if src_page.is_file() and 'data-sage-v2-page=' in src_page.read_text(encoding='utf-8'):
+            continue
         legal = root / 'src/legal'
         write_content_page(source, destination, name, (legal / f'{name}.zh.html').read_text(encoding='utf-8'), titles,
                            (legal / f'{name}.en.html').read_text(encoding='utf-8'))

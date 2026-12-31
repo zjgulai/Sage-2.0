@@ -28,6 +28,19 @@
   };
 
   var catalog = JSON.parse(JSON.stringify(FROZEN_CATALOG));
+  var purchaseCatalog = null;
+  var purchaseBlocked = false;
+
+  function findPurchaseMatch(code, planAudience) {
+    if (purchaseBlocked || !purchaseCatalog || !Array.isArray(purchaseCatalog.items)) return null;
+    for (var i = 0; i < purchaseCatalog.items.length; i++) {
+      var item = purchaseCatalog.items[i];
+      if (item && item.code === code && item.billing_cycle === cycle && item.audience === planAudience && item.quote_available === true) {
+        return item;
+      }
+    }
+    return null;
+  }
 
   function pageHref(slug, suffix) {
     if (window.SageV2Shell && typeof window.SageV2Shell.pageHref === "function") {
@@ -405,8 +418,16 @@
         card.metaStrong.textContent = formatNum(sku.credits) + " " + UI.creditsMo;
       }
       if (card.cta) {
-        card.cta.setAttribute("href", planCtaHref(code));
-        card.cta.textContent = planCtaLabel(code, label);
+        var match = findPurchaseMatch(code, "personal");
+        if (match) {
+          card.cta.dataset.purchaseProduct = match.id;
+          card.cta.setAttribute("href", pageHref("checkout", "?product=" + encodeURIComponent(match.id) + "&seats=1"));
+          card.cta.textContent = UI.ctaSubscribe + label;
+        } else {
+          delete card.cta.dataset.purchaseProduct;
+          card.cta.setAttribute("href", planCtaHref(code));
+          card.cta.textContent = planCtaLabel(code, label);
+        }
       }
     });
 
@@ -447,8 +468,16 @@
         refs.teamsCredits.textContent = formatNum(teamsSku.credits * teamsSeats) + " " + UI.creditsMo;
       }
       if (teamsCard.cta) {
-        teamsCard.cta.setAttribute("href", planCtaHref("teams", teamsSeats));
-        teamsCard.cta.textContent = planCtaLabel("teams", "Teams");
+        var teamsMatch = findPurchaseMatch("teams", "business");
+        if (teamsMatch) {
+          teamsCard.cta.dataset.purchaseProduct = teamsMatch.id;
+          teamsCard.cta.setAttribute("href", pageHref("checkout", "?product=" + encodeURIComponent(teamsMatch.id) + "&seats=" + String(teamsSeats)));
+          teamsCard.cta.textContent = UI.ctaSubscribe + "Teams";
+        } else {
+          delete teamsCard.cta.dataset.purchaseProduct;
+          teamsCard.cta.setAttribute("href", planCtaHref("teams", teamsSeats));
+          teamsCard.cta.textContent = planCtaLabel("teams", "Teams");
+        }
       }
     }
 
@@ -843,6 +872,48 @@
       });
   }
 
+  var loadedPurchaseAccountId = null;
+
+  function loadPurchaseCatalogForSession(session) {
+    if (!window.fetch || !session || session.authenticated !== true || !session.active_account_id) return;
+    var accountId = session.active_account_id;
+    if (loadedPurchaseAccountId === accountId) return;
+    loadedPurchaseAccountId = accountId;
+    var headers = { Accept: "application/json", "X-Billing-Account": accountId };
+    Promise.all([
+      fetch("/api/billing/purchase-catalog", { credentials: "same-origin", cache: "no-store", headers: headers })
+        .then(function (r) { return r.ok ? r.json() : null; })
+        .catch(function () { return null; }),
+      fetch("/api/billing/subscriptions", { credentials: "same-origin", cache: "no-store", headers: headers })
+        .then(function (r) { return r.ok ? r.json() : null; })
+        .catch(function () { return null; })
+    ]).then(function (results) {
+      var pc = results[0];
+      var subs = results[1];
+      purchaseCatalog = pc && pc.account_id === accountId && Array.isArray(pc.items) && pc.currency === "CNY" ? pc : null;
+      if (!subs || !Array.isArray(subs.items)) {
+        purchaseBlocked = true;
+      } else {
+        var now = Date.now();
+        purchaseBlocked = subs.items.some(function (item) {
+          var activePaid = item && item.prepaid_through !== null && Date.parse(item.prepaid_through) > now;
+          return Boolean(activePaid || (item && item.auto_renew) || (item && item.cancellation_state === "processing"));
+        });
+      }
+      renderPlans();
+    }).catch(function () {});
+  }
+
+  function loadPurchaseCatalog() {
+    window.addEventListener("sage:session", function (event) {
+      loadPurchaseCatalogForSession(event && event.detail);
+    });
+    if (window.SageV2Shell && typeof window.SageV2Shell.getSession === "function") {
+      var existing = window.SageV2Shell.getSession();
+      if (existing) loadPurchaseCatalogForSession(existing);
+    }
+  }
+
   function boot() {
     bindEvents();
     initCalc();
@@ -851,6 +922,7 @@
     renderCreditPacks();
     renderCalc();
     loadLiveCatalog();
+    loadPurchaseCatalog();
   }
 
   if (document.readyState === "loading") {

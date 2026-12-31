@@ -11,7 +11,11 @@ from html import escape, unescape
 from pathlib import Path
 import re
 
-V2_PUBLIC_PAGES = frozenset({'team', 'enterprise', 'pricing', 'docs', 'download'})
+V2_PUBLIC_PAGES = frozenset({
+    'team', 'enterprise', 'pricing', 'docs', 'download',
+    'auth', 'privacy', 'terms', 'billing', 'checkout',
+    'profile', 'notifications', 'trial',
+})
 V2_NATIVE_BILINGUAL_SCRIPTS = frozenset({
     'homepage-v2-shell',
     'pricing-v2',
@@ -30,6 +34,14 @@ V2_TITLE_MAP: dict[str, str] = {
     '下载 Sage · 桌面客户端 · Sage': 'Download Sage · Desktop Client · Sage',
     '文档中心 · Sage': 'Documentation · Sage',
     '文档未找到 · Sage 文档': 'Article Not Found · Sage Docs',
+    '登录 · Sage': 'Sign in · Sage',
+    '隐私政策 · Sage': 'Privacy Policy · Sage',
+    '服务条款 · Sage': 'Terms of Service · Sage',
+    '订阅与账单 · Sage': 'Billing · Sage',
+    '确认方案 · Sage': 'Review plan · Sage',
+    '个人设置 · Sage': 'Personal settings · Sage',
+    '通知 · Sage': 'Notifications · Sage',
+    '免费体验 · Sage': 'Free Trial · Sage',
 }
 
 # Refined ZH -> EN dictionary for the 5 v2 public pages (UI chrome, attributes,
@@ -43,6 +55,9 @@ V2_EXACT_MAP: dict[str, str] = {
     '主导航': 'Primary navigation',
     '站点导航': 'Site navigation',
     '移动端导航': 'Mobile navigation',
+    '法律文件导航': 'Legal documents navigation',
+    '账户中心导航': 'Account center navigation',
+    '个人设置导航': 'Personal settings navigation',
     '打开导航菜单': 'Open navigation menu',
     '关闭导航菜单': 'Close navigation menu',
     '关闭提示': 'Dismiss notice',
@@ -181,6 +196,14 @@ _PAGE_HREF_RE = re.compile(
     rf'(\bhref\s*=\s*["\'])(/pages/(?:{_V2_ROUTE_SLUGS}))(?!-en)(\.html(?:[?#][^"\']*)?["\'])',
     re.IGNORECASE,
 )
+_REL_PAGE_HREF_RE = re.compile(
+    rf'(\bhref\s*=\s*["\'])((?:{_V2_ROUTE_SLUGS}))(?!-en)(\.html(?:[?#][^"\']*)?["\'])',
+    re.IGNORECASE,
+)
+_RETURN_PAGE_RE = re.compile(
+    rf'(\breturn=%2Fpages%2F(?:{_V2_ROUTE_SLUGS}))(?!-en)(\.html)',
+    re.IGNORECASE,
+)
 _STORE_HREF_RE = re.compile(r'(\bhref\s*=\s*["\'])/store/(?!en(?:/|["\']))', re.IGNORECASE)
 _HOME_HREF_RE = re.compile(r'(\bhref\s*=\s*["\'])/(["\'])', re.IGNORECASE)
 
@@ -204,6 +227,8 @@ def translate_v2_string(raw: str) -> str:
 
 def _rewrite_v2_en_links(segment: str) -> str:
     segment = _PAGE_HREF_RE.sub(r'\1\2-en\3', segment)
+    segment = _REL_PAGE_HREF_RE.sub(r'\1\2-en\3', segment)
+    segment = _RETURN_PAGE_RE.sub(r'\1-en\2', segment)
     segment = _STORE_HREF_RE.sub(r'\1/store/en/', segment)
     segment = _HOME_HREF_RE.sub(r'\1/index-en.html\2', segment)
     return segment

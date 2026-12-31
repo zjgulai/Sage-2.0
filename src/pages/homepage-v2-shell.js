@@ -308,6 +308,12 @@
       const verify = await fetchSession();
       if (!verify || verify.authenticated !== false) throw new Error("LOGOUT_UNCONFIRMED");
 
+      try {
+        for (const key of Object.keys(sessionStorage)) {
+          if (key.startsWith("sage.order.intent:")) sessionStorage.removeItem(key);
+        }
+      } catch (_) {}
+
       let logoutUrl = null;
       if (typeof payload.logout_url === "string" && payload.logout_url.trim()) {
         try {
@@ -326,8 +332,14 @@
     }
   }
 
+  let accountMenuCloser = null;
+
   function mountAuthenticatedUI(session) {
     if (!session || session.authenticated !== true || !session.user || !session.user.id) return;
+    if (accountMenuCloser) {
+      accountMenuCloser();
+      accountMenuCloser = null;
+    }
     const rawName = (typeof session.user.display_name === "string" && session.user.display_name.trim())
       || (typeof session.user.masked_identifier === "string" && session.user.masked_identifier.trim())
       || text("我的账户", "My Account");
@@ -339,7 +351,7 @@
     const desktopSlot = document.getElementById("sage-auth-slot");
     if (desktopSlot) {
       desktopSlot.innerHTML =
-        '<div class="sage-account-menu" id="sage-account-menu">' +
+        '<div class="sage-account-menu" id="sage-account-menu" data-hover-ready="true">' +
           '<div class="sage-account-pill">' +
             '<a class="sage-account-user" href="' + profileUrl + '" data-auth-user="true" title="' + safeName + '">' +
               ICONS.user + '<span class="sage-account-name">' + safeName + "</span>" +
@@ -367,16 +379,22 @@
         dropdown.hidden = !open;
       };
       if (toggleBtn && dropdown) {
-        toggleBtn.addEventListener("click", () => setOpen(dropdown.hidden));
-        document.addEventListener("mousedown", (e) => {
+        const onDocMouseDown = (e) => {
           if (menuWrap && !menuWrap.contains(e.target)) setOpen(false);
-        });
-        document.addEventListener("keydown", (e) => {
+        };
+        const onDocKeyDown = (e) => {
           if (e.key === "Escape" && !dropdown.hidden) {
             setOpen(false);
             toggleBtn.focus();
           }
-        });
+        };
+        toggleBtn.addEventListener("click", () => setOpen(dropdown.hidden));
+        document.addEventListener("mousedown", onDocMouseDown);
+        document.addEventListener("keydown", onDocKeyDown);
+        accountMenuCloser = () => {
+          document.removeEventListener("mousedown", onDocMouseDown);
+          document.removeEventListener("keydown", onDocKeyDown);
+        };
         if (menuWrap) {
           menuWrap.addEventListener("focusout", (e) => {
             if (e.relatedTarget && !menuWrap.contains(e.relatedTarget)) setOpen(false);
@@ -807,18 +825,45 @@
     attachGlide: attachGlide,
   };
 
+  function applySession(session) {
+    if (!session || typeof session.authenticated !== "boolean") return;
+    currentSession = session;
+    if (session.authenticated === true && session.user && session.user.id) {
+      mountAuthenticatedUI(session);
+    }
+  }
+
+  function hydrateSession() {
+    const slug = resolvePageSlug();
+    if (document.body && document.body.hasAttribute("data-auth-page")) {
+      const waitAuthSession = () => {
+        const shared = window.sageInitialSession;
+        if (shared && typeof shared.then === "function") {
+          shared.then((session) => applySession(session)).catch(() => {});
+        } else {
+          fetchSession().then((session) => { if (session) applySession(session); });
+        }
+      };
+      if (window.sageInitialSession || document.readyState === "complete") waitAuthSession();
+      else document.addEventListener("DOMContentLoaded", waitAuthSession, { once: true });
+      return;
+    }
+    if (slug === "billing" || slug === "checkout" || slug === "profile" || slug === "notifications") {
+      return;
+    }
+    fetchSession().then((session) => {
+      if (!session) return;
+      applySession(session);
+      window.dispatchEvent(new CustomEvent("sage:session", { detail: session }));
+    });
+  }
+
   function boot() {
     renderHeader();
     renderFooter();
     initMotion();
-    fetchSession().then((session) => {
-      if (!session) return;
-      currentSession = session;
-      window.dispatchEvent(new CustomEvent("sage:session", { detail: session }));
-      if (session.authenticated === true && session.user && session.user.id) {
-        mountAuthenticatedUI(session);
-      }
-    });
+    window.addEventListener("sage:session", (event) => applySession(event.detail));
+    hydrateSession();
   }
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);

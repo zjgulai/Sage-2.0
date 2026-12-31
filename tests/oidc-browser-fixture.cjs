@@ -115,11 +115,24 @@ function oidcFixture(base, input) {
     return current;
   }
   async function logout(page, returnTo = '/pages/profile.html') {
-    await page.locator('.sage-account-menu summary').click();
+    if (await page.locator('#sage-shell-header').count() > 0) {
+      await page.locator('#sage-account-toggle').waitFor({state: 'visible'});
+    } else {
+      await page.locator('button[aria-haspopup="menu"][aria-label="账户菜单"], .sage-account-menu summary').first().waitFor({state: 'visible'});
+    }
     const response = responseAt(page, '/api/auth/logout');
     const returned = page.waitForEvent('framenavigated', frame => frame === page.mainFrame() &&
       frame.url() === new URL(returnTo, base).href);
-    await page.getByRole('button', {name: '退出登录', exact: true}).click();
+    if (await page.locator('#sage-account-toggle').count() > 0) {
+      await page.locator('#sage-account-toggle').click();
+      await page.locator('#sage-account-dropdown [data-auth-logout="true"]').click();
+    } else if (await page.locator('button[aria-haspopup="menu"][aria-label="账户菜单"]').count() > 0) {
+      await page.locator('button[aria-haspopup="menu"][aria-label="账户菜单"]').click();
+      await page.locator('#nav-account-menu').getByRole('menuitem', {name: '退出登录', exact: true}).click();
+    } else {
+      await page.locator('.sage-account-menu summary').click();
+      await page.getByRole('button', {name: '退出登录', exact: true}).click();
+    }
     assert.equal((await response).status(), 200);
     await returned;
     await page.waitForLoadState('load');

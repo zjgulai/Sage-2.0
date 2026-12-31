@@ -96,7 +96,8 @@ const responseAt = (page, path, method = 'POST') => page.waitForResponse(respons
 
     for (const [current, company] of [[anonymous, 'Browser anonymous fixture'], [page, 'Browser signed-in fixture']]) {
       await current.goto(new URL('/', base).href);
-      const form = current.locator('#r-contact-form');
+      const contact = current.locator('#contact');
+      const form = contact.locator('form');
       await form.locator('[name=company]').fill(company);
       await form.locator('[name=phone]').fill('+8613800000000');
       await form.locator('[name=goal]').fill('Browser question fixture');
@@ -104,8 +105,11 @@ const responseAt = (page, path, method = 'POST') => page.waitForResponse(respons
       await form.locator('[type=submit]').click();
       const submitted = await submitting;
       assert.equal(submitted.status(), 201);
-      assert.ok((await submitted.json()).receipt_id);
-      await form.getByText('预约申请已提交。', {exact: true}).waitFor();
+      const payload = await submitted.json();
+      assert.ok(payload.receipt_id);
+      await contact.getByText('已收到预约信息', {exact: true}).waitFor();
+      await contact.locator('[data-receipt-id]').waitFor();
+      assert.equal(await contact.locator('[data-receipt-id]').getAttribute('data-receipt-id'), payload.receipt_id);
     }
     await oidc.logout(page);
     assert.deepEqual(financialWrites, [], 'Usage, profile and consultations must cause no financial writes');

@@ -1,3 +1,32 @@
 <!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>订阅与账单 · Sage</title><link rel="stylesheet" href="billing.css"><script src="billing.js" defer></script></head>
-<body data-billing-page="account"><div id="billing-root"><p role="status">正在加载账单中心…</p></div><noscript>请启用 JavaScript。未登录时不会展示账户数据。</noscript></body></html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <meta name="theme-color" content="#0b1220" />
+  <meta name="robots" content="noindex,nofollow" />
+  <title data-i18n-en="Billing · Sage">订阅与账单 · Sage</title>
+  <link rel="icon" href="/assets/favicon.svg" />
+  <link rel="stylesheet" href="homepage-v2-pages.css" />
+  <link rel="stylesheet" href="billing.css" />
+  <link rel="stylesheet" href="homepage-v2-account.css" />
+  <script src="site-shell.js" defer></script>
+  <script src="homepage-v2-shell.js" defer></script>
+  <script src="billing.js" defer></script>
+</head>
+<body data-sage-v2-page="billing" data-billing-page="account" class="canvas-mist">
+  <header id="sage-shell-header"></header>
+  <nav class="v2-account-subnav" aria-label="账户中心导航">
+    <div class="sage-ruler v2-account-subnav-inner">
+      <a href="/pages/profile.html" data-i18n-en="Profile &amp; Organization">个人资料与组织</a>
+      <a href="/pages/billing.html" aria-current="page" data-i18n-en="Billing &amp; Subscriptions">订阅与账单</a>
+      <a href="/pages/notifications.html" data-i18n-en="Notifications">通知中心</a>
+      <a href="/pages/trial.html" data-i18n-en="Free Trial">免费体验</a>
+      <a href="/store/" class="v2-subnav-store" data-i18n-en="Back to Sage Store">返回 Sage Store</a>
+    </div>
+  </nav>
+  <div id="billing-root"><p class="loading" role="status" data-i18n-en="Loading billing…">正在加载账单中心…</p></div>
+  <noscript><p data-i18n-en="Enable JavaScript. Account data requires authentication.">请启用 JavaScript。未登录时不会展示账户数据。</p></noscript>
+  <footer id="sage-shell-footer"><div class="sage-ruler sage-footer-legal"><span lang="zh-CN">© 2026 深圳市众妙之门科技有限公司</span> · <a href="https://beian.miit.gov.cn/" target="_blank" rel="noopener noreferrer" lang="zh-CN">粤ICP备2026173751号</a></div></footer>
+</body>
+</html>

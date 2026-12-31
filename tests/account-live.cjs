@@ -108,9 +108,19 @@ const oidc = oidcFixture(base, input);
     await page.reload();
     await textContains('#procurement-records', 'Sage browser integration fixture');
 
-    await page.locator('.nav-account summary').click();
-    const logoutResponse = responseAt('/api/auth/logout');
-    await page.locator('#account-logout').click();
+    if (await page.locator('#sage-shell-header').count() > 0) {
+      await page.locator('#sage-account-toggle').waitFor({state: 'visible'});
+    }
+    let logoutResponse;
+    if (await page.locator('#sage-account-toggle').count() > 0) {
+      await page.locator('#sage-account-toggle').click();
+      logoutResponse = responseAt('/api/auth/logout');
+      await page.locator('#sage-account-dropdown [data-auth-logout="true"]').click();
+    } else {
+      await page.locator('.nav-account summary').click();
+      logoutResponse = responseAt('/api/auth/logout');
+      await page.locator('#account-logout').click();
+    }
     const loggedOut = await logoutResponse;
     assert.equal(loggedOut.status(), 200);
     await page.waitForURL(new URL('/pages/billing.html', base).href);
@@ -135,6 +145,7 @@ const oidc = oidcFixture(base, input);
     assert.equal(await page.locator('.account-metrics').count(), 0);
     assert.equal(await page.locator('#procurement-records').count(), 0);
     assert.equal(await page.locator('#account-logout').count(), 0);
+    assert.equal(await page.locator('#sage-account-dropdown [data-auth-logout="true"]').count(), 0);
     assert.deepEqual(writes, ['/api/auth/oidc/start', ...(process.env.SAGE_BROWSER_PURCHASE_FIXTURE === '1' ? ['/api/billing/purchase-quotes','/api/billing/orders'] : []), ...(cancelPath ? [cancelPath] : []), '/api/billing/purchase-inquiries', '/api/auth/logout']);
     oidc.assertClean();
     assert.deepEqual(pageErrors, []);

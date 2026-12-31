@@ -1,12 +1,34 @@
 <!doctype html>
 <html lang="zh-CN">
 <head>
-  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>通知 · Sage</title>
-  <link rel="stylesheet" href="redesign.css"><link rel="stylesheet" href="experience.css">
-  <meta name="robots" content="noindex,nofollow"><script src="notifications.js" defer></script>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <meta name="theme-color" content="#0b1220" />
+  <meta name="robots" content="noindex,nofollow" />
+  <title data-i18n-en="Notifications · Sage">通知 · Sage</title>
+  <link rel="icon" href="/assets/favicon.svg" />
+  <link rel="stylesheet" href="homepage-v2-pages.css" />
+  <link rel="stylesheet" href="homepage-v2-account.css" />
+  <script src="site-shell.js" defer></script>
+  <script src="homepage-v2-shell.js" defer></script>
+  <script src="notifications.js" defer></script>
 </head>
-<body class="sage-page page-notifications">
-  <a class="skip-link" href="#main">跳至内容</a>
-  <header class="r-nav"><a class="r-brand" href="../index.html"><img class="sage-logo" src="../assets/brand/sage-logo-product.svg" width="112" height="49" alt="Sage"></a><button id="r-menu-toggle" type="button" aria-expanded="false" aria-controls="r-menu" aria-label="打开导航菜单">菜单</button><nav id="r-menu" class="r-links" aria-label="主导航"><a href="../index.html#product">产品</a><a href="team.html">AI 团队</a><a href="enterprise.html">企业服务</a><a href="pricing.html">价格</a><a href="docs.html">文档</a></nav><div class="r-tools"><a class="trial-account" href="auth.html?return=%2Fpages%2Fprofile.html">登录</a><a class="r-button small" href="download.html">下载</a></div></header>
-  <main id="main" class="sage-notifications"><h1>通知</h1><div id="sage-notifications-data" aria-live="polite"><p role="status">正在读取通知…</p></div></main></body></html>
+<body data-sage-v2-page="notifications" class="sage-page page-notifications canvas-mist">
+  <header id="sage-shell-header"></header>
+  <nav class="v2-account-subnav" aria-label="账户中心导航">
+    <div class="sage-ruler v2-account-subnav-inner">
+      <a href="/pages/profile.html" data-i18n-en="Profile &amp; Organization">个人资料与组织</a>
+      <a href="/pages/billing.html" data-i18n-en="Billing &amp; Subscriptions">订阅与账单</a>
+      <a href="/pages/notifications.html" aria-current="page" data-i18n-en="Notifications">通知中心</a>
+      <a href="/pages/trial.html" data-i18n-en="Free Trial">免费体验</a>
+      <a href="/store/" class="v2-subnav-store" data-i18n-en="Back to Sage Store">返回 Sage Store</a>
+    </div>
+  </nav>
+  <main id="main" class="sage-notifications">
+    <h1 data-i18n-en="Notifications">通知</h1>
+    <div id="sage-notifications-data" aria-live="polite"><p role="status" data-i18n-en="Loading notifications…">正在读取通知…</p></div>
+    <noscript><p><a href="/pages/auth.html?return=%2Fpages%2Fprofile.html" data-i18n-en="Sign in to view notifications">登录后查看通知</a></p></noscript>
+  </main>
+  <footer id="sage-shell-footer"><div class="sage-ruler sage-footer-legal"><span lang="zh-CN">© 2026 深圳市众妙之门科技有限公司</span> · <a href="https://beian.miit.gov.cn/" target="_blank" rel="noopener noreferrer" lang="zh-CN">粤ICP备2026173751号</a></div></footer>
+</body>
+</html>
