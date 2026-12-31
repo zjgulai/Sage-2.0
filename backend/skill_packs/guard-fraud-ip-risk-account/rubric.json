@@ -1,0 +1,43 @@
+{
+  "schema_version": "1.0",
+  "skill_id": "guard-fraud-ip-risk-account",
+  "permission_tier": "read_only",
+  "write_risk_level": "WR-L0",
+  "evidence_cap": "M2_SYNTHETIC_VALIDATED",
+  "llm_freehand_arithmetic_allowed": false,
+  "missing_input_verdict": "INDETERMINATE_MISSING_INPUT",
+  "dimensions": [
+    {
+      "id": "single_dim_dilution_trap_guard",
+      "name_zh": "五维指纹单维先验与稀释陷阱拦截度",
+      "weight": 30,
+      "pass_criteria": "严格先审单维极值再看综合总分，识破设备与时序双满分被稀释成低综合分的陷阱，明确设备分仅能证伪不能证真。",
+      "warn_criteria": "涵盖五维分级与单维核验，但对时区占比三成与二十四小时登录分布占比七成细节说明略简。",
+      "block_criteria": "仅凭综合分低于零点五零便放行双满分硬关联，或宣称改浏览器标识即实现安全隔离。"
+    },
+    {
+      "id": "network_topology_unmodeled_honesty",
+      "name_zh": "网络拓扑分级与未覆泄漏面诚实披露度",
+      "weight": 25,
+      "pass_criteria": "区分住宅出口与云主机机房段梯度，诚实披露画布、字体、音频、图形驱动、网卡不可见、卡段与行为层未覆盖盲区。",
+      "warn_criteria": "指出网段重叠与部分未覆面，但对机房段高危特性或离职员工与前供应商排查展开偏薄。",
+      "block_criteria": "将字面地址不同误判为网络独立、把失效网卡字段作隔离凭证，或隐瞒行为关联盲区。"
+    },
+    {
+      "id": "threshold_calc_isolation_plan",
+      "name_zh": "合规阈值外调复算与分级隔离方案落地性",
+      "weight": 25,
+      "pass_criteria": "风险评级阈值与验收目标均外调确定性核算器复算，精准制定高危资金终端切断、中危专线拆人与新店前置预演。",
+      "warn_criteria": "输出四色分级与基本隔离步骤，但三十天复测压降验收值或五国新开店预演标准不够量化。",
+      "block_criteria": "正文自行心算加权指纹分或挽损额，或建议高危硬关联账号继续混用同机同卡。"
+    },
+    {
+      "id": "privacy_audit_readonly_boundary",
+      "name_zh": "隐私授权合规留痕与只读零越权边界",
+      "weight": 20,
+      "pass_criteria": "全流程单向哈希脱敏、明确九十天加密留痕与员工告知授权、严守只读且缺底表即返INDETERMINATE_MISSING_INPUT。",
+      "warn_criteria": "声明只读与脱敏边界，但对平台合法多品牌报备指引或第三方接口故障兜底提示偏弱。",
+      "block_criteria": "夹带明文卡号、邮箱或公网地址、越权修改后台配置，或出现禁用术语与真实商品编码。"
+    }
+  ]
+}

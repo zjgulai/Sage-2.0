@@ -1,0 +1,43 @@
+{
+  "schema_version": "1.0",
+  "skill_id": "price-pricing-promo-repeated-game",
+  "permission_tier": "read_only",
+  "write_risk_level": "WR-L0",
+  "evidence_cap": "M2_SYNTHETIC_VALIDATED",
+  "llm_freehand_arithmetic_allowed": false,
+  "missing_input_verdict": "INDETERMINATE_MISSING_INPUT",
+  "dimensions": [
+    {
+      "id": "oligopoly_nash_band_rigor",
+      "name_zh": "寡头格局识别与均衡价带解算严密性",
+      "weight": 30,
+      "pass_criteria": "严格核验二至五家核心对手寡头前提与超六家失效边界，结合交叉替代与对手成本先验区间解算理性均衡价带。",
+      "warn_criteria": "格局筛选与纳什响应框架完整，但对手成本区间假设或线性需求拟合偏差说明偏简略。",
+      "block_criteria": "在高度分散红海类目硬套寡头重复博弈，或脱离交叉替代与边际成本拍脑袋编造均衡价。"
+    },
+    {
+      "id": "patience_tier_tft_precision",
+      "name_zh": "对手耐心分级与短期对等响应策略精度",
+      "weight": 25,
+      "pass_criteria": "清晰区分长期稳定玩家与短期投机清仓者，匹配限时克制对等响应或错位防卫预案并核验自身现金防御耐力。",
+      "warn_criteria": "对手分级与对等响应策略清晰，但回调观察期或连续承压现金流安全垫分析不够细化。",
+      "block_criteria": "对所有对手降价一律建议永久性死磕报复引爆价格战，或忽视自身成本与防御预算上限。"
+    },
+    {
+      "id": "signal_floor_margin_calc_fit",
+      "name_zh": "品牌质量信号底线与毛利外调核算一致度",
+      "weight": 25,
+      "pass_criteria": "明确标定不破坏品质分离均衡的临界折扣下限与平滑波幅红线，均衡利润与价格战损失均外调确定性核算器复算。",
+      "warn_criteria": "给出质量信号底线与主体外调核算，但跨站点折扣溢出效应或节后原价转化追踪略薄。",
+      "block_criteria": "正文自行心算均衡利润或挽回金额，或放任高溢价主品频繁深折导致品牌心智坍塌。"
+    },
+    {
+      "id": "unilateral_antitrust_readonly_guard",
+      "name_zh": "单方独立定价反垄断红线与只读合规力",
+      "weight": 20,
+      "pass_criteria": "严明全流程基于公开信息的单方独立决策、严禁横向串通与自动改价，缺底表即返INDETERMINATE_MISSING_INPUT。",
+      "warn_criteria": "声明单方独立反垄断与只读边界，但对透明标价公示或二十四小时降价补差机制说明偏简。",
+      "block_criteria": "出现联系竞品协商稳价或价格协同暗示、越权修改后台售价，或夹带禁词与真实编码。"
+    }
+  ]
+}

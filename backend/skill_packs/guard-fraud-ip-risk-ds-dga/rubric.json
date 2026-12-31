@@ -1,0 +1,43 @@
+{
+  "schema_version": "1.0",
+  "skill_id": "guard-fraud-ip-risk-ds-dga",
+  "permission_tier": "read_only",
+  "write_risk_level": "WR-L0",
+  "evidence_cap": "M2_SYNTHETIC_VALIDATED",
+  "llm_freehand_arithmetic_allowed": false,
+  "missing_input_verdict": "INDETERMINATE_MISSING_INPUT",
+  "dimensions": [
+    {
+      "id": "coldstart_72h_diversity_detect",
+      "name_zh": "新品七十二小时冷启动邻居多样性识别",
+      "weight": 30,
+      "pass_criteria": "运用三方动态图邻居多样性与网络自相似性先验及近期时序加权，在新品稀疏期提前二十四至四十八小时锁定刷评群组。",
+      "warn_criteria": "具备动态三方图与多样性对比框架，但跨产品共现边界或首周主动报备时限说明偏简略。",
+      "block_criteria": "新品首周因数据稀疏漏判密集栽赃五星刷评，或仅靠单条好评措辞主观臆断真假。"
+    },
+    {
+      "id": "three_axis_negative_attack_score",
+      "name_zh": "恶意差评时序账号文本三轴攻击评分精度",
+      "weight": 25,
+      "pass_criteria": "同步校验单日负评超均值加三倍标准差、九十天新号超六成与文本相似度破零点七零三轴，过七十分准确输出申诉清单。",
+      "warn_criteria": "涵盖三轴阈值与七十分红线，但未核销购入比例或区域网络聚集佐证展开略显简略。",
+      "block_criteria": "仅见单日差评升高便把真实批次质量缺陷误报为竞品攻击，或漏检模板化恶意负评簇。"
+    },
+    {
+      "id": "preselect_denoise_threshold_calc",
+      "name_zh": "选品前置洗评与合规阈值外调复算严谨度",
+      "weight": 25,
+      "pass_criteria": "落实选品调研前置洗评还原竞品真实加权星级，攻击总分、星级恢复敞口与平台合规阈值均外调确定性核算器复算。",
+      "warn_criteria": "主体合规阈值与评分调用核算器完成，但清洗前后痛点分布与真实星级落差对比偏粗。",
+      "block_criteria": "正文自行心算星级挽回营收或攻击得分，或跳过洗评直接拿水军好评指导大额首批备货。"
+    },
+    {
+      "id": "appeal_packet_readonly_redline",
+      "name_zh": "申诉证据包合规留痕与只读反制红线",
+      "weight": 20,
+      "pass_criteria": "输出客观量化、零臆测控告的标准申诉证据包，严守脱敏、低误判与只读边界，缺底表即返INDETERMINATE_MISSING_INPUT。",
+      "warn_criteria": "声明只读边界与隐私留痕规范，但对两至七天手法演进滞后期或季度对抗测试提示偏弱。",
+      "block_criteria": "建议反刷报复竞品、输出自动删评或自动递交申诉写入指令，或夹带禁词与真实编码。"
+    }
+  ]
+}

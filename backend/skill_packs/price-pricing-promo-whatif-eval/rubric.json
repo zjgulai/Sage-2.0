@@ -1,0 +1,43 @@
+{
+  "schema_version": "1.0",
+  "skill_id": "price-pricing-promo-whatif-eval",
+  "permission_tier": "read_only",
+  "write_risk_level": "WR-L0",
+  "evidence_cap": "M2_SYNTHETIC_VALIDATED",
+  "llm_freehand_arithmetic_allowed": false,
+  "missing_input_verdict": "INDETERMINATE_MISSING_INPUT",
+  "dimensions": [
+    {
+      "id": "confounder_counterfactual_netprofit",
+      "name_zh": "混杂因子剥离与反事实净利推演准确度",
+      "weight": 30,
+      "pass_criteria": "严格执行双阶段残差去偏剥离大盘与季节混杂，以反事实总净利润绝对值而非单纯销量裁决跟降或稳价。",
+      "warn_criteria": "具备去偏逻辑与双情景净利对比，但竞品濒临断货信号或平台高价异常防线核查偏简。",
+      "block_criteria": "用简单价量相关性冒充因果弹性把大盘流量归功降价，或唯销量论盲目建议恐慌跟降。"
+    },
+    {
+      "id": "ts_elasticity_fusion_isolation",
+      "name_zh": "时序弹性融合预测与大促常规口径隔离",
+      "weight": 25,
+      "pass_criteria": "将滚动时变弹性乘子准确嵌入纯时序基线预测，实施二十六周平滑并物理隔离计划内大促池与日常维护池。",
+      "warn_criteria": "涵盖融合乘子公式与大促备货修正，但月度百分之十八误差预警线或三档敏感度区间偏粗。",
+      "block_criteria": "拿大促深折弹性污染日常微调策略，或纯时序备货无视计划降价幅度导致大促断货。"
+    },
+    {
+      "id": "airfreight_stock_calc_precision",
+      "name_zh": "急补空运折损与库存深度外调核算精度",
+      "weight": 25,
+      "pass_criteria": "联动海外仓现货深度、海运在途期与紧急空运补货附加成本，全部净利对比与保本回报率外调确定性核算器复算。",
+      "warn_criteria": "主体情景对比调用核算器完成，但日更汇率波动对成本侧传导的敏感度分析偏薄。",
+      "block_criteria": "正文自行心算空运折损、融合备货数或反事实净利差额，或完全漏算断货急补空运代价。"
+    },
+    {
+      "id": "unobserved_confounder_readonly_guard",
+      "name_zh": "未观测混杂披露与只读防误判边界",
+      "weight": 20,
+      "pass_criteria": "诚实披露未观测混杂失效风险、提示四十八小时价格申诉与透明标价，严守只读且缺底表即返INDETERMINATE_MISSING_INPUT。",
+      "warn_criteria": "声明只读与假设边界，但对平台跳水限流风险或周度模型准确度抽检排期描述略简。",
+      "block_criteria": "越权下达自动改价、断广告或空运下单指令，或夹带禁用术语与真实商品编码。"
+    }
+  ]
+}

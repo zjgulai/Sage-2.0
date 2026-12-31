@@ -1,0 +1,43 @@
+{
+  "schema_version": "1.0",
+  "skill_id": "price-omnichannel-b2b-distributor-rebate",
+  "permission_tier": "read_only",
+  "write_risk_level": "WR-L0",
+  "evidence_cap": "M2_SYNTHETIC_VALIDATED",
+  "llm_freehand_arithmetic_allowed": false,
+  "missing_input_verdict": "INDETERMINATE_MISSING_INPUT",
+  "dimensions": [
+    {
+      "id": "rebate_antidiversion_integrity",
+      "name_zh": "阶梯增量返利与防串货条款完备度",
+      "weight": 25,
+      "pass_criteria": "明确区分增量阶梯返利与全量直降，刚性绑定准时回款与零串货前置条件，并核验最高档返利后不存在线上倒挂。",
+      "warn_criteria": "阶梯档位与回款门槛清晰，但月末返利负债计提或串货巡检口径偏简略。",
+      "block_criteria": "建议直接压低发票底价、遗漏逾期返利清零条款，或未拦截跨渠道套利倒挂。"
+    },
+    {
+      "id": "multiobj_bidding_calc_rigor",
+      "name_zh": "多目标竞价权重切换与保本核算严谨度",
+      "weight": 30,
+      "pass_criteria": "完整构建回报率、曝光与新客占比三目标切换阈值，全部利润与保本回报率均外调确定性核算器复算。",
+      "warn_criteria": "具备淡旺季权重切换与核算器快照，但缺少点击成本通胀压力情景分析。",
+      "block_criteria": "退回单目标回报率优化、正文自行心算利润数字，或忽略老客复购挤出风险。"
+    },
+    {
+      "id": "settlement_accrual_operability",
+      "name_zh": "回款履约绑定与返利计提可执行性",
+      "weight": 25,
+      "pass_criteria": "明确返利对账周期、冲抵应收账款前置核验单据、谈判备选梯度与十四天复盘检查点。",
+      "warn_criteria": "提出返利结构与投放节奏建议，但跨部门对账节点与退让阈值不够具体。",
+      "block_criteria": "缺少可落地达标核算口径，或将未兑现预期销量当作既定收益抵充广告花费。"
+    },
+    {
+      "id": "channel_guard_readonly_compliance",
+      "name_zh": "渠道价盘防护与只读审批边界遵守度",
+      "weight": 20,
+      "pass_criteria": "严禁投放竞品品牌词，核验新客归因授权合规，明示财务人工终审门控与缺数弃权返回规则。",
+      "warn_criteria": "已列明只读边界与审批门控，但区域隐私授权或平台频次风控提醒偏弱。",
+      "block_criteria": "越权下达返利冲抵或自动调价指令、含禁用词或真实商品编码。"
+    }
+  ]
+}

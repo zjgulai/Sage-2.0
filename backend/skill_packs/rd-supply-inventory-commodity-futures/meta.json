@@ -1,0 +1,72 @@
+{
+  "slug": "rd-supply-inventory-commodity-futures",
+  "asset_kind": "skill",
+  "pinned_version": "1.0.0",
+  "capability_standard_version": "1.2.0",
+  "engine_interface_version": "skill-cv-v1",
+  "sanbao_bucket": "扩展",
+  "permission_tier": "read_only",
+  "automation_slot": false,
+  "billing_mode": "included_with_workspace",
+  "unit_price_credits": 0,
+  "min_plan_tier": "pro",
+  "static_supply_state": "preparing",
+  "biz_domain_id": 3,
+  "problem_family": "product_engineering_qa",
+  "interface_l4": "desktop_mount",
+  "skill_layer": "atomic",
+  "channels": [
+    "amazon",
+    "shopify_dtc",
+    "tiktok_shop"
+  ],
+  "markets": "*",
+  "category": "general",
+  "fixture_ref": "SYN0000101",
+  "clause_prefix": "SKL-BR-501",
+  "name_zh": "大宗商品期货驱动的竞品成本底线穿透",
+  "name_en": "R&D Supply Inventory Commodity Futures",
+  "summary_zh": "聚焦「安全库存与滞销清仓」细分实战场景，围绕大宗商品期货驱动的竞品成本底线穿透执行只读证据核查、异常指标定位与边界核算，交付可落地的分级整改建议。",
+  "summary_en": "Read-only cross-border operational review for R&D Supply Inventory Commodity Futures, enforcing evidence verification, deterministic calculation boundaries, and actionable next steps.",
+  "graph": {
+    "l2_zh": "线下商超与批发分销",
+    "l2_en": "Retail Chains & B2B Distribution",
+    "l3_zh": "大宗商品期货驱动的竞品成本底线穿",
+    "l3_en": "R&D Supply Inventory Commodity",
+    "l4_zh": "大宗商品期货驱动的竞品成本底线穿透",
+    "l4_en": "R&D Supply Inventory Commodity Futures"
+  },
+  "not_done_zh": "仅提供只读诊断与方案建议，不直接修改店铺、广告、ERP 或支付后台配置，缺失关键数据时返回待补数结论。",
+  "not_done_en": "Read-only assessment only; does not modify storefront, advertising, ERP, or settlement settings directly, and halts on missing required inputs.",
+  "delivery": {
+    "seat_id": "AGT-025",
+    "duty_slot_ids": [],
+    "knowledge_evidence_tier": "K2",
+    "half_life_days": 180,
+    "required_calculators": [
+      "tiered_1688_procurement_quote"
+    ]
+  },
+  "_internal_trace_meta": {
+    "store_id": "ST-501",
+    "ssl_id": "SSL-501",
+    "wp_id": "WP-ST-501",
+    "soul_capability_ids": [
+      "D03-09",
+      "D03-10",
+      "D08-05"
+    ],
+    "batch": "wave_b4_s2",
+    "blueprint_id": "B1B-501",
+    "wave": "wave_b4",
+    "sub_batch": "wave_b4_s2",
+    "source_origin": "raw_ore_vein2",
+    "jtbd_ids": [
+      "W-MP4-01"
+    ],
+    "value_stream_ids": [
+      "BVS-03"
+    ],
+    "orchestrated_seat_ids": []
+  }
+}

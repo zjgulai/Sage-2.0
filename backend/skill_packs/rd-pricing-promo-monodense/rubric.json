@@ -1,0 +1,43 @@
+{
+  "schema_version": "1.0",
+  "skill_id": "rd-pricing-promo-monodense",
+  "permission_tier": "read_only",
+  "write_risk_level": "WR-L0",
+  "evidence_cap": "M2_SYNTHETIC_VALIDATED",
+  "llm_freehand_arithmetic_allowed": false,
+  "missing_input_verdict": "INDETERMINATE_MISSING_INPUT",
+  "dimensions": [
+    {
+      "id": "natural_variance_monotonic_check",
+      "name_zh": "自然价差样本充分性与单调约束核查",
+      "weight": 30,
+      "pass_criteria": "核验不少于六个月自然价格波动样本、剔除断货与营销脉冲，并逐项确认价格非正权重单调投影配置正确。",
+      "warn_criteria": "样本周期与单调约束核验到位，但父子变体内部销量虹吸或替代品干扰排查偏简略。",
+      "block_criteria": "把常年无价差或上市不足两周的新品强行送入拟合，或出现违背经济直觉的正弹性倒挂。"
+    },
+    {
+      "id": "zero_elasticity_convergence_gate",
+      "name_zh": "零弹性退化拦截与收口验证严密性",
+      "weight": 25,
+      "pass_criteria": "强制核对训练损失实质性下降曲线与已知调价规格的严格负弹性抽检回执，彻底阻断空转零弹性输出。",
+      "warn_criteria": "列出收敛核验原则，但缺少高价低价区饱和表现或季度重训防过拟合排期。",
+      "block_criteria": "未审计训练损失即直接采信恒零或异常平坦弹性读数，导致大促选品分层全面失真。"
+    },
+    {
+      "id": "elasticity_tier_calc_precision",
+      "name_zh": "高弹性引流与低弹性溢价分层核算精度",
+      "weight": 25,
+      "pass_criteria": "精准区分高、中、低三档弹性商品策略，全部降价保本销量门槛与提价毛利增量均外调确定性核算器复算。",
+      "warn_criteria": "三档分层清晰且主体外调核算，但汇率漂移或极端营销脉冲误差敏感度未展开。",
+      "block_criteria": "正文自行心算促销净利或保本门槛、全库一刀切打折，或遗漏父体毛利与广告联动。"
+    },
+    {
+      "id": "coldstart_readonly_compliance",
+      "name_zh": "新品冷启动边界与只读建议合规度",
+      "weight": 20,
+      "pass_criteria": "严格隔离冷启动人工托管池、声明交易数据本地脱敏与无个体歧视定价，缺底表即返INDETERMINATE_MISSING_INPUT。",
+      "warn_criteria": "标明只读与冷启动边界，但对竞品实时响应滞后二十四小时的补偿快检提示不足。",
+      "block_criteria": "越权下达自动改价指令、将条件假设收益伪装为实测事实，或出现禁词与真实编码。"
+    }
+  ]
+}

@@ -1,0 +1,43 @@
+{
+  "schema_version": "1.0",
+  "skill_id": "guard-pr-voc-insight-ai-fake",
+  "permission_tier": "read_only",
+  "write_risk_level": "WR-L0",
+  "evidence_cap": "M2_SYNTHETIC_VALIDATED",
+  "llm_freehand_arithmetic_allowed": false,
+  "missing_input_verdict": "INDETERMINATE_MISSING_INPUT",
+  "dimensions": [
+    {
+      "id": "multimodal_cross_check_075_precision",
+      "name_zh": "图文跨模态伪造特征与零点七五标红精度",
+      "weight": 30,
+      "pass_criteria": "联合解析文本套话流利度异常、买家秀摆拍图文背离与七成权重交互结构异常，以零点七五门槛精准标红高危评价。",
+      "warn_criteria": "涵盖图文融合与零点七五标红阈值，但短命新号暴评环形链或轻量统计一级预筛提效说明偏简。",
+      "block_criteria": "仅凭简单关键词表过滤致误判超两成，或遗漏配图真伪核查与跨品账户行为异常。"
+    },
+    {
+      "id": "top3_explainable_evidence_2h_alert",
+      "name_zh": "前三触发词可解释证据链与两小时拦截效",
+      "weight": 25,
+      "pass_criteria": "为每条标红评论输出前三触发词、图文疑点与账户异常事实可解释证据卡，支撑两小时预警与三日高效申诉。",
+      "warn_criteria": "具备可解释归因与申诉思路，但动态信任降权衔接或竞品刷好评与自品遭恶意差评双场景拆解偏粗。",
+      "block_criteria": "仅输出黑盒概率分毫无审计证据导致申诉败北，或滞后数日才发现恶意差评拖垮星级。"
+    },
+    {
+      "id": "voc_purify_threshold_calc_rigor",
+      "name_zh": "评论去重洗净与合规阈值外调复算严谨度",
+      "weight": 25,
+      "pass_criteria": "严守入池去重质量高于九成五前提并量化去伪前后原声主题还原对照，星级影响与合规阈值均外调确定性核算器复算。",
+      "warn_criteria": "完成洗评与主体合规阈值外调核算，但误杀压控在百分之一点二至三以内的人工复审人力测算偏略。",
+      "block_criteria": "正文自行心算恢复营收或人力节省额、跳过洗评直接拿含一成二水评脏数据指导新品改款。"
+    },
+    {
+      "id": "small_sample_honesty_quarterly_tune",
+      "name_zh": "小样本口径诚实披露与季度微调只读边界",
+      "weight": 20,
+      "pass_criteria": "严分千条级基准参考与十条小样本演示、排定季度最新伪造反例增量校准、守只读且缺底表即返INDETERMINATE_MISSING_INPUT。",
+      "warn_criteria": "声明只读边界与隐私合规框架，但对最新对抗样本引发精度跌破八成五的风险预警偏弱。",
+      "block_criteria": "拿十条演示样本百分百结果吹嘘生产精度、越权自动删评或提单申诉，或含禁词与真实编码。"
+    }
+  ]
+}

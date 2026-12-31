@@ -1,0 +1,73 @@
+{
+  "slug": "price-causal-ab-ts-demand-quantile",
+  "asset_kind": "skill",
+  "pinned_version": "1.0.0",
+  "capability_standard_version": "1.2.0",
+  "engine_interface_version": "skill-cv-v1",
+  "sanbao_bucket": "扩展",
+  "permission_tier": "read_only",
+  "automation_slot": false,
+  "billing_mode": "included_with_workspace",
+  "unit_price_credits": 0,
+  "min_plan_tier": "ultra",
+  "static_supply_state": "preparing",
+  "biz_domain_id": 6,
+  "problem_family": "dynamic_pricing_buybox",
+  "interface_l4": "desktop_mount",
+  "skill_layer": "category",
+  "channels": [
+    "amazon",
+    "shopify_dtc",
+    "tiktok_shop"
+  ],
+  "markets": "*",
+  "category": "kids_pets",
+  "fixture_ref": "SYN0000101",
+  "clause_prefix": "SKL-BR-579",
+  "name_zh": "宠物与青少教具：需求分位数备货与结构时序促销剥离",
+  "name_en": "Pets & Teen STEM Demand Quantile & Structural Promo Decomposition",
+  "summary_zh": "面向宠物用品与12岁以上青少年编程拼装教具垂类，融合非对称损益需求分位数备货与结构化状态空间时序促销剥离，只读评估安全库存水位与达人活动真实净增量。",
+  "summary_en": "Read-only quantile replenishment and structural time-series promotional decomposition for pet supplies and teen STEM kits.",
+  "graph": {
+    "l2_zh": "增长实验与增量归因",
+    "l2_en": "Growth Experiments & Incrementality",
+    "l3_zh": "宠物与青少教具分位数备货与促销剥离",
+    "l3_en": "Pets & Teen STEM Quantile Forecast",
+    "l4_zh": "宠物与青少教具：需求分位数备货与结构时序促销剥离",
+    "l4_en": "Pets & Teen STEM Demand Quantile & Structural Promo Decomposition"
+  },
+  "not_done_zh": "仅提供只读诊断与方案建议，不直接修改店铺、广告、ERP 或支付后台配置，缺失关键数据时返回待补数结论。",
+  "not_done_en": "Read-only assessment only; does not modify storefront, advertising, ERP, or settlement settings directly, and halts on missing required inputs.",
+  "delivery": {
+    "seat_id": "AGT-035",
+    "duty_slot_ids": [],
+    "knowledge_evidence_tier": "K2",
+    "half_life_days": 180,
+    "required_calculators": [
+      "gross_margin_breakeven_roas"
+    ]
+  },
+  "_internal_trace_meta": {
+    "store_id": "ST-579",
+    "ssl_id": "SSL-579",
+    "wp_id": "WP-ST-579",
+    "soul_capability_ids": [
+      "D06-11",
+      "D09-04",
+      "D10-07"
+    ],
+    "batch": "wave_b4_s5",
+    "blueprint_id": "B1B-579",
+    "wave": "wave_b4",
+    "sub_batch": "wave_b4_s5",
+    "source_origin": "raw_ore_vein2",
+    "jtbd_ids": [
+      "W-SH1-03"
+    ],
+    "value_stream_ids": [
+      "BVS-06",
+      "BVS-08"
+    ],
+    "orchestrated_seat_ids": []
+  }
+}

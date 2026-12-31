@@ -1,0 +1,73 @@
+{
+  "slug": "rd-ai-visual-media-phantom-product",
+  "asset_kind": "skill",
+  "pinned_version": "1.0.0",
+  "capability_standard_version": "1.2.0",
+  "engine_interface_version": "skill-cv-v1",
+  "sanbao_bucket": "扩展",
+  "permission_tier": "read_only",
+  "automation_slot": false,
+  "billing_mode": "included_with_workspace",
+  "unit_price_credits": 0,
+  "min_plan_tier": "pro",
+  "static_supply_state": "preparing",
+  "biz_domain_id": 6,
+  "problem_family": "product_engineering_qa",
+  "interface_l4": "desktop_mount",
+  "skill_layer": "atomic",
+  "channels": [
+    "amazon",
+    "shopify_dtc",
+    "tiktok_shop"
+  ],
+  "markets": "*",
+  "category": "general",
+  "fixture_ref": "SYN0000101",
+  "clause_prefix": "SKL-BR-547",
+  "name_zh": "AI视觉与短视频素材：商品主体一致性视频生成与虚拟主播带货视频生成",
+  "name_en": "R&D AI Visual Media Phantom Product",
+  "summary_zh": "聚焦「AI视觉与短视频素材」细分实战场景，围绕AI视觉与短视频素材：商品主体一致性视频生成与虚拟主播带货视频生成执行只读证据核查、异常指标定位与边界核算，交付可落地的分级整改建议。",
+  "summary_en": "Read-only cross-border operational review for R&D AI Visual Media Phantom Product, enforcing evidence verification, deterministic calculation boundaries, and actionable next steps.",
+  "graph": {
+    "l2_zh": "视觉视频与素材质检",
+    "l2_en": "Visual & Video Asset Production",
+    "l3_zh": "AI视觉与短视频素材：商品主体一",
+    "l3_en": "R&D AI Visual Media",
+    "l4_zh": "AI视觉与短视频素材：商品主体一致性视频生成与虚拟主播带货视频生成",
+    "l4_en": "R&D AI Visual Media Phantom Product"
+  },
+  "not_done_zh": "仅提供只读诊断与方案建议，不直接修改店铺、广告、ERP 或支付后台配置，缺失关键数据时返回待补数结论。",
+  "not_done_en": "Read-only assessment only; does not modify storefront, advertising, ERP, or settlement settings directly, and halts on missing required inputs.",
+  "delivery": {
+    "seat_id": "AGT-031",
+    "duty_slot_ids": [],
+    "knowledge_evidence_tier": "K2",
+    "half_life_days": 180,
+    "required_calculators": [
+      "listing_compliance_threshold"
+    ]
+  },
+  "_internal_trace_meta": {
+    "store_id": "ST-547",
+    "ssl_id": "SSL-547",
+    "wp_id": "WP-ST-547",
+    "soul_capability_ids": [
+      "D06-04",
+      "D08-10",
+      "D10-05"
+    ],
+    "batch": "wave_b4_s4",
+    "blueprint_id": "B1B-547",
+    "wave": "wave_b4",
+    "sub_batch": "wave_b4_s4",
+    "source_origin": "raw_ore_vein2",
+    "jtbd_ids": [
+      "W-TT2-02"
+    ],
+    "value_stream_ids": [
+      "BVS-09",
+      "BVS-02"
+    ],
+    "orchestrated_seat_ids": []
+  }
+}

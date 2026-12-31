@@ -1,0 +1,43 @@
+{
+  "schema_version": "1.0",
+  "skill_id": "guard-fraud-ip-risk-friendly",
+  "permission_tier": "read_only",
+  "write_risk_level": "WR-L0",
+  "evidence_cap": "M2_SYNTHETIC_VALIDATED",
+  "llm_freehand_arithmetic_allowed": false,
+  "missing_input_verdict": "INDETERMINATE_MISSING_INPUT",
+  "dimensions": [
+    {
+      "id": "friendly_fraud_cluster_addr_norm",
+      "name_zh": "妥投拒付实体簇与地址变体归并精度",
+      "weight": 30,
+      "pass_criteria": "构建订单与设备哈希、标准化地址变体、卡段二分图，通过已知拒付种子准确传播识别换号重复薅货连通簇。",
+      "warn_criteria": "具备实体图与种子传播思路，但楼层单元地址变体归并规则或妥投后十五日回溯窗说明偏简。",
+      "block_criteria": "单靠邮箱姓名黑名单漏放换号团伙，或未区分妥投后恶意拒付与真实物流未达纠纷。"
+    },
+    {
+      "id": "ato_24h_spatiotemporal_15m_block",
+      "name_zh": "盗号二十四小时时空边与十五分高危拦截",
+      "weight": 25,
+      "pass_criteria": "落实二十四小时滑动有向时空子图、归纳邻域采样与四类盗号触发规则（含一机三号与登录后十五分改卡）。",
+      "warn_criteria": "涵盖时空有向图与主要盗号信号，但对补卡劫持下短信失效后的硬件密钥替代提示略简。",
+      "block_criteria": "依赖静态地址封禁易被代理绕过，或漏掉登录后十五分钟闪电改收款银行卡致命序列。"
+    },
+    {
+      "id": "cross_store_taint_threshold_calc",
+      "name_zh": "跨店风险染色联防与合规阈值外调严谨度",
+      "weight": 25,
+      "pass_criteria": "运用因果标签染色向同组多店实时联动预警阻断横向移动，拒付率红线与资金敞口均外调确定性核算器复算。",
+      "warn_criteria": "具备多店联防逻辑与主体外调核算，但涉事终端清理后的解除警戒验收标准不够量化。",
+      "block_criteria": "正文自行心算盗号挽损额或拒付率门槛、单店失守后放任同组关联店铺继续暴露风险。"
+    },
+    {
+      "id": "household_fp_readonly_guard",
+      "name_zh": "同址家庭防误伤与只读禁自动封号红线",
+      "weight": 20,
+      "pass_criteria": "强制同址灰区簇人工复核保护家庭正常买手、严守脱敏与只读边界，缺底表即返INDETERMINATE_MISSING_INPUT。",
+      "warn_criteria": "声明只读与防误伤边界，但季度黑产漂移重训或低摩擦正常用户体验追踪提示偏薄。",
+      "block_criteria": "建议自动永久封禁整栋公寓地址、越权下发冻卡或改密指令，或含禁词与真实编码。"
+    }
+  ]
+}

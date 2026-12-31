@@ -1,0 +1,43 @@
+{
+  "schema_version": "1.0",
+  "skill_id": "omni-omnichannel-b2b-endowment-effect",
+  "permission_tier": "read_only",
+  "write_risk_level": "WR-L0",
+  "evidence_cap": "M2_SYNTHETIC_VALIDATED",
+  "llm_freehand_arithmetic_allowed": false,
+  "missing_input_verdict": "INDETERMINATE_MISSING_INPUT",
+  "dimensions": [
+    {
+      "id": "ownership_cadence_fit",
+      "name_zh": "试拥有感与触达轨迹契合度",
+      "weight": 30,
+      "pass_criteria": "拆分新客与回流客生存曲线拐点，列明三项所有感里程碑与到期前二十四至四十八小时窗口，且单客周推送上限不超过三次。",
+      "warn_criteria": "具备试用里程碑与退让逻辑，但缺少按区域活跃时段拆分的打开衰减对照或新老客分群说明。",
+      "block_criteria": "未核查所有感体验缺口即建议粗暴降价，或提出无上限高频推送策略导致退订失控。"
+    },
+    {
+      "id": "fatigue_cvr_precision",
+      "name_zh": "多目标防疲劳与搜索转化分层精度",
+      "weight": 25,
+      "pass_criteria": "同步权衡会话活跃、疲劳衰减与退订率三项指标，按四类特征分级搜索词并限定冷启动先验取自同一细分品类。",
+      "warn_criteria": "涵盖防疲劳与关键词分层核心框架，但部分小语种新词缺少竞价抬升敏感度提示。",
+      "block_criteria": "只优化即时打开率忽略长期退订率，或跨无关品类借用词义先验推荐高出价。"
+    },
+    {
+      "id": "emerging_market_calc_rigor",
+      "name_zh": "新兴市场毛利回本外调核算规范性",
+      "weight": 25,
+      "pass_criteria": "全部退货逆向损耗、多币种汇率折算、试用补贴与保本广告回报率均外调确定性核算器产出并附入参基准。",
+      "warn_criteria": "主体边界外调核算器完成，但个别清关附加费或样机翻新费用标注为暂估待复核。",
+      "block_criteria": "文本内存在AI心算净利或保本指标，或遗漏试用退货逆向运费与损耗成本。"
+    },
+    {
+      "id": "consent_abstention_discipline",
+      "name_zh": "隐私同意边界与缺数弃权执行力",
+      "weight": 20,
+      "pass_criteria": "逐项核验推送明示同意记录、温和话术规范与只读边界，缺核心底表立即返回INDETERMINATE_MISSING_INPUT。",
+      "warn_criteria": "标明合规与只读边界，但冷启动七天保护规则或话术温度验证说明偏简略。",
+      "block_criteria": "缺乏同意凭证仍输出群发方案、包含禁词或真实商品编码，或越权发起后台写入指令。"
+    }
+  ]
+}

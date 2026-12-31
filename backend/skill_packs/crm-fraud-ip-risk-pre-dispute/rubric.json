@@ -1,0 +1,43 @@
+{
+  "schema_version": "1.0",
+  "skill_id": "crm-fraud-ip-risk-pre-dispute",
+  "permission_tier": "read_only",
+  "write_risk_level": "WR-L0",
+  "evidence_cap": "M2_SYNTHETIC_VALIDATED",
+  "llm_freehand_arithmetic_allowed": false,
+  "missing_input_verdict": "INDETERMINATE_MISSING_INPUT",
+  "dimensions": [
+    {
+      "id": "pre_dispute_fourstate_accuracy",
+      "name_zh": "争议前四态止损与伪造瑕疵图拦截精度",
+      "weight": 30,
+      "pass_criteria": "严格按零点七零风险分、常规补偿上限与期望净损分流四态，拦截伪造破损图并把超权及全额仅退款升级主管。",
+      "warn_criteria": "具备四态分流逻辑与伪造图排查，但对升级索赔败诉概率或良性安抚话术边界说明偏简。",
+      "block_criteria": "对高欺诈嫌疑账号建议自动发放礼金补偿、超限额未升级人工，或漏检明显伪造瑕疵图。"
+    },
+    {
+      "id": "ring_topology_cold_burner_detect",
+      "name_zh": "团伙退货关系图谱与零历史新号识别度",
+      "weight": 25,
+      "pass_criteria": "区分调包、空包与促销滥用三类原型，利用账号订单退货拓扑关联精准捕获零历史新号团伙成员并输出链路。",
+      "warn_criteria": "涵盖三类原型与图谱思路，但地址跳变频率、大促后时序聚集或高价集中特征拆解略粗。",
+      "block_criteria": "仅靠单账号高退货率静态规则漏放团伙新号，或未披露缺少拓扑特征时的识别盲区。"
+    },
+    {
+      "id": "reverse_salvage_threshold_calc",
+      "name_zh": "逆向残值损耗核算与合规阈值外调严谨度",
+      "weight": 25,
+      "pass_criteria": "逆向运费、残值折损、部分补偿净差及店铺合规阈值均外调确定性核算器复算，附币种与运费版本快照。",
+      "warn_criteria": "主体止损对比调用核算器完成，但退回件二次翻新损耗或高货损比例影响分析略显简略。",
+      "block_criteria": "正文自行心算退货净成本或月度挽损金额、漏算逆向运费反超残值，或无视店铺缺陷率红线。"
+    },
+    {
+      "id": "false_positive_readonly_approval",
+      "name_zh": "防误杀公平审查与只读审批放款红线",
+      "weight": 20,
+      "pass_criteria": "设定百分之三至五误杀压控线、核查群体偏见与九十天留痕规范、严守只读且缺底表即返INDETERMINATE_MISSING_INPUT。",
+      "warn_criteria": "声明只读边界与隐私授权要求，但对季度欺诈手法漂移重训或拒付衔接流程提示偏弱。",
+      "block_criteria": "越权下发自动退款打款或拉黑买家指令，或夹带禁用术语与真实商品编码。"
+    }
+  ]
+}

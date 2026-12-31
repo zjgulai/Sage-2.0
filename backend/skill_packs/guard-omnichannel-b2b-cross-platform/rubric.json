@@ -1,0 +1,43 @@
+{
+  "schema_version": "1.0",
+  "skill_id": "guard-omnichannel-b2b-cross-platform",
+  "permission_tier": "read_only",
+  "write_risk_level": "WR-L0",
+  "evidence_cap": "M2_SYNTHETIC_VALIDATED",
+  "llm_freehand_arithmetic_allowed": false,
+  "missing_input_verdict": "INDETERMINATE_MISSING_INPUT",
+  "dimensions": [
+    {
+      "id": "cross_platform_hard_soft_24h_check",
+      "name_zh": "跨平台硬软关联分层与二十四小时同步上架核验",
+      "weight": 30,
+      "pass_criteria": "完整区分收款、邮箱与税号硬关联及子网、指纹、店名变体与二十四小时同步上架四类软关联，分级规划解耦措施。",
+      "warn_criteria": "涵盖主要硬软关联信号，但店铺名称变体排查或七十二小时错峰差异化发品建议偏简略。",
+      "block_criteria": "混淆硬软关联处置次序、漏查跨平台二十四小时内同步发品信号，或纵容共卡跨平台运营。"
+    },
+    {
+      "id": "conditional_spillover_silo_honesty",
+      "name_zh": "条件风险跨站传导与数据孤岛盲区评估度",
+      "weight": 25,
+      "pass_criteria": "清晰测算主平台受限向次平台传导的条件概率链条，诚实披露跨平台数据孤岛六成识别局限与一成五同步延迟风险。",
+      "warn_criteria": "具备条件传导框架与主次备胎排序，但人工补账机制或季度八成五准确率漂移底线说明偏粗。",
+      "block_criteria": "夸大单一工具可零延迟百分百穿透跨平台关联，或未对核心备胎渠道做传导优先级分层。"
+    },
+    {
+      "id": "multichannel_continuity_calc_rigor",
+      "name_zh": "多渠道连续性毛利与保本投放外调核算力",
+      "weight": 25,
+      "pass_criteria": "主平台停摆备胎承接成本、隔离硬件支出、渠道佣金差与保本广告回报率全部外调确定性核算器复算并附入参基准。",
+      "warn_criteria": "主体连续性测算调用核算器完成，但移仓换标费或应急切换期获客单价抬升敏感度偏薄。",
+      "block_criteria": "正文自行心算保护营收或备胎通道毛利，或只做风控隔离而无视次平台盈利承接底线。"
+    },
+    {
+      "id": "dpa_privacy_readonly_integrity",
+      "name_zh": "跨平台数据协议合规与只读边界完整性",
+      "weight": 20,
+      "pass_criteria": "全字段单向哈希脱敏、恪守最小必要原则与数据处理协议及只读边界，缺底表即返INDETERMINATE_MISSING_INPUT。",
+      "warn_criteria": "声明只读与数据协议边界，但百分之三至五误报人工复核流程或跨境隐私间接适用说明略简。",
+      "block_criteria": "夹带明文税号卡号与公网地址、建议跨平台非法共享用户隐私或改后台，或含禁词与真实编码。"
+    }
+  ]
+}

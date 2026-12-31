@@ -1,0 +1,43 @@
+{
+  "schema_version": "1.0",
+  "skill_id": "price-pricing-promo-staged-tranche",
+  "permission_tier": "read_only",
+  "write_risk_level": "WR-L0",
+  "evidence_cap": "M2_SYNTHETIC_VALIDATED",
+  "llm_freehand_arithmetic_allowed": false,
+  "missing_input_verdict": "INDETERMINATE_MISSING_INPUT",
+  "dimensions": [
+    {
+      "id": "compound_option_cadence_accuracy",
+      "name_zh": "嵌套期权门控与双轴节拍研判准确度",
+      "weight": 30,
+      "pass_criteria": "落实三级以内嵌套相对延续门判据、同步输出估值与执行概率双轴分布及负回报止损，并重标定本地状态参数。",
+      "warn_criteria": "具备嵌套门控与双轴思维，但对估值上升概率下降时的锁现金策略或跨候选总预算外接说明偏简。",
+      "block_criteria": "退回静态净现值一刀切、把多段拆开孤立审批、照搬跨行业默认波动率，或超三级盲目外推。"
+    },
+    {
+      "id": "no_teardown_attribution_rigor",
+      "name_zh": "无拆解部件归因与捆绑交互拆解严谨度",
+      "weight": 25,
+      "pass_criteria": "严守聚类分档剔离群、分层残差无偏准入门与效率守恒验收，准确拆解捆绑正负交互项并附自助抽样分位区间。",
+      "warn_criteria": "完成档位归因与交互分析，但对低价小额部件易受总额误差污染的谈判边界提醒偏简。",
+      "block_criteria": "跳过残差无偏准入门即出底牌、部件份额与总价不守恒，或拿无区间的孤立小件金额去议价。"
+    },
+    {
+      "id": "msrp_to_fob_calc_intervals",
+      "name_zh": "售价折算离岸成本外调核算与误差区间",
+      "weight": 25,
+      "pass_criteria": "严格区分终端建议零售价份额与工厂离岸成本两层口径，外调确定性核算器完成折算、物料清单对账与保本校验。",
+      "warn_criteria": "主体折算与物料清单对账调用核算器完成，但品类折算系数敏感度上下界展开偏粗。",
+      "block_criteria": "将建议零售价归因份额直接冒充工厂离岸底价谈判，或在正文自行心算折现回报与降本额。"
+    },
+    {
+      "id": "epistemic_split_readonly_gate",
+      "name_zh": "事实假设分层隔离与只读放款审批红线",
+      "weight": 20,
+      "pass_criteria": "以统一商品主编码对齐跨职能台账、清晰隔离已核实事实与暂定假设、守住只读边界且缺底表即返INDETERMINATE_MISSING_INPUT。",
+      "warn_criteria": "声明只读边界与事实假设分层，但对存在未签核阻塞项时的放行冻结纪律表述偏略。",
+      "block_criteria": "越权下达放款或供应商锁价指令、把业务假设伪装为已验证收益，或出现禁词与真实编码。"
+    }
+  ]
+}

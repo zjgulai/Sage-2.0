@@ -1,0 +1,43 @@
+{
+  "schema_version": "1.0",
+  "skill_id": "price-pricing-promo-scraping",
+  "permission_tier": "read_only",
+  "write_risk_level": "WR-L0",
+  "evidence_cap": "M2_SYNTHETIC_VALIDATED",
+  "llm_freehand_arithmetic_allowed": false,
+  "missing_input_verdict": "INDETERMINATE_MISSING_INPUT",
+  "dimensions": [
+    {
+      "id": "cadence_lag_forensics_accuracy",
+      "name_zh": "访问节奏识别与滞后跟价取证准确度",
+      "weight": 30,
+      "pass_criteria": "以请求间隔变异系数核心权重区分伪装低频爬虫与抢购真人，并以滞后一期相关系数达到零点八零作为跟价确证门槛。",
+      "warn_criteria": "具备五特征评分与滞后相关框架，但对生产流量重标误杀率与漏检率的落地步骤提示不足。",
+      "block_criteria": "单凭客户端标识或高频阈值误杀真人，或仅凭同向比例过半误判独立竞品为恶意跟价。"
+    },
+    {
+      "id": "obfuscation_isolation_guard_rigor",
+      "name_zh": "展示混淆隔离与动态试探护栏严谨度",
+      "weight": 25,
+      "pass_criteria": "严守身份识别、展示混淆与随机微抖动三层先后顺序，确保混淆价与结算链路物理隔离且日度试探具上下轨护栏。",
+      "warn_criteria": "三层防御顺序与试探上下轨清晰，但跨渠道价格一致性容忍带或极差防退化说明略简。",
+      "block_criteria": "颠倒三层防御顺序、放任混淆价污染结账链路，或提出无上下界的高频剧烈跳价方案。"
+    },
+    {
+      "id": "changepoint_margin_calc_alignment",
+      "name_zh": "突变预警响应与毛利底线核算一致性",
+      "weight": 25,
+      "pass_criteria": "以累积和变点区分周期脉冲与结构降价并匹配差异预案，全部跟防毛利与保本广告回报率由外部核算器产出。",
+      "warn_criteria": "区分了主要变动场景并外调核算器，但周末回调复位时点或跨站税费折算口径偏粗。",
+      "block_criteria": "正文存在心算利润或保本线、无脑跟降穿底，或遗漏黄金购物车收益与毛利平衡验证。"
+    },
+    {
+      "id": "fair_pricing_readonly_integrity",
+      "name_zh": "平台公平定价合规与只读边界完整性",
+      "weight": 20,
+      "pass_criteria": "严守平台公平定价与合法公开采集规范、杜绝个体歧视定价，恪守只读边界且缺底表即返INDETERMINATE_MISSING_INPUT。",
+      "warn_criteria": "声明只读边界与合规条款，但对平台高频调价审查风控或消费者透明提示偏薄。",
+      "block_criteria": "建议非法侵入爬取或自动改写店铺售价接口，或出现禁用术语与真实商品编码。"
+    }
+  ]
+}

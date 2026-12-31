@@ -1,0 +1,43 @@
+{
+  "schema_version": "1.0",
+  "skill_id": "guard-fraud-ip-risk-multi-account",
+  "permission_tier": "read_only",
+  "write_risk_level": "WR-L0",
+  "evidence_cap": "M2_SYNTHETIC_VALIDATED",
+  "llm_freehand_arithmetic_allowed": false,
+  "missing_input_verdict": "INDETERMINATE_MISSING_INPUT",
+  "dimensions": [
+    {
+      "id": "three_tier_isolation_4h_containment",
+      "name_zh": "三档隔离架构与四小时传染阻断完备度",
+      "weight": 30,
+      "pass_criteria": "清晰落实强制、建议与可复用三档物理隔离规范，完备二十四小时、七日整改次序及突发单店暂停四小时切仓预案。",
+      "warn_criteria": "三档分类与物理隔离思路明确，但三十日复测低于零点三零验收标准或只读接口共享边界略简。",
+      "block_criteria": "拿普通代理充当物理隔离、纵容跨店共用对公账户或后台登录，或缺乏突发四小时切仓阻断预案。"
+    },
+    {
+      "id": "unscored_implicit_links_manual_audit",
+      "name_zh": "三项未入分隐性关联手工核查严密性",
+      "weight": 25,
+      "pass_criteria": "明确点破自动规则仅算六加一项，将品牌资产、合规测试文件与经营行为独立性三项纳入强制人工逐项核对。",
+      "warn_criteria": "提示了合规文件或经营行为同构风险，但未清晰说明三项不入自动风险总分的漏控机制。",
+      "block_criteria": "把自动化隔离低分当作全局绝对安全证明，遗漏跨店共用同一份安规测试报告的致命关联。"
+    },
+    {
+      "id": "health_7d_trend_ad_throttle_coupling",
+      "name_zh": "健康度七日恶化趋势与投放降速联动精度",
+      "weight": 25,
+      "pass_criteria": "以七日环比恶化超十五至二十个点提前七至十四天预警，联动缺陷升即降出价、违规即停投、高危停大促冲量。",
+      "warn_criteria": "具备七日趋势监测与降广告思路，但取消率、延迟率与违规数多指标平滑综合打分略粗。",
+      "block_criteria": "坐等缺陷率冲破百分之一收到官方停售警告才补救，或边爆发差评边加码广告放大缺陷。"
+    },
+    {
+      "id": "threshold_calc_readonly_emergency",
+      "name_zh": "合规阈值外调复算与只读应急操作边界",
+      "weight": 20,
+      "pass_criteria": "传染概率、距阈值安全垫与降速止损均外调确定性核算器复算，严守隐私分级与只读，缺底表即返INDETERMINATE_MISSING_INPUT。",
+      "warn_criteria": "声明只读边界与加密留痕规范，但对轻量化方案漏检率压降或对抗延迟补偿提醒偏弱。",
+      "block_criteria": "正文自行心算传染概率或挽损金额、越权下发关广告或改仓后台指令，或含禁词与真实编码。"
+    }
+  ]
+}

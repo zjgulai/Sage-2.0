@@ -1,0 +1,76 @@
+{
+  "slug": "data-search-ppc-ads-ai-search-level",
+  "asset_kind": "skill",
+  "pinned_version": "1.0.0",
+  "capability_standard_version": "1.2.0",
+  "engine_interface_version": "skill-cv-v1",
+  "sanbao_bucket": "扩展",
+  "permission_tier": "read_only",
+  "automation_slot": false,
+  "billing_mode": "included_with_workspace",
+  "unit_price_credits": 0,
+  "min_plan_tier": "pro_plus",
+  "static_supply_state": "preparing",
+  "biz_domain_id": 4,
+  "problem_family": "experiment_data_governance",
+  "interface_l4": "desktop_mount",
+  "skill_layer": "channel_market",
+  "channels": [
+    "amazon",
+    "shopify_dtc",
+    "tiktok_shop"
+  ],
+  "markets": [
+    "CA",
+    "AU"
+  ],
+  "category": "general",
+  "fixture_ref": "SYN0000101",
+  "clause_prefix": "SKL-BR-472",
+  "name_zh": "搜索排名与广告竞价：地理级营销效果",
+  "name_en": "Data Search Ppc Ads AI Search Level",
+  "summary_zh": "聚焦「搜索排名与广告竞价」细分实战场景，围绕搜索排名与广告竞价：地理级营销效果执行只读证据核查、异常指标定位与边界核算，交付可落地的分级整改建议。",
+  "summary_en": "Read-only cross-border operational review for Data Search Ppc Ads AI Search Level, enforcing evidence verification, deterministic calculation boundaries, and actionable next steps.",
+  "graph": {
+    "l2_zh": "Amazon 店铺综合经营",
+    "l2_en": "Amazon Storefront Operations",
+    "l3_zh": "搜索排名与广告竞价：地理级营销效",
+    "l3_en": "Data Search Ppc Ads",
+    "l4_zh": "搜索排名与广告竞价：地理级营销效果",
+    "l4_en": "Data Search Ppc Ads AI Search Level"
+  },
+  "not_done_zh": "仅提供只读诊断与方案建议，不直接修改店铺、广告、ERP 或支付后台配置，缺失关键数据时返回待补数结论。",
+  "not_done_en": "Read-only assessment only; does not modify storefront, advertising, ERP, or settlement settings directly, and halts on missing required inputs.",
+  "delivery": {
+    "seat_id": "AGT-021",
+    "duty_slot_ids": [],
+    "knowledge_evidence_tier": "K2",
+    "half_life_days": 180,
+    "required_calculators": [
+      "gross_margin_breakeven_roas"
+    ]
+  },
+  "_internal_trace_meta": {
+    "store_id": "ST-472",
+    "ssl_id": "SSL-472",
+    "wp_id": "WP-ST-472",
+    "soul_capability_ids": [
+      "D04-02",
+      "D08-11",
+      "D09-04"
+    ],
+    "batch": "wave_b4_s1",
+    "blueprint_id": "B1B-472",
+    "wave": "wave_b4",
+    "sub_batch": "wave_b4_s1",
+    "source_origin": "raw_ore_vein2",
+    "jtbd_ids": [
+      "W-MP1-01"
+    ],
+    "value_stream_ids": [
+      "BVS-01",
+      "BVS-04"
+    ],
+    "orchestrated_seat_ids": []
+  }
+}

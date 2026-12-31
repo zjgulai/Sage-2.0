@@ -1,0 +1,43 @@
+{
+  "schema_version": "1.0",
+  "skill_id": "price-pricing-promo-compliant-dynamic",
+  "permission_tier": "read_only",
+  "write_risk_level": "WR-L0",
+  "evidence_cap": "M2_SYNTHETIC_VALIDATED",
+  "llm_freehand_arithmetic_allowed": false,
+  "missing_input_verdict": "INDETERMINATE_MISSING_INPUT",
+  "dimensions": [
+    {
+      "id": "compliance_buffer_step_guard",
+      "name_zh": "合规约束缓冲带与单步波幅护栏严密性",
+      "weight": 25,
+      "pass_criteria": "完整纳入最低宣传价、跨站十五个点价差与单步十五个点波幅红线，各约束预留三至五个点缓冲并配回退日志。",
+      "warn_criteria": "核心合规约束与缓冲带到位，但关税自动传导时效或三十天历史价展示要求略显简略。",
+      "block_criteria": "允许调价击穿最低宣传价、跨站价差超限诱发灰色倒卖，或缺失约束触发回退机制。"
+    },
+    {
+      "id": "censored_wtp_convergence_audit",
+      "name_zh": "截断成交估值纠偏与收敛步数核验度",
+      "weight": 30,
+      "pass_criteria": "严格基于二值截断成交反馈纠偏估值低估，核验迭代步数充分收敛并以事后最优固定价作硬基准对照。",
+      "warn_criteria": "涵盖截断似然原理与固定价基准，但价格护栏掩盖偏差或最优报价低于均值偏移机理说明较简。",
+      "block_criteria": "纵容朴素代理标签低估支付意愿、跳过迭代收敛核查，或用软基准夸大动态定价收益。"
+    },
+    {
+      "id": "complement_graph_cost_floor_calc",
+      "name_zh": "主品耗材互补联动与全成本底线核算力",
+      "weight": 25,
+      "pass_criteria": "清晰落实主机稳价加耗材让利协同路径，验证归一化权重守恒，组合净利与单品成本底线均外调核算器复算。",
+      "warn_criteria": "互补联动方案与主体外调核算完整，但竞品压低主机价反向诱跌耗材的防卫细则略薄。",
+      "block_criteria": "任一单品售价击穿落地成本、正文自行心算组合利润增量，或遗漏替代品负向虹吸校验。"
+    },
+    {
+      "id": "privacy_cost_antidumping_boundary",
+      "name_zh": "隐私噪声代价披露与只读防倾销边界",
+      "weight": 20,
+      "pass_criteria": "量化披露本地隐私加噪对收益的损耗，严守防倾销与反垄断只读红线，缺底表即返INDETERMINATE_MISSING_INPUT。",
+      "warn_criteria": "声明只读与隐私合规边界，但跨市场仅传聚合特征的隔离核验步骤不够细化。",
+      "block_criteria": "越权下发多站自动调价指令、强制跨国锁价诱发反垄断风险，或含禁词与真实商品编码。"
+    }
+  ]
+}

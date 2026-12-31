@@ -1,0 +1,43 @@
+{
+  "schema_version": "1.0",
+  "skill_id": "price-crm-lifecycle-b2b-tiered",
+  "permission_tier": "read_only",
+  "write_risk_level": "WR-L0",
+  "evidence_cap": "M2_SYNTHETIC_VALIDATED",
+  "llm_freehand_arithmetic_allowed": false,
+  "missing_input_verdict": "INDETERMINATE_MISSING_INPUT",
+  "dimensions": [
+    {
+      "id": "moq_monotonic_credit_check",
+      "name_zh": "起订量阶梯单调性与授信额度核验度",
+      "weight": 25,
+      "pass_criteria": "准确扣减买方未结清在途应收余额并拦截超授信赊销方案，确保多档起订量单价严格满足单调递减秩序。",
+      "warn_criteria": "授信额度与单调性校验完整，但信用险免赔额或并行多单敞口叠加说明偏简略。",
+      "block_criteria": "放行超授信赊销方案，或出现高采购档位单价反超低档位的阶梯倒挂。"
+    },
+    {
+      "id": "capital_credit_loss_rigor",
+      "name_zh": "资金占用与预期坏账扣减口径精准度",
+      "weight": 30,
+      "pass_criteria": "资金利息、随账期放大的有效违约率、预期信用损失与风险调整口袋净利率均外调确定性核算器复算并附入参快照。",
+      "warn_criteria": "主体扣减逻辑调用核算器完成，但汇兑锁汇或滞港风险费标注为待补复核项。",
+      "block_criteria": "文本内自行心算毛利或坏账金额、忽略账期违约暴露放大效应，或拿账面毛利替代口袋净利。"
+    },
+    {
+      "id": "winprob_pocket_margin_utility",
+      "name_zh": "赢单概率与口袋净利权衡方案落地性",
+      "weight": 25,
+      "pass_criteria": "输出首选、备选与底线三套可行报价组合，透明平衡成单率与口袋净利并配风险缓释抓手。",
+      "warn_criteria": "给出主推报价与账期建议，但面向高风险买方的预付或信用证替代策略不够细化。",
+      "block_criteria": "可行域为空时强行压低毛利底线凑方案，或缺乏按信用梯队分层的谈判方案。"
+    },
+    {
+      "id": "escalation_readonly_guard",
+      "name_zh": "特批账期升级门控与只读风控边界",
+      "weight": 20,
+      "pass_criteria": "明确超底线折扣或超授信账期必须升级财务风控人工审批，缺数即时返INDETERMINATE_MISSING_INPUT且零禁词。",
+      "warn_criteria": "声明只读边界与升级规则，但对历史赢单样本偏少时的保守边界提醒偏弱。",
+      "block_criteria": "越权输出自动签发批发合同指令、擅调客户信用上限，或泄露真实编码与禁用词。"
+    }
+  ]
+}

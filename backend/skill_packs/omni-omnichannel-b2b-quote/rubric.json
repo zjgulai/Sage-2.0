@@ -1,0 +1,43 @@
+{
+  "schema_version": "1.0",
+  "skill_id": "omni-omnichannel-b2b-quote",
+  "permission_tier": "read_only",
+  "write_risk_level": "WR-L0",
+  "evidence_cap": "M2_SYNTHETIC_VALIDATED",
+  "llm_freehand_arithmetic_allowed": false,
+  "missing_input_verdict": "INDETERMINATE_MISSING_INPUT",
+  "dimensions": [
+    {
+      "id": "hard_rule_triage_accuracy",
+      "name_zh": "报价硬规则拦截与置信分流准确度",
+      "weight": 30,
+      "pass_criteria": "严格坚持硬规则高于置信度，准确输出标准草稿、经理升级与禁止承诺三态，并量化说明拦截触发条件。",
+      "warn_criteria": "三态分流结果合理，但置信阈值标定逻辑或非标附加条款拆解偏简略。",
+      "block_criteria": "允许高置信度覆盖硬规则放行超授权折扣或超授信账期，或三态判断混乱。"
+    },
+    {
+      "id": "margin_terms_calc_rigor",
+      "name_zh": "毛利底线与账期成本确定性复算合规度",
+      "weight": 25,
+      "pass_criteria": "折后价、毛利底线、账期资金成本与库存覆盖天数全部外调确定性核算器复算并附汇率时间戳。",
+      "warn_criteria": "核心毛利由核算器产出，但定制包材或附加条款成本标注为暂估待复核。",
+      "block_criteria": "存在正文心算毛利、忽略长账期现金流占用，或沿用失效历史成本快照。"
+    },
+    {
+      "id": "cost_shock_escalation_utility",
+      "name_zh": "成本异动冻结与经理升级简报可用性",
+      "weight": 25,
+      "pass_criteria": "面对成本汇率突变或改量改账期时，及时冻结失效旧价并生成含新底价区间与替代方案的升级简报。",
+      "warn_criteria": "给出升级提示与新底价方向，但缺乏可执行的账期与折扣组合替代方案。",
+      "block_criteria": "成本突变后继续放行历史旧价答复客户，或升级简报缺少关键决策数据。"
+    },
+    {
+      "id": "shadow_run_readonly_boundary",
+      "name_zh": "影子试跑校验与禁止越权承诺纪律",
+      "weight": 20,
+      "pass_criteria": "明确新渠道先影子运行校验漂移、严守只读边界，缺关键底表立即返INDETERMINATE_MISSING_INPUT。",
+      "warn_criteria": "声明只读与弃权规则且无禁词，但对真实语境置信漂移校准提示不足。",
+      "block_criteria": "输出自动签发正式报价指令、绕过经理终审，或夹带禁用术语与真实编码。"
+    }
+  ]
+}

@@ -1,0 +1,73 @@
+{
+  "slug": "rd-agent-runtime-long-term",
+  "asset_kind": "skill",
+  "pinned_version": "1.0.0",
+  "capability_standard_version": "1.2.0",
+  "engine_interface_version": "skill-cv-v1",
+  "sanbao_bucket": "扩展",
+  "permission_tier": "read_only",
+  "automation_slot": false,
+  "billing_mode": "included_with_workspace",
+  "unit_price_credits": 0,
+  "min_plan_tier": "pro",
+  "static_supply_state": "preparing",
+  "biz_domain_id": 10,
+  "problem_family": "product_engineering_qa",
+  "interface_l4": "desktop_mount",
+  "skill_layer": "atomic",
+  "channels": [
+    "amazon",
+    "shopify_dtc",
+    "tiktok_shop"
+  ],
+  "markets": "*",
+  "category": "general",
+  "fixture_ref": "SYN0000101",
+  "clause_prefix": "SKL-BR-587",
+  "name_zh": "智能体编排与记忆治理：跨会话长期偏好购物引导与长短记忆协同治理",
+  "name_en": "Long-Term Preference Memory, Guided Commerce & Unified Memory Governance",
+  "summary_zh": "聚焦多轮售前导购与跨会话偏好复购场景，整合两阶段确认式偏好检索、不超五轮状态机主动导购与六动作长短记忆统一治理，并结合商品硬性合规阈值只读核查。",
+  "summary_en": "Read-only governance for two-stage preference confirmation, state-machine guided commerce, and unified long/short-term memory management.",
+  "graph": {
+    "l2_zh": "售前咨询与购买引导",
+    "l2_en": "Presales Guidance & Conversion",
+    "l3_zh": "跨会话偏好导购与长短记忆协同治理",
+    "l3_en": "Long-Term Memory & Guided Commerce",
+    "l4_zh": "智能体编排与记忆治理：跨会话长期偏好购物引导与长短记忆协同治理",
+    "l4_en": "Long-Term Preference Memory, Guided Commerce & Unified Memory Governance"
+  },
+  "not_done_zh": "仅提供只读诊断与方案建议，不直接修改店铺、广告、ERP 或支付后台配置，缺失关键数据时返回待补数结论。",
+  "not_done_en": "Read-only assessment only; does not modify storefront, advertising, ERP, or settlement settings directly, and halts on missing required inputs.",
+  "delivery": {
+    "seat_id": "AGT-036",
+    "duty_slot_ids": [],
+    "knowledge_evidence_tier": "K2",
+    "half_life_days": 180,
+    "required_calculators": [
+      "listing_compliance_threshold"
+    ]
+  },
+  "_internal_trace_meta": {
+    "store_id": "ST-587",
+    "ssl_id": "SSL-587",
+    "wp_id": "WP-ST-587",
+    "soul_capability_ids": [
+      "D10-07",
+      "D06-08",
+      "D10-05"
+    ],
+    "batch": "wave_b4_s5",
+    "blueprint_id": "B1B-587",
+    "wave": "wave_b4",
+    "sub_batch": "wave_b4_s5",
+    "source_origin": "raw_ore_vein2",
+    "jtbd_ids": [
+      "W-9.4-01"
+    ],
+    "value_stream_ids": [
+      "CVS-02",
+      "CVS-04"
+    ],
+    "orchestrated_seat_ids": []
+  }
+}

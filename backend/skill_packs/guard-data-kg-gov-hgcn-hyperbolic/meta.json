@@ -1,0 +1,75 @@
+{
+  "slug": "guard-data-kg-gov-hgcn-hyperbolic",
+  "asset_kind": "skill",
+  "pinned_version": "1.0.0",
+  "capability_standard_version": "1.2.0",
+  "engine_interface_version": "skill-cv-v1",
+  "sanbao_bucket": "扩展",
+  "permission_tier": "read_only",
+  "automation_slot": false,
+  "billing_mode": "included_with_workspace",
+  "unit_price_credits": 0,
+  "min_plan_tier": "pro_plus",
+  "static_supply_state": "preparing",
+  "biz_domain_id": 6,
+  "problem_family": "brand_protection_antifraud",
+  "interface_l4": "desktop_mount",
+  "skill_layer": "channel_market",
+  "channels": [
+    "amazon",
+    "shopify_dtc",
+    "tiktok_shop"
+  ],
+  "markets": [
+    "JP"
+  ],
+  "category": "general",
+  "fixture_ref": "SYN0000101",
+  "clause_prefix": "SKL-BR-535",
+  "name_zh": "数据主干与知识口径治理：双曲图卷积网络与Multilingual",
+  "name_en": "Guard Data Kg Gov Hgcn Hyperbolic",
+  "summary_zh": "聚焦「数据主干与知识口径治理」细分实战场景，围绕数据主干与知识口径治理：双曲图卷积网络与Multilingual执行只读证据核查、异常指标定位与边界核算，交付可落地的分级整改建议。",
+  "summary_en": "Read-only cross-border operational review for Guard Data Kg Gov Hgcn Hyperbolic, enforcing evidence verification, deterministic calculation boundaries, and actionable next steps.",
+  "graph": {
+    "l2_zh": "内容矩阵与创意策划",
+    "l2_en": "Content Strategy & Creative Briefs",
+    "l3_zh": "数据主干与知识口径治理：双曲图卷",
+    "l3_en": "Guard Data Kg Gov",
+    "l4_zh": "数据主干与知识口径治理：双曲图卷积网络与Multilingual",
+    "l4_en": "Guard Data Kg Gov Hgcn Hyperbolic"
+  },
+  "not_done_zh": "仅提供只读诊断与方案建议，不直接修改店铺、广告、ERP 或支付后台配置，缺失关键数据时返回待补数结论。",
+  "not_done_en": "Read-only assessment only; does not modify storefront, advertising, ERP, or settlement settings directly, and halts on missing required inputs.",
+  "delivery": {
+    "seat_id": "AGT-030",
+    "duty_slot_ids": [],
+    "knowledge_evidence_tier": "K2",
+    "half_life_days": 180,
+    "required_calculators": [
+      "listing_compliance_threshold"
+    ]
+  },
+  "_internal_trace_meta": {
+    "store_id": "ST-535",
+    "ssl_id": "SSL-535",
+    "wp_id": "WP-ST-535",
+    "soul_capability_ids": [
+      "D06-01",
+      "D06-05",
+      "D06-06"
+    ],
+    "batch": "wave_b4_s3",
+    "blueprint_id": "B1B-535",
+    "wave": "wave_b4",
+    "sub_batch": "wave_b4_s3",
+    "source_origin": "raw_ore_vein2",
+    "jtbd_ids": [
+      "W-8.2-02"
+    ],
+    "value_stream_ids": [
+      "CVS-02",
+      "CVS-03"
+    ],
+    "orchestrated_seat_ids": []
+  }
+}

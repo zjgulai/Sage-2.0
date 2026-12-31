@@ -1,0 +1,43 @@
+{
+  "schema_version": "1.0",
+  "skill_id": "price-search-ppc-ads-rl-dynamic",
+  "permission_tier": "read_only",
+  "write_risk_level": "WR-L0",
+  "evidence_cap": "M2_SYNTHETIC_VALIDATED",
+  "llm_freehand_arithmetic_allowed": false,
+  "missing_input_verdict": "INDETERMINATE_MISSING_INPUT",
+  "dimensions": [
+    {
+      "id": "timing_intensity_segment_precision",
+      "name_zh": "时机力度人群三维联合与可说服分层精度",
+      "weight": 30,
+      "pass_criteria": "围绕时机、力度与人群三维聚拢约两成可说服客群，同时拦截向已流失客群无限推送最高折扣的退化偏向。",
+      "warn_criteria": "具备三维联合与人群分层思路，但对低意图客群长期忽视流失或冷启动过度探索防护略简。",
+      "block_criteria": "维持全员固定日期静态平摊发券，或纵容策略对深度流失人群盲目给最高折蚀穿毛利。"
+    },
+    {
+      "id": "causal_uplift_holdout_verification",
+      "name_zh": "因果净增奖励口径与对照组留存核验度",
+      "weight": 25,
+      "pass_criteria": "以扣减自然基线、券成本与退订惩罚后的真实净增收益作目标，强制保留百分之十至二十长期对照组校准。",
+      "warn_criteria": "提出净增奖励口径并引用历史对照，但留出对照组配额或每周重训漂移核查排期偏略。",
+      "block_criteria": "直接拿发券后总成交额充当奖励陷入促销悖论，或取消对照组令真实增量无法复验。"
+    },
+    {
+      "id": "discount_cap_margin_calc_rigor",
+      "name_zh": "折扣上限约束与边际毛利外调核算严谨度",
+      "weight": 25,
+      "pass_criteria": "依据成本与价格弹性锁定单品最大折扣上限，预算重配净增收益与保本回报率均外调确定性核算器复算。",
+      "warn_criteria": "主体收益与折扣天花板调用核算器复算，但竞品跟进触发折扣螺旋时的收窄止损测算偏粗。",
+      "block_criteria": "正文自行心算月度增量或节支金额、折扣击穿毛利底线，或忽略跨渠道比价抑制风险。"
+    },
+    {
+      "id": "nondiscrim_explainable_readonly",
+      "name_zh": "非歧视特征合规与可解释只读执行红线",
+      "weight": 20,
+      "pass_criteria": "禁用敏感属性与设备地域差异定折，完备退出入口、人工复核与可解释留痕，缺底表即返INDETERMINATE_MISSING_INPUT。",
+      "warn_criteria": "声明只读边界与隐私合规框架，但对隐私影响评估或向买手解释获券逻辑的口径偏薄。",
+      "block_criteria": "引入敏感或设备歧视特征、越权自动推送发券指令，或夹带禁用术语与真实商品编码。"
+    }
+  ]
+}

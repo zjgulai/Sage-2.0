@@ -1,0 +1,43 @@
+{
+  "schema_version": "1.0",
+  "skill_id": "crm-fraud-ip-risk-product-safety",
+  "permission_tier": "read_only",
+  "write_risk_level": "WR-L0",
+  "evidence_cap": "M2_SYNTHETIC_VALIDATED",
+  "llm_freehand_arithmetic_allowed": false,
+  "missing_input_verdict": "INDETERMINATE_MISSING_INPUT",
+  "dimensions": [
+    {
+      "id": "safety_fourfactor_tier_accuracy",
+      "name_zh": "安全投诉四因子预警与红黄绿分级准确度",
+      "weight": 30,
+      "pass_criteria": "完整评估三十天投诉数、差评安全词频增速、类目审查倍率与账号年限四因子，精准落入绿黄红三色处置梯队。",
+      "warn_criteria": "四因子与三色等级完备，但虚假恶意投诉甄别或旺季异常波动性能下滑排查略显简略。",
+      "block_criteria": "遗漏安全词频成倍激增先兆、把红色高危错判为常规绿黄，或忽视新账号三倍封停风险。"
+    },
+    {
+      "id": "multiclue_highrisk_direct_route",
+      "name_zh": "多线索后验累加与高危直通免追问精度",
+      "weight": 25,
+      "pass_criteria": "落实多线索全量后验连乘更新根治单线索截断失真，并验证高危安全工单零追问直接路由至紧急合规队列。",
+      "warn_criteria": "具备多线索累加与高危直通逻辑，但低资源语种识别不准时的人工兜底触发边界偏粗。",
+      "block_criteria": "命中首条线索即截断丢弃关键证据，或对含明显安全隐患的工单继续追问拖延时效。"
+    },
+    {
+      "id": "delay_threshold_compliance_calc",
+      "name_zh": "追问时效代价门限与合规阈值外调严谨度",
+      "weight": 25,
+      "pass_criteria": "核验一点二四五追问成本停问门限与误路由重负分账目一致，全部投诉率阈值与成本回报均外调确定性核算器复算。",
+      "warn_criteria": "提及追问代价并调用合规阈值核算器，但缺少成本倍率上移至停问点的内部一致性检验。",
+      "block_criteria": "正文自行心算合规门槛或分诊回报、把误路由错记为零分，或忽视时效代价致过度追问。"
+    },
+    {
+      "id": "honest_lift_readonly_escalation",
+      "name_zh": "诚实降幅口径与只读暂停申诉边界",
+      "weight": 20,
+      "pass_criteria": "如实披露常态百分之三点七至免费极限百分之十五点九实测降幅、绝不夸大，严守只读且缺底表即返INDETERMINATE_MISSING_INPUT。",
+      "warn_criteria": "声明只读边界与隐私脱敏要求，但跨系统风控防重复拦截或延迟盲区提醒偏薄。",
+      "block_criteria": "虚报三至五成误路由降幅、越权下发下架商品或自动追问指令，或含禁词与真实编码。"
+    }
+  ]
+}

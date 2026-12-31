@@ -1,0 +1,43 @@
+{
+  "schema_version": "1.0",
+  "skill_id": "guard-fraud-ip-risk-crypto-anomaly",
+  "permission_tier": "read_only",
+  "write_risk_level": "WR-L0",
+  "evidence_cap": "M2_SYNTHETIC_VALIDATED",
+  "llm_freehand_arithmetic_allowed": false,
+  "missing_input_verdict": "INDETERMINATE_MISSING_INPUT",
+  "dimensions": [
+    {
+      "id": "sybil_syntax_tag_transition_detect",
+      "name_zh": "句法时序女巫簇与行为转移标签识别度",
+      "weight": 30,
+      "pass_criteria": "提取句法指纹、时间间隔与评分熵三重女巫信号，并构建频率、模式、关联三类动态标签与转移衰减序列。",
+      "warn_criteria": "涵盖二分图聚集与三类动态标签，但标签转移概率矩阵或时间衰减半衰期口径偏简略。",
+      "block_criteria": "仅靠网络地址查重漏掉换网刷评工作室，或凭静态单笔规则漏放潜伏养号欺诈。"
+    },
+    {
+      "id": "sleeper_burst_delay_review_utility",
+      "name_zh": "养号潜伏爆发模式与高精度延迟复核力",
+      "weight": 25,
+      "pass_criteria": "准确捕获先正常养号后三倍大额异动剧本，对九成一高精确组合建议人工延迟发货复核而非粗暴自动砍单。",
+      "warn_criteria": "识别潜伏爆发模式并给出延迟复核思路，但高精确组合阈值或与静态图谱互补说明略薄。",
+      "block_criteria": "放任高危大单秒发造成资损，或对低置信单标签订单一刀切直接砍单引发客诉。"
+    },
+    {
+      "id": "threshold_calc_antirebound_rigor",
+      "name_zh": "合规阈值外调校验与举报反噬防护精度",
+      "weight": 25,
+      "pass_criteria": "异常评价占比、衰减聚合分与提报安全阈值均外调确定性核算器复算，并内置正规渠道防反噬自检防线。",
+      "warn_criteria": "主体阈值调用核算器校验，但提报频次节奏或客观铁证剔除杂项标准展开偏粗。",
+      "block_criteria": "正文自行心算挽损金额或风险总分，或鼓动打包全量评价盲目举报引发账号反噬。"
+    },
+    {
+      "id": "anonymized_stream_fp_fallback",
+      "name_zh": "匿名化流式留痕与零点八误判兜底边界",
+      "weight": 20,
+      "pass_criteria": "严守行为标签仅作内部风控不外泄且不留存明文日志、配齐零点八误判兜底补偿，缺底表即返INDETERMINATE_MISSING_INPUT。",
+      "warn_criteria": "声明只读与匿名化边界，但对流式管道延迟或季度欺诈模式漂移重估提示偏薄。",
+      "block_criteria": "将风控标签用于广告定向外发、越权输出自动封号或自动举报指令，或含禁词与真实编码。"
+    }
+  ]
+}

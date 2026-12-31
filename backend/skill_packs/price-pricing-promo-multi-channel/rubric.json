@@ -1,0 +1,43 @@
+{
+  "schema_version": "1.0",
+  "skill_id": "price-pricing-promo-multi-channel",
+  "permission_tier": "read_only",
+  "write_risk_level": "WR-L0",
+  "evidence_cap": "M2_SYNTHETIC_VALIDATED",
+  "llm_freehand_arithmetic_allowed": false,
+  "missing_input_verdict": "INDETERMINATE_MISSING_INPUT",
+  "dimensions": [
+    {
+      "id": "effective_price_unidirectional_gate",
+      "name_zh": "有效价全口径核算与单向严格边界判别",
+      "weight": 30,
+      "pass_criteria": "严格按挂牌减公开券加买家运费折算有效价，仅对站外更低方向拦截，精准守住三点零零放行与三点零一触发边界。",
+      "warn_criteria": "有效价与单向规则正确，但公开券叠加门槛或独立站分档包邮运费口径说明略简。",
+      "block_criteria": "仅比对表面挂牌价漏判券后低价、误对高价渠道下调售价，或模糊处理严格大于阈值。"
+    },
+    {
+      "id": "stale_fx_reject_clamp_escalation",
+      "name_zh": "过期缺汇拒判与上下限夹逼不可行升级",
+      "weight": 25,
+      "pass_criteria": "优先拒判超三百六十分钟过期快照与缺汇率条目，上下限夹逼无解时果断输出人工升级单而非强凑亏本价。",
+      "warn_criteria": "过期拒判与夹逼逻辑到位，但无解冲突的结构化改款或解耦替代抓手不够具体。",
+      "block_criteria": "把缺价或过期快照静默判合规、按一比一错算外币，或为凑合规强行击穿保本底价地板。"
+    },
+    {
+      "id": "ppp_corridor_fx_buffer_precision",
+      "name_zh": "购买力平价走廊与汇率缓冲带联算精度",
+      "weight": 25,
+      "pass_criteria": "建立跨国购买力归一化走廊与汇率双标准差缓冲带，全部有效价折算与调价毛利变化均外调确定性核算器复算。",
+      "warn_criteria": "具备跨国走廊与缓冲带框架并外调核算，但库存周转协同或跨国套利运费关税门槛偏粗。",
+      "block_criteria": "正文自行心算多币种折算价与调价盈亏，或汇率小幅震荡即建议高频跳价引发客诉。"
+    },
+    {
+      "id": "policy_calibration_readonly_guard",
+      "name_zh": "平台政策动态核验与只读零写入纪律",
+      "weight": 20,
+      "pass_criteria": "明示三点零零阈值为待校准行业配置、点明黄金购物车多因子前提、严守只读边界且缺底表即返INDETERMINATE_MISSING_INPUT。",
+      "warn_criteria": "声明只读边界与政策动态校准提醒，但对多国税率季度复查或价格透明提示略显简略。",
+      "block_criteria": "越权输出自动改价或撤券写入指令、把参考阈值宣称为官方铁律，或夹带禁词与真实编码。"
+    }
+  ]
+}

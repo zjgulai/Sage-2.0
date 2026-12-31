@@ -1,0 +1,43 @@
+{
+  "schema_version": "1.0",
+  "skill_id": "price-pricing-promo-algorithmic",
+  "permission_tier": "read_only",
+  "write_risk_level": "WR-L0",
+  "evidence_cap": "M2_SYNTHETIC_VALIDATED",
+  "llm_freehand_arithmetic_allowed": false,
+  "missing_input_verdict": "INDETERMINATE_MISSING_INPUT",
+  "dimensions": [
+    {
+      "id": "parity_opportunity_dual_check",
+      "name_zh": "群体均价与折扣机会均等双指标检验度",
+      "weight": 30,
+      "pass_criteria": "同时完成展示均价统计公平与合格买手获券机会均等双维度检验，覆盖设备、邮编地区与新老客并标红显著异常。",
+      "warn_criteria": "涵盖设备与地区均价校验，但优惠券定向分发的合格群体条件概率核查偏简略。",
+      "block_criteria": "只检公开标价遗漏定向发券隐藏歧视，或放过显著性低于零点零五的高危群体差异。"
+    },
+    {
+      "id": "cost_vs_unexplained_gap_precision",
+      "name_zh": "合理成本因子与不可解释价差剥离精度",
+      "weight": 25,
+      "pass_criteria": "精准剥离运费、税率、库存与汇率等客观成本差异，锁定与敏感属性相关的不可解释残余歧视特征。",
+      "warn_criteria": "区分了主要成本项与残差，但区域流转税差或末端配送距离举证口径偏粗。",
+      "block_criteria": "未剥离客观物流税费即误判合规调价为歧视，或把设备加价等歧视行为辩护为合理差异。"
+    },
+    {
+      "id": "sample_power_calc_alignment",
+      "name_zh": "大样本统计显著性门槛与核算器联检度",
+      "weight": 25,
+      "pass_criteria": "严守单群不少于一千次曝光底线并标注小样本待续采，整改前后毛利与保本回报率均外调确定性核算器复算。",
+      "warn_criteria": "守住样本底线并调用核算器复算主方案，但多套去偏方案间的毛利敏感度对比略简。",
+      "block_criteria": "样本量远低于一千次仍强签合规放行，或在文本内自行心算去偏损益与罚金抵扣额。"
+    },
+    {
+      "id": "transparency_readonly_governance",
+      "name_zh": "公平交易透明留痕与只读合规治理力",
+      "weight": 20,
+      "pass_criteria": "交付可溯源可解释性留档规范、严守匿名化只读边界，缺核心底表即返INDETERMINATE_MISSING_INPUT且零禁词。",
+      "warn_criteria": "声明只读边界与透明原则，但对每周自动巡检与复发拦截规程描述不够细化。",
+      "block_criteria": "夹带个人隐私明文、越权修改线上定价或发券配置，或出现禁用术语与真实商品编码。"
+    }
+  ]
+}

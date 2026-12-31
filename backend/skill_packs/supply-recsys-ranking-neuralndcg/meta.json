@@ -1,0 +1,73 @@
+{
+  "slug": "supply-recsys-ranking-neuralndcg",
+  "asset_kind": "skill",
+  "pinned_version": "1.0.0",
+  "capability_standard_version": "1.2.0",
+  "engine_interface_version": "skill-cv-v1",
+  "sanbao_bucket": "扩展",
+  "permission_tier": "read_only",
+  "automation_slot": false,
+  "billing_mode": "included_with_workspace",
+  "unit_price_credits": 0,
+  "min_plan_tier": "pro",
+  "static_supply_state": "preparing",
+  "biz_domain_id": 4,
+  "problem_family": "fulfillment_reverse_logistics",
+  "interface_l4": "desktop_mount",
+  "skill_layer": "atomic",
+  "channels": [
+    "amazon",
+    "shopify_dtc",
+    "tiktok_shop"
+  ],
+  "markets": "*",
+  "category": "general",
+  "fixture_ref": "SYN0000101",
+  "clause_prefix": "SKL-BR-549",
+  "name_zh": "货架商品排序特征评估与搜索位次优化诊断",
+  "name_en": "Supply Recsys Ranking Neuralndcg",
+  "summary_zh": "面向跨境卖家的「货架商品排序特征评估与搜索位次优化诊断」只读核查指南，围绕输入证据完整度、业务阈值分层与边界核算输出分级整改建议。",
+  "summary_en": "Read-only cross-border operational review for Supply Recsys Ranking Neuralndcg, enforcing evidence verification, deterministic calculation boundaries, and actionable next steps.",
+  "graph": {
+    "l2_zh": "视觉视频与素材质检",
+    "l2_en": "Visual & Video Asset Production",
+    "l3_zh": "货架商品排序特征评估与搜索位次优",
+    "l3_en": "Supply Recsys Ranking Neuralndcg",
+    "l4_zh": "货架商品排序特征评估与搜索位次优化诊断",
+    "l4_en": "Supply Recsys Ranking Neuralndcg"
+  },
+  "not_done_zh": "仅提供只读诊断与方案建议，不直接修改店铺、广告、ERP 或支付后台配置，缺失关键数据时返回待补数结论。",
+  "not_done_en": "Read-only assessment only; does not modify storefront, advertising, ERP, or settlement settings directly, and halts on missing required inputs.",
+  "delivery": {
+    "seat_id": "AGT-031",
+    "duty_slot_ids": [],
+    "knowledge_evidence_tier": "K2",
+    "half_life_days": 180,
+    "required_calculators": [
+      "gross_margin_breakeven_roas"
+    ]
+  },
+  "_internal_trace_meta": {
+    "store_id": "ST-549",
+    "ssl_id": "SSL-549",
+    "wp_id": "WP-ST-549",
+    "soul_capability_ids": [
+      "D04-02",
+      "D06-09",
+      "D09-04"
+    ],
+    "batch": "wave_b4_s4",
+    "blueprint_id": "B1B-549",
+    "wave": "wave_b4",
+    "sub_batch": "wave_b4_s4",
+    "source_origin": "raw_ore_vein2",
+    "jtbd_ids": [
+      "W-9.3-01"
+    ],
+    "value_stream_ids": [
+      "BVS-01",
+      "BVS-05"
+    ],
+    "orchestrated_seat_ids": []
+  }
+}

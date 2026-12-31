@@ -1,0 +1,43 @@
+{
+  "schema_version": "1.0",
+  "skill_id": "rd-supply-inventory-commodity-futures",
+  "permission_tier": "read_only",
+  "write_risk_level": "WR-L0",
+  "evidence_cap": "M2_SYNTHETIC_VALIDATED",
+  "llm_freehand_arithmetic_allowed": false,
+  "missing_input_verdict": "INDETERMINATE_MISSING_INPUT",
+  "dimensions": [
+    {
+      "id": "lag_alignment_dof_integrity",
+      "name_zh": "期货航运时滞对齐与样本自由度完备性",
+      "weight": 30,
+      "pass_criteria": "样本覆盖不少于四百日，严格按六十至九十天实际履约周期设定滞后阶数，切片截断构造矩阵杜绝首尾回绕。",
+      "warn_criteria": "样本长度与滞后阶数满足要求，但海关装船窗口或淡旺季海运周期波动说明偏简略。",
+      "block_criteria": "用不足半年短样本强跑检验、错误压缩至三阶滞后漏检信号，或用循环移位制造假领先。"
+    },
+    {
+      "id": "stationarity_cost_interval_rigor",
+      "name_zh": "平稳性协整排查与成本反推口径严谨度",
+      "weight": 25,
+      "pass_criteria": "完成差分或协整检验防范非平稳伪回归，并以三档采购规模与加价敏感度区间替代单一固定加价倍率假设。",
+      "warn_criteria": "提示平稳性风险并给出成本区间，但对年度长协锁价或补贴清仓失效边界说明不充分。",
+      "block_criteria": "直接在非平稳水平值下断言因果必然成立，或将固定单一加价除数包装为竞品精确账面成本。"
+    },
+    {
+      "id": "tiered_quote_calc_stoploss",
+      "name_zh": "阶梯采购底线外调复算与不跟降止损力",
+      "weight": 25,
+      "pass_criteria": "我方阶梯采购成本、安全垫厚度及跟降让利净差全部外调确定性核算器复算，清晰支撑守价或降本决策。",
+      "warn_criteria": "核心采购成本外调核算器完成，但竞品失血撑持周数的库存周转敏感度分析偏粗。",
+      "block_criteria": "正文自行心算跟降损失金额或毛利安全垫，或未核验我方成本底线即盲目建议硬扛价格战。"
+    },
+    {
+      "id": "assumption_disclosure_antitrust_guard",
+      "name_zh": "假设边界披露与只读反垄断合规纪律",
+      "weight": 20,
+      "pass_criteria": "如实列明未验证假设、严守公开行情只读分析与零价格操纵红线，缺长周期底表即返INDETERMINATE_MISSING_INPUT。",
+      "warn_criteria": "声明只读边界与合规前提，但对同行价格协同风险或假设销量外推口径警示偏弱。",
+      "block_criteria": "建议同行串通控价、越权改写采购或售价后台，或夹带禁用术语与真实商品编码。"
+    }
+  ]
+}

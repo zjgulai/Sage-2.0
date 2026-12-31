@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections import Counter
 import copy
 import hashlib
 import json
@@ -355,14 +356,13 @@ class StoreSkillCommercialTierTests(TestCase):
             self.assertEqual(hashlib.sha256(canonical_json_bytes(bundle['files'])).hexdigest(), expected_sha)
 
     @override_settings(STORE_SUPPLY_ACTIVATION_ENABLED=True, STORE_WORKFLOW_LIVE_CHARGE_ENABLED=False)
-    def test_wave_b2_s1_to_s5_admit_rehomed_14_seats_and_326_pagination(self):
+    def test_wave_b2_rehomed_seats_and_three_page_614_catalog_scan(self):
         roster = get_skill_pack_roster_internal()
-        self.assertEqual((len(ASSET_REGISTRY), len(roster)), (470, 438))
-        tier_counts: dict[str, int] = {}
-        for slug in roster:
-            tier = REGISTRY_BY_SLUG[slug]['min_plan_tier']
-            tier_counts[tier] = tier_counts.get(tier, 0) + 1
-        self.assertEqual(tier_counts, {'free': 22, 'pro': 50, 'pro_plus': 197, 'ultra': 169})
+        self.assertEqual((len(ASSET_REGISTRY), len(roster)), (614, 582))
+        self.assertEqual(
+            dict(Counter(REGISTRY_BY_SLUG[s]['min_plan_tier'] for s in roster)),
+            {'free': 22, 'pro': 127, 'pro_plus': 235, 'ultra': 198},
+        )
 
         rehomed_14 = {
             'ceo-org-capacity-bottleneck-audit': 'AGT-004', 'rd-8d-capa-complaint-loop': 'AGT-018',
@@ -376,48 +376,51 @@ class StoreSkillCommercialTierTests(TestCase):
         for slug, expected_seat in rehomed_14.items():
             self.assertEqual(resolve_desktop_wire_seat_id(slug), expected_seat, slug)
 
-        rebuilt_seats = ('AGT-012', 'AGT-038', 'AGT-046', 'AGT-047', 'AGT-049', 'AGT-050')
-        wave_b2_seats = {
+        b2_seats = {
             resolve_desktop_wire_seat_id(slug) for slug, info in roster.items()
             if info['batch'].startswith('wave_b2_s')
         }
-        for seat in rebuilt_seats:
-            self.assertIn(seat, wave_b2_seats, seat)
-
-        staff = self._staff_args()
-        for idx in range(1, 6):
-            batch = f'wave_b2_s{idx}'
-            dry = _run_batch_cmd(*staff, '--batch', batch, '--dry-run')
-            self.assertEqual((dry['ok'], dry['dry_run'], dry['counts']['would_publish'], dry['counts']['failed']), (True, True, 28, 0), batch)
-            pub = _run_batch_cmd(*staff, '--batch', batch, '--confirm')
-            self.assertEqual((pub['ok'], pub['dry_run'], pub['counts']['published'], pub['counts']['failed']), (True, False, 28, 0), batch)
+        for seat in ('AGT-012', 'AGT-038', 'AGT-046', 'AGT-047', 'AGT-049', 'AGT-050'):
+            self.assertIn(seat, b2_seats, seat)
 
         client = Client()
-        p1 = client.get('/api/store/v1/catalog?page_size=300&page=1')
-        p2 = client.get('/api/store/v1/catalog?page_size=300&page=2')
-        self.assertEqual((p1.status_code, p2.status_code), (200, 200))
-        b1, b2 = p1.json(), p2.json()
-        self.assertEqual((len(b1['items']), b1['pagination']['total_pages'], len(b2['items'])), (300, 2, len(ASSET_REGISTRY) - 300))
-        self.assertEqual(len({i['slug'] for i in b1['items'] + b2['items']}), len(ASSET_REGISTRY))
-        self.assertEqual((scan_seller_payload_leaks(b1), scan_seller_payload_leaks(b2)), ([], []))
+        pages = [client.get(f'/api/store/v1/catalog?page_size=300&page={p}') for p in (1, 2, 3)]
+        self.assertEqual([r.status_code for r in pages], [200, 200, 200])
+        bodies = [r.json() for r in pages]
+        self.assertEqual([len(b['items']) for b in bodies], [300, 300, 14])
+        self.assertEqual([b['pagination']['total_pages'] for b in bodies], [3, 3, 3])
+        self.assertEqual(len({i['slug'] for b in bodies for i in b['items']}), 614)
+        self.assertTrue(all(scan_seller_payload_leaks(b) == [] for b in bodies))
 
     @override_settings(STORE_SUPPLY_ACTIVATION_ENABLED=True, STORE_WORKFLOW_LIVE_CHARGE_ENABLED=False)
-    def test_wave_b3_s1_to_s6_batch_dry_run_and_tier_gating(self):
-        b3 = {s: i for s, i in get_skill_pack_roster_internal().items() if i['batch'].startswith('wave_b3_s')}
-        batches = [f'wave_b3_s{n}' for n in range(1, 7)]
-        self.assertEqual((len(b3), {b: sum(i['batch'] == b for i in b3.values()) for b in batches}), (144, {b: 24 for b in batches}))
-        self.assertTrue(all(tuple(REGISTRY_BY_SLUG[s]['_internal_trace_meta']['duty_slot_ids']) == () for s in b3))
-        pp, ul = sorted(s for s in b3 if REGISTRY_BY_SLUG[s]['min_plan_tier'] == 'pro_plus'), sorted(s for s in b3 if REGISTRY_BY_SLUG[s]['min_plan_tier'] == 'ultra')
-        self.assertEqual({'pro_plus': len(pp), 'ultra': len(ul)}, {'pro_plus': 134, 'ultra': 10})
-        for b in batches:
-            dry = _run_batch_cmd(*self._staff_args(), '--batch', b, '--dry-run')
-            self.assertEqual((dry['ok'], dry['dry_run'], dry['counts']['would_publish'], dry['counts']['failed']), (True, True, 24, 0), b)
-        pub = _run_batch_cmd(*self._staff_args(), '--slugs', f'{pp[0]},{ul[0]}', '--confirm')
-        self.assertEqual((pub['ok'], pub['counts']['published'], pub['counts']['failed']), (True, 2, 0))
-        for slug, deny_tier, ok_tier in ((pp[0], 'pro', 'pro_plus'), (ul[0], 'pro_plus', 'ultra')):
-            denied = self._post_plan(*self._web_client(deny_tier), [slug])
-            self.assertEqual((denied.status_code, denied.json()['error']['code']), (403, 'SUBSCRIPTION_TIER_REQUIRED'), slug)
-            ok_plan = self._post_plan(*self._web_client(ok_tier), [slug])
-            self.assertEqual(ok_plan.status_code, 201, (slug, ok_plan.content))
-            art = self.client.get(f"/api/desktop/store/access-plans/{ok_plan.json()['access_plan']['plan_code']}/artifacts/{slug}", **self._desktop_headers(ok_tier))
-            self.assertEqual((art.status_code, art.json()['artifact_delivery']['delivery_mode']), (200, 'atomic_skill_bundle'), slug)
+    def test_wave_b2_b3_b4_table_driven_batches_and_tier_gating(self):
+        roster, staff = get_skill_pack_roster_internal(), self._staff_args()
+        wave_specs = (
+            ('wave_b2_s', 5, 28, {'free': 12, 'pro': 6, 'pro_plus': 7, 'ultra': 115}, False, True, ()),
+            ('wave_b3_s', 6, 24, {'pro_plus': 134, 'ultra': 10}, True, False, (('pro_plus', 'pro'), ('ultra', 'pro_plus'))),
+            ('wave_b4_s', 6, 24, {'pro': 77, 'pro_plus': 38, 'ultra': 29}, True, False, (('pro', 'free'), ('pro_plus', 'pro'), ('ultra', 'pro_plus'))),
+        )
+        for prefix, n_batches, per_batch, exp_tiers, check_empty_duty, confirm_all, tier_checks in wave_specs:
+            sub = {s: i for s, i in roster.items() if i['batch'].startswith(prefix)}
+            batches = [f'{prefix}{n}' for n in range(1, n_batches + 1)]
+            self.assertEqual((len(sub), {b: sum(i['batch'] == b for i in sub.values()) for b in batches}), (n_batches * per_batch, {b: per_batch for b in batches}), prefix)
+            if check_empty_duty:
+                self.assertTrue(all(tuple(REGISTRY_BY_SLUG[s]['_internal_trace_meta']['duty_slot_ids']) == () for s in sub), prefix)
+            self.assertEqual(dict(Counter(REGISTRY_BY_SLUG[s]['min_plan_tier'] for s in sub)), exp_tiers, prefix)
+            for b in batches:
+                dry = _run_batch_cmd(*staff, '--batch', b, '--dry-run')
+                self.assertEqual((dry['ok'], dry['dry_run'], dry['counts']['would_publish'], dry['counts']['failed']), (True, True, per_batch, 0), b)
+                if confirm_all:
+                    pub = _run_batch_cmd(*staff, '--batch', b, '--confirm')
+                    self.assertEqual((pub['ok'], pub['dry_run'], pub['counts']['published'], pub['counts']['failed']), (True, False, per_batch, 0), b)
+            if tier_checks:
+                samples = [(sorted(s for s in sub if REGISTRY_BY_SLUG[s]['min_plan_tier'] == ok_t)[0], deny_t, ok_t) for ok_t, deny_t in tier_checks]
+                pub = _run_batch_cmd(*staff, '--slugs', ','.join(s for s, _, _ in samples), '--confirm')
+                self.assertEqual((pub['ok'], pub['counts']['published'], pub['counts']['failed']), (True, len(samples), 0), prefix)
+                for slug, deny_tier, ok_tier in samples:
+                    denied = self._post_plan(*self._web_client(deny_tier), [slug])
+                    self.assertEqual((denied.status_code, denied.json()['error']['code']), (403, 'SUBSCRIPTION_TIER_REQUIRED'), (prefix, slug))
+                    ok_plan = self._post_plan(*self._web_client(ok_tier), [slug])
+                    self.assertEqual(ok_plan.status_code, 201, (prefix, slug, ok_plan.content))
+                    art = self.client.get(f"/api/desktop/store/access-plans/{ok_plan.json()['access_plan']['plan_code']}/artifacts/{slug}", **self._desktop_headers(ok_tier))
+                    self.assertEqual((art.status_code, art.json()['artifact_delivery']['delivery_mode']), (200, 'atomic_skill_bundle'), (prefix, slug))

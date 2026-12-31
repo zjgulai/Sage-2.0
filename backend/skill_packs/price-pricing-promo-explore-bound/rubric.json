@@ -1,0 +1,43 @@
+{
+  "schema_version": "1.0",
+  "skill_id": "price-pricing-promo-explore-bound",
+  "permission_tier": "read_only",
+  "write_risk_level": "WR-L0",
+  "evidence_cap": "M2_SYNTHETIC_VALIDATED",
+  "llm_freehand_arithmetic_allowed": false,
+  "missing_input_verdict": "INDETERMINATE_MISSING_INPUT",
+  "dimensions": [
+    {
+      "id": "layered_scaling_starvation_audit",
+      "name_zh": "分层探索量纲校准与防饿死核查度",
+      "weight": 30,
+      "pass_criteria": "核验置信探索项按概率量纲缩放再乘价格、各候选价探索均衡无饿死，并以伪遗憾分段单调递减作为真收敛判据。",
+      "warn_criteria": "具备分层探索框架与候选价均衡校验，但对宽松假通过自检或单轮高方差噪声陷阱提示偏简。",
+      "block_criteria": "放任在收益量纲直接加探索项导致高价独占饿死低价，或用单轮实现收益噪声误判收敛。"
+    },
+    {
+      "id": "elasticity_ci95_volume_gate",
+      "name_zh": "弹性九五置信区全落门控与样本门槛",
+      "weight": 25,
+      "pass_criteria": "严格执行近三十天五百单门槛与九五置信区间完全落入边界外侧才触发百分之五降价或百分之三提价对照测试。",
+      "warn_criteria": "守住五百单与弹性三档分类，但最小样本量零点八零功效周期测算或区间跨线阻断说明略简。",
+      "block_criteria": "仅凭弹性点估计即触发调价、不足五百单强启实验，或把跨边界置信区间放行进入测试。"
+    },
+    {
+      "id": "rollback_stoploss_margin_calc",
+      "name_zh": "单臂回滚止损与保本毛利外调复算力",
+      "weight": 25,
+      "pass_criteria": "预置转化率跌超十五个点或毛利率破二十五个点即停测回滚日检机制，全部调价损益与保本回报率外调核算器复算。",
+      "warn_criteria": "回滚门槛清晰且主体外调核算完成，但大促十二小时热身及漂移报警触发口径略显宽泛。",
+      "block_criteria": "正文自行心算降价增利或保本指标、缺少测试期日度止损防线，或放任负毛利测试臂。"
+    },
+    {
+      "id": "parity_cap_readonly_trigger",
+      "name_zh": "平台价差合规限幅与只读触发边界",
+      "weight": 20,
+      "pass_criteria": "严控候选价差不超过二十个点平台限幅、落实脱敏合规与只读边界，缺底表即返INDETERMINATE_MISSING_INPUT。",
+      "warn_criteria": "声明只读与透明定价边界，但对月度重训防季节过拟合或跨站点规则差异提醒偏弱。",
+      "block_criteria": "越权下发自动切流改价指令、违背价格透明披露要求，或夹带禁用术语与真实商品编码。"
+    }
+  ]
+}
