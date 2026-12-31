@@ -12,6 +12,8 @@
 !backend/**
 !web-store/
 !web-store/**
+!web-homepage/
+!web-homepage/**
 !drafts/
 !drafts/restricted-deploy/
 !drafts/restricted-deploy/docker-entrypoint.py
@@ -32,3 +34,5 @@ web-store/.next
 web-store/out
 web-store/out-internal
 web-store/.internal-build-tmp
+web-homepage/.next
+web-homepage/out

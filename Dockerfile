@@ -5,6 +5,11 @@ COPY web-store/package.json web-store/package-lock.json ./
 RUN npm ci --ignore-scripts --no-audit --no-fund
 COPY web-store/ ./
 RUN npm run build && npm run build:internal --if-present
+WORKDIR /src/web-homepage
+COPY web-homepage/package.json web-homepage/package-lock.json ./
+RUN npm ci --ignore-scripts --no-audit --no-fund
+COPY web-homepage/ ./
+RUN npm run build
 
 FROM python:3.12-slim-bookworm@sha256:34386ef0cb081344d7ec1c103ba398e6e9f64e9ab3a1509accc92a4e24a07258 AS build
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
@@ -18,6 +23,7 @@ COPY install /app/install
 COPY backend /app/backend
 COPY --from=store-build /web-store/out /app/web-store/out
 COPY --from=store-build /web-store/out-internal /app/web-store/out-internal
+COPY --from=store-build /src/web-homepage/out /app/web-homepage/out
 RUN python build.py --release && SAGE_ENV=test /opt/venv/bin/python manage.py collectstatic --noinput
 
 FROM python:3.12-slim-bookworm@sha256:34386ef0cb081344d7ec1c103ba398e6e9f64e9ab3a1509accc92a4e24a07258 AS app

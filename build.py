@@ -439,6 +439,7 @@ def build():
     destination.write_bytes(add_legal_line(page_metadata(language_dropdown(html, 'index'), 'index'), 'pages/').encode("utf-8"))
     if not draft:
         (ROOT / 'index-en.html').write_text(add_legal_line(page_metadata(language_dropdown(english_homepage(html), 'index', True), 'index', True), 'pages/', True), encoding='utf-8')
+        sync_homepage_static_tree()
         write_search_files(ROOT)
         verify_site_contracts()
     if '--release' in sys.argv:
@@ -461,6 +462,7 @@ def build():
         shutil.copytree(ROOT / 'assets/brand', output / 'assets/brand', dirs_exist_ok=True)
         shutil.copytree(ROOT / 'install', output / 'install', dirs_exist_ok=True)
         sync_web_store_export(output)
+        sync_homepage_static_tree(output)
         verify_release_contracts(output)
     print(f"Built {destination.name} ({destination.stat().st_size:,} bytes)")
 
@@ -476,6 +478,15 @@ STORE_PUBLIC_FORBIDDEN_TOKENS = (
     '/internal/store-official',
     '/api/store/internal',
     'BlueprintInspector',
+)
+HOMEPAGE_MAX_HTML_BYTES = 600 * 1024
+HOMEPAGE_FORBIDDEN_TOKENS = (
+    'lillian-maker.github.io',
+    'sage-homepage',
+    'next/font/google',
+    '众' + '智之门',
+    'app-crowdtest',
+    *STORE_PUBLIC_FORBIDDEN_TOKENS,
 )
 
 
@@ -579,6 +590,85 @@ def sync_web_store_export(output):
         ensure_export_legal_footer(internal_dest)
     ensure_export_legal_footer(store_dest)
     verify_store_static_tree(output)
+
+
+def web_homepage_export_stale(web_homepage_dir, out_dir):
+    """Rebuild the prebuilt homepage export when tracked homepage sources changed."""
+    zh_index = out_dir / 'index.html'
+    en_index = out_dir / 'index-en.html'
+    if not (zh_index.is_file() and en_index.is_file()):
+        return True
+    if not (web_homepage_dir / 'node_modules').is_dir():
+        return False
+    built_at = min(zh_index.stat().st_mtime, en_index.stat().st_mtime)
+    sources = [
+        web_homepage_dir / name
+        for name in ('src', 'package.json', 'next.config.ts', 'postcss.config.mjs', 'tsconfig.json')
+    ]
+    for source in sources:
+        if not source.exists():
+            continue
+        files = source.rglob('*') if source.is_dir() else (source,)
+        for path in files:
+            if path.is_file() and path.stat().st_mtime > built_at:
+                return True
+    return False
+
+
+def verify_homepage_static_export(out_dir):
+    """Enforce size, legal/ICP footer, and cleanliness contracts on web-homepage static export."""
+    zh_html = out_dir / 'index.html'
+    en_html = out_dir / 'index-en.html'
+    next_static = out_dir / '_next' / 'static'
+    for required_file in (zh_html, en_html):
+        if not required_file.is_file():
+            raise ValueError(f'Missing web-homepage static export file: {required_file}')
+    if not next_static.is_dir():
+        raise ValueError(f'Missing web-homepage static asset directory: {next_static}')
+    for html_file in (zh_html, en_html):
+        size = html_file.stat().st_size
+        if size >= HOMEPAGE_MAX_HTML_BYTES:
+            raise ValueError(
+                f'{html_file.relative_to(out_dir)} exceeds {HOMEPAGE_MAX_HTML_BYTES} bytes ({size} bytes)'
+            )
+        content = html_file.read_text(encoding='utf-8')
+        if LEGAL_ENTITY not in content or ICP_LICENSE not in content:
+            raise ValueError(f'Missing required legal entity or ICP license in {html_file.relative_to(out_dir)}')
+        for token in HOMEPAGE_FORBIDDEN_TOKENS:
+            if token in content:
+                raise ValueError(f'Forbidden token {token!r} leaked into {html_file.relative_to(out_dir)}')
+    for asset in sorted((out_dir / '_next').rglob('*')):
+        if not asset.is_file() or asset.suffix.lower() not in STORE_TEXT_SUFFIXES:
+            continue
+        content = asset.read_text(encoding='utf-8', errors='replace')
+        for token in HOMEPAGE_FORBIDDEN_TOKENS:
+            if token in content:
+                raise ValueError(f'Forbidden token {token!r} leaked into {asset.relative_to(out_dir)}')
+
+
+def sync_homepage_static_tree(output=None):
+    """Bridge web-homepage static export into root index*.html and release dist/."""
+    web_homepage_dir = ROOT / 'web-homepage'
+    out_dir = web_homepage_dir / 'out'
+    if (
+        web_homepage_dir.is_dir()
+        and web_homepage_export_stale(web_homepage_dir, out_dir)
+        and (web_homepage_dir / 'node_modules').is_dir()
+    ):
+        subprocess.run(['npm', '--prefix', str(web_homepage_dir), 'run', 'build'], check=True)
+    if (out_dir / 'index.html').is_file() and (out_dir / 'index-en.html').is_file():
+        verify_homepage_static_export(out_dir)
+        for entry in ('index.html', 'index-en.html'):
+            shutil.copy2(out_dir / entry, ROOT / entry)
+        if output is not None:
+            for entry in ('index.html', 'index-en.html'):
+                shutil.copy2(out_dir / entry, output / entry)
+            for txt_file in sorted(out_dir.glob('*.txt')):
+                if txt_file.is_file() and txt_file.name != 'robots.txt':
+                    shutil.copy2(txt_file, output / txt_file.name)
+            next_dest = output / '_next'
+            shutil.rmtree(next_dest, ignore_errors=True)
+            shutil.copytree(out_dir / '_next', next_dest)
 
 if __name__ == "__main__":
     build()

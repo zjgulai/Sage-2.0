@@ -14,3 +14,7 @@ web-store/node_modules/
 web-store/.next/
 web-store/out/
 web-store/out-internal/
+web-homepage/node_modules/
+web-homepage/.next/
+web-homepage/out/
+web-homepage/tsconfig.tsbuildinfo

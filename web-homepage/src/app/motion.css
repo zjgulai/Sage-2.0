@@ -1,0 +1,579 @@
+/* ==========================================================================
+   Sage Official Website — Shared Motion Physics Layer (Zero Color Mutation)
+   - Strictly inherits host palette: zero hex, zero hsl/oklch, zero foreign RGB
+   - Light spotlight hairline: steel-blue alpha 0.06 ~ 0.16 (--sage-steel)
+   - Dark spotlight hairline:  silver-white alpha 0.08 ~ 0.18
+   - Never overrides opaque background, background-color, or color on hosts
+   ========================================================================== */
+
+:root {
+  --sm-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --sm-ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --sm-dur-fast: 180ms;
+  --sm-dur-mid: 280ms;
+  --sm-dur-reveal: 500ms;
+}
+
+/* --------------------------------------------------------------------------
+   1. L1 · Viewport Staggered Reveal (Anti-blank safe: opt-in via html.sm-ready)
+   -------------------------------------------------------------------------- */
+html.sm-ready .sm-reveal {
+  opacity: 0.12;
+  transform: translate3d(0, 14px, 0);
+  transition:
+    opacity var(--sm-dur-reveal) var(--sm-ease),
+    transform var(--sm-dur-reveal) var(--sm-ease);
+  transition-delay: var(--sm-delay, 0ms);
+  will-change: opacity, transform;
+}
+
+html.sm-ready .sm-reveal.is-in {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+  will-change: auto;
+}
+
+/* --------------------------------------------------------------------------
+   2. L1 · 1px Subtle Cursor-Tracking Spotlight Border (::after mask-composite)
+      Never touches inner white canvas or .pr-card::before
+   -------------------------------------------------------------------------- */
+@media (hover: hover) and (pointer: fine) {
+  .sm-spot,
+  .eco-node-hub,
+  .eco-node-card,
+  .team-stage-card,
+  .team-expert-card,
+  .decision-card-optimal,
+  .decision-card-blindspot,
+  .deploy-spec-card,
+  .deploy-cta-card,
+  .tm-node,
+  .tm-contract-card,
+  .tm-role-card,
+  .tm-gcard,
+  .en-hub-card,
+  .en-vault-card,
+  .en-phase,
+  .en-scard,
+  .en-tier-col,
+  .en-assure-card,
+  .en-form-chamber,
+  .pr-card,
+  .dl-pkg-card,
+  .dl-preview-card {
+    position: relative;
+  }
+
+  .sm-spot::after,
+  .eco-node-hub::after,
+  .eco-node-card::after,
+  .team-stage-card::after,
+  .team-expert-card::after,
+  .decision-card-optimal::after,
+  .decision-card-blindspot::after,
+  .deploy-spec-card::after,
+  .deploy-cta-card::after,
+  .tm-node::after,
+  .tm-contract-card::after,
+  .tm-role-card::after,
+  .tm-gcard::after,
+  .en-hub-card::after,
+  .en-vault-card::after,
+  .en-phase::after,
+  .en-scard::after,
+  .en-tier-col::after,
+  .en-assure-card::after,
+  .en-form-chamber::after,
+  .pr-card::after,
+  .dl-pkg-card::after,
+  .dl-preview-card::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    padding: 1px;
+    border-radius: inherit;
+    pointer-events: none;
+    z-index: 4;
+    opacity: 0;
+    background: radial-gradient(
+      210px circle at var(--sm-mx, 50%) var(--sm-my, 50%),
+      rgba(57, 99, 151, 0.16),
+      rgba(57, 99, 151, 0.06) 48%,
+      transparent 74%
+    );
+    -webkit-mask:
+      linear-gradient(rgba(255, 255, 255, 1) 0 0) content-box,
+      linear-gradient(rgba(255, 255, 255, 1) 0 0);
+    -webkit-mask-composite: xor;
+    mask:
+      linear-gradient(rgba(255, 255, 255, 1) 0 0) content-box,
+      linear-gradient(rgba(255, 255, 255, 1) 0 0);
+    mask-composite: exclude;
+    transition: opacity 220ms var(--sm-ease);
+  }
+
+  .sm-spot:hover::after,
+  .eco-node-hub:hover::after,
+  .eco-node-card:hover::after,
+  .team-stage-card:hover::after,
+  .team-expert-card:hover::after,
+  .decision-card-optimal:hover::after,
+  .decision-card-blindspot:hover::after,
+  .deploy-spec-card:hover::after,
+  .deploy-cta-card:hover::after,
+  .tm-node:hover::after,
+  .tm-contract-card:hover::after,
+  .tm-role-card:hover::after,
+  .tm-gcard:hover::after,
+  .en-hub-card:hover::after,
+  .en-vault-card:hover::after,
+  .en-phase:hover::after,
+  .en-scard:hover::after,
+  .en-tier-col:hover::after,
+  .en-assure-card:hover::after,
+  .en-form-chamber:hover::after,
+  .pr-card:hover::after,
+  .dl-pkg-card:hover::after,
+  .dl-preview-card:hover::after {
+    opacity: 1;
+  }
+
+  /* Dark containers: pure silver-white hairline sheen only */
+  .sm-spot-dark,
+  .eco-pedestal-dark,
+  .trust-lock-pod,
+  .contact-path-card,
+  .contact-form-pod,
+  .tm-dk-card,
+  .tm-dk-step {
+    position: relative;
+  }
+
+  .sm-spot-dark::after,
+  .eco-pedestal-dark::after,
+  .trust-lock-pod::after,
+  .contact-path-card::after,
+  .contact-form-pod::after,
+  .tm-dk-card::after,
+  .tm-dk-step::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    padding: 1px;
+    border-radius: inherit;
+    pointer-events: none;
+    z-index: 4;
+    opacity: 0;
+    background: radial-gradient(
+      230px circle at var(--sm-mx, 50%) var(--sm-my, 50%),
+      rgba(255, 255, 255, 0.18),
+      rgba(255, 255, 255, 0.08) 46%,
+      transparent 74%
+    );
+    -webkit-mask:
+      linear-gradient(rgba(255, 255, 255, 1) 0 0) content-box,
+      linear-gradient(rgba(255, 255, 255, 1) 0 0);
+    -webkit-mask-composite: xor;
+    mask:
+      linear-gradient(rgba(255, 255, 255, 1) 0 0) content-box,
+      linear-gradient(rgba(255, 255, 255, 1) 0 0);
+    mask-composite: exclude;
+    transition: opacity 240ms var(--sm-ease);
+  }
+
+  .sm-spot-dark:hover::after,
+  .eco-pedestal-dark:hover::after,
+  .trust-lock-pod:hover::after,
+  .contact-path-card:hover::after,
+  .contact-form-pod:hover::after,
+  .tm-dk-card:hover::after,
+  .tm-dk-step:hover::after {
+    opacity: 1;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   3. L1 · Gliding Rail Indicator for Tabs & Segmented Controls
+   -------------------------------------------------------------------------- */
+[data-sm-glide] {
+  position: relative;
+}
+
+.sm-glide-bar {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  height: 2px;
+  width: 0;
+  border-radius: 9999px;
+  background: var(--sage-steel, var(--primary));
+  opacity: 0;
+  pointer-events: none;
+  z-index: 2;
+  transition:
+    transform var(--sm-dur-mid) var(--sm-ease),
+    width var(--sm-dur-mid) var(--sm-ease),
+    height var(--sm-dur-mid) var(--sm-ease),
+    opacity var(--sm-dur-fast) ease;
+  will-change: transform, width;
+}
+
+.sm-glide-bar.is-ready {
+  opacity: 0.85;
+}
+
+.sm-glide-bar.is-vertical {
+  top: 0;
+  bottom: auto;
+  width: 2px;
+  height: 0;
+  will-change: transform, height;
+}
+
+.sm-panel-swap {
+  animation: smPanelIn 240ms var(--sm-ease) both;
+}
+
+@keyframes smPanelIn {
+  from {
+    opacity: 0.45;
+    transform: translate3d(0, 5px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+/* --------------------------------------------------------------------------
+   4. L1 · Topbar Mega-Dropdown Spring Reveal & Button Micro-Physics
+   -------------------------------------------------------------------------- */
+.sage-mega:not([hidden]) {
+  animation: smMegaSpring 220ms var(--sm-ease) both;
+  transform-origin: top center;
+}
+
+@keyframes smMegaSpring {
+  from {
+    opacity: 0;
+    transform: translateX(-50%) translateY(-6px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0) scale(1);
+  }
+}
+
+.ds-btn,
+.en-hero-cta,
+.tm-btn-steel,
+.en-track-btn,
+.pr-btn-equal,
+.tm-gate-btn,
+.btn-contact-subtle,
+.team-nav-btn {
+  transition-timing-function: var(--sm-ease);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .ds-btn:hover:not(:disabled),
+  .en-hero-cta:hover,
+  .tm-btn-steel:hover,
+  .en-track-btn:hover,
+  .pr-btn-equal:hover,
+  .tm-gate-btn:hover:not(:disabled),
+  .btn-contact-subtle:hover,
+  .team-nav-btn:hover {
+    transform: translate3d(0, -1.5px, 0);
+  }
+
+  .ds-btn:active:not(:disabled),
+  .en-hero-cta:active,
+  .tm-btn-steel:active,
+  .en-track-btn:active,
+  .pr-btn-equal:active,
+  .tm-gate-btn:active:not(:disabled),
+  .btn-contact-subtle:active,
+  .team-nav-btn:active {
+    transform: translate3d(0, 0, 0) scale(0.988);
+  }
+}
+
+/* --------------------------------------------------------------------------
+   5. L2 · Homepage #ecosystem Bi-Directional Pulse Flow
+   -------------------------------------------------------------------------- */
+.eco-bus-pulse-fwd,
+.eco-bus-pulse-rev {
+  fill: none;
+  stroke: var(--primary);
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-dasharray: 10 56;
+  opacity: 0.72;
+  pointer-events: none;
+}
+
+.eco-bus-pulse-fwd {
+  animation: smEcoPulseFwd 2.6s linear infinite;
+}
+
+.eco-bus-pulse-rev {
+  opacity: 0.48;
+  animation: smEcoPulseRev 3.2s linear infinite;
+  animation-delay: -1.4s;
+}
+
+@keyframes smEcoPulseFwd {
+  from { stroke-dashoffset: 66; }
+  to { stroke-dashoffset: -66; }
+}
+
+@keyframes smEcoPulseRev {
+  from { stroke-dashoffset: -66; }
+  to { stroke-dashoffset: 66; }
+}
+
+/* --------------------------------------------------------------------------
+   6. L2 · Team Page — Orchestration Pulse, Gate Ripple, 3D Tilt & Roster Tip
+   -------------------------------------------------------------------------- */
+.tm-node.is-active {
+  animation: smNodePulse 2.4s var(--sm-ease) infinite;
+}
+
+.tm-gate.is-await {
+  animation: smNodePulse 2s var(--sm-ease) infinite;
+}
+
+@keyframes smNodePulse {
+  0%, 100% {
+    box-shadow:
+      0 0 0 3px rgba(57, 99, 151, 0.08),
+      0 12px 26px -14px rgba(57, 99, 151, 0.16);
+  }
+  50% {
+    box-shadow:
+      0 0 0 6px rgba(57, 99, 151, 0.14),
+      0 16px 30px -14px rgba(57, 99, 151, 0.16);
+  }
+}
+
+.tm-gate-approved-pop {
+  animation: smGateRelease 420ms var(--sm-ease) both;
+}
+
+@keyframes smGateRelease {
+  0% { transform: scale(1); }
+  40% { transform: scale(1.028); }
+  100% { transform: scale(1); }
+}
+
+/* Three Graphs Z-axis hover parallax (driven by --sm-rx / --sm-ry) */
+@media (hover: hover) and (pointer: fine) {
+  #tm-graphs .tm-gcard {
+    transform: perspective(900px) rotateX(var(--sm-rx, 0deg)) rotateY(var(--sm-ry, 0deg));
+    transition:
+      transform 320ms var(--sm-ease),
+      box-shadow 320ms var(--sm-ease);
+    will-change: transform;
+  }
+
+  #tm-graphs .tm-gcard.is-tilting {
+    transition: transform 80ms linear;
+  }
+
+  #tm-graphs .tm-gcard svg,
+  #tm-graphs .tm-gcard .tm-pb-track {
+    transform: translate3d(var(--sm-px, 0px), var(--sm-py, 0px), 0);
+    transition: transform 320ms var(--sm-ease);
+  }
+
+  #tm-graphs .tm-gcard.is-tilting svg,
+  #tm-graphs .tm-gcard.is-tilting .tm-pb-track {
+    transition: transform 80ms linear;
+  }
+}
+
+/* Roster row gentle entrance + compact duty tip bar */
+.sm-row-in {
+  animation: smRowIn 260ms var(--sm-ease) both;
+  animation-delay: var(--sm-row-delay, 0ms);
+}
+
+@keyframes smRowIn {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 6px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.sm-roster-tip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  min-height: 36px;
+  margin-bottom: 12px;
+  padding: 8px 14px;
+  border-radius: 10px;
+  background: var(--bg-porcelain);
+  border: 1px solid var(--border-hairline);
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--ink-muted);
+  opacity: 0;
+  transform: translate3d(0, -4px, 0);
+  pointer-events: none;
+  transition:
+    opacity 200ms var(--sm-ease),
+    transform 200ms var(--sm-ease);
+}
+
+.sm-roster-tip.is-visible {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+}
+
+.sm-roster-tip strong {
+  color: var(--ink-primary);
+  font-weight: 600;
+  margin-right: 6px;
+}
+
+/* --------------------------------------------------------------------------
+   7. L2 · Enterprise Page — Wire Path Tracing Focus & Progressive Phase Rail
+   -------------------------------------------------------------------------- */
+#en-hub-wires .en-wire-pulse {
+  transition: opacity 220ms var(--sm-ease), stroke-width 220ms var(--sm-ease);
+}
+
+#en-hub-wires .en-wire-base {
+  transition: opacity 220ms var(--sm-ease);
+}
+
+#en-hub-wires .is-focus {
+  opacity: 1 !important;
+  stroke-width: 2.2 !important;
+}
+
+#en-hub-wires .is-dim {
+  opacity: 0.16 !important;
+}
+
+.sm-phase-rail {
+  position: relative;
+  width: 100%;
+  height: 2px;
+  margin-bottom: 20px;
+  border-radius: 9999px;
+  background: rgba(57, 99, 151, 0.12);
+  overflow: hidden;
+}
+
+.sm-phase-rail-fill {
+  height: 100%;
+  width: 100%;
+  border-radius: 9999px;
+  background: var(--sage-steel, var(--primary));
+  transform-origin: left center;
+  transform: scaleX(0.25);
+  transition: transform 360ms var(--sm-ease);
+}
+
+/* --------------------------------------------------------------------------
+   8. L2 · Pricing & Download — Number Pop, FAQ Accordion, Image Zoom
+   -------------------------------------------------------------------------- */
+.pr-price-val.sm-num-pop {
+  display: inline-block;
+  animation: smNumPop 240ms var(--sm-ease) both;
+}
+
+@keyframes smNumPop {
+  from {
+    opacity: 0.5;
+    transform: translate3d(0, 5px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.pr-faq-wrap .ds-faq-item summary::after {
+  transition: transform 240ms var(--sm-ease), opacity 200ms ease;
+}
+
+.pr-faq-wrap .ds-faq-item[open] summary::after {
+  transform: rotate(180deg);
+}
+
+.pr-faq-wrap .ds-faq-item .ds-faq-body {
+  overflow: hidden;
+}
+
+.dl-preview-card {
+  overflow: hidden;
+}
+
+.dl-preview-img {
+  transition: transform 360ms var(--sm-ease);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .dl-preview-card:hover .dl-preview-img {
+    transform: scale(1.012);
+  }
+}
+
+.dl-copy-btn.sm-copied {
+  transform: scale(0.96);
+}
+
+/* --------------------------------------------------------------------------
+   9. 60fps Offscreen Pause & Reduced Motion Safety Net
+   -------------------------------------------------------------------------- */
+.sm-offscreen,
+.sm-offscreen * {
+  animation-play-state: paused !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html.sm-ready .sm-reveal,
+  .sm-reveal,
+  .sm-reveal.is-in {
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
+  }
+
+  .eco-bus-pulse-fwd,
+  .eco-bus-pulse-rev,
+  .tm-node.is-active,
+  .tm-gate.is-await,
+  .tm-gate-approved-pop,
+  .sage-mega:not([hidden]),
+  .sm-panel-swap,
+  .sm-row-in,
+  .pr-price-val.sm-num-pop {
+    animation: none !important;
+  }
+
+  .sm-glide-bar,
+  .sm-phase-rail-fill,
+  #tm-graphs .tm-gcard,
+  #tm-graphs .tm-gcard svg,
+  #tm-graphs .tm-gcard .tm-pb-track,
+  .dl-preview-img {
+    transition: none !important;
+    transform: none !important;
+  }
+
+  .sm-spot::after,
+  .sm-spot-dark::after {
+    display: none !important;
+  }
+}
