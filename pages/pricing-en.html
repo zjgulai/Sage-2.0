@@ -1,5 +1,17 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Pricing · Sage</title><link rel="stylesheet" href="billing.css?v=fde96248db6d"><script src="billing.js?v=baa5a6faf44e" defer></script><link rel="stylesheet" href="content-pages.css?v=ee5cc86decbc"><script src="site-shell.js?v=24e085cc9007" defer></script>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <meta name="theme-color" content="#0b1220" />
+  <title>Pricing · Sage</title>
+  <link rel="icon" href="/assets/favicon.svg?v=4d6fe190fcc6" />
+  <link rel="stylesheet" href="homepage-v2-pages.css?v=ca6e93078f77" />
+  <link rel="stylesheet" href="homepage-v2-motion.css?v=7cebcc3aa182" />
+  <link rel="stylesheet" href="pricing-v2.css?v=71c0d5533181" />
+  <script src="homepage-v2-shell.js?v=69fef9454271" defer></script>
+  <script src="pricing-v2.js?v=115eddb28f36" defer></script>
+
 <meta name="description" content="Review Sage personal and business plans, Sage Credits and billing rules.">
 <meta name="robots" content="noindex,follow">
 <link rel="canonical" href="https://sagegogo.com/pages/pricing-en.html">
@@ -20,58 +32,621 @@
 <meta name="twitter:image" content="https://sagegogo.com/assets/og/sage-share.jpg">
 <meta name="twitter:image:alt" content="Sage: your AI team for global commerce">
 </head>
-<body data-billing-page="pricing"><div id="billing-root"><p role="status">Loading Sage plans…</p></div><noscript>Enable JavaScript to view plans and current availability.</noscript><style>
-.sage-language{position:relative;display:inline-flex;flex-shrink:0;color:inherit}
-.sage-language .sage-language-toggle{width:44px;height:44px;padding:10px;display:grid;place-items:center;border:1px solid transparent;border-radius:8px;background:transparent;color:inherit;cursor:pointer;touch-action:manipulation}
-.sage-language-toggle svg{width:24px;height:24px;display:block}
-.sage-language .sage-language-toggle:hover,.sage-language .sage-language-toggle[aria-expanded="true"]{background:rgba(145,150,158,.15)}
-.sage-language .sage-language-menu{position:absolute;top:calc(100% + 8px);right:0;z-index:1000;width:184px;max-width:calc(100vw - 32px);padding:6px;margin:0;border:1px solid #e4e9ef;border-radius:10px;background:#fff;color:#202b38;box-shadow:0 8px 28px #14243a14,0 2px 6px #14243a08;list-style:none;text-align:left}
-.sage-language-menu[hidden]{display:none}
-.sage-language-menu::before{content:'';position:absolute;left:0;right:0;top:-9px;height:9px}
-.sage-language .sage-language-menu a{display:flex;align-items:center;justify-content:space-between;gap:20px;min-height:44px;padding:10px 12px;border:0;border-radius:6px;font:400 14px/1.5 Arial,"PingFang SC","Microsoft YaHei",sans-serif;color:#526171;text-decoration:none;white-space:nowrap;letter-spacing:0}
-.sage-language .sage-language-menu a:hover{background:#f4f7fb;color:#202b38}
-.sage-language .sage-language-menu a[aria-current="true"]{background:#edf3f9;color:#396397;font-weight:500}
-.sage-language .sage-language-menu a[aria-current="true"]::after{content:'✓';font-size:15px}
-.sage-language button:focus-visible,.sage-language a:focus-visible{outline:2px solid #396397;outline-offset:3px}
-</style>
-<script>
-(()=>{
- function initialize(){
- let root=document.querySelector('.sage-language');
- if(!root){
-   const link=document.querySelector('.cp-tools>a[lang],.nav-actions>a[lang],.r-tools>a[lang]');
-   if(!link)return;
-   const en=document.documentElement.lang==='en',name=location.pathname.split('/').pop().replace('-en.html','').replace('.html','');
-   if(name==='product')return; // No published English product route.
-   root=document.createElement('div');root.className='sage-language';
-   root.innerHTML=`<button class="sage-language-toggle" type="button" aria-label="${en?'Select language':'选择语言'}" aria-expanded="false" aria-controls="sage-language-menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18"/></svg></button><ul class="sage-language-menu" id="sage-language-menu" aria-label="${en?'Select language':'选择语言'}" hidden><li><a href="pricing-en.html" lang="en" hreflang="en" ${en?'aria-current="true"':''}>English</a></li><li><a href="pricing.html" lang="zh-CN" hreflang="zh-CN" ${en?'':'aria-current="true"'}>中文</a></li></ul>`;
-   link.replaceWith(root);
- }
- if(root.dataset.languageReady)return;root.dataset.languageReady='true';
- const button=root.querySelector('button'),menu=root.querySelector('ul'),links=[...menu.querySelectorAll('a')];
- function syncLinks(){links.forEach(link=>{const url=new URL(link.href);url.search=location.search;url.hash=location.hash;link.href=url.href;});}
- syncLinks();
- document.addEventListener('sage:location-updated',syncLinks);
- window.addEventListener('popstate',syncLinks);
- function close(restore=false){menu.hidden=true;button.setAttribute('aria-expanded','false');if(restore)button.focus();}
- function open(){syncLinks();menu.hidden=false;button.setAttribute('aria-expanded','true');}
- // Crossing the globe on the way into an open account menu must not cover that menu with this one; open only if the pointer stays here.
- const accountOpen=()=>document.querySelector('.sage-account-menu[open],.nav-account[open]');
- root.addEventListener('pointerenter',event=>{if(event.pointerType!=='mouse')return;if(!accountOpen()){open();return;}setTimeout(()=>{if(root.matches(':hover')&&!accountOpen())open();},450);});
- root.addEventListener('pointerleave',event=>{if(event.pointerType==='mouse'&&!menu.contains(document.activeElement))close();});
- button.addEventListener('click',event=>{if(event.pointerType==='mouse'){open();return;}if(menu.hidden)open();else close();});
- button.addEventListener('keydown',event=>{if(event.key==='ArrowDown'){event.preventDefault();event.stopPropagation();menu.hidden=false;button.setAttribute('aria-expanded','true');links[0].focus();}});
- root.addEventListener('keydown',event=>{
-   if(event.key==='Escape'){event.preventDefault();close(true);}
-   const i=links.indexOf(document.activeElement);
-   if(i>=0&&(event.key==='ArrowDown'||event.key==='ArrowUp')){event.preventDefault();links[(i+(event.key==='ArrowDown'?1:links.length-1))%links.length].focus();}
- });
- document.addEventListener('click',event=>{if(!root.contains(event.target))close();});
- document.addEventListener('keydown',event=>{if(event.key==='Escape'&&!event.defaultPrevented&&!menu.hidden){event.preventDefault();close(true);}});
- root.addEventListener('focusout',event=>{if(event.relatedTarget&&!root.contains(event.relatedTarget))close();});
- }
- initialize();
- new MutationObserver(initialize).observe(document.body,{childList:true,subtree:true});
-})();
-</script>
-</body></html>
+<body data-sage-v2-page="pricing" data-nav-active="pricing">
+  <header id="sage-shell-header"></header>
+
+  <main id="main" class="ds-main pricing-page">
+    <!-- 1. Hero + Audience & Cycle Switchers + 12 Frozen SKUs Plan Cards -->
+    <section class="pr-hero" id="plans" aria-labelledby="pricing-title">
+      <div class="sage-ruler">
+        <div class="pr-hero-head">
+          <h1 id="pricing-title" class="pr-h1">Choose the Right Sage Plan</h1>
+          <p class="pr-lead">Transparent CNY tax-inclusive plans for solo sellers and cross-border teams, backed by fixed terms and zero auto-renewal.</p>
+        </div>
+
+        <div class="pr-aud-wrap">
+          <div class="pr-aud-seg" role="group" aria-label="Plan audience">
+            <button type="button" class="pr-aud-btn" data-audience="personal" aria-pressed="true">Personal</button>
+            <button type="button" class="pr-aud-btn" data-audience="business" aria-pressed="false">Business</button>
+          </div>
+        </div>
+
+        <div id="pr-checkout-banner" class="pr-status-banner" data-checkout-status="preview" role="status" aria-live="polite">
+          <span class="pr-status-dot" aria-hidden="true"></span>
+          <div class="pr-status-copy">
+            <strong id="pr-status-title">Self-serve online checkout is opening soon</strong>
+            <span id="pr-status-desc">All 12 confirmed SKU prices and entitlements below are final (CNY, tax-inclusive). Online payment is not yet active; view live availability in Billing, download the desktop app, or book a business demo.</span>
+          </div>
+          <div class="pr-status-links">
+            <a class="ds-link" href="/pages/billing-en.html" data-status-link="billing">Billing status</a>
+            <a class="ds-link" href="/pages/download-en.html" data-status-link="download">Download app</a>
+            <a class="ds-link" href="/pages/enterprise-en.html#pilot" data-status-link="pilot">Book demo</a>
+          </div>
+        </div>
+
+        <div class="pr-tier-bar">
+          <h2 class="pr-tier-heading" id="pr-tier-heading">Personal Plans</h2>
+          <div class="pr-cycle-bar">
+            <span class="pr-annual-badge" id="pr-annual-badge">Annual · Save 2 months</span>
+            <div class="pr-seg" role="group" aria-label="Billing cycle">
+              <button type="button" class="pr-seg-btn" data-cycle="monthly" aria-pressed="true">Monthly</button>
+              <button type="button" class="pr-seg-btn" data-cycle="annual" aria-pressed="false">Annual · Save 2 mo</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="pr-anchor-strip">
+          <span>CNY tax-inclusive</span>
+          <span class="pr-anchor-dot" aria-hidden="true">·</span>
+          <span>Fixed term · no auto-renewal</span>
+          <span class="pr-anchor-dot" aria-hidden="true">·</span>
+          <span>Earliest-expiring Credits consumed first</span>
+        </div>
+
+        <noscript>Enable JavaScript to view plans and current availability.</noscript>
+
+        <div class="pr-grid" id="plans-grid" aria-live="polite">
+          <!-- Static initial render for zero-CLS first paint & static English prerender -->
+          <article class="pr-card" data-plan-card="trial" data-plan-code="trial" data-sku-code="trial" data-card-audience="personal">
+            <div class="pr-card-head">
+              <h3 class="pr-card-name">Free Trial</h3>
+              <span class="ds-tag">1 free run</span>
+            </div>
+            <p class="pr-card-desc">1 free run: choose VOC Opportunity Insight or Shopify Store Diagnosis</p>
+            <div class="pr-price-block">
+              <div class="pr-price-row">
+                <span class="pr-price-val">¥0</span>
+              </div>
+              <p class="pr-price-note">No card required · does not convert to paid</p>
+            </div>
+            <div class="pr-meta-slot">
+              <span class="pr-meta-label">1 seat · free trial</span>
+              <strong>1 diagnostic run</strong>
+            </div>
+            <div class="pr-actions">
+              <a class="pr-btn-equal" href="/pages/trial-en.html">Start Free Trial</a>
+            </div>
+            <ul class="pr-list">
+              <li><span>VOC Opportunity Insight or Shopify Store Diagnosis (pick 1)</span></li>
+              <li><span>No payment method required; no automatic paid conversion</span></li>
+              <li><span>Free desktop client download with local fixed-decimal calculators</span></li>
+              <li><span>Run purchased Sage Store workflows with verifiable receipts</span></li>
+            </ul>
+          </article>
+
+          <article class="pr-card" data-plan-card="pro" data-plan-code="pro" data-sku-code="pro" data-card-audience="personal">
+            <div class="pr-card-head">
+              <h3 class="pr-card-name">Pro</h3>
+              <span class="ds-tag">1 seat</span>
+            </div>
+            <p class="pr-card-desc">Solo seller edition for research, merchandising &amp; store diagnostics</p>
+            <div class="pr-price-block">
+              <div class="pr-price-row">
+                <span class="pr-price-val">¥199</span>
+                <span class="pr-price-unit">/ mo</span>
+              </div>
+              <p class="pr-price-note">Annual ¥1,990 / yr (¥165.8 / mo · save 2 months)</p>
+            </div>
+            <div class="pr-meta-slot">
+              <span class="pr-meta-label">Monthly grant</span>
+              <strong>2,000 Credits / mo</strong>
+            </div>
+            <div class="pr-actions">
+              <a class="pr-btn-equal" href="/pages/billing-en.html?plan=pro&amp;cycle=monthly">View Plan &amp; Availability</a>
+            </div>
+            <ul class="pr-list">
+              <li><span>1 personal seat covering global commerce research &amp; diagnostics</span></li>
+              <li><span>2,000 Sage Credits per service month (valid for the month, non-rollover)</span></li>
+              <li><span>Run authorized Sage Store skills &amp; export verifiable deliverables</span></li>
+              <li><span>Fixed term with no auto-renewal; stack personal credit packs anytime</span></li>
+            </ul>
+          </article>
+
+          <article class="pr-card" data-plan-card="pro_plus" data-plan-code="pro_plus" data-sku-code="pro_plus" data-card-audience="personal">
+            <div class="pr-card-head">
+              <h3 class="pr-card-name">Pro+</h3>
+              <span class="ds-tag ds-tag-steel">Popular</span>
+            </div>
+            <p class="pr-card-desc">High-frequency multi-category analysis &amp; creative content audits</p>
+            <div class="pr-price-block">
+              <div class="pr-price-row">
+                <span class="pr-price-val">¥499</span>
+                <span class="pr-price-unit">/ mo</span>
+              </div>
+              <p class="pr-price-note">Annual ¥4,990 / yr (¥415.8 / mo · save 2 months)</p>
+            </div>
+            <div class="pr-meta-slot">
+              <span class="pr-meta-label">Monthly grant</span>
+              <strong>6,000 Credits / mo</strong>
+            </div>
+            <div class="pr-actions">
+              <a class="pr-btn-equal" href="/pages/billing-en.html?plan=pro_plus&amp;cycle=monthly">View Plan &amp; Availability</a>
+            </div>
+            <ul class="pr-list">
+              <li><span>Everything in Pro for multi-category analysis &amp; content audits</span></li>
+              <li><span>6,000 Sage Credits per service month (annual: 72,000 Credits/yr)</span></li>
+              <li><span>Priority access to newly released commerce workflows &amp; desktop tools</span></li>
+              <li><span>Fixed term with no auto-renewal; compatible with personal credit packs</span></li>
+            </ul>
+          </article>
+
+          <article class="pr-card" data-plan-card="ultra" data-plan-code="ultra" data-sku-code="ultra" data-card-audience="personal">
+            <div class="pr-card-head">
+              <h3 class="pr-card-name">Ultra</h3>
+              <span class="ds-tag">High volume</span>
+            </div>
+            <p class="pr-card-desc">Large-scale review intelligence, batch audits &amp; deep ad diagnostics</p>
+            <div class="pr-price-block">
+              <div class="pr-price-row">
+                <span class="pr-price-val">¥1,990</span>
+                <span class="pr-price-unit">/ mo</span>
+              </div>
+              <p class="pr-price-note">Annual ¥19,900 / yr (¥1,658.3 / mo · save 2 months)</p>
+            </div>
+            <div class="pr-meta-slot">
+              <span class="pr-meta-label">Monthly grant</span>
+              <strong>26,000 Credits / mo</strong>
+            </div>
+            <div class="pr-actions">
+              <a class="pr-btn-equal" href="/pages/billing-en.html?plan=ultra&amp;cycle=monthly">View Plan &amp; Availability</a>
+            </div>
+            <ul class="pr-list">
+              <li><span>Everything in Pro+ for batch review mining &amp; deep ad diagnostics</span></li>
+              <li><span>26,000 Sage Credits per service month (annual: 312,000 Credits/yr)</span></li>
+              <li><span>Priority releases plus high-throughput API key budget governance</span></li>
+              <li><span>Fixed term with no auto-renewal; compatible with personal credit packs</span></li>
+            </ul>
+          </article>
+
+          <article class="pr-card" data-plan-card="teams" data-plan-code="teams" data-sku-code="teams" data-card-audience="business" hidden>
+            <div class="pr-card-head">
+              <h3 class="pr-card-name">Teams</h3>
+              <span class="ds-tag ds-tag-steel">Starts at 1 seat</span>
+            </div>
+            <p class="pr-card-desc">Business teams starting from 1 seat with role governance &amp; shared pools</p>
+            <div class="pr-price-block">
+              <div class="pr-price-row">
+                <span class="pr-price-val">¥699</span>
+                <span class="pr-price-unit">/ seat / mo</span>
+              </div>
+              <p class="pr-price-note">1 seat total ¥699 / mo · Annual ¥6,990 / seat / yr (¥582.5 / seat / mo · pay 10 get 12)</p>
+            </div>
+            <div class="pr-meta-slot">
+              <span class="pr-stepper" role="group" aria-label="Teams seats">
+                <button type="button" class="pr-step-btn" id="pr-seat-dec" aria-label="Decrease seats" disabled>−</button>
+                <span class="pr-step-val" id="pr-seat-val">1 seat</span>
+                <button type="button" class="pr-step-btn" id="pr-seat-inc" aria-label="Increase seats">+</button>
+              </span>
+              <strong id="pr-teams-credits">8,000 Credits / mo</strong>
+            </div>
+            <div class="pr-actions">
+              <a class="pr-btn-equal" href="/pages/billing-en.html?plan=teams&amp;cycle=monthly&amp;seats=1">View Plan &amp; Availability</a>
+            </div>
+            <ul class="pr-list">
+              <li><span>Starts at 1 paid business seat with role permissions &amp; usage audit</span></li>
+              <li><span>8,000 individual Sage Credits per seat each month (non-transferable)</span></li>
+              <li><span>Add shared business credit packs with per-member billing-period caps</span></li>
+              <li><span>Fixed term with no auto-renewal; company tasks never use private Credits</span></li>
+            </ul>
+          </article>
+
+          <article class="pr-card" data-plan-card="enterprise" data-plan-code="enterprise" data-sku-code="enterprise" data-card-audience="business" hidden>
+            <div class="pr-card-head">
+              <h3 class="pr-card-name">Enterprise &amp; Private Deployment</h3>
+              <span class="ds-tag">10+ seats</span>
+            </div>
+            <p class="pr-card-desc">10+ seats custom scoping for multi-brand governance, ERP integration &amp; private hosting</p>
+            <div class="pr-price-block">
+              <div class="pr-price-row">
+                <span class="pr-price-val is-custom">Custom Quote</span>
+              </div>
+              <p class="pr-price-note">Scoped by seats, connectors, security compliance &amp; hosting topology</p>
+            </div>
+            <div class="pr-meta-slot">
+              <span class="pr-meta-label">Minimum 10 seats</span>
+              <strong>Contracted shared pool</strong>
+            </div>
+            <div class="pr-actions">
+              <a class="pr-btn-equal is-primary-outline" href="/pages/enterprise-en.html#pilot">Book Demo &amp; Scoping</a>
+            </div>
+            <ul class="pr-list">
+              <li><span>Multi-brand workspace isolation, role boundaries &amp; approval workflows</span></li>
+              <li><span>Dedicated VPC or on-prem private deployment assessed per project</span></li>
+              <li><span>Read-only store/ERP/WMS connector integration &amp; 90-day audit exports</span></li>
+              <li><span>Corporate contract, VAT invoicing &amp; controlled pilot acceptance</span></li>
+            </ul>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. One-Time Credit Packs (4 Frozen SKUs) + Billing Rules -->
+    <section class="pr-band-alt" id="credit-packs" aria-labelledby="packs-heading">
+      <div class="sage-ruler">
+        <div class="pr-sec-head">
+          <h2 id="packs-heading" class="pr-h2">One-Time Credit Packs</h2>
+          <p class="pr-sub">Top up Sage Credits on demand without waiting for the next billing cycle. Valid for 1 calendar month from payment.</p>
+        </div>
+
+        <div class="pr-packs-grid" id="packs-grid">
+          <article class="pr-pack-card" data-sku-code="credits_pack_1k" data-pack-audience="personal">
+            <div class="pr-pack-top">
+              <span class="ds-tag">Personal Pack</span>
+              <span class="pr-pack-validity">Valid 1 month</span>
+            </div>
+            <h3 class="pr-pack-credits">1,000 Credits</h3>
+            <div class="pr-pack-price">¥119</div>
+            <p class="pr-pack-desc">Direct personal purchase without requiring an active subscription. Works for specialist chats, Sage Store runs and authorized API keys.</p>
+            <a class="pr-btn-equal pr-pack-cta" href="/pages/billing-en.html?pack=credits_pack_1k" data-pack-cta="credits_pack_1k">View Availability</a>
+          </article>
+
+          <article class="pr-pack-card" data-sku-code="credits_pack_5k" data-pack-audience="personal">
+            <div class="pr-pack-top">
+              <span class="ds-tag">Personal Pack</span>
+              <span class="pr-pack-validity">Valid 1 month</span>
+            </div>
+            <h3 class="pr-pack-credits">5,000 Credits</h3>
+            <div class="pr-pack-price">¥549</div>
+            <p class="pr-pack-desc">High-frequency personal burst pack for peak review mining, multi-SKU audits and ad diagnostics.</p>
+            <a class="pr-btn-equal pr-pack-cta" href="/pages/billing-en.html?pack=credits_pack_5k" data-pack-cta="credits_pack_5k">View Availability</a>
+          </article>
+
+          <article class="pr-pack-card" data-sku-code="credits_pack_10k_biz" data-pack-audience="business">
+            <div class="pr-pack-top">
+              <span class="ds-tag ds-tag-steel">Business Shared Pool</span>
+              <span class="pr-pack-validity">Valid 1 month</span>
+            </div>
+            <h3 class="pr-pack-credits">10,000 Credits</h3>
+            <div class="pr-pack-price">¥990</div>
+            <p class="pr-pack-desc">Credited to the company shared pool (active business plan required). Shared across team seats and business API keys within caps.</p>
+            <a class="pr-btn-equal pr-pack-cta" href="/pages/billing-en.html?pack=credits_pack_10k_biz" data-pack-cta="credits_pack_10k_biz">View Availability</a>
+          </article>
+
+          <article class="pr-pack-card" data-sku-code="credits_pack_50k_biz" data-pack-audience="business">
+            <div class="pr-pack-top">
+              <span class="ds-tag ds-tag-steel">Business Shared Pool</span>
+              <span class="pr-pack-validity">Valid 1 month</span>
+            </div>
+            <h3 class="pr-pack-credits">50,000 Credits</h3>
+            <div class="pr-pack-price">¥4,690</div>
+            <p class="pr-pack-desc">High-volume shared business pool built for peak-season multi-store audits, review intelligence and ad diagnostics.</p>
+            <a class="pr-btn-equal pr-pack-cta" href="/pages/billing-en.html?pack=credits_pack_50k_biz" data-pack-cta="credits_pack_50k_biz">View Availability</a>
+          </article>
+        </div>
+
+        <div class="pr-rules-grid">
+          <div class="pr-rule-card">
+            <h3 class="pr-rule-head">1-Month Credit Pack Validity</h3>
+            <p class="pr-rule-desc">One-time packs stay valid for 1 calendar month from confirmed payment until the following 00:00 Beijing time.</p>
+          </div>
+          <div class="pr-rule-card">
+            <h3 class="pr-rule-head">Monthly Grants Do Not Roll Over</h3>
+            <p class="pr-rule-desc">Subscription Credits are granted per service month (including 12 monthly grants for annual terms) and do not roll over.</p>
+          </div>
+          <div class="pr-rule-card">
+            <h3 class="pr-rule-head">Earliest-Expiring Consumed First</h3>
+            <p class="pr-rule-desc">Credits expiring earliest are used first; on an exact tie, subscription Credits are consumed before purchased packs.</p>
+          </div>
+          <div class="pr-rule-card">
+            <h3 class="pr-rule-head">No Auto-Renewal &amp; Pool Isolation</h3>
+            <p class="pr-rule-desc">Every plan is prepaid for a fixed term with no automatic renewal charge. Business runs never consume personal Credits.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. Calibrated Cross-Border Margin, Break-Even ROAS & ROI Calculator -->
+    <section class="pr-band" id="roi-calc" aria-labelledby="roi-calc-heading">
+      <div class="sage-ruler">
+        <div class="pr-sec-head">
+          <h2 id="roi-calc-heading" class="pr-h2">Gross Margin, Break-Even ROAS &amp; Plan Estimator</h2>
+          <p class="pr-sub" id="rc-sub">Enter unit economics and monthly volume to calculate net margin and match a confirmed Sage plan.</p>
+        </div>
+
+        <div class="rc-presets" role="group" aria-label="Estimator preset scenarios">
+          <button type="button" class="rc-preset-btn" data-rc-preset="solo" aria-pressed="true">Solo Hero SKU ($39.9 · 1,200/mo)</button>
+          <button type="button" class="rc-preset-btn" data-rc-preset="growth" aria-pressed="false">High-Volume Seller ($59.0 · 4,500/mo)</button>
+          <button type="button" class="rc-preset-btn" data-rc-preset="enterprise" aria-pressed="false">Multi-Brand Team ($48.0 · 12 ppl)</button>
+        </div>
+
+        <div class="rc-grid">
+          <div class="rc-inputs">
+            <div class="rc-panel-head">
+              <h3 class="rc-panel-title" id="rc-inputs-title">Unit &amp; Team Inputs</h3>
+              <span class="rc-panel-tag" id="rc-inputs-tag">0 Credits · Local calc</span>
+            </div>
+
+            <div class="rc-field-list">
+              <div class="rc-field">
+                <div class="rc-field-head">
+                  <label class="rc-label" for="rc-price" id="rc-lbl-price">Average Order Value</label>
+                  <span class="rc-num-wrap">
+                    <span class="rc-num-prefix">$</span>
+                    <input type="number" class="rc-num" id="rc-price" min="10" max="200" step="0.5" value="39.9" inputmode="decimal" />
+                    <span class="rc-num-unit">USD</span>
+                  </span>
+                </div>
+                <input type="range" class="rc-range" id="rc-price-range" min="10" max="200" step="0.5" value="39.9" aria-labelledby="rc-lbl-price" />
+              </div>
+
+              <div class="rc-field">
+                <div class="rc-field-head">
+                  <label class="rc-label" for="rc-orders" id="rc-lbl-orders">Monthly Orders</label>
+                  <span class="rc-num-wrap">
+                    <input type="number" class="rc-num is-wide" id="rc-orders" min="100" max="30000" step="100" value="1200" inputmode="numeric" />
+                    <span class="rc-num-unit" data-rc-unit="orders">orders</span>
+                  </span>
+                </div>
+                <input type="range" class="rc-range" id="rc-orders-range" min="100" max="30000" step="100" value="1200" aria-labelledby="rc-lbl-orders" />
+              </div>
+
+              <div class="rc-field">
+                <div class="rc-field-head">
+                  <label class="rc-label" for="rc-cogs" id="rc-lbl-cogs">COGS + Freight / Unit</label>
+                  <span class="rc-num-wrap">
+                    <span class="rc-num-prefix">$</span>
+                    <input type="number" class="rc-num" id="rc-cogs" min="2" max="100" step="0.5" value="13.5" inputmode="decimal" />
+                    <span class="rc-num-unit">USD</span>
+                  </span>
+                </div>
+                <input type="range" class="rc-range" id="rc-cogs-range" min="2" max="100" step="0.5" value="13.5" aria-labelledby="rc-lbl-cogs" />
+              </div>
+
+              <div class="rc-field">
+                <div class="rc-field-head">
+                  <label class="rc-label" for="rc-fee" id="rc-lbl-fee">Platform + Fulfillment Fee</label>
+                  <span class="rc-num-wrap">
+                    <input type="number" class="rc-num" id="rc-fee" min="10" max="45" step="0.5" value="30" inputmode="decimal" />
+                    <span class="rc-num-unit">%</span>
+                  </span>
+                </div>
+                <input type="range" class="rc-range" id="rc-fee-range" min="10" max="45" step="0.5" value="30" aria-labelledby="rc-lbl-fee" />
+              </div>
+
+              <div class="rc-field">
+                <div class="rc-field-head">
+                  <label class="rc-label" for="rc-return" id="rc-lbl-return">Returns &amp; Shrinkage</label>
+                  <span class="rc-num-wrap">
+                    <input type="number" class="rc-num" id="rc-return" min="0" max="15" step="0.5" value="5" inputmode="decimal" />
+                    <span class="rc-num-unit">%</span>
+                  </span>
+                </div>
+                <input type="range" class="rc-range" id="rc-return-range" min="0" max="15" step="0.5" value="5" aria-labelledby="rc-lbl-return" />
+              </div>
+
+              <div class="rc-field">
+                <div class="rc-field-head">
+                  <label class="rc-label" for="rc-acos" id="rc-lbl-acos">Target ACoS</label>
+                  <span class="rc-num-wrap">
+                    <input type="number" class="rc-num" id="rc-acos" min="5" max="40" step="0.5" value="18" inputmode="decimal" />
+                    <span class="rc-num-unit">%</span>
+                  </span>
+                </div>
+                <input type="range" class="rc-range" id="rc-acos-range" min="5" max="40" step="0.5" value="18" aria-labelledby="rc-lbl-acos" />
+              </div>
+
+              <div class="rc-field">
+                <div class="rc-field-head">
+                  <label class="rc-label" for="rc-headcount" id="rc-lbl-headcount">Ops Team Size</label>
+                  <span class="rc-num-wrap">
+                    <input type="number" class="rc-num" id="rc-headcount" min="1" max="30" step="1" value="1" inputmode="numeric" />
+                    <span class="rc-num-unit" data-rc-unit="people">ppl</span>
+                  </span>
+                </div>
+                <input type="range" class="rc-range" id="rc-headcount-range" min="1" max="30" step="1" value="1" aria-labelledby="rc-lbl-headcount" />
+              </div>
+            </div>
+          </div>
+
+          <div class="rc-output" aria-live="polite">
+            <div class="rc-panel-head">
+              <h3 class="rc-panel-title" id="rc-output-title">Live Estimates</h3>
+              <span class="rc-panel-tag" id="rc-fx-tag">1 USD = ¥7.20</span>
+            </div>
+
+            <div class="rc-kpi-grid">
+              <div class="rc-kpi is-steel">
+                <div class="rc-kpi-label" id="rc-kpi-roas-lbl">Break-Even ROAS</div>
+                <div class="rc-kpi-val" id="rc-roas-val">3.21x</div>
+                <div class="rc-kpi-sub" id="rc-roas-sub">Break-even ACoS 31.2%</div>
+              </div>
+              <div class="rc-kpi">
+                <div class="rc-kpi-label" id="rc-kpi-unit-lbl">Unit Net Profit</div>
+                <div class="rc-kpi-val" id="rc-unit-val">$5.25</div>
+                <div class="rc-kpi-sub" id="rc-unit-sub">Net margin 13.2%</div>
+              </div>
+              <div class="rc-kpi">
+                <div class="rc-kpi-label" id="rc-kpi-gmv-lbl">Est. Monthly GMV</div>
+                <div class="rc-kpi-val" id="rc-gmv-val">¥344.7K</div>
+                <div class="rc-kpi-sub" id="rc-gmv-sub">$47,880 / mo</div>
+              </div>
+              <div class="rc-kpi">
+                <div class="rc-kpi-label" id="rc-kpi-net-lbl">Est. Monthly Net</div>
+                <div class="rc-kpi-val" id="rc-net-val">¥45.4K</div>
+                <div class="rc-kpi-sub" id="rc-net-sub">$6,304 / mo</div>
+              </div>
+            </div>
+
+            <div class="rc-bar-block">
+              <div class="rc-bar-head">
+                <span id="rc-bar-title">Unit Revenue Breakdown</span>
+                <strong id="rc-bar-status">Pre-ad margin 31.2%</strong>
+              </div>
+              <div class="rc-bar-track" aria-hidden="true">
+                <span class="rc-bar-seg seg-cogs" id="rc-seg-cogs"></span>
+                <span class="rc-bar-seg seg-fee" id="rc-seg-fee"></span>
+                <span class="rc-bar-seg seg-ret" id="rc-seg-ret"></span>
+                <span class="rc-bar-seg seg-acos" id="rc-seg-acos"></span>
+                <span class="rc-bar-seg seg-net" id="rc-seg-net"></span>
+              </div>
+              <div class="rc-bar-legend">
+                <span class="rc-leg-item"><i class="rc-leg-dot is-cogs"></i><span id="rc-leg-cogs">COGS 33.8%</span></span>
+                <span class="rc-leg-item"><i class="rc-leg-dot is-fee"></i><span id="rc-leg-fee">Fees 30.0%</span></span>
+                <span class="rc-leg-item"><i class="rc-leg-dot is-ret"></i><span id="rc-leg-ret">Returns 5.0%</span></span>
+                <span class="rc-leg-item"><i class="rc-leg-dot is-acos"></i><span id="rc-leg-acos">Ads 18.0%</span></span>
+                <span class="rc-leg-item"><i class="rc-leg-dot is-net"></i><span id="rc-leg-net">Net 13.2%</span></span>
+              </div>
+            </div>
+
+            <div class="rc-rec" id="rc-rec-box">
+              <div class="rc-rec-top">
+                <span class="rc-rec-kicker" id="rc-rec-kicker">Recommended Sage Plan</span>
+                <span class="rc-rec-cycle" id="rc-rec-cycle">Monthly</span>
+              </div>
+              <div class="rc-rec-main">
+                <span class="rc-rec-plan" id="rc-rec-plan">Pro</span>
+                <span class="rc-rec-price" id="rc-rec-price">¥199 / mo</span>
+              </div>
+              <p class="rc-rec-meta" id="rc-rec-meta">1 seat · 2,000 Credits / mo · ~0.06% of monthly GMV</p>
+              <div class="rc-rec-actions">
+                <a id="rc-cta" class="ds-btn ds-btn-primary ds-btn-lg" href="/pages/billing-en.html?plan=pro&amp;cycle=monthly">View Pro Availability</a>
+                <a id="rc-ent-link" class="rc-ent-link" href="/pages/enterprise-en.html#pilot" hidden>10+ seats: Book Enterprise Pilot →</a>
+              </div>
+              <div class="rc-rec-foot">
+                <button type="button" id="rc-copy-link" class="rc-copy-btn">Copy Estimator Link</button>
+                <span id="rc-copy-live" class="sr-only" role="status" aria-live="polite"></span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. Plan Comparison Matrix -->
+    <section class="pr-band-alt" id="compare" aria-labelledby="compare-heading">
+      <div class="sage-ruler">
+        <div class="pr-sec-head">
+          <h2 id="compare-heading" class="pr-h2">Plan Entitlement Comparison</h2>
+          <p class="pr-sub">All prices are CNY tax-inclusive and match the frozen 12-SKU catalog.</p>
+        </div>
+
+        <div class="pr-matrix-wrap">
+          <table class="pr-matrix">
+            <caption class="sr-only">Comparison of Sage personal and business subscription plans</caption>
+            <thead>
+              <tr>
+                <th scope="col">Item</th>
+                <th scope="col">Pro</th>
+                <th scope="col">Pro+</th>
+                <th scope="col">Ultra</th>
+                <th scope="col">Teams</th>
+                <th scope="col">Enterprise</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th scope="row">Audience</th>
+                <td>Solo seller</td>
+                <td>High-freq solo</td>
+                <td>Power solo</td>
+                <td>Business team</td>
+                <td>Multi-brand org</td>
+              </tr>
+              <tr>
+                <th scope="row">Seat threshold</th>
+                <td>1 seat</td>
+                <td>1 seat</td>
+                <td>1 seat</td>
+                <td><strong>From 1 seat</strong></td>
+                <td><strong>From 10 seats</strong></td>
+              </tr>
+              <tr>
+                <th scope="row">Monthly price</th>
+                <td><strong>¥199 / mo</strong></td>
+                <td><strong>¥499 / mo</strong></td>
+                <td><strong>¥1,990 / mo</strong></td>
+                <td><strong>¥699 / seat / mo</strong></td>
+                <td>Custom quote</td>
+              </tr>
+              <tr>
+                <th scope="row">Annual (save 2 mo)</th>
+                <td>¥1,990 / yr (¥165.8/mo)</td>
+                <td>¥4,990 / yr (¥415.8/mo)</td>
+                <td>¥19,900 / yr (¥1,658.3/mo)</td>
+                <td>¥6,990 / seat / yr (¥582.5/seat/mo)</td>
+                <td>Custom quote</td>
+              </tr>
+              <tr>
+                <th scope="row">Monthly Credits</th>
+                <td><strong>2,000</strong></td>
+                <td><strong>6,000</strong></td>
+                <td><strong>26,000</strong></td>
+                <td><strong>8,000 / seat</strong></td>
+                <td>Contracted shared pool</td>
+              </tr>
+              <tr>
+                <th scope="row">Credit pack add-ons</th>
+                <td>Personal 1k / 5k packs</td>
+                <td>Personal 1k / 5k packs</td>
+                <td>Personal 1k / 5k packs</td>
+                <td>Business shared 10k / 50k</td>
+                <td>Business shared pool</td>
+              </tr>
+              <tr>
+                <th scope="row">Renewal policy</th>
+                <td>Fixed term, no auto-charge</td>
+                <td>Fixed term, no auto-charge</td>
+                <td>Fixed term, no auto-charge</td>
+                <td>Fixed term, no auto-charge</td>
+                <td>Per business contract</td>
+              </tr>
+              <tr>
+                <th scope="row">Governance &amp; hosting</th>
+                <td>Desktop + Sage Store</td>
+                <td>Desktop + priority workflows</td>
+                <td>High-throughput API key caps</td>
+                <td>Seat roles &amp; org usage audit</td>
+                <td>Dedicated VPC or on-prem</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5. Billing FAQ -->
+    <section class="pr-band" id="faq" aria-labelledby="faq-heading">
+      <div class="sage-ruler">
+        <div class="pr-sec-head">
+          <h2 id="faq-heading" class="pr-h2">Billing &amp; Credits FAQ</h2>
+          <p class="pr-sub">Clear rules on monthly grants, one-time credit packs, team pools and invoices.</p>
+        </div>
+
+        <div class="pr-faq-wrap">
+          <details class="ds-faq-item" open>
+            <summary class="ds-faq-trigger">How long are subscription Credits and one-time credit packs valid, and in what order are they consumed?</summary>
+            <div class="ds-faq-body">Subscription Credits are granted per service month (including 12 monthly grants for annual plans) and do not roll over. One-time credit packs remain valid for 1 calendar month from confirmed payment until the following 00:00 Beijing time. The system always consumes the earliest-expiring Credits first; if two batches expire at the same time, subscription Credits are used before purchased packs.</div>
+          </details>
+          <details class="ds-faq-item">
+            <summary class="ds-faq-trigger">Will my subscription automatically renew or charge my card?</summary>
+            <div class="ds-faq-body">No. Every subscription and credit pack is prepaid for a fixed term with no automatic renewal charge. When a term ends or Credits run out, billable runs pause until you manually extend or top up.</div>
+          </details>
+          <details class="ds-faq-item">
+            <summary class="ds-faq-trigger">What does Free Trial include, and is a payment method required?</summary>
+            <div class="ds-faq-body">Free Trial (¥0) includes 1 free diagnostic run—choose either VOC Opportunity Insight or Shopify Store Diagnosis. No payment method is required and it never converts automatically into a paid plan.</div>
+          </details>
+          <details class="ds-faq-item">
+            <summary class="ds-faq-trigger">How do Teams seat Credits and business shared packs work with personal accounts?</summary>
+            <div class="ds-faq-body">Teams starts at 1 paid seat, with 8,000 individual Credits granted per seat each month (non-transferable). Admins can add 10,000 or 50,000 Credit shared business packs and set per-member caps. Business tasks never consume an employee's personal Credits.</div>
+          </details>
+          <details class="ds-faq-item">
+            <summary class="ds-faq-trigger">How is Enterprise (10+ seats) or private deployment scoped?</summary>
+            <div class="ds-faq-body">Enterprise starts at 10 seats and is scoped individually based on workspace governance, connector integrations, audit requirements and dedicated VPC or on-prem hosting. Book a demo on the Enterprise page—no arbitrary list price is fabricated.</div>
+          </details>
+          <details class="ds-faq-item">
+            <summary class="ds-faq-trigger">How are corporate invoices and annual refunds handled?</summary>
+            <div class="ds-faq-body">Invoices are issued based on actual paid amounts under our mainland China operating entity. Annual subscriptions support prorated refunds for full unstarted service months; see Billing Documentation and Terms of Service for details.</div>
+          </details>
+        </div>
+
+        <p class="pr-faq-foot">
+          <span>Need a corporate contract, system connectors or private deployment scoping?</span>
+          <a href="/pages/enterprise-en.html#pilot">Book an enterprise pilot →</a>
+        </p>
+      </div>
+    </section>
+  </main>
+
+  <footer id="sage-shell-footer"><div class="sage-ruler sage-footer-legal"><span lang="zh-CN">© 2026 深圳市众妙之门科技有限公司</span> · <a href="https://beian.miit.gov.cn/" target="_blank" rel="noopener noreferrer" lang="zh-CN">粤ICP备2026173751号</a></div></footer>
+</body>
+</html>

@@ -123,7 +123,7 @@ def page_metadata(html, name, english=False):
         'store-viral-video-replication': ('爆款复刻：按参考视频结构复刻一条自己商品的投放视频，画面全部重做。筹备中，可登记需求。', 'Viral video remake: an ad video for your product that follows the reference structure with every frame remade. In preparation; register your interest.'),
     }
     description = descriptions[name][int(english)]
-    title = re.search(r'<title>(.*?)</title>', html, re.S)[1]
+    title = re.search(r'<title(?:\s[^>]*)?>(.*?)</title>', html, re.S)[1]
     chinese_url, english_url = page_urls(name)
     url = english_url if english else chinese_url
     public = name in {'index', 'team', 'enterprise', 'docs', 'pricing', 'download', 'privacy', 'terms'}
@@ -198,6 +198,14 @@ def write_search_files(directory):
     (directory / 'sitemap.xml').write_text('<?xml version="1.0" encoding="UTF-8"?>\n'
         f'<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">{entries}</urlset>\n', encoding='utf-8')
 
+def _strip_seo_metadata(html):
+    """Remove prior SEO/social meta tags before writing canonical page_metadata()."""
+    html = re.sub(r'[ \t]*<meta\b[^>]*\bname="(?:description|robots|twitter:[^"]+)"[^>]*>\n?', '', html, flags=re.I)
+    html = re.sub(r'[ \t]*<meta\b[^>]*\bproperty="og:[^"]+"[^>]*>\n?', '', html, flags=re.I)
+    html = re.sub(r'[ \t]*<link\b[^>]*\brel="(?:canonical|alternate)"[^>]*>\n?', '', html, flags=re.I)
+    return html
+
+
 def unify_page_shells():
     """Keep the retained English content, but rebuild its shared navigation styles."""
     fragment = read_text('src/language-switch.html')
@@ -209,6 +217,31 @@ def unify_page_shells():
         name = path.stem.removesuffix('-en')
         if name == 'product':
             continue  # Retired route: src/pages/product.html is a bare redirect to the homepage.
+        if 'data-sage-v2-page=' in html:
+            html = _strip_seo_metadata(html)
+            html = re.sub(
+                r'((?:src|href)=")([\w-]+\.(?:css|js))(?:\?v=[a-f0-9]+)?(")',
+                lambda m: m[1] + m[2] + '?v=' + sha256((path.parent / m[2]).read_bytes()).hexdigest()[:12] + m[3]
+                if (path.parent / m[2]).is_file() else m[0],
+                html,
+            )
+            html = re.sub(
+                r'((?:src|href|poster)=")(/(?:icons|assets)/[\w/.-]+\.(?:webp|png|jpe?g|svg|mp4))(?:\?v=[a-f0-9]+)?(")',
+                lambda m: m[1] + m[2] + '?v=' + sha256((ROOT / m[2].lstrip('/')).read_bytes()).hexdigest()[:12] + m[3]
+                if (ROOT / m[2].lstrip('/')).is_file() else m[0],
+                html,
+            )
+            html = re.sub(
+                r'((?:src|href|poster)=")((?:\.\./)?(?:icons|assets)/[\w/.-]+\.(?:webp|png|jpe?g|svg|mp4))(?:\?v=[a-f0-9]+)?(")',
+                lambda m: m[1] + m[2] + '?v=' + sha256((path.parent / m[2]).read_bytes()).hexdigest()[:12] + m[3]
+                if (path.parent / m[2]).is_file() else m[0],
+                html,
+            )
+            html = page_metadata(html, name, english)
+            if LEGAL_ENTITY not in html or ICP_LICENSE not in html:
+                raise ValueError(f'{path.name}: v2 page missing required legal entity or ICP license')
+            path.write_text(html, encoding='utf-8')
+            continue
         if 'content-pages.css' not in html:
             html = html.replace('</head>', f'<link rel="stylesheet" href="content-pages.css?v={version}"></head>')
         else:

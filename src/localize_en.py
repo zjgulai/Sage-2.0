@@ -2051,6 +2051,48 @@ def render_desktop_release(html, release, *, english=False):
     return html
 
 
+from v2_en_dict import (
+    V2_NATIVE_BILINGUAL_SCRIPTS,
+    V2_PUBLIC_PAGES,
+    find_untranslated_v2_attrs,
+    render_v2_docs_noscript,
+    strip_data_i18n_en,
+    translate_v2_segment,
+)
+
+
+def write_v2_public_page(source, destination, name, html):
+    """Emit static Chinese and pre-rendered English HTML for redesigned v2 public pages."""
+    root = source.parent.parent
+    zh = _map_unprotected(html, strip_data_i18n_en)
+    if name == 'download':
+        zh = render_desktop_release(zh, desktop_release(root), english=False)
+    elif name == 'docs':
+        zh = zh.replace('</noscript>', render_v2_docs_noscript(source, english=False) + '\n        </noscript>', 1)
+    (destination / (name + '.html')).write_text(zh, encoding='utf-8')
+
+    en = _set_html_lang(html, 'en')
+    en = _map_unprotected(en, translate_v2_segment)
+    if name == 'team':
+        en = en.replace('src="catalog-data.js"', 'src="catalog-data-en.js"')
+    elif name == 'docs':
+        en = en.replace('src="docs-articles-v2.js"', 'src="docs-articles-en-v2.js"')
+        en = en.replace('</noscript>', render_v2_docs_noscript(source, english=True) + '\n        </noscript>', 1)
+    elif name == 'download':
+        en = render_desktop_release(en, desktop_release(root), english=True)
+
+    # Fail closed on any untranslated visible text or accessibility attributes outside lang="zh-CN"/script/style.
+    stripped = _PROTECTED_MARKUP_RE.sub('', en)
+    untranslated_text = _untranslated_visible(en)
+    untranslated_attrs = find_untranslated_v2_attrs(stripped)
+    if untranslated_text or untranslated_attrs:
+        raise ValueError(
+            f'{name}: v2 English page remains untranslated: '
+            f'text={sorted(set(untranslated_text))} attrs={untranslated_attrs}'
+        )
+    (destination / (name + '-en.html')).write_text(en, encoding='utf-8')
+
+
 def build_localized_pages(root):
     """Wrap legacy page fragments and emit reviewed English routes and scripts."""
     source, destination = root / 'src/pages', root / 'pages'
@@ -2059,6 +2101,8 @@ def build_localized_pages(root):
     native_bilingual_scripts = {'ai-team', 'auth-oidc', 'experience', 'site-shell'}
     legacy_verbatim_scripts = {'info-pages', 'team-page'}
     for path in source.glob('*.js'):
+        if path.stem in V2_NATIVE_BILINGUAL_SCRIPTS:
+            continue  # Redesigned v2 subpage scripts read documentElement.lang natively.
         if path.stem in {'billing', 'auth', 'profile', 'notifications', 'docs-page', 'docs-articles-en', 'store', 'store-device', 'store-run', 'store-confirm'}:
             continue  # Account, billing and store use explicit bilingual copy, not substring translation.
         if path.stem == 'catalog':
@@ -2087,6 +2131,9 @@ def build_localized_pages(root):
         html = path.read_text(encoding='utf-8')
         if path.stem in store_pages:
             write_store_page(destination, path.stem, html)
+            continue
+        if path.stem in V2_PUBLIC_PAGES and 'data-sage-v2-page=' in html:
+            write_v2_public_page(source, destination, path.stem, html)
             continue
         if path.stem in {'team', 'enterprise', 'docs'}:
             write_content_page(source, destination, path.stem, html, titles)

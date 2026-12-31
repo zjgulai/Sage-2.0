@@ -1,5 +1,17 @@
 <!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>价格 · Sage</title><link rel="stylesheet" href="billing.css?v=fde96248db6d"><script src="billing.js?v=baa5a6faf44e" defer></script><link rel="stylesheet" href="content-pages.css?v=ee5cc86decbc"><script src="site-shell.js?v=24e085cc9007" defer></script>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <meta name="theme-color" content="#0b1220" />
+  <title>价格 · Sage</title>
+  <link rel="icon" href="/assets/favicon.svg?v=4d6fe190fcc6" />
+  <link rel="stylesheet" href="homepage-v2-pages.css?v=ca6e93078f77" />
+  <link rel="stylesheet" href="homepage-v2-motion.css?v=7cebcc3aa182" />
+  <link rel="stylesheet" href="pricing-v2.css?v=71c0d5533181" />
+  <script src="homepage-v2-shell.js?v=69fef9454271" defer></script>
+  <script src="pricing-v2.js?v=115eddb28f36" defer></script>
+
 <meta name="description" content="查看 Sage 个人与企业订阅方案、Sage Credits 与计费规则。">
 <meta name="robots" content="noindex,follow">
 <link rel="canonical" href="https://sagegogo.com/pages/pricing.html">
@@ -20,58 +32,621 @@
 <meta name="twitter:image" content="https://sagegogo.com/assets/og/sage-share.jpg">
 <meta name="twitter:image:alt" content="Sage：你的出海 AI 团队">
 </head>
-<body data-billing-page="pricing"><div id="billing-root"><p role="status">正在加载 Sage 方案…</p></div><noscript>请启用 JavaScript 查看方案与当前可用状态。</noscript><style>
-.sage-language{position:relative;display:inline-flex;flex-shrink:0;color:inherit}
-.sage-language .sage-language-toggle{width:44px;height:44px;padding:10px;display:grid;place-items:center;border:1px solid transparent;border-radius:8px;background:transparent;color:inherit;cursor:pointer;touch-action:manipulation}
-.sage-language-toggle svg{width:24px;height:24px;display:block}
-.sage-language .sage-language-toggle:hover,.sage-language .sage-language-toggle[aria-expanded="true"]{background:rgba(145,150,158,.15)}
-.sage-language .sage-language-menu{position:absolute;top:calc(100% + 8px);right:0;z-index:1000;width:184px;max-width:calc(100vw - 32px);padding:6px;margin:0;border:1px solid #e4e9ef;border-radius:10px;background:#fff;color:#202b38;box-shadow:0 8px 28px #14243a14,0 2px 6px #14243a08;list-style:none;text-align:left}
-.sage-language-menu[hidden]{display:none}
-.sage-language-menu::before{content:'';position:absolute;left:0;right:0;top:-9px;height:9px}
-.sage-language .sage-language-menu a{display:flex;align-items:center;justify-content:space-between;gap:20px;min-height:44px;padding:10px 12px;border:0;border-radius:6px;font:400 14px/1.5 Arial,"PingFang SC","Microsoft YaHei",sans-serif;color:#526171;text-decoration:none;white-space:nowrap;letter-spacing:0}
-.sage-language .sage-language-menu a:hover{background:#f4f7fb;color:#202b38}
-.sage-language .sage-language-menu a[aria-current="true"]{background:#edf3f9;color:#396397;font-weight:500}
-.sage-language .sage-language-menu a[aria-current="true"]::after{content:'✓';font-size:15px}
-.sage-language button:focus-visible,.sage-language a:focus-visible{outline:2px solid #396397;outline-offset:3px}
-</style>
-<script>
-(()=>{
- function initialize(){
- let root=document.querySelector('.sage-language');
- if(!root){
-   const link=document.querySelector('.cp-tools>a[lang],.nav-actions>a[lang],.r-tools>a[lang]');
-   if(!link)return;
-   const en=document.documentElement.lang==='en',name=location.pathname.split('/').pop().replace('-en.html','').replace('.html','');
-   if(name==='product')return; // No published English product route.
-   root=document.createElement('div');root.className='sage-language';
-   root.innerHTML=`<button class="sage-language-toggle" type="button" aria-label="${en?'Select language':'选择语言'}" aria-expanded="false" aria-controls="sage-language-menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18"/></svg></button><ul class="sage-language-menu" id="sage-language-menu" aria-label="${en?'Select language':'选择语言'}" hidden><li><a href="pricing-en.html" lang="en" hreflang="en" ${en?'aria-current="true"':''}>English</a></li><li><a href="pricing.html" lang="zh-CN" hreflang="zh-CN" ${en?'':'aria-current="true"'}>中文</a></li></ul>`;
-   link.replaceWith(root);
- }
- if(root.dataset.languageReady)return;root.dataset.languageReady='true';
- const button=root.querySelector('button'),menu=root.querySelector('ul'),links=[...menu.querySelectorAll('a')];
- function syncLinks(){links.forEach(link=>{const url=new URL(link.href);url.search=location.search;url.hash=location.hash;link.href=url.href;});}
- syncLinks();
- document.addEventListener('sage:location-updated',syncLinks);
- window.addEventListener('popstate',syncLinks);
- function close(restore=false){menu.hidden=true;button.setAttribute('aria-expanded','false');if(restore)button.focus();}
- function open(){syncLinks();menu.hidden=false;button.setAttribute('aria-expanded','true');}
- // Crossing the globe on the way into an open account menu must not cover that menu with this one; open only if the pointer stays here.
- const accountOpen=()=>document.querySelector('.sage-account-menu[open],.nav-account[open]');
- root.addEventListener('pointerenter',event=>{if(event.pointerType!=='mouse')return;if(!accountOpen()){open();return;}setTimeout(()=>{if(root.matches(':hover')&&!accountOpen())open();},450);});
- root.addEventListener('pointerleave',event=>{if(event.pointerType==='mouse'&&!menu.contains(document.activeElement))close();});
- button.addEventListener('click',event=>{if(event.pointerType==='mouse'){open();return;}if(menu.hidden)open();else close();});
- button.addEventListener('keydown',event=>{if(event.key==='ArrowDown'){event.preventDefault();event.stopPropagation();menu.hidden=false;button.setAttribute('aria-expanded','true');links[0].focus();}});
- root.addEventListener('keydown',event=>{
-   if(event.key==='Escape'){event.preventDefault();close(true);}
-   const i=links.indexOf(document.activeElement);
-   if(i>=0&&(event.key==='ArrowDown'||event.key==='ArrowUp')){event.preventDefault();links[(i+(event.key==='ArrowDown'?1:links.length-1))%links.length].focus();}
- });
- document.addEventListener('click',event=>{if(!root.contains(event.target))close();});
- document.addEventListener('keydown',event=>{if(event.key==='Escape'&&!event.defaultPrevented&&!menu.hidden){event.preventDefault();close(true);}});
- root.addEventListener('focusout',event=>{if(event.relatedTarget&&!root.contains(event.relatedTarget))close();});
- }
- initialize();
- new MutationObserver(initialize).observe(document.body,{childList:true,subtree:true});
-})();
-</script>
-</body></html>
+<body data-sage-v2-page="pricing" data-nav-active="pricing">
+  <header id="sage-shell-header"></header>
+
+  <main id="main" class="ds-main pricing-page">
+    <!-- 1. Hero + Audience & Cycle Switchers + 12 Frozen SKUs Plan Cards -->
+    <section class="pr-hero" id="plans" aria-labelledby="pricing-title">
+      <div class="sage-ruler">
+        <div class="pr-hero-head">
+          <h1 id="pricing-title" class="pr-h1">选择适合你的 Sage 方案</h1>
+          <p class="pr-lead">覆盖个人卖家与出海团队的透明方案，固定期限预付，无自动扣款续费。</p>
+        </div>
+
+        <div class="pr-aud-wrap">
+          <div class="pr-aud-seg" role="group" aria-label="适用对象">
+            <button type="button" class="pr-aud-btn" data-audience="personal" aria-pressed="true">个人版</button>
+            <button type="button" class="pr-aud-btn" data-audience="business" aria-pressed="false">企业版</button>
+          </div>
+        </div>
+
+        <div id="pr-checkout-banner" class="pr-status-banner" data-checkout-status="preview" role="status" aria-live="polite">
+          <span class="pr-status-dot" aria-hidden="true"></span>
+          <div class="pr-status-copy">
+            <strong id="pr-status-title">线上自助收银即将开放</strong>
+            <span id="pr-status-desc">当前展示 12 档正式确认价目与权益口径（人民币含税），暂不发起线上扣款。可前往账单页查看开放状态、下载客户端体验，或预约企业演示。</span>
+          </div>
+          <div class="pr-status-links">
+            <a class="ds-link" href="/pages/billing.html" data-status-link="billing">查看开放状态</a>
+            <a class="ds-link" href="/pages/download.html" data-status-link="download">下载桌面版</a>
+            <a class="ds-link" href="/pages/enterprise.html#pilot" data-status-link="pilot">预约演示</a>
+          </div>
+        </div>
+
+        <div class="pr-tier-bar">
+          <h2 class="pr-tier-heading" id="pr-tier-heading">个人方案</h2>
+          <div class="pr-cycle-bar">
+            <span class="pr-annual-badge" id="pr-annual-badge">年付省 2 个月（买 10 送 2）</span>
+            <div class="pr-seg" role="group" aria-label="计费周期">
+              <button type="button" class="pr-seg-btn" data-cycle="monthly" aria-pressed="true">按月付</button>
+              <button type="button" class="pr-seg-btn" data-cycle="annual" aria-pressed="false">按年付 · 省 2 个月</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="pr-anchor-strip">
+          <span>人民币含税价</span>
+          <span class="pr-anchor-dot" aria-hidden="true">·</span>
+          <span>固定期限预付 · 无自动扣款续费</span>
+          <span class="pr-anchor-dot" aria-hidden="true">·</span>
+          <span>优先扣减最早到期额度</span>
+        </div>
+
+        <noscript>请启用 JavaScript 查看方案与当前可用状态。</noscript>
+
+        <div class="pr-grid" id="plans-grid" aria-live="polite">
+          <!-- Static initial render for zero-CLS first paint & static English prerender -->
+          <article class="pr-card" data-plan-card="trial" data-plan-code="trial" data-sku-code="trial" data-card-audience="personal">
+            <div class="pr-card-head">
+              <h3 class="pr-card-name">体验版</h3>
+              <span class="ds-tag">免费实测</span>
+            </div>
+            <p class="pr-card-desc">1 次免费实测（VOC 机会洞察或 Shopify 店铺诊断二选一）</p>
+            <div class="pr-price-block">
+              <div class="pr-price-row">
+                <span class="pr-price-val">¥0</span>
+              </div>
+              <p class="pr-price-note">无需绑卡 · 到期不自动转付费</p>
+            </div>
+            <div class="pr-meta-slot">
+              <span class="pr-meta-label">1 席 · 体验资格</span>
+              <strong>1 次实测二选一</strong>
+            </div>
+            <div class="pr-actions">
+              <a class="pr-btn-equal" href="/pages/trial.html">开始免费体验</a>
+            </div>
+            <ul class="pr-list">
+              <li><span>VOC 机会洞察或 Shopify 店铺诊断二选一</span></li>
+              <li><span>无需绑定银行卡，不会自动转为付费订阅</span></li>
+              <li><span>可免费下载桌面客户端并使用本地定点核算器</span></li>
+              <li><span>可承载已授权的 Sage Store 能力并留存核验回执</span></li>
+            </ul>
+          </article>
+
+          <article class="pr-card" data-plan-card="pro" data-plan-code="pro" data-sku-code="pro" data-card-audience="personal">
+            <div class="pr-card-head">
+              <h3 class="pr-card-name">Pro</h3>
+              <span class="ds-tag">1 席</span>
+            </div>
+            <p class="pr-card-desc">个人卖家日常经营研究、选品与店铺诊断</p>
+            <div class="pr-price-block">
+              <div class="pr-price-row">
+                <span class="pr-price-val">¥199</span>
+                <span class="pr-price-unit">/ 月</span>
+              </div>
+              <p class="pr-price-note">年付 ¥1,990 / 年（折合 ¥165.8/月 · 省 2 个月）</p>
+            </div>
+            <div class="pr-meta-slot">
+              <span class="pr-meta-label">每月发放</span>
+              <strong>2,000 Credits / 月</strong>
+            </div>
+            <div class="pr-actions">
+              <a class="pr-btn-equal" href="/pages/billing.html?plan=pro&amp;cycle=monthly">查看方案与开放状态</a>
+            </div>
+            <ul class="pr-list">
+              <li><span>1 个个人使用席位，覆盖跨境经营研究、选品与店铺诊断工作流</span></li>
+              <li><span>每服务月发放 2,000 Sage Credits（当月有效、不跨月结转）</span></li>
+              <li><span>支持在 Sage Store 与桌面客户端调用已授权能力及导出核验成果</span></li>
+              <li><span>固定服务期无自动扣款续费，支持随时手动顺延与叠加个人加油包</span></li>
+            </ul>
+          </article>
+
+          <article class="pr-card" data-plan-card="pro_plus" data-plan-code="pro_plus" data-sku-code="pro_plus" data-card-audience="personal">
+            <div class="pr-card-head">
+              <h3 class="pr-card-name">Pro+</h3>
+              <span class="ds-tag ds-tag-steel">进阶优选</span>
+            </div>
+            <p class="pr-card-desc">面向高频多品类经营分析与商品内容质检</p>
+            <div class="pr-price-block">
+              <div class="pr-price-row">
+                <span class="pr-price-val">¥499</span>
+                <span class="pr-price-unit">/ 月</span>
+              </div>
+              <p class="pr-price-note">年付 ¥4,990 / 年（折合 ¥415.8/月 · 省 2 个月）</p>
+            </div>
+            <div class="pr-meta-slot">
+              <span class="pr-meta-label">每月发放</span>
+              <strong>6,000 Credits / 月</strong>
+            </div>
+            <div class="pr-actions">
+              <a class="pr-btn-equal" href="/pages/billing.html?plan=pro_plus&amp;cycle=monthly">查看方案与开放状态</a>
+            </div>
+            <ul class="pr-list">
+              <li><span>包含 Pro 全部功能，面向高频多品类经营分析与内容质检</span></li>
+              <li><span>每服务月发放 6,000 Sage Credits（当月有效、不跨月结转）</span></li>
+              <li><span>优先体验新上架的跨境分析方案与桌面协同能力</span></li>
+              <li><span>固定服务期无自动扣款续费，支持按需叠加个人加油包</span></li>
+            </ul>
+          </article>
+
+          <article class="pr-card" data-plan-card="ultra" data-plan-code="ultra" data-sku-code="ultra" data-card-audience="personal">
+            <div class="pr-card-head">
+              <h3 class="pr-card-name">Ultra</h3>
+              <span class="ds-tag">旗舰吞吐</span>
+            </div>
+            <p class="pr-card-desc">大规模评论洞察、批量商品图审与广告深度诊断</p>
+            <div class="pr-price-block">
+              <div class="pr-price-row">
+                <span class="pr-price-val">¥1,990</span>
+                <span class="pr-price-unit">/ 月</span>
+              </div>
+              <p class="pr-price-note">年付 ¥19,900 / 年（折合 ¥1,658.3/月 · 省 2 个月）</p>
+            </div>
+            <div class="pr-meta-slot">
+              <span class="pr-meta-label">每月发放</span>
+              <strong>26,000 Credits / 月</strong>
+            </div>
+            <div class="pr-actions">
+              <a class="pr-btn-equal" href="/pages/billing.html?plan=ultra&amp;cycle=monthly">查看方案与开放状态</a>
+            </div>
+            <ul class="pr-list">
+              <li><span>包含 Pro+ 全部功能，支持大规模评论洞察、批量图审与广告深度诊断</span></li>
+              <li><span>每服务月发放 26,000 Sage Credits（当月有效、不跨月结转）</span></li>
+              <li><span>优先体验新功能并支持高吞吐 API Key 预算配额管理</span></li>
+              <li><span>固定服务期无自动扣款续费，支持按需叠加个人加油包</span></li>
+            </ul>
+          </article>
+
+          <article class="pr-card" data-plan-card="teams" data-plan-code="teams" data-sku-code="teams" data-card-audience="business" hidden>
+            <div class="pr-card-head">
+              <h3 class="pr-card-name">Teams</h3>
+              <span class="ds-tag ds-tag-steel">1 席起购</span>
+            </div>
+            <p class="pr-card-desc">1 席起购，含席位分配、角色权限与企业共享额度池</p>
+            <div class="pr-price-block">
+              <div class="pr-price-row">
+                <span class="pr-price-val">¥699</span>
+                <span class="pr-price-unit">/ 席 / 月</span>
+              </div>
+              <p class="pr-price-note">1 席合计 ¥699 / 月 · 年付 ¥6,990 / 席 / 年（折合 ¥582.5/席/月 · 买 10 送 2）</p>
+            </div>
+            <div class="pr-meta-slot">
+              <span class="pr-stepper" role="group" aria-label="Teams 席位">
+                <button type="button" class="pr-step-btn" id="pr-seat-dec" aria-label="减少席位" disabled>−</button>
+                <span class="pr-step-val" id="pr-seat-val">1 席</span>
+                <button type="button" class="pr-step-btn" id="pr-seat-inc" aria-label="增加席位">+</button>
+              </span>
+              <strong id="pr-teams-credits">8,000 Credits / 月</strong>
+            </div>
+            <div class="pr-actions">
+              <a class="pr-btn-equal" href="/pages/billing.html?plan=teams&amp;cycle=monthly&amp;seats=1">查看方案与开放状态</a>
+            </div>
+            <ul class="pr-list">
+              <li><span>1 个企业付费席位起购，支持席位分配、角色权限与组织用量审计</span></li>
+              <li><span>每席每服务月独享 8,000 Sage Credits（当月有效、不转给其他成员）</span></li>
+              <li><span>支持加购企业共享点数包，并由管理员按周期设置成员共享池上限</span></li>
+              <li><span>固定服务期无自动扣款，企业任务绝不扣减员工个人点数</span></li>
+            </ul>
+          </article>
+
+          <article class="pr-card" data-plan-card="enterprise" data-plan-code="enterprise" data-sku-code="enterprise" data-card-audience="business" hidden>
+            <div class="pr-card-head">
+              <h3 class="pr-card-name">Enterprise · 企业专项与私有化</h3>
+              <span class="ds-tag">10 席起</span>
+            </div>
+            <p class="pr-card-desc">10 席起按需定制评估，覆盖多品牌治理、系统对接与私有化部署</p>
+            <div class="pr-price-block">
+              <div class="pr-price-row">
+                <span class="pr-price-val is-custom">按需定制评估</span>
+              </div>
+              <p class="pr-price-note">按席位规模、系统对接范围、审批治理与部署形态单独评估</p>
+            </div>
+            <div class="pr-meta-slot">
+              <span class="pr-meta-label">10 席起评估</span>
+              <strong>按合同约定共享池</strong>
+            </div>
+            <div class="pr-actions">
+              <a class="pr-btn-equal is-primary-outline" href="/pages/enterprise.html#pilot">预约演示与评估</a>
+            </div>
+            <ul class="pr-list">
+              <li><span>多品牌、多部门工作区权限隔离与受控写前审批治理</span></li>
+              <li><span>支持专享托管或企业自有服务器私有化部署（专项评估）</span></li>
+              <li><span>支持店铺、ERP 与仓储只读连接器对接及审计日志留痕</span></li>
+              <li><span>支持对公合同、增值税开票与阶段性受控试点联合验收</span></li>
+            </ul>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. One-Time Credit Packs (4 Frozen SKUs) + Billing Rules -->
+    <section class="pr-band-alt" id="credit-packs" aria-labelledby="packs-heading">
+      <div class="sage-ruler">
+        <div class="pr-sec-head">
+          <h2 id="packs-heading" class="pr-h2">一次性点数加油包</h2>
+          <p class="pr-sub">按需补充 Sage Credits，无需等待下个账期；自确认付款起 1 个自然月有效。</p>
+        </div>
+
+        <div class="pr-packs-grid" id="packs-grid">
+          <article class="pr-pack-card" data-sku-code="credits_pack_1k" data-pack-audience="personal">
+            <div class="pr-pack-top">
+              <span class="ds-tag">个人加油包</span>
+              <span class="pr-pack-validity">1 个月有效</span>
+            </div>
+            <h3 class="pr-pack-credits">1,000 Credits</h3>
+            <div class="pr-pack-price">¥119</div>
+            <p class="pr-pack-desc">个人账户直购，无需生效订阅；可用于专家对话、Sage Store 单次运行与已授权 API Key。</p>
+            <a class="pr-btn-equal pr-pack-cta" href="/pages/billing.html?pack=credits_pack_1k" data-pack-cta="credits_pack_1k">查看开放状态</a>
+          </article>
+
+          <article class="pr-pack-card" data-sku-code="credits_pack_5k" data-pack-audience="personal">
+            <div class="pr-pack-top">
+              <span class="ds-tag">个人加油包</span>
+              <span class="pr-pack-validity">1 个月有效</span>
+            </div>
+            <h3 class="pr-pack-credits">5,000 Credits</h3>
+            <div class="pr-pack-price">¥549</div>
+            <p class="pr-pack-desc">个人高频弹性加油包，适合集中选品深挖、批量图审与阶段性广告诊断。</p>
+            <a class="pr-btn-equal pr-pack-cta" href="/pages/billing.html?pack=credits_pack_5k" data-pack-cta="credits_pack_5k">查看开放状态</a>
+          </article>
+
+          <article class="pr-pack-card" data-sku-code="credits_pack_10k_biz" data-pack-audience="business">
+            <div class="pr-pack-top">
+              <span class="ds-tag ds-tag-steel">企业共享加油包</span>
+              <span class="pr-pack-validity">1 个月有效</span>
+            </div>
+            <h3 class="pr-pack-credits">10,000 Credits</h3>
+            <div class="pr-pack-price">¥990</div>
+            <p class="pr-pack-desc">汇入企业共享额度池（需生效企业套餐），团队席位与企业已授权 API Key 按预算共享使用。</p>
+            <a class="pr-btn-equal pr-pack-cta" href="/pages/billing.html?pack=credits_pack_10k_biz" data-pack-cta="credits_pack_10k_biz">查看开放状态</a>
+          </article>
+
+          <article class="pr-pack-card" data-sku-code="credits_pack_50k_biz" data-pack-audience="business">
+            <div class="pr-pack-top">
+              <span class="ds-tag ds-tag-steel">企业共享加油包</span>
+              <span class="pr-pack-validity">1 个月有效</span>
+            </div>
+            <h3 class="pr-pack-credits">50,000 Credits</h3>
+            <div class="pr-pack-price">¥4,690</div>
+            <p class="pr-pack-desc">适合大促旺季多店铺批量审核、评论深挖与广告诊断共享调用（需生效企业套餐）。</p>
+            <a class="pr-btn-equal pr-pack-cta" href="/pages/billing.html?pack=credits_pack_50k_biz" data-pack-cta="credits_pack_50k_biz">查看开放状态</a>
+          </article>
+        </div>
+
+        <div class="pr-rules-grid">
+          <div class="pr-rule-card">
+            <h3 class="pr-rule-head">加油包自到账起 1 个月有效</h3>
+            <p class="pr-rule-desc">一次性加油包自确认付款起 1 个自然月顺延至次日北京时间 00:00 有效。</p>
+          </div>
+          <div class="pr-rule-card">
+            <h3 class="pr-rule-head">套餐月度额度按月发放不结转</h3>
+            <p class="pr-rule-desc">套餐额度按服务月发放、当月有效不跨月结转；年付按 12 个服务月逐月发放。</p>
+          </div>
+          <div class="pr-rule-card">
+            <h3 class="pr-rule-head">优先扣减最早到期额度</h3>
+            <p class="pr-rule-desc">系统优先扣减最早到期的可用额度；同一到期时间优先扣减套餐月度额度，再扣减加油包。</p>
+          </div>
+          <div class="pr-rule-card">
+            <h3 class="pr-rule-head">无自动扣款续费 · 账本隔离</h3>
+            <p class="pr-rule-desc">所有方案到期不自动扣款续费；企业任务仅消耗企业席位与共享池，绝不扣减员工个人点数。</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. Calibrated Cross-Border Margin, Break-Even ROAS & ROI Calculator -->
+    <section class="pr-band" id="roi-calc" aria-labelledby="roi-calc-heading">
+      <div class="sage-ruler">
+        <div class="pr-sec-head">
+          <h2 id="roi-calc-heading" class="pr-h2">毛利、保本 ROAS 与方案测算</h2>
+          <p class="pr-sub" id="rc-sub">输入单品与月销口径，实时测算保本 ROAS、净利贡献与匹配档位。</p>
+        </div>
+
+        <div class="rc-presets" role="group" aria-label="测算预设场景">
+          <button type="button" class="rc-preset-btn" data-rc-preset="solo" aria-pressed="true">单店主力品（美站 $39.9 · 1 人）</button>
+          <button type="button" class="rc-preset-btn" data-rc-preset="growth" aria-pressed="false">高吞吐多店运营（$59.0 · 2 人）</button>
+          <button type="button" class="rc-preset-btn" data-rc-preset="enterprise" aria-pressed="false">多品牌出海团队（$48.0 · 12 人）</button>
+        </div>
+
+        <div class="rc-grid">
+          <div class="rc-inputs">
+            <div class="rc-panel-head">
+              <h3 class="rc-panel-title" id="rc-inputs-title">单品与团队口径</h3>
+              <span class="rc-panel-tag" id="rc-inputs-tag">0 Credits · 本地实时核算</span>
+            </div>
+
+            <div class="rc-field-list">
+              <div class="rc-field">
+                <div class="rc-field-head">
+                  <label class="rc-label" for="rc-price" id="rc-lbl-price">客单价</label>
+                  <span class="rc-num-wrap">
+                    <span class="rc-num-prefix">$</span>
+                    <input type="number" class="rc-num" id="rc-price" min="10" max="200" step="0.5" value="39.9" inputmode="decimal" />
+                    <span class="rc-num-unit">USD</span>
+                  </span>
+                </div>
+                <input type="range" class="rc-range" id="rc-price-range" min="10" max="200" step="0.5" value="39.9" aria-labelledby="rc-lbl-price" />
+              </div>
+
+              <div class="rc-field">
+                <div class="rc-field-head">
+                  <label class="rc-label" for="rc-orders" id="rc-lbl-orders">月订单量</label>
+                  <span class="rc-num-wrap">
+                    <input type="number" class="rc-num is-wide" id="rc-orders" min="100" max="30000" step="100" value="1200" inputmode="numeric" />
+                    <span class="rc-num-unit" data-rc-unit="orders">单</span>
+                  </span>
+                </div>
+                <input type="range" class="rc-range" id="rc-orders-range" min="100" max="30000" step="100" value="1200" aria-labelledby="rc-lbl-orders" />
+              </div>
+
+              <div class="rc-field">
+                <div class="rc-field-head">
+                  <label class="rc-label" for="rc-cogs" id="rc-lbl-cogs">单位采购+头程成本</label>
+                  <span class="rc-num-wrap">
+                    <span class="rc-num-prefix">$</span>
+                    <input type="number" class="rc-num" id="rc-cogs" min="2" max="100" step="0.5" value="13.5" inputmode="decimal" />
+                    <span class="rc-num-unit">USD</span>
+                  </span>
+                </div>
+                <input type="range" class="rc-range" id="rc-cogs-range" min="2" max="100" step="0.5" value="13.5" aria-labelledby="rc-lbl-cogs" />
+              </div>
+
+              <div class="rc-field">
+                <div class="rc-field-head">
+                  <label class="rc-label" for="rc-fee" id="rc-lbl-fee">平台佣金+履约费率</label>
+                  <span class="rc-num-wrap">
+                    <input type="number" class="rc-num" id="rc-fee" min="10" max="45" step="0.5" value="30" inputmode="decimal" />
+                    <span class="rc-num-unit">%</span>
+                  </span>
+                </div>
+                <input type="range" class="rc-range" id="rc-fee-range" min="10" max="45" step="0.5" value="30" aria-labelledby="rc-lbl-fee" />
+              </div>
+
+              <div class="rc-field">
+                <div class="rc-field-head">
+                  <label class="rc-label" for="rc-return" id="rc-lbl-return">退货与损耗预提</label>
+                  <span class="rc-num-wrap">
+                    <input type="number" class="rc-num" id="rc-return" min="0" max="15" step="0.5" value="5" inputmode="decimal" />
+                    <span class="rc-num-unit">%</span>
+                  </span>
+                </div>
+                <input type="range" class="rc-range" id="rc-return-range" min="0" max="15" step="0.5" value="5" aria-labelledby="rc-lbl-return" />
+              </div>
+
+              <div class="rc-field">
+                <div class="rc-field-head">
+                  <label class="rc-label" for="rc-acos" id="rc-lbl-acos">目标广告费率 ACoS</label>
+                  <span class="rc-num-wrap">
+                    <input type="number" class="rc-num" id="rc-acos" min="5" max="40" step="0.5" value="18" inputmode="decimal" />
+                    <span class="rc-num-unit">%</span>
+                  </span>
+                </div>
+                <input type="range" class="rc-range" id="rc-acos-range" min="5" max="40" step="0.5" value="18" aria-labelledby="rc-lbl-acos" />
+              </div>
+
+              <div class="rc-field">
+                <div class="rc-field-head">
+                  <label class="rc-label" for="rc-headcount" id="rc-lbl-headcount">运营团队人数</label>
+                  <span class="rc-num-wrap">
+                    <input type="number" class="rc-num" id="rc-headcount" min="1" max="30" step="1" value="1" inputmode="numeric" />
+                    <span class="rc-num-unit" data-rc-unit="people">人</span>
+                  </span>
+                </div>
+                <input type="range" class="rc-range" id="rc-headcount-range" min="1" max="30" step="1" value="1" aria-labelledby="rc-lbl-headcount" />
+              </div>
+            </div>
+          </div>
+
+          <div class="rc-output" aria-live="polite">
+            <div class="rc-panel-head">
+              <h3 class="rc-panel-title" id="rc-output-title">实时测算结果</h3>
+              <span class="rc-panel-tag" id="rc-fx-tag">1 USD = ¥7.20</span>
+            </div>
+
+            <div class="rc-kpi-grid">
+              <div class="rc-kpi is-steel">
+                <div class="rc-kpi-label" id="rc-kpi-roas-lbl">保本 ROAS</div>
+                <div class="rc-kpi-val" id="rc-roas-val">3.21x</div>
+                <div class="rc-kpi-sub" id="rc-roas-sub">保本 ACoS 31.2%</div>
+              </div>
+              <div class="rc-kpi">
+                <div class="rc-kpi-label" id="rc-kpi-unit-lbl">单件净利</div>
+                <div class="rc-kpi-val" id="rc-unit-val">$5.25</div>
+                <div class="rc-kpi-sub" id="rc-unit-sub">净利率 13.2%</div>
+              </div>
+              <div class="rc-kpi">
+                <div class="rc-kpi-label" id="rc-kpi-gmv-lbl">预估月 GMV</div>
+                <div class="rc-kpi-val" id="rc-gmv-val">¥34.5 万</div>
+                <div class="rc-kpi-sub" id="rc-gmv-sub">$47,880 / 月</div>
+              </div>
+              <div class="rc-kpi">
+                <div class="rc-kpi-label" id="rc-kpi-net-lbl">预估月净利</div>
+                <div class="rc-kpi-val" id="rc-net-val">¥4.5 万</div>
+                <div class="rc-kpi-sub" id="rc-net-sub">$6,304 / 月</div>
+              </div>
+            </div>
+
+            <div class="rc-bar-block">
+              <div class="rc-bar-head">
+                <span id="rc-bar-title">单件营收结构拆分</span>
+                <strong id="rc-bar-status">广告前毛利 31.2%</strong>
+              </div>
+              <div class="rc-bar-track" aria-hidden="true">
+                <span class="rc-bar-seg seg-cogs" id="rc-seg-cogs"></span>
+                <span class="rc-bar-seg seg-fee" id="rc-seg-fee"></span>
+                <span class="rc-bar-seg seg-ret" id="rc-seg-ret"></span>
+                <span class="rc-bar-seg seg-acos" id="rc-seg-acos"></span>
+                <span class="rc-bar-seg seg-net" id="rc-seg-net"></span>
+              </div>
+              <div class="rc-bar-legend">
+                <span class="rc-leg-item"><i class="rc-leg-dot is-cogs"></i><span id="rc-leg-cogs">采购 33.8%</span></span>
+                <span class="rc-leg-item"><i class="rc-leg-dot is-fee"></i><span id="rc-leg-fee">平台 30.0%</span></span>
+                <span class="rc-leg-item"><i class="rc-leg-dot is-ret"></i><span id="rc-leg-ret">退货 5.0%</span></span>
+                <span class="rc-leg-item"><i class="rc-leg-dot is-acos"></i><span id="rc-leg-acos">广告 18.0%</span></span>
+                <span class="rc-leg-item"><i class="rc-leg-dot is-net"></i><span id="rc-leg-net">净利 13.2%</span></span>
+              </div>
+            </div>
+
+            <div class="rc-rec" id="rc-rec-box">
+              <div class="rc-rec-top">
+                <span class="rc-rec-kicker" id="rc-rec-kicker">匹配 Sage 方案</span>
+                <span class="rc-rec-cycle" id="rc-rec-cycle">按月付</span>
+              </div>
+              <div class="rc-rec-main">
+                <span class="rc-rec-plan" id="rc-rec-plan">Pro</span>
+                <span class="rc-rec-price" id="rc-rec-price">¥199 / 月</span>
+              </div>
+              <p class="rc-rec-meta" id="rc-rec-meta">1 席 · 2,000 Credits / 月 · 约占月 GMV 0.06%</p>
+              <div class="rc-rec-actions">
+                <a id="rc-cta" class="ds-btn ds-btn-primary ds-btn-lg" href="/pages/billing.html?plan=pro&amp;cycle=monthly">查看 Pro 开放状态</a>
+                <a id="rc-ent-link" class="rc-ent-link" href="/pages/enterprise.html#pilot" hidden>10 席以上推荐预约企业专项试点 →</a>
+              </div>
+              <div class="rc-rec-foot">
+                <button type="button" id="rc-copy-link" class="rc-copy-btn">复制测算配置链接</button>
+                <span id="rc-copy-live" class="sr-only" role="status" aria-live="polite"></span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. Plan Comparison Matrix -->
+    <section class="pr-band-alt" id="compare" aria-labelledby="compare-heading">
+      <div class="sage-ruler">
+        <div class="pr-sec-head">
+          <h2 id="compare-heading" class="pr-h2">各版本权益对照</h2>
+          <p class="pr-sub">均为人民币含税价，与 12 档冻结商品目录严格一致。</p>
+        </div>
+
+        <div class="pr-matrix-wrap">
+          <table class="pr-matrix">
+            <caption class="sr-only">Sage 个人与企业订阅方案对照表</caption>
+            <thead>
+              <tr>
+                <th scope="col">权益项</th>
+                <th scope="col">Pro</th>
+                <th scope="col">Pro+</th>
+                <th scope="col">Ultra</th>
+                <th scope="col">Teams</th>
+                <th scope="col">Enterprise</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th scope="row">适用对象</th>
+                <td>个人卖家</td>
+                <td>高频个人运营</td>
+                <td>重度旗舰个人</td>
+                <td>跨境业务团队</td>
+                <td>多品牌与大型企业</td>
+              </tr>
+              <tr>
+                <th scope="row">席位门槛</th>
+                <td>1 席</td>
+                <td>1 席</td>
+                <td>1 席</td>
+                <td><strong>1 席起购</strong></td>
+                <td><strong>10 席起按需评估</strong></td>
+              </tr>
+              <tr>
+                <th scope="row">按月付</th>
+                <td><strong>¥199 / 月</strong></td>
+                <td><strong>¥499 / 月</strong></td>
+                <td><strong>¥1,990 / 月</strong></td>
+                <td><strong>¥699 / 席 / 月</strong></td>
+                <td>按需定制评估</td>
+              </tr>
+              <tr>
+                <th scope="row">按年付（省 2 个月）</th>
+                <td>¥1,990 / 年（折合 ¥165.8/月）</td>
+                <td>¥4,990 / 年（折合 ¥415.8/月）</td>
+                <td>¥19,900 / 年（折合 ¥1,658.3/月）</td>
+                <td>¥6,990 / 席 / 年（折合 ¥582.5/席/月）</td>
+                <td>按需定制评估</td>
+              </tr>
+              <tr>
+                <th scope="row">每月包含 Credits</th>
+                <td><strong>2,000</strong></td>
+                <td><strong>6,000</strong></td>
+                <td><strong>26,000</strong></td>
+                <td><strong>8,000 / 席</strong></td>
+                <td>按合同约定共享池</td>
+              </tr>
+              <tr>
+                <th scope="row">适配加油包</th>
+                <td>个人 1k / 5k 包</td>
+                <td>个人 1k / 5k 包</td>
+                <td>个人 1k / 5k 包</td>
+                <td>企业共享 10k / 50k 包</td>
+                <td>企业共享额度池</td>
+              </tr>
+              <tr>
+                <th scope="row">续费规则</th>
+                <td>固定期限，无自动扣款</td>
+                <td>固定期限，无自动扣款</td>
+                <td>固定期限，无自动扣款</td>
+                <td>固定期限，无自动扣款</td>
+                <td>按企业合同约定</td>
+              </tr>
+              <tr>
+                <th scope="row">协作与部署</th>
+                <td>桌面端 + Sage Store</td>
+                <td>桌面端 + 优先新方案</td>
+                <td>高吞吐 API Key 预算管控</td>
+                <td>席位角色权限与组织审计</td>
+                <td>专享托管或私有化部署</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5. Billing FAQ -->
+    <section class="pr-band" id="faq" aria-labelledby="faq-heading">
+      <div class="sage-ruler">
+        <div class="pr-sec-head">
+          <h2 id="faq-heading" class="pr-h2">常见计费问题</h2>
+          <p class="pr-sub">关于套餐额度、一次性加油包、续费边界与开票退费的说明。</p>
+        </div>
+
+        <div class="pr-faq-wrap">
+          <details class="ds-faq-item" open>
+            <summary class="ds-faq-trigger">套餐额度与一次性加油包有效期多久？按什么顺序扣减？</summary>
+            <div class="ds-faq-body">套餐月度额度按服务月发放、当月有效，不跨月结转（年付按 12 个服务月逐月发放）。一次性加油包自确认付款起 1 个自然月顺延至次日北京时间 00:00 有效。扣减时系统优先消耗最早到期的可用额度；同一到期时间优先扣减套餐月度额度，再扣减加油包额度。</div>
+          </details>
+          <details class="ds-faq-item">
+            <summary class="ds-faq-trigger">订阅到期会自动续费或扣款吗？</summary>
+            <div class="ds-faq-body">不会。所有订阅与加油包均为固定期限预付，到期不自动扣款续费；额度用尽或周期结束后按需手动续期或加购加油包。</div>
+          </details>
+          <details class="ds-faq-item">
+            <summary class="ds-faq-trigger">体验版包含哪些内容？需要绑卡吗？</summary>
+            <div class="ds-faq-body">体验版为 ¥0，包含 1 次免费实测资格（VOC 机会洞察或 Shopify 店铺诊断二选一），无需绑定银行卡，不会自动转为付费订阅。</div>
+          </details>
+          <details class="ds-faq-item">
+            <summary class="ds-faq-trigger">Teams 席位额度、企业共享加油包与员工个人账户如何隔离？</summary>
+            <div class="ds-faq-body">Teams 1 席起购，每席每服务月独享 8,000 Sage Credits（不转给其他成员），并支持加购 10,000 / 50,000 Credits 企业共享加油包由管理员设置成员上限。企业任务严格与员工个人账本隔离，绝不扣减个人点数。</div>
+          </details>
+          <details class="ds-faq-item">
+            <summary class="ds-faq-trigger">10 席以上企业或私有化部署如何评估报价？</summary>
+            <div class="ds-faq-body">Enterprise 10 席起按需定制评估，根据席位规模、系统连接器、审批治理及专享托管/私有化部署需求单独拟定范围与报价，可直接在企业服务页预约演示评估。</div>
+          </details>
+          <details class="ds-faq-item">
+            <summary class="ds-faq-trigger">支持开票与年付退款吗？</summary>
+            <div class="ds-faq-body">按实付金额开具发票；年付套餐支持按尚未开始的整月核算退费，未付款订单 15 分钟自动关闭。完整规则请参考计费文档与服务条款。</div>
+          </details>
+        </div>
+
+        <p class="pr-faq-foot">
+          <span>需要企业对公合同、系统对接或私有化部署评估？</span>
+          <a href="/pages/enterprise.html#pilot">预约企业专项试点 →</a>
+        </p>
+      </div>
+    </section>
+  </main>
+
+  <footer id="sage-shell-footer"><div class="sage-ruler sage-footer-legal"><span lang="zh-CN">© 2026 深圳市众妙之门科技有限公司</span> · <a href="https://beian.miit.gov.cn/" target="_blank" rel="noopener noreferrer" lang="zh-CN">粤ICP备2026173751号</a></div></footer>
+</body>
+</html>

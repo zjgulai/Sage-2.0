@@ -1,11 +1,91 @@
-<main id="main" class="sage-docs">
-  <div class="sd-mobile-tools"><button type="button" id="sd-directory-toggle" aria-expanded="false" aria-controls="sd-directory">文档目录</button></div>
-  <div class="sd-layout">
-    <aside id="sd-directory" class="sd-directory" aria-label="文档目录">
-      <form id="sd-search-form" role="search"><label for="sd-search">搜索文档</label><div class="sd-search-box"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="10.5" cy="10.5" r="7.5"/><path d="m16 16 5 5"/></svg><input id="sd-search" type="search" placeholder="搜索" autocomplete="off" enterkeyhint="search" aria-keyshortcuts="Meta+K Control+K"><kbd aria-hidden="true">⌘K</kbd></div></form>
-      <p id="sd-search-status" class="sd-search-status" role="status"></p><nav id="sd-chapters" aria-label="章节"></nav>
-    </aside>
-    <article id="sd-article" class="sd-article" tabindex="-1">{{SAGE_DOCS_STATIC}}<noscript>请启用 JavaScript 使用搜索和文章导航。完整正文可在上方展开阅读。</noscript></article>
-    <aside class="sd-toc" aria-label="本页内容"><strong>本页内容</strong><nav id="sd-toc-links"></nav><div class="sd-toc-help"><img src="icons/info-circle.svg" alt="" width="16" height="16"><span>有疑问？请先查阅帮助与平台规则。</span><a href="?article=troubleshooting">阅读常见问题</a></div></aside>
-  </div>
-</main>
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <meta name="theme-color" content="#0b1220" />
+  <title>文档中心 · Sage</title>
+  <link rel="icon" href="/assets/favicon.svg" />
+  <link rel="stylesheet" href="homepage-v2-pages.css" />
+  <link rel="stylesheet" href="homepage-v2-motion.css" />
+  <link rel="stylesheet" href="docs-v2.css" />
+  <script src="homepage-v2-shell.js" defer></script>
+  <script src="docs-articles-v2.js" defer></script>
+  <script src="docs-v2.js" defer></script>
+</head>
+<body data-sage-v2-page="docs" data-nav-active="docs">
+  <header id="sage-shell-header"></header>
+
+  <main id="main" class="docs-main">
+    <div class="docs-mobile-bar">
+      <button type="button" class="docs-mobile-toggle" id="sd-directory-toggle" aria-expanded="false" aria-controls="sd-directory">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16"/><path d="M4 12h10"/><path d="M4 18h14"/></svg>
+        <span id="sd-mobile-toggle-label" data-i18n-en="Documentation">文档目录</span>
+      </button>
+      <span id="sd-mobile-current" class="docs-mobile-current" data-i18n-en="What is Sage">什么是 Sage</span>
+    </div>
+
+    <div class="docs-shell">
+      <!-- Left Sticky Directory + Search + Quick Resource Links -->
+      <aside id="sd-directory" class="docs-dir" aria-label="文档目录">
+        <form id="sd-search-form" role="search">
+          <label for="sd-search" id="sd-search-label" class="sr-only" data-i18n-en="Search documentation">搜索文档</label>
+          <div class="docs-search-wrap">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+            <input id="sd-search" type="search" placeholder="搜索文档…" autocomplete="off" aria-autocomplete="list" aria-controls="sd-search-results" aria-expanded="false" />
+            <button id="sd-search-clear" type="button" class="docs-search-clear" aria-label="清空搜索" hidden>×</button>
+            <kbd class="docs-search-kbd" aria-hidden="true">⌘K</kbd>
+          </div>
+        </form>
+        <div id="sd-search-status" class="docs-search-status" role="status" aria-live="polite"></div>
+        <div id="sd-search-results" class="docs-search-results" role="listbox" aria-label="搜索结果" hidden></div>
+        <div id="sd-chapters" class="docs-chapters"></div>
+
+        <div class="docs-resources" id="sd-quick-links" aria-label="快捷入口与接入资源">
+          <div class="docs-resources-title" data-i18n-en="Quick Resources">快捷入口与接入资源</div>
+          <ul class="docs-resources-list">
+            <li><a href="/install/market.md" data-i18n-en="Store Setup Guide (/install/market.md)">Store 接入说明（/install/market.md）</a></li>
+            <li><a href="https://store.sagegogo.com/mcp/v1" target="_blank" rel="noopener noreferrer" data-i18n-en="MCP Endpoint (store.sagegogo.com/mcp/v1)">MCP 服务地址（store.sagegogo.com/mcp/v1）</a></li>
+            <li><a href="/store/" data-i18n-en="Sage Store Marketplace">Sage Store 能力市场</a></li>
+            <li><a href="/pages/download.html" data-i18n-en="Download Desktop App (v0.4.1)">下载桌面客户端（v0.4.1）</a></li>
+            <li><a href="/pages/pricing.html" data-i18n-en="Plans &amp; Sage Credits">套餐价格与 Sage Credits</a></li>
+            <li><a href="/pages/privacy.html" data-i18n-en="Privacy Policy">隐私政策</a></li>
+            <li><a href="/pages/terms.html" data-i18n-en="Terms of Service">服务条款</a></li>
+          </ul>
+        </div>
+      </aside>
+
+      <!-- Center Article Reader (Static canonical fallback hydrated by docs-v2.js) -->
+      <article id="sd-article" class="docs-article" tabindex="-1">
+        <div class="docs-crumb"><span data-i18n-en="Docs">文档</span><span>/</span><span data-i18n-en="Getting Started">快速开始</span></div>
+        <h1 data-i18n-en="What is Sage">什么是 Sage</h1>
+        <p class="docs-article-lead" data-i18n-en="Product lineup, 53 open expert seats, 102-seat expansion blueprint, and 10 core business scenarios.">了解 Sage 的产品组成、当前开放 53 席岗位专家与 102 席扩编蓝图、10 大经营场景及使用边界。</p>
+        <p data-i18n-en="Sage is an AI operations collaboration system for global commerce brands. Around 10 core business scenarios—including existing GMV growth, new products, restock, market entry, Shopify ops, and Brand building and social growth—one lead expert coordinates 53 open expert seats under a 102-seat expansion blueprint.">Sage 是面向跨境电商与出海品牌的 AI 经营协作系统，围绕 10 大经营场景（覆盖存量 GMV 增长、新品机会与老品改良、补货采购与履约、新市场进入与上架、Shopify 运营及品牌建设与社媒增长等），由一位主责专家统筹当前开放 53 席岗位专家（规划 102 席扩编蓝图），输出有出处、可复核、写前需你批准的经营方案。</p>
+        <p data-i18n-en="Sage App (v0.4.1), Sage Store, and Web Workbenches share one account, metric model, and permission base.">Sage App（v0.4.1）、Sage Store 与网页端工作台共用一套账号、数据口径与权限底座；开发者与 AI 工具亦可按接入指南通过远程 MCP 端点按结果调用能力。</p>
+        <noscript>
+          <p class="docs-note" data-i18n-en="JavaScript is disabled in this browser. Enable JavaScript for full directory navigation, Cmd+K search, and interactive outlines.">当前浏览器未启用 JavaScript，仅展示文档概览；请启用 JavaScript 浏览完整目录与检索功能。</p>
+          <p class="docs-noscript-nav" aria-label="站点导航">
+            <a href="/" data-i18n-en="Home">首页</a>
+            <a href="/pages/team.html" data-i18n-en="AI Team">AI 团队</a>
+            <a href="/pages/enterprise.html" data-i18n-en="Enterprise">企业服务</a>
+            <a href="/pages/pricing.html" data-i18n-en="Pricing">价格方案</a>
+            <a href="/pages/download.html" data-i18n-en="Download">下载客户端</a>
+            <a href="/store/" data-i18n-en="Sage Store">Sage Store</a>
+            <a href="/install/market.md" data-i18n-en="MCP Setup Guide">MCP 接入说明</a>
+            <a href="/pages/privacy.html" data-i18n-en="Privacy Policy">隐私政策</a>
+            <a href="/pages/terms.html" data-i18n-en="Terms of Service">服务条款</a>
+          </p>
+        </noscript>
+      </article>
+
+      <!-- Right Sticky On-Page TOC -->
+      <aside id="sd-toc-aside" class="docs-toc" aria-label="本页内容">
+        <div id="sd-toc-label" class="docs-toc-label" data-i18n-en="On this page">本页内容</div>
+        <nav id="sd-toc-links" aria-label="本页目录"></nav>
+      </aside>
+    </div>
+  </main>
+
+  <footer id="sage-shell-footer"><div class="sage-ruler sage-footer-legal"><span lang="zh-CN">© 2026 深圳市众妙之门科技有限公司</span> · <a href="https://beian.miit.gov.cn/" target="_blank" rel="noopener noreferrer" lang="zh-CN">粤ICP备2026173751号</a></div></footer>
+</body>
+</html>
