@@ -1,0 +1,83 @@
+{
+  "slug": "combo-crossborder-data-privacy-gate",
+  "asset_kind": "skill",
+  "pinned_version": "1.0.0",
+  "capability_standard_version": "1.2.0",
+  "engine_interface_version": "skill-cv-v1",
+  "sanbao_bucket": "扩展",
+  "permission_tier": "read_only",
+  "automation_slot": false,
+  "billing_mode": "included_with_workspace",
+  "unit_price_credits": 0,
+  "min_plan_tier": "ultra",
+  "static_supply_state": "preparing",
+  "biz_domain_id": 4,
+  "problem_family": "supply_compliance",
+  "interface_l4": "desktop_mount",
+  "skill_layer": "composite",
+  "channels": [
+    "cross_channel"
+  ],
+  "markets": [
+    "DE",
+    "FR",
+    "IT",
+    "ES"
+  ],
+  "category": "general",
+  "fixture_ref": "SYN0000101",
+  "clause_prefix": "SKL-BR-771",
+  "name_zh": "跨境数据合规与隐私驻留审查门禁",
+  "name_en": "Playbook: Crossborder Data Privacy Gate",
+  "summary_zh": "围绕德法意西等欧洲核心市场数据合规要求，统筹 GDPR 与跨境数据传输路径核查、个人隐私字段脱敏自检、本地驻留隔离与授权留痕只读门禁审查。",
+  "summary_en": "Read-only cross-border operational review for Playbook: Crossborder Data Privacy Gate, enforcing evidence verification, deterministic calculation boundaries, and actionable next steps.",
+  "graph": {
+    "l2_zh": "产品认证与隐私合规",
+    "l2_en": "Product Safety & Privacy Compliance",
+    "l3_zh": "跨境数据合规与隐私驻留门禁",
+    "l3_en": "Playbook: Crossborder Data Privacy",
+    "l4_zh": "跨境数据合规与隐私驻留审查门禁",
+    "l4_en": "Playbook: Crossborder Data Privacy Gate"
+  },
+  "not_done_zh": "仅提供只读诊断与方案建议，不直接修改店铺、广告、ERP 或支付后台配置，缺失关键数据时返回待补数结论。",
+  "not_done_en": "Read-only assessment only; does not modify storefront, advertising, ERP, or settlement settings directly, and halts on missing required inputs.",
+  "delivery": {
+    "seat_id": "AGT-044",
+    "duty_slot_ids": [],
+    "knowledge_evidence_tier": "K2",
+    "half_life_days": 180,
+    "required_calculators": [
+      "listing_compliance_threshold"
+    ]
+  },
+  "_internal_trace_meta": {
+    "store_id": "ST-771",
+    "ssl_id": "SSL-771",
+    "wp_id": "WP-ST-771",
+    "soul_capability_ids": [
+      "D04-08",
+      "D01-02",
+      "D01-03"
+    ],
+    "batch": "wave_b6_s1",
+    "blueprint_id": "B1B-771",
+    "wave": "wave_b6",
+    "sub_batch": "wave_b6_s1",
+    "source_origin": "raw_ore_vein3",
+    "jtbd_ids": [
+      "W-10.1-02",
+      "W-AM1-01",
+      "W-TT5-01"
+    ],
+    "value_stream_ids": [
+      "BVS-04",
+      "BVS-07"
+    ],
+    "orchestrated_seat_ids": [
+      "AGT-044",
+      "AGT-050",
+      "AGT-046",
+      "AGT-043"
+    ]
+  }
+}

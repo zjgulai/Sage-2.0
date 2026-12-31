@@ -1,0 +1,80 @@
+{
+  "slug": "temu-shein-semi-managed-margin-guard",
+  "asset_kind": "skill",
+  "pinned_version": "1.0.0",
+  "capability_standard_version": "1.2.0",
+  "engine_interface_version": "skill-cv-v1",
+  "sanbao_bucket": "扩展",
+  "permission_tier": "read_only",
+  "automation_slot": false,
+  "billing_mode": "included_with_workspace",
+  "unit_price_credits": 0,
+  "min_plan_tier": "pro_plus",
+  "static_supply_state": "preparing",
+  "biz_domain_id": 4,
+  "problem_family": "dynamic_pricing_buybox",
+  "interface_l4": "desktop_mount",
+  "skill_layer": "channel_market",
+  "channels": [
+    "temu_shein"
+  ],
+  "markets": [
+    "US",
+    "DE",
+    "FR",
+    "IT",
+    "ES"
+  ],
+  "category": "apparel_footwear",
+  "fixture_ref": "SYN0000101",
+  "clause_prefix": "SKL-BR-864",
+  "name_zh": "Temu/Shein 半托管核价博弈与海外仓毛利红线",
+  "name_en": "Temu and Shein Semi-Managed Price Bidding and Margin Floor",
+  "summary_zh": "针对服饰鞋履半托管高频核价、站内比价限流与本地仓履约要求，联动尾程运费、尺码退货折损与滞销仓储费测算保本供货底价与断臂停售线。",
+  "summary_en": "Read-only cross-border operational review for Temu and Shein Semi-Managed Price Bidding and Margin Floor, enforcing evidence verification, deterministic calculation boundaries, and actionable next steps.",
+  "graph": {
+    "l2_zh": "品牌战略与公关传播",
+    "l2_en": "Brand Strategy & PR Reputation",
+    "l3_zh": "半托管核价与海外仓毛利防线",
+    "l3_en": "Temu and Shein Semi-Managed",
+    "l4_zh": "Temu/Shein 半托管核价博弈与海外仓毛利红线",
+    "l4_en": "Temu and Shein Semi-Managed Price Bidding and Margin Floor"
+  },
+  "not_done_zh": "仅提供只读诊断与方案建议，不直接修改店铺、广告、ERP 或支付后台配置，缺失关键数据时返回待补数结论。",
+  "not_done_en": "Read-only assessment only; does not modify storefront, advertising, ERP, or settlement settings directly, and halts on missing required inputs.",
+  "delivery": {
+    "seat_id": "AGT-029",
+    "duty_slot_ids": [],
+    "knowledge_evidence_tier": "K1",
+    "half_life_days": 365,
+    "required_calculators": [
+      "gross_margin_breakeven_roas",
+      "first_leg_dimensional_freight"
+    ]
+  },
+  "_internal_trace_meta": {
+    "store_id": "ST-864",
+    "ssl_id": "SSL-864",
+    "wp_id": "WP-ST-864",
+    "soul_capability_ids": [
+      "D04-13",
+      "D07-05",
+      "D04-11"
+    ],
+    "batch": "wave_b6_s5",
+    "blueprint_id": "B1B-864",
+    "wave": "wave_b6",
+    "sub_batch": "wave_b6_s5",
+    "source_origin": "constitution_partd_and_regulation",
+    "jtbd_ids": [
+      "W-MP1-02",
+      "W-MP1-03",
+      "W-3.5-01"
+    ],
+    "value_stream_ids": [
+      "BVS-04",
+      "BVS-01"
+    ],
+    "orchestrated_seat_ids": []
+  }
+}

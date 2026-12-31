@@ -1,0 +1,75 @@
+{
+  "slug": "combo-voc-competitor-war-room",
+  "asset_kind": "skill",
+  "pinned_version": "1.0.0",
+  "capability_standard_version": "1.2.0",
+  "engine_interface_version": "skill-cv-v1",
+  "sanbao_bucket": "扩展",
+  "permission_tier": "read_only",
+  "automation_slot": false,
+  "billing_mode": "included_with_workspace",
+  "unit_price_credits": 0,
+  "min_plan_tier": "ultra",
+  "static_supply_state": "preparing",
+  "biz_domain_id": 4,
+  "problem_family": "review_sentiment",
+  "interface_l4": "desktop_mount",
+  "skill_layer": "composite",
+  "channels": [
+    "cross_channel"
+  ],
+  "markets": "*",
+  "category": "kids_pets",
+  "fixture_ref": "SYN0000101",
+  "clause_prefix": "SKL-BR-808",
+  "name_zh": "竞品情报作战室与 VOC 产品迭代闭环",
+  "name_en": "Playbook: VOC Competitor War Room",
+  "summary_zh": "覆盖宠物用品与学龄益智品类竞品动态监控、多语种差评痛点向产品改良需求的闭环转化与同源证据核验。",
+  "summary_en": "Read-only cross-border operational review for Playbook: VOC Competitor War Room, enforcing evidence verification, deterministic calculation boundaries, and actionable next steps.",
+  "graph": {
+    "l2_zh": "消费者洞察与口碑研究",
+    "l2_en": "Customer Voice & VOC Research",
+    "l3_zh": "竞品情报作战室与口碑迭代闭环",
+    "l3_en": "Playbook: VOC Competitor War",
+    "l4_zh": "竞品情报作战室与 VOC 产品迭代闭环",
+    "l4_en": "Playbook: VOC Competitor War Room"
+  },
+  "not_done_zh": "仅提供只读诊断与方案建议，不直接修改店铺、广告、ERP 或支付后台配置，缺失关键数据时返回待补数结论。",
+  "not_done_en": "Read-only assessment only; does not modify storefront, advertising, ERP, or settlement settings directly, and halts on missing required inputs.",
+  "delivery": {
+    "seat_id": "AGT-006",
+    "duty_slot_ids": [],
+    "knowledge_evidence_tier": "K2",
+    "half_life_days": 180,
+    "required_calculators": []
+  },
+  "_internal_trace_meta": {
+    "store_id": "ST-808",
+    "ssl_id": "SSL-808",
+    "wp_id": "WP-ST-808",
+    "soul_capability_ids": [
+      "D04-06",
+      "D06-11",
+      "D07-02"
+    ],
+    "batch": "wave_b6_s2",
+    "blueprint_id": "B1B-808",
+    "wave": "wave_b6",
+    "sub_batch": "wave_b6_s2",
+    "source_origin": "raw_ore_vein3",
+    "jtbd_ids": [
+      "W-2.1-01",
+      "W-2.1-02"
+    ],
+    "value_stream_ids": [
+      "BVS-02"
+    ],
+    "orchestrated_seat_ids": [
+      "AGT-006",
+      "AGT-007",
+      "AGT-009",
+      "AGT-026",
+      "AGT-005"
+    ]
+  }
+}

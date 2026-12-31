@@ -1,0 +1,87 @@
+{
+  "slug": "combo-multichannel-inventory-pooling",
+  "asset_kind": "skill",
+  "pinned_version": "1.0.0",
+  "capability_standard_version": "1.2.0",
+  "engine_interface_version": "skill-cv-v1",
+  "sanbao_bucket": "扩展",
+  "permission_tier": "read_only",
+  "automation_slot": false,
+  "billing_mode": "included_with_workspace",
+  "unit_price_credits": 0,
+  "min_plan_tier": "ultra",
+  "static_supply_state": "preparing",
+  "biz_domain_id": 3,
+  "problem_family": "fulfillment_reverse_logistics",
+  "interface_l4": "desktop_mount",
+  "skill_layer": "composite",
+  "channels": [
+    "amazon",
+    "shopify_dtc",
+    "tiktok_shop",
+    "walmart"
+  ],
+  "markets": [
+    "US",
+    "DE",
+    "FR",
+    "IT",
+    "ES",
+    "GB",
+    "CA",
+    "AU"
+  ],
+  "category": "general",
+  "fixture_ref": "SYN0000101",
+  "clause_prefix": "SKL-BR-783",
+  "name_zh": "多平台共享库存分配→海外仓调拨→待承诺订单时效联动包",
+  "name_en": "Playbook: Multichannel Inventory Pooling",
+  "summary_zh": "统筹 Amazon、独立站、TikTok Shop 与 Walmart 共享库存动态配额、海外仓跨区调拨路径及待承诺订单履约时效核算，严防大促并发超卖与延迟发货扣分。",
+  "summary_en": "Read-only cross-border operational review for Playbook: Multichannel Inventory Pooling, enforcing evidence verification, deterministic calculation boundaries, and actionable next steps.",
+  "graph": {
+    "l2_zh": "需求预测与智能补货",
+    "l2_en": "Demand Forecasting & Replenishment",
+    "l3_zh": "多平台共享库存与调拨时效",
+    "l3_en": "Playbook: Multichannel Inventory Pooling",
+    "l4_zh": "多平台共享库存分配→海外仓调拨→待承诺订单时效联动包",
+    "l4_en": "Playbook: Multichannel Inventory Pooling"
+  },
+  "not_done_zh": "仅提供只读诊断与方案建议，不直接修改店铺、广告、ERP 或支付后台配置，缺失关键数据时返回待补数结论。",
+  "not_done_en": "Read-only assessment only; does not modify storefront, advertising, ERP, or settlement settings directly, and halts on missing required inputs.",
+  "delivery": {
+    "seat_id": "AGT-016",
+    "duty_slot_ids": [],
+    "knowledge_evidence_tier": "K1",
+    "half_life_days": 365,
+    "required_calculators": []
+  },
+  "_internal_trace_meta": {
+    "store_id": "ST-783",
+    "ssl_id": "SSL-783",
+    "wp_id": "WP-ST-783",
+    "soul_capability_ids": [
+      "D03-09",
+      "D03-10",
+      "D04-11"
+    ],
+    "batch": "wave_b6_s1",
+    "blueprint_id": "B1B-783",
+    "wave": "wave_b6",
+    "sub_batch": "wave_b6_s1",
+    "source_origin": "constitution_partd_and_regulation",
+    "jtbd_ids": [
+      "W-MP2-01",
+      "W-5.3-01",
+      "W-5.3-02"
+    ],
+    "value_stream_ids": [
+      "BVS-03"
+    ],
+    "orchestrated_seat_ids": [
+      "AGT-016",
+      "AGT-017",
+      "AGT-019",
+      "AGT-020"
+    ]
+  }
+}

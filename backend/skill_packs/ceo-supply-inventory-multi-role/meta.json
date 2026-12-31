@@ -1,0 +1,73 @@
+{
+  "slug": "ceo-supply-inventory-multi-role",
+  "asset_kind": "skill",
+  "pinned_version": "1.0.0",
+  "capability_standard_version": "1.2.0",
+  "engine_interface_version": "skill-cv-v1",
+  "sanbao_bucket": "扩展",
+  "permission_tier": "read_only",
+  "automation_slot": false,
+  "billing_mode": "included_with_workspace",
+  "unit_price_credits": 0,
+  "min_plan_tier": "pro_plus",
+  "static_supply_state": "preparing",
+  "biz_domain_id": 3,
+  "problem_family": "executive_strategy",
+  "interface_l4": "desktop_mount",
+  "skill_layer": "category",
+  "channels": [
+    "amazon",
+    "shopify_dtc",
+    "tiktok_shop"
+  ],
+  "markets": "*",
+  "category": "bulky_home",
+  "fixture_ref": "SYN0000101",
+  "clause_prefix": "SKL-BR-834",
+  "name_zh": "大件家居多仓协同补货与库存均衡方案",
+  "name_en": "Bulky Home Multi-Warehouse Replenishment Consensus",
+  "summary_zh": "面向大件家具与居家耐用品的多仓调拨与采购补货诊断，基于分仓缺货紧急度、在途周期与阶梯采购报价，输出只读配货优先级与安全库存均衡建议。",
+  "summary_en": "Read-only multi-warehouse inventory rebalancing and replenishment review for bulky home goods, aligning warehouse shortage priority with tiered procurement quotes.",
+  "graph": {
+    "l2_zh": "采购履约与成本控制",
+    "l2_en": "Procurement & Contract Fulfillment",
+    "l3_zh": "多仓补货协同与库存均衡",
+    "l3_en": "Multi-Warehouse Replenishment Consensus",
+    "l4_zh": "大件家居多仓协同补货与库存均衡方案",
+    "l4_en": "Bulky Home Multi-Warehouse Replenishment Consensus"
+  },
+  "not_done_zh": "仅提供只读诊断与方案建议，不直接修改店铺、广告、ERP 或支付后台配置，缺失关键数据时返回待补数结论。",
+  "not_done_en": "Read-only assessment only; does not modify storefront, advertising, ERP, or settlement settings directly, and halts on missing required inputs.",
+  "delivery": {
+    "seat_id": "AGT-015",
+    "duty_slot_ids": [],
+    "knowledge_evidence_tier": "K2",
+    "half_life_days": 180,
+    "required_calculators": [
+      "tiered_1688_procurement_quote"
+    ]
+  },
+  "_internal_trace_meta": {
+    "store_id": "ST-834",
+    "ssl_id": "SSL-834",
+    "wp_id": "WP-ST-834",
+    "soul_capability_ids": [
+      "D03-11",
+      "D03-09",
+      "D03-10",
+      "D08-05"
+    ],
+    "batch": "wave_b6_s4",
+    "blueprint_id": "B1B-834",
+    "wave": "wave_b6",
+    "sub_batch": "wave_b6_s4",
+    "source_origin": "raw_ore_vein2",
+    "jtbd_ids": [
+      "W-5.3-01"
+    ],
+    "value_stream_ids": [
+      "BVS-03"
+    ],
+    "orchestrated_seat_ids": []
+  }
+}

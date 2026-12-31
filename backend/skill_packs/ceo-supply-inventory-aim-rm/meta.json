@@ -1,0 +1,73 @@
+{
+  "slug": "ceo-supply-inventory-aim-rm",
+  "asset_kind": "skill",
+  "pinned_version": "1.0.0",
+  "capability_standard_version": "1.2.0",
+  "engine_interface_version": "skill-cv-v1",
+  "sanbao_bucket": "扩展",
+  "permission_tier": "read_only",
+  "automation_slot": false,
+  "billing_mode": "included_with_workspace",
+  "unit_price_credits": 0,
+  "min_plan_tier": "pro_plus",
+  "static_supply_state": "preparing",
+  "biz_domain_id": 3,
+  "problem_family": "executive_strategy",
+  "interface_l4": "desktop_mount",
+  "skill_layer": "category",
+  "channels": [
+    "amazon",
+    "shopify_dtc",
+    "tiktok_shop"
+  ],
+  "markets": "*",
+  "category": "bulky_home",
+  "fixture_ref": "SYN0000101",
+  "clause_prefix": "SKL-BR-833",
+  "name_zh": "大件家居相似历史案例检索式补货决策与采购核算",
+  "name_en": "Bulky Home Historical-Case Retrieval Replenishment Decision and Quote Audit",
+  "summary_zh": "针对大件家居长海运交期与高额超尺仓储费痛点，将当前库存、近期动销、在途交期与欠单封装为工况快照，检索相似历史补货案例并核对阶梯采购成本底线。",
+  "summary_en": "Read-only case-retrieval replenishment governance for bulky home inventory, matching current stock and lead-time snapshots against audited historical outcomes and tiered quotes.",
+  "graph": {
+    "l2_zh": "采购履约与成本控制",
+    "l2_en": "Procurement & Contract Fulfillment",
+    "l3_zh": "大件家居案例检索补货决策",
+    "l3_en": "Bulky Home Case Replenishment",
+    "l4_zh": "大件家居相似历史案例检索式补货决策与采购核算",
+    "l4_en": "Bulky Home Historical-Case Retrieval Replenishment Decision and Quote Audit"
+  },
+  "not_done_zh": "仅提供只读诊断与方案建议，不直接修改店铺、广告、ERP 或支付后台配置，缺失关键数据时返回待补数结论。",
+  "not_done_en": "Read-only assessment only; does not modify storefront, advertising, ERP, or settlement settings directly, and halts on missing required inputs.",
+  "delivery": {
+    "seat_id": "AGT-015",
+    "duty_slot_ids": [],
+    "knowledge_evidence_tier": "K2",
+    "half_life_days": 180,
+    "required_calculators": [
+      "tiered_1688_procurement_quote"
+    ]
+  },
+  "_internal_trace_meta": {
+    "store_id": "ST-833",
+    "ssl_id": "SSL-833",
+    "wp_id": "WP-ST-833",
+    "soul_capability_ids": [
+      "D03-11",
+      "D03-09",
+      "D03-10",
+      "D08-05"
+    ],
+    "batch": "wave_b6_s3",
+    "blueprint_id": "B1B-833",
+    "wave": "wave_b6",
+    "sub_batch": "wave_b6_s3",
+    "source_origin": "raw_ore_vein2",
+    "jtbd_ids": [
+      "W-5.1-01"
+    ],
+    "value_stream_ids": [
+      "BVS-03"
+    ],
+    "orchestrated_seat_ids": []
+  }
+}

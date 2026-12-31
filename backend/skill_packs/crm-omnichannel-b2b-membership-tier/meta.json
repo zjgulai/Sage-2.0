@@ -1,0 +1,74 @@
+{
+  "slug": "crm-omnichannel-b2b-membership-tier",
+  "asset_kind": "skill",
+  "pinned_version": "1.0.0",
+  "capability_standard_version": "1.2.0",
+  "engine_interface_version": "skill-cv-v1",
+  "sanbao_bucket": "扩展",
+  "permission_tier": "read_only",
+  "automation_slot": false,
+  "billing_mode": "included_with_workspace",
+  "unit_price_credits": 0,
+  "min_plan_tier": "pro_plus",
+  "static_supply_state": "preparing",
+  "biz_domain_id": 1,
+  "problem_family": "lifecycle_crm_retention",
+  "interface_l4": "desktop_mount",
+  "skill_layer": "category",
+  "channels": [
+    "shopify_dtc",
+    "amazon",
+    "tiktok_shop",
+    "offline_b2b"
+  ],
+  "markets": "*",
+  "category": "beauty_personal_care",
+  "fixture_ref": "SYN0000101",
+  "clause_prefix": "SKL-BR-859",
+  "name_zh": "全渠道与商超分销多层会员体系设计及高价值复购分层",
+  "name_en": "CRM Omnichannel B2B Membership Tier",
+  "summary_zh": "面向美妆个护独立站、平台店与线下商超协同场景，结合会员层级跃迁测算与长尾高客单分桶评估，诊断等级断层与权益补贴毛利边界。",
+  "summary_en": "Read-only cross-border operational review for CRM Omnichannel B2B Membership Tier, enforcing evidence verification, deterministic calculation boundaries, and actionable next steps.",
+  "graph": {
+    "l2_zh": "老客留存与复购运营",
+    "l2_en": "Lifecycle CRM & Retention",
+    "l3_zh": "多层会员架构与高价值复购分层",
+    "l3_en": "CRM Omnichannel B2B Membership",
+    "l4_zh": "全渠道与商超分销多层会员体系设计及高价值复购分层",
+    "l4_en": "CRM Omnichannel B2B Membership Tier"
+  },
+  "not_done_zh": "仅提供只读诊断与方案建议，不直接修改店铺、广告、ERP 或支付后台配置，缺失关键数据时返回待补数结论。",
+  "not_done_en": "Read-only assessment only; does not modify storefront, advertising, ERP, or settlement settings directly, and halts on missing required inputs.",
+  "delivery": {
+    "seat_id": "AGT-034",
+    "duty_slot_ids": [],
+    "knowledge_evidence_tier": "K2",
+    "half_life_days": 180,
+    "required_calculators": [
+      "gross_margin_breakeven_roas"
+    ]
+  },
+  "_internal_trace_meta": {
+    "store_id": "ST-859",
+    "ssl_id": "SSL-859",
+    "wp_id": "WP-ST-859",
+    "soul_capability_ids": [
+      "D01-06",
+      "D04-02",
+      "D08-11"
+    ],
+    "batch": "wave_b6_s5",
+    "blueprint_id": "B1B-859",
+    "wave": "wave_b6",
+    "sub_batch": "wave_b6_s5",
+    "source_origin": "raw_ore_vein2",
+    "jtbd_ids": [
+      "W-TT1-02"
+    ],
+    "value_stream_ids": [
+      "BVS-04",
+      "BVS-02"
+    ],
+    "orchestrated_seat_ids": []
+  }
+}

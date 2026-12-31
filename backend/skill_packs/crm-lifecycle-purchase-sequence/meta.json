@@ -1,0 +1,74 @@
+{
+  "slug": "crm-lifecycle-purchase-sequence",
+  "asset_kind": "skill",
+  "pinned_version": "1.0.0",
+  "capability_standard_version": "1.2.0",
+  "engine_interface_version": "skill-cv-v1",
+  "sanbao_bucket": "扩展",
+  "permission_tier": "read_only",
+  "automation_slot": false,
+  "billing_mode": "included_with_workspace",
+  "unit_price_credits": 0,
+  "min_plan_tier": "pro_plus",
+  "static_supply_state": "preparing",
+  "biz_domain_id": 1,
+  "problem_family": "lifecycle_crm_retention",
+  "interface_l4": "desktop_mount",
+  "skill_layer": "channel_market",
+  "channels": [
+    "shopify_dtc",
+    "amazon",
+    "tiktok_shop"
+  ],
+  "markets": [
+    "GB"
+  ],
+  "category": "general",
+  "fixture_ref": "SYN0000101",
+  "clause_prefix": "SKL-BR-854",
+  "name_zh": "英国站点全旅程轨迹挖掘与下一单品类迁移预测",
+  "name_en": "Britain Customer Journey Trajectory Mining & Next-Purchase Forecasting",
+  "summary_zh": "梳理英国站老客从首单试水到多品类复购的跨渠道行为轨迹，识别高概率下一单关联品类与流失节点，结合英镑售价与退货率核算交叉销售保本回报。",
+  "summary_en": "Read-only multi-touch customer journey trajectory analysis and next-order category transition forecasting for Britain stores, grounded in GBP breakeven margins.",
+  "graph": {
+    "l2_zh": "独立站经营与转化提升",
+    "l2_en": "DTC Storefront & Conversion",
+    "l3_zh": "英国站旅程轨迹与下一单迁移预测",
+    "l3_en": "Britain Journey & Next Purchase",
+    "l4_zh": "英国站点全旅程轨迹挖掘与下一单品类迁移预测",
+    "l4_en": "Britain Customer Journey Trajectory Mining & Next-Purchase Forecasting"
+  },
+  "not_done_zh": "仅提供只读诊断与方案建议，不直接修改店铺、广告、ERP 或支付后台配置，缺失关键数据时返回待补数结论。",
+  "not_done_en": "Read-only assessment only; does not modify storefront, advertising, ERP, or settlement settings directly, and halts on missing required inputs.",
+  "delivery": {
+    "seat_id": "AGT-023",
+    "duty_slot_ids": [],
+    "knowledge_evidence_tier": "K2",
+    "half_life_days": 180,
+    "required_calculators": [
+      "gross_margin_breakeven_roas"
+    ]
+  },
+  "_internal_trace_meta": {
+    "store_id": "ST-854",
+    "ssl_id": "SSL-854",
+    "wp_id": "WP-ST-854",
+    "soul_capability_ids": [
+      "D01-05",
+      "D04-02",
+      "D09-06"
+    ],
+    "batch": "wave_b6_s4",
+    "blueprint_id": "B1B-854",
+    "wave": "wave_b6",
+    "sub_batch": "wave_b6_s4",
+    "source_origin": "raw_ore_vein2",
+    "jtbd_ids": [
+      "W-SH1-02"
+    ],
+    "value_stream_ids": [
+      "BVS-05"
+    ],
+    "orchestrated_seat_ids": []
+  }
+}

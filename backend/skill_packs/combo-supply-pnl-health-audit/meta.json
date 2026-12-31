@@ -1,0 +1,79 @@
+{
+  "slug": "combo-supply-pnl-health-audit",
+  "asset_kind": "skill",
+  "pinned_version": "1.0.0",
+  "capability_standard_version": "1.2.0",
+  "engine_interface_version": "skill-cv-v1",
+  "sanbao_bucket": "扩展",
+  "permission_tier": "read_only",
+  "automation_slot": false,
+  "billing_mode": "included_with_workspace",
+  "unit_price_credits": 0,
+  "min_plan_tier": "ultra",
+  "static_supply_state": "preparing",
+  "biz_domain_id": 9,
+  "problem_family": "executive_strategy",
+  "interface_l4": "desktop_mount",
+  "skill_layer": "composite",
+  "channels": [
+    "cross_channel"
+  ],
+  "markets": "*",
+  "category": "general",
+  "fixture_ref": "SYN0000101",
+  "clause_prefix": "SKL-BR-802",
+  "name_zh": "供应链财务核算与 SKU P&L 健康诊断",
+  "name_en": "Playbook: Supply P&L Health Audit",
+  "summary_zh": "覆盖端到端单品毛利/净利拆解、隐藏履约费核对与独立结果核算（禁单渠道报表顶替全盘利润）。",
+  "summary_en": "Read-only cross-border operational review for Playbook: Supply P&L Health Audit, enforcing evidence verification, deterministic calculation boundaries, and actionable next steps.",
+  "graph": {
+    "l2_zh": "经营财务与现金流管理",
+    "l2_en": "Operating Finance & Cashflow",
+    "l3_zh": "供应链财务核算与单品损益诊断",
+    "l3_en": "Playbook: Supply P&L Health",
+    "l4_zh": "供应链财务核算与 SKU P&L 健康诊断",
+    "l4_en": "Playbook: Supply P&L Health Audit"
+  },
+  "not_done_zh": "仅提供只读诊断与方案建议，不直接修改店铺、广告、ERP 或支付后台配置，缺失关键数据时返回待补数结论。",
+  "not_done_en": "Read-only assessment only; does not modify storefront, advertising, ERP, or settlement settings directly, and halts on missing required inputs.",
+  "delivery": {
+    "seat_id": "AGT-041",
+    "duty_slot_ids": [],
+    "knowledge_evidence_tier": "K2",
+    "half_life_days": 180,
+    "required_calculators": [
+      "gross_margin_breakeven_roas",
+      "first_leg_dimensional_freight"
+    ]
+  },
+  "_internal_trace_meta": {
+    "store_id": "ST-802",
+    "ssl_id": "SSL-802",
+    "wp_id": "WP-ST-802",
+    "soul_capability_ids": [
+      "D09-03",
+      "D04-10",
+      "D01-09"
+    ],
+    "batch": "wave_b6_s2",
+    "blueprint_id": "B1B-802",
+    "wave": "wave_b6",
+    "sub_batch": "wave_b6_s2",
+    "source_origin": "raw_ore_vein3",
+    "jtbd_ids": [
+      "W-1.1-01",
+      "W-1.1-03"
+    ],
+    "value_stream_ids": [
+      "BVS-08",
+      "BVS-03"
+    ],
+    "orchestrated_seat_ids": [
+      "AGT-041",
+      "AGT-040",
+      "AGT-003",
+      "AGT-016",
+      "AGT-005"
+    ]
+  }
+}

@@ -1,0 +1,77 @@
+{
+  "slug": "ca-au-ised-rcm-gst-entry-pack",
+  "asset_kind": "skill",
+  "pinned_version": "1.0.0",
+  "capability_standard_version": "1.2.0",
+  "engine_interface_version": "skill-cv-v1",
+  "sanbao_bucket": "扩展",
+  "permission_tier": "read_only",
+  "automation_slot": false,
+  "billing_mode": "included_with_workspace",
+  "unit_price_credits": 0,
+  "min_plan_tier": "pro_plus",
+  "static_supply_state": "preparing",
+  "biz_domain_id": 4,
+  "problem_family": "locale_adaptation",
+  "interface_l4": "desktop_mount",
+  "skill_layer": "channel_market",
+  "channels": [
+    "amazon",
+    "shopify_dtc",
+    "walmart"
+  ],
+  "markets": [
+    "CA",
+    "AU"
+  ],
+  "category": "3c_electronics",
+  "fixture_ref": "SYN0000101",
+  "clause_prefix": "SKL-BR-810",
+  "name_zh": "加澳市场 ISED/RCM 准入与消费税定价核验包",
+  "name_en": "Canada and Australia ISED/RCM Compliance and GST Pricing Gate",
+  "summary_zh": "核查加拿大英法双语包装、ISED 无线合规与澳洲 RCM 电气准入标准，同步校对含税售价、头程汇率与退货成本护城河。",
+  "summary_en": "Read-only market entry gate for Canada bilingual packaging and ISED wireless rules alongside Australia RCM electrical compliance and GST-inclusive margin protection.",
+  "graph": {
+    "l2_zh": "多语种本地化与市场适配",
+    "l2_en": "Localization & Market Adaptation",
+    "l3_zh": "加澳市场 ISED/RCM 准入",
+    "l3_en": "CA/AU ISED & RCM Entry",
+    "l4_zh": "加澳市场 ISED/RCM 准入与消费税定价核验包",
+    "l4_en": "Canada and Australia ISED/RCM Compliance and GST Pricing Gate"
+  },
+  "not_done_zh": "仅提供只读诊断与方案建议，不直接修改店铺、广告、ERP 或支付后台配置，缺失关键数据时返回待补数结论。",
+  "not_done_en": "Read-only assessment only; does not modify storefront, advertising, ERP, or settlement settings directly, and halts on missing required inputs.",
+  "delivery": {
+    "seat_id": "AGT-028",
+    "duty_slot_ids": [],
+    "knowledge_evidence_tier": "K1",
+    "half_life_days": 365,
+    "required_calculators": [
+      "listing_compliance_threshold",
+      "gross_margin_breakeven_roas"
+    ]
+  },
+  "_internal_trace_meta": {
+    "store_id": "ST-810",
+    "ssl_id": "SSL-810",
+    "wp_id": "WP-ST-810",
+    "soul_capability_ids": [
+      "D04-13",
+      "D07-05",
+      "D09-10"
+    ],
+    "batch": "wave_b6_s3",
+    "blueprint_id": "B1B-810",
+    "wave": "wave_b6",
+    "sub_batch": "wave_b6_s3",
+    "source_origin": "constitution_partd_and_regulation",
+    "jtbd_ids": [
+      "W-1.1-02",
+      "W-1.1-03"
+    ],
+    "value_stream_ids": [
+      "BVS-04"
+    ],
+    "orchestrated_seat_ids": []
+  }
+}

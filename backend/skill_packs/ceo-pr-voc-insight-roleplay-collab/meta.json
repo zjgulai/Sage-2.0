@@ -1,0 +1,73 @@
+{
+  "slug": "ceo-pr-voc-insight-roleplay-collab",
+  "asset_kind": "skill",
+  "pinned_version": "1.0.0",
+  "capability_standard_version": "1.2.0",
+  "engine_interface_version": "skill-cv-v1",
+  "sanbao_bucket": "扩展",
+  "permission_tier": "read_only",
+  "automation_slot": false,
+  "billing_mode": "included_with_workspace",
+  "unit_price_credits": 0,
+  "min_plan_tier": "pro_plus",
+  "static_supply_state": "preparing",
+  "biz_domain_id": 2,
+  "problem_family": "executive_strategy",
+  "interface_l4": "desktop_mount",
+  "skill_layer": "category",
+  "channels": [
+    "amazon",
+    "shopify_dtc",
+    "tiktok_shop"
+  ],
+  "markets": "*",
+  "category": "beauty_personal_care",
+  "fixture_ref": "SYN0000101",
+  "clause_prefix": "SKL-BR-824",
+  "name_zh": "美妆舆情危机双角色情景推演与公关回应边界审校",
+  "name_en": "Beauty PR Crisis Dual-Role Scenario Rehearsal and Response Boundary Review",
+  "summary_zh": "面向美妆个护致敏投诉与成分舆情风波，先将模糊公关简报细化为可执行清单，再通过质询方与回应方双角色隔离推演，严守证据边界与上架宣称红线。",
+  "summary_en": "Read-only dual-role PR crisis rehearsal and brief specification audit for beauty ingredient and skin-reaction incidents, enforcing strict evidence and claim boundaries.",
+  "graph": {
+    "l2_zh": "品牌战略与公关传播",
+    "l2_en": "Brand Strategy & PR Reputation",
+    "l3_zh": "美妆舆情双角色推演审校",
+    "l3_en": "Beauty PR Roleplay Rehearsal",
+    "l4_zh": "美妆舆情危机双角色情景推演与公关回应边界审校",
+    "l4_en": "Beauty PR Crisis Dual-Role Scenario Rehearsal and Response Boundary Review"
+  },
+  "not_done_zh": "仅提供只读诊断与方案建议，不直接修改店铺、广告、ERP 或支付后台配置，缺失关键数据时返回待补数结论。",
+  "not_done_en": "Read-only assessment only; does not modify storefront, advertising, ERP, or settlement settings directly, and halts on missing required inputs.",
+  "delivery": {
+    "seat_id": "AGT-029",
+    "duty_slot_ids": [],
+    "knowledge_evidence_tier": "K2",
+    "half_life_days": 180,
+    "required_calculators": [
+      "listing_compliance_threshold"
+    ]
+  },
+  "_internal_trace_meta": {
+    "store_id": "ST-824",
+    "ssl_id": "SSL-824",
+    "wp_id": "WP-ST-824",
+    "soul_capability_ids": [
+      "D02-01",
+      "D07-03",
+      "D09-07"
+    ],
+    "batch": "wave_b6_s3",
+    "blueprint_id": "B1B-824",
+    "wave": "wave_b6",
+    "sub_batch": "wave_b6_s3",
+    "source_origin": "raw_ore_vein2",
+    "jtbd_ids": [
+      "W-7.3-02"
+    ],
+    "value_stream_ids": [
+      "BVS-09",
+      "BVS-05"
+    ],
+    "orchestrated_seat_ids": []
+  }
+}

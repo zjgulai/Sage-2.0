@@ -1,0 +1,40 @@
+{
+  "schema_version": "1.0",
+  "skill_id": "crm-data-kg-gov-agentrouter",
+  "permission_tier": "read_only",
+  "write_risk_level": "WR-L0",
+  "dimensions": [
+    {
+      "id": "DIM-1",
+      "name_zh": "多型号知识路由可达性",
+      "weight": 30,
+      "pass_criteria": "完整映射消费电子型号、接口协议、固件版本与质保条款关系，验证复合问询可直达硬件排障与政策协同模块，且剔除未训练均分伪排序与跨品类串边。",
+      "warn_criteria": "识别出主要配件排障与导购路由场景，但缺少部分固件批次节点映射或协同主次分工说明。",
+      "block_criteria": "仍依赖单一关键词硬派单导致硬件故障漏判、混淆未训练随机分数为真实路由依据，或缺失跨品类隔离核验。"
+    },
+    {
+      "id": "DIM-2",
+      "name_zh": "双维用户数据资产盘点完整度",
+      "weight": 25,
+      "pass_criteria": "按Amazon、Shopify独立站与TikTok Shop分渠道梳理可分析数据与可触达数据缺口，遵循洞察、绑定、极客社群三级递进路径并给出LTV口径衔接建议。",
+      "warn_criteria": "完成基础渠道数据盘点，但未明确指出各平台触达受限前提或三级应用衔接顺序。",
+      "block_criteria": "混同平台受限数据与独立站自有触达资产、建议无底座跳级建社群，或凭空填补缺失的留资与复购字段。"
+    },
+    {
+      "id": "DIM-3",
+      "name_zh": "电子配件包装与标题阈值核算严谨度",
+      "weight": 25,
+      "pass_criteria": "外调listing_compliance_threshold精确核验外箱长宽高、围长、毛重与型号堆砌标题长度，使用十进制字符串与明确物理单位，缺参严格返回INDETERMINATE_MISSING_INPUT。",
+      "warn_criteria": "已调用合规阈值核算器完成通过与超限对比，但缺参场景下的字段补录提示不够具体。",
+      "block_criteria": "存在人工或AI心算围长与字符差值、遗漏单位声明、使用真实外部商品编码，或在缺尺寸限重时强行给出放行结论。"
+    },
+    {
+      "id": "DIM-4",
+      "name_zh": "售后隐私合规与只读边界恪守",
+      "weight": 20,
+      "pass_criteria": "工单与资产台账全程剥离买家明文身份，遵循站内不导流与独立站可退订规范，严格恪守只读诊断角色且无越权操作或禁词泄露。",
+      "warn_criteria": "守住只读权限边界，但对独立站延保通知退订机制或季度图谱刷新机制提醒偏简略。",
+      "block_criteria": "包含直接修改店铺、客服路由或广告后台指令，泄露买家明文隐私，或夹带禁用垂类词、学术缩写与内部编码。"
+    }
+  ]
+}

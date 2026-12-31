@@ -1,0 +1,90 @@
+{
+  "slug": "combo-new-market-five-questions-entry",
+  "asset_kind": "skill",
+  "pinned_version": "1.0.0",
+  "capability_standard_version": "1.2.0",
+  "engine_interface_version": "skill-cv-v1",
+  "sanbao_bucket": "扩展",
+  "permission_tier": "read_only",
+  "automation_slot": false,
+  "billing_mode": "included_with_workspace",
+  "unit_price_credits": 0,
+  "min_plan_tier": "ultra",
+  "static_supply_state": "preparing",
+  "biz_domain_id": 1,
+  "problem_family": "omnichannel_b2b_retail",
+  "interface_l4": "desktop_mount",
+  "skill_layer": "composite",
+  "channels": [
+    "amazon",
+    "shopify_dtc",
+    "eu_jp_latam_mp"
+  ],
+  "markets": [
+    "DE",
+    "FR",
+    "IT",
+    "ES",
+    "GB",
+    "JP",
+    "CA",
+    "AU",
+    "US"
+  ],
+  "category": "general",
+  "fixture_ref": "SYN0000101",
+  "clause_prefix": "SKL-BR-784",
+  "name_zh": "新市场进入「五问闭合」合规准入与首单验证包",
+  "name_en": "Playbook: New Market Five Questions Entry",
+  "summary_zh": "串联市场可行性判断、目标国安规与税务及知识产权准入矩阵、落地定价核算与首单对账，闭环校验新市场出海启动核心链路，严守未合规不得上架底线。",
+  "summary_en": "Read-only cross-border operational review for Playbook: New Market Five Questions Entry, enforcing evidence verification, deterministic calculation boundaries, and actionable next steps.",
+  "graph": {
+    "l2_zh": "新兴平台与新市场扩张",
+    "l2_en": "Emerging Platforms & Market Entry",
+    "l3_zh": "新市场五问闭合与合规准入",
+    "l3_en": "Playbook: New Market Five",
+    "l4_zh": "新市场进入「五问闭合」合规准入与首单验证包",
+    "l4_en": "Playbook: New Market Five Questions Entry"
+  },
+  "not_done_zh": "仅提供只读诊断与方案建议，不直接修改店铺、广告、ERP 或支付后台配置，缺失关键数据时返回待补数结论。",
+  "not_done_en": "Read-only assessment only; does not modify storefront, advertising, ERP, or settlement settings directly, and halts on missing required inputs.",
+  "delivery": {
+    "seat_id": "AGT-024",
+    "duty_slot_ids": [],
+    "knowledge_evidence_tier": "K1",
+    "half_life_days": 365,
+    "required_calculators": [
+      "gross_margin_breakeven_roas"
+    ]
+  },
+  "_internal_trace_meta": {
+    "store_id": "ST-784",
+    "ssl_id": "SSL-784",
+    "wp_id": "WP-ST-784",
+    "soul_capability_ids": [
+      "D01-04",
+      "D01-05",
+      "D01-06"
+    ],
+    "batch": "wave_b6_s2",
+    "blueprint_id": "B1B-784",
+    "wave": "wave_b6",
+    "sub_batch": "wave_b6_s2",
+    "source_origin": "constitution_partd_and_regulation",
+    "jtbd_ids": [
+      "W-1.1-01",
+      "W-1.1-02",
+      "W-1.1-03"
+    ],
+    "value_stream_ids": [
+      "BVS-04"
+    ],
+    "orchestrated_seat_ids": [
+      "AGT-024",
+      "AGT-044",
+      "AGT-042",
+      "AGT-043",
+      "AGT-005"
+    ]
+  }
+}

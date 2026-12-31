@@ -358,10 +358,10 @@ class StoreSkillCommercialTierTests(TestCase):
     @override_settings(STORE_SUPPLY_ACTIVATION_ENABLED=True, STORE_WORKFLOW_LIVE_CHARGE_ENABLED=False)
     def test_wave_b2_rehomed_seats_and_three_page_614_catalog_scan(self):
         roster = get_skill_pack_roster_internal()
-        self.assertEqual((len(ASSET_REGISTRY), len(roster)), (758, 726))
+        self.assertEqual((len(ASSET_REGISTRY), len(roster)), (882, 850))
         self.assertEqual(
             dict(Counter(REGISTRY_BY_SLUG[s]['min_plan_tier'] for s in roster)),
-            {'free': 22, 'pro': 216, 'pro_plus': 238, 'ultra': 250},
+            {'free': 22, 'pro': 216, 'pro_plus': 300, 'ultra': 312},
         )
 
         rehomed_14 = {
@@ -387,35 +387,41 @@ class StoreSkillCommercialTierTests(TestCase):
         pages = [client.get(f'/api/store/v1/catalog?page_size=300&page={p}') for p in (1, 2, 3)]
         self.assertEqual([r.status_code for r in pages], [200, 200, 200])
         bodies = [r.json() for r in pages]
-        self.assertEqual([len(b['items']) for b in bodies], [300, 300, 158])
+        self.assertEqual([len(b['items']) for b in bodies], [300, 300, 282])
         self.assertEqual([b['pagination']['total_pages'] for b in bodies], [3, 3, 3])
-        self.assertEqual(len({i['slug'] for b in bodies for i in b['items']}), 758)
+        self.assertEqual(len({i['slug'] for b in bodies for i in b['items']}), 882)
         self.assertTrue(all(scan_seller_payload_leaks(b) == [] for b in bodies))
 
     @override_settings(STORE_SUPPLY_ACTIVATION_ENABLED=True, STORE_WORKFLOW_LIVE_CHARGE_ENABLED=False)
     def test_wave_b2_b3_b4_table_driven_batches_and_tier_gating(self):
         roster, staff = get_skill_pack_roster_internal(), self._staff_args()
+        self.assertEqual(sum(s.startswith('combo-') for s in roster), 50)
         wave_specs = (
             ('wave_b2_s', 5, 28, {'free': 12, 'pro': 6, 'pro_plus': 7, 'ultra': 115}, False, True, ()),
             ('wave_b3_s', 6, 24, {'pro_plus': 134, 'ultra': 10}, True, False, (('pro_plus', 'pro'), ('ultra', 'pro_plus'))),
             ('wave_b4_s', 6, 24, {'pro': 77, 'pro_plus': 38, 'ultra': 29}, True, False, (('pro', 'free'), ('pro_plus', 'pro'), ('ultra', 'pro_plus'))),
             ('wave_b5_s', 6, 24, {'pro': 89, 'pro_plus': 3, 'ultra': 52}, True, False, (('pro', 'free'), ('pro_plus', 'pro'), ('ultra', 'pro_plus'))),
+            ('wave_b6_s', 5, (25, 25, 25, 25, 24), {'pro_plus': 62, 'ultra': 62}, True, False, (('ultra', 'pro_plus', 'combo-'), ('pro_plus', 'pro', '!combo-'), ('ultra', 'pro_plus', '!combo-'))),
         )
         for prefix, n_batches, per_batch, exp_tiers, check_empty_duty, confirm_all, tier_checks in wave_specs:
             sub = {s: i for s, i in roster.items() if i['batch'].startswith(prefix)}
             batches = [f'{prefix}{n}' for n in range(1, n_batches + 1)]
-            self.assertEqual((len(sub), {b: sum(i['batch'] == b for i in sub.values()) for b in batches}), (n_batches * per_batch, {b: per_batch for b in batches}), prefix)
+            exp_b = dict(zip(batches, per_batch if isinstance(per_batch, tuple) else (per_batch,) * n_batches))
+            self.assertEqual((len(sub), {b: sum(i['batch'] == b for i in sub.values()) for b in batches}), (sum(exp_b.values()), exp_b), prefix)
             if check_empty_duty:
                 self.assertTrue(all(tuple(REGISTRY_BY_SLUG[s]['_internal_trace_meta']['duty_slot_ids']) == () for s in sub), prefix)
             self.assertEqual(dict(Counter(REGISTRY_BY_SLUG[s]['min_plan_tier'] for s in sub)), exp_tiers, prefix)
             for b in batches:
                 dry = _run_batch_cmd(*staff, '--batch', b, '--dry-run')
-                self.assertEqual((dry['ok'], dry['dry_run'], dry['counts']['would_publish'], dry['counts']['failed']), (True, True, per_batch, 0), b)
+                self.assertEqual((dry['ok'], dry['dry_run'], dry['counts']['would_publish'], dry['counts']['failed']), (True, True, exp_b[b], 0), b)
                 if confirm_all:
                     pub = _run_batch_cmd(*staff, '--batch', b, '--confirm')
-                    self.assertEqual((pub['ok'], pub['dry_run'], pub['counts']['published'], pub['counts']['failed']), (True, False, per_batch, 0), b)
+                    self.assertEqual((pub['ok'], pub['dry_run'], pub['counts']['published'], pub['counts']['failed']), (True, False, exp_b[b], 0), b)
             if tier_checks:
-                samples = [(sorted(s for s in sub if REGISTRY_BY_SLUG[s]['min_plan_tier'] == ok_t)[0], deny_t, ok_t) for ok_t, deny_t in tier_checks]
+                samples = []
+                for ok_t, deny_t, *flt in tier_checks:
+                    match = (lambda s, f=flt[0]: (not s.startswith(f[1:]) if f.startswith('!') else s.startswith(f))) if flt else (lambda _: True)
+                    samples.append((sorted(s for s in sub if REGISTRY_BY_SLUG[s]['min_plan_tier'] == ok_t and match(s))[0], deny_t, ok_t))
                 pub = _run_batch_cmd(*staff, '--slugs', ','.join(s for s, _, _ in samples), '--confirm')
                 self.assertEqual((pub['ok'], pub['counts']['published'], pub['counts']['failed']), (True, len(samples), 0), prefix)
                 for slug, deny_tier, ok_tier in samples:

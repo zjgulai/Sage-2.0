@@ -1,0 +1,72 @@
+{
+  "slug": "crm-lifecycle-rfm-customer",
+  "asset_kind": "skill",
+  "pinned_version": "1.0.0",
+  "capability_standard_version": "1.2.0",
+  "engine_interface_version": "skill-cv-v1",
+  "sanbao_bucket": "扩展",
+  "permission_tier": "read_only",
+  "automation_slot": false,
+  "billing_mode": "included_with_workspace",
+  "unit_price_credits": 0,
+  "min_plan_tier": "pro_plus",
+  "static_supply_state": "preparing",
+  "biz_domain_id": 1,
+  "problem_family": "lifecycle_crm_retention",
+  "interface_l4": "desktop_mount",
+  "skill_layer": "category",
+  "channels": [
+    "shopify_dtc",
+    "amazon",
+    "tiktok_shop"
+  ],
+  "markets": "*",
+  "category": "beauty_personal_care",
+  "fixture_ref": "SYN0000101",
+  "clause_prefix": "SKL-BR-855",
+  "name_zh": "美妆个护RFM价值分层与买家终身贡献财务桥接",
+  "name_en": "Beauty RFM Value Segmentation & Buyer LTV Financial Bridge",
+  "summary_zh": "结合美妆个护近期购买、消费频次与客单金额切分精细客群矩阵，打通客户终身毛利贡献与单次获客成本财务账本，输出各分层可承受的获客与留存预算上限。",
+  "summary_en": "Read-only RFM customer segmentation bridged to gross-margin lifetime value accounting for beauty brands, defining sustainable acquisition and retention caps.",
+  "graph": {
+    "l2_zh": "老客留存与复购运营",
+    "l2_en": "Lifecycle CRM & Retention",
+    "l3_zh": "美妆RFM分层与终身价值财务桥接",
+    "l3_en": "Beauty RFM & LTV Financial Bridge",
+    "l4_zh": "美妆个护RFM价值分层与买家终身贡献财务桥接",
+    "l4_en": "Beauty RFM Value Segmentation & Buyer LTV Financial Bridge"
+  },
+  "not_done_zh": "仅提供只读诊断与方案建议，不直接修改店铺、广告、ERP 或支付后台配置，缺失关键数据时返回待补数结论。",
+  "not_done_en": "Read-only assessment only; does not modify storefront, advertising, ERP, or settlement settings directly, and halts on missing required inputs.",
+  "delivery": {
+    "seat_id": "AGT-034",
+    "duty_slot_ids": [],
+    "knowledge_evidence_tier": "K2",
+    "half_life_days": 180,
+    "required_calculators": [
+      "gross_margin_breakeven_roas"
+    ]
+  },
+  "_internal_trace_meta": {
+    "store_id": "ST-855",
+    "ssl_id": "SSL-855",
+    "wp_id": "WP-ST-855",
+    "soul_capability_ids": [
+      "D01-05",
+      "D04-02",
+      "D09-06"
+    ],
+    "batch": "wave_b6_s4",
+    "blueprint_id": "B1B-855",
+    "wave": "wave_b6",
+    "sub_batch": "wave_b6_s4",
+    "source_origin": "raw_ore_vein2",
+    "jtbd_ids": [
+      "W-4.2-01"
+    ],
+    "value_stream_ids": [
+      "BVS-05"
+    ],
+    "orchestrated_seat_ids": []
+  }
+}

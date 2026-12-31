@@ -1,0 +1,66 @@
+{
+  "slug": "v1s-rd-smart-device-spec",
+  "asset_kind": "skill",
+  "pinned_version": "1.0.0",
+  "capability_standard_version": "1.2.0",
+  "engine_interface_version": "skill-cv-v1",
+  "sanbao_bucket": "扩展",
+  "permission_tier": "read_only",
+  "automation_slot": false,
+  "billing_mode": "included_with_workspace",
+  "unit_price_credits": 0,
+  "min_plan_tier": "ultra",
+  "static_supply_state": "preparing",
+  "biz_domain_id": 4,
+  "problem_family": "product_engineering_qa",
+  "interface_l4": "desktop_mount",
+  "skill_layer": "category",
+  "channels": [
+    "cross_channel"
+  ],
+  "markets": "*",
+  "category": "3c_electronics",
+  "fixture_ref": "SYN0000101",
+  "clause_prefix": "SKL-BR-881",
+  "name_zh": "智能硬件配套软件生态规格",
+  "name_en": "R&D Smart Device Spec",
+  "summary_zh": "面向联网家居、环境监测与智能宠物终端等消费电子，核查配网成功率、断网局域网兜底、多生态协议接入取舍、多成员分级权限与全生命周期云带宽成本包络。",
+  "summary_en": "Read-only cross-border operational review for R&D Smart Device Spec, enforcing evidence verification, deterministic calculation boundaries, and actionable next steps.",
+  "graph": {
+    "l2_zh": "智能软硬件与生态体验",
+    "l2_en": "Connected Software & App Ecosystem",
+    "l3_zh": "智能硬件软件规格与云成本包络",
+    "l3_en": "R&D Smart Device Spec",
+    "l4_zh": "智能硬件配套软件生态规格",
+    "l4_en": "R&D Smart Device Spec"
+  },
+  "not_done_zh": "仅提供只读诊断与方案建议，不直接修改店铺、广告、ERP 或支付后台配置，缺失关键数据时返回待补数结论。",
+  "not_done_en": "Read-only assessment only; does not modify storefront, advertising, ERP, or settlement settings directly, and halts on missing required inputs.",
+  "delivery": {
+    "seat_id": "AGT-012",
+    "duty_slot_ids": [],
+    "knowledge_evidence_tier": "K3",
+    "half_life_days": 90,
+    "required_calculators": []
+  },
+  "_internal_trace_meta": {
+    "store_id": "ST-881",
+    "ssl_id": "SSL-881",
+    "wp_id": "WP-ST-881",
+    "soul_capability_ids": [
+      "D04-07"
+    ],
+    "batch": "wave_b6_s5",
+    "blueprint_id": "B1B-881",
+    "wave": "wave_b6",
+    "sub_batch": "wave_b6_s5",
+    "source_origin": "raw_ore_vein1",
+    "jtbd_ids": [
+      "W-2.1-02"
+    ],
+    "value_stream_ids": [
+      "BVS-02"
+    ],
+    "orchestrated_seat_ids": []
+  }
+}

@@ -1,0 +1,76 @@
+{
+  "slug": "crm-causal-ab-ts-uplift",
+  "asset_kind": "skill",
+  "pinned_version": "1.0.0",
+  "capability_standard_version": "1.2.0",
+  "engine_interface_version": "skill-cv-v1",
+  "sanbao_bucket": "扩展",
+  "permission_tier": "read_only",
+  "automation_slot": false,
+  "billing_mode": "included_with_workspace",
+  "unit_price_credits": 0,
+  "min_plan_tier": "pro_plus",
+  "static_supply_state": "preparing",
+  "biz_domain_id": 6,
+  "problem_family": "lifecycle_crm_retention",
+  "interface_l4": "desktop_mount",
+  "skill_layer": "channel_market",
+  "channels": [
+    "shopify_dtc",
+    "amazon",
+    "tiktok_shop"
+  ],
+  "markets": [
+    "CA",
+    "AU"
+  ],
+  "category": "general",
+  "fixture_ref": "SYN0000101",
+  "clause_prefix": "SKL-BR-840",
+  "name_zh": "加澳双市场促销增量响应与高价值客群预算排序",
+  "name_en": "CA/AU Promotional Uplift & High-LTV Budget Prioritization",
+  "summary_zh": "面向加拿大与澳大利亚市场有限折扣预算分配，区分受优惠刺激下单的敏感客群与自然复购客群，结合客户终身价值与保本投产比排出促销投放次序。",
+  "summary_en": "Read-only promotional uplift and customer lifetime value prioritization for Canada and Australia, separating persuadable buyers from organic repeat spenders.",
+  "graph": {
+    "l2_zh": "线下商超与批发分销",
+    "l2_en": "Retail Chains & B2B Distribution",
+    "l3_zh": "加澳促销增量与客群预算排序",
+    "l3_en": "CA/AU Promo Uplift Priority",
+    "l4_zh": "加澳双市场促销增量响应与高价值客群预算排序",
+    "l4_en": "CA/AU Promotional Uplift & High-LTV Budget Prioritization"
+  },
+  "not_done_zh": "仅提供只读诊断与方案建议，不直接修改店铺、广告、ERP 或支付后台配置，缺失关键数据时返回待补数结论。",
+  "not_done_en": "Read-only assessment only; does not modify storefront, advertising, ERP, or settlement settings directly, and halts on missing required inputs.",
+  "delivery": {
+    "seat_id": "AGT-025",
+    "duty_slot_ids": [],
+    "knowledge_evidence_tier": "K2",
+    "half_life_days": 180,
+    "required_calculators": [
+      "gross_margin_breakeven_roas"
+    ]
+  },
+  "_internal_trace_meta": {
+    "store_id": "ST-840",
+    "ssl_id": "SSL-840",
+    "wp_id": "WP-ST-840",
+    "soul_capability_ids": [
+      "D06-11",
+      "D09-04",
+      "D10-07"
+    ],
+    "batch": "wave_b6_s4",
+    "blueprint_id": "B1B-840",
+    "wave": "wave_b6",
+    "sub_batch": "wave_b6_s4",
+    "source_origin": "raw_ore_vein2",
+    "jtbd_ids": [
+      "W-MP4-01"
+    ],
+    "value_stream_ids": [
+      "BVS-06",
+      "BVS-08"
+    ],
+    "orchestrated_seat_ids": []
+  }
+}

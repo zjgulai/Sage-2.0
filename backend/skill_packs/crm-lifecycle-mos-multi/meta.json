@@ -1,0 +1,72 @@
+{
+  "slug": "crm-lifecycle-mos-multi",
+  "asset_kind": "skill",
+  "pinned_version": "1.0.0",
+  "capability_standard_version": "1.2.0",
+  "engine_interface_version": "skill-cv-v1",
+  "sanbao_bucket": "扩展",
+  "permission_tier": "read_only",
+  "automation_slot": false,
+  "billing_mode": "included_with_workspace",
+  "unit_price_credits": 0,
+  "min_plan_tier": "pro_plus",
+  "static_supply_state": "preparing",
+  "biz_domain_id": 1,
+  "problem_family": "lifecycle_crm_retention",
+  "interface_l4": "desktop_mount",
+  "skill_layer": "category",
+  "channels": [
+    "amazon",
+    "shopify_dtc",
+    "tiktok_shop"
+  ],
+  "markets": "*",
+  "category": "kids_pets",
+  "fixture_ref": "SYN0000101",
+  "clause_prefix": "SKL-BR-850",
+  "name_zh": "宠物与青少益智多渠道买家评论聚类摘要与卖点提炼",
+  "name_en": "Pets & Youth Gear Multi-Channel Review Opinion Synthesis",
+  "summary_zh": "聚合电商平台、独立站与社媒端关于宠物用品耐咬适口度及学龄青少年拼搭玩具耐用性的海量长短评，输出分视角共识摘要与新品迭代毛利优先级。",
+  "summary_en": "Read-only multi-source buyer review opinion synthesis for pet gear and school-age youth educational toys, separating durability, playability, and margin priorities.",
+  "graph": {
+    "l2_zh": "产品组合与新品孵化",
+    "l2_en": "Assortment & New Product Incubation",
+    "l3_zh": "宠物青少多源评论摘要与卖点提炼",
+    "l3_en": "Pets & Youth Opinion Synthesis",
+    "l4_zh": "宠物与青少益智多渠道买家评论聚类摘要与卖点提炼",
+    "l4_en": "Pets & Youth Gear Multi-Channel Review Opinion Synthesis"
+  },
+  "not_done_zh": "仅提供只读诊断与方案建议，不直接修改店铺、广告、ERP 或支付后台配置，缺失关键数据时返回待补数结论。",
+  "not_done_en": "Read-only assessment only; does not modify storefront, advertising, ERP, or settlement settings directly, and halts on missing required inputs.",
+  "delivery": {
+    "seat_id": "AGT-008",
+    "duty_slot_ids": [],
+    "knowledge_evidence_tier": "K2",
+    "half_life_days": 180,
+    "required_calculators": [
+      "gross_margin_breakeven_roas"
+    ]
+  },
+  "_internal_trace_meta": {
+    "store_id": "ST-850",
+    "ssl_id": "SSL-850",
+    "wp_id": "WP-ST-850",
+    "soul_capability_ids": [
+      "D01-05",
+      "D04-02",
+      "D09-06"
+    ],
+    "batch": "wave_b6_s4",
+    "blueprint_id": "B1B-850",
+    "wave": "wave_b6",
+    "sub_batch": "wave_b6_s4",
+    "source_origin": "raw_ore_vein2",
+    "jtbd_ids": [
+      "W-9.2-01"
+    ],
+    "value_stream_ids": [
+      "BVS-05"
+    ],
+    "orchestrated_seat_ids": []
+  }
+}

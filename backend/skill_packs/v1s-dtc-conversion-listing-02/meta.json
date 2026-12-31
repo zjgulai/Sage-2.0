@@ -1,0 +1,71 @@
+{
+  "slug": "v1s-dtc-conversion-listing-02",
+  "asset_kind": "skill",
+  "pinned_version": "1.0.0",
+  "capability_standard_version": "1.2.0",
+  "engine_interface_version": "skill-cv-v1",
+  "sanbao_bucket": "扩展",
+  "permission_tier": "read_only",
+  "automation_slot": false,
+  "billing_mode": "included_with_workspace",
+  "unit_price_credits": 0,
+  "min_plan_tier": "pro_plus",
+  "static_supply_state": "preparing",
+  "biz_domain_id": 4,
+  "problem_family": "storefront_conversion",
+  "interface_l4": "desktop_mount",
+  "skill_layer": "channel_market",
+  "channels": [
+    "shopify_dtc",
+    "temu_shein"
+  ],
+  "markets": "*",
+  "category": "general",
+  "fixture_ref": "SYN0000101",
+  "clause_prefix": "SKL-BR-871",
+  "name_zh": "独立站转化诊断与弃购挽回（第2组）",
+  "name_en": "DTC Conversion Listing 02",
+  "summary_zh": "围绕独立站购物车超时分层挽回与达人分销激励政策预演，构建多通道触达节奏、优惠券毛利底线核查以及消费者-达人-商家-平台四方耦合仿真校准门禁。",
+  "summary_en": "Read-only cross-border operational review for DTC Conversion Listing 02, enforcing evidence verification, deterministic calculation boundaries, and actionable next steps.",
+  "graph": {
+    "l2_zh": "多语种本地化与市场适配",
+    "l2_en": "Localization & Market Adaptation",
+    "l3_zh": "弃购超时分层与四方政策沙盘",
+    "l3_en": "DTC Conversion Listing 02",
+    "l4_zh": "独立站转化诊断与弃购挽回（第2组）",
+    "l4_en": "DTC Conversion Listing 02"
+  },
+  "not_done_zh": "仅提供只读诊断与方案建议，不直接修改店铺、广告、ERP 或支付后台配置，缺失关键数据时返回待补数结论。",
+  "not_done_en": "Read-only assessment only; does not modify storefront, advertising, ERP, or settlement settings directly, and halts on missing required inputs.",
+  "delivery": {
+    "seat_id": "AGT-028",
+    "duty_slot_ids": [],
+    "knowledge_evidence_tier": "K3",
+    "half_life_days": 90,
+    "required_calculators": [
+      "gross_margin_breakeven_roas"
+    ]
+  },
+  "_internal_trace_meta": {
+    "store_id": "ST-871",
+    "ssl_id": "SSL-871",
+    "wp_id": "WP-ST-871",
+    "soul_capability_ids": [
+      "D04-13",
+      "D04-12"
+    ],
+    "batch": "wave_b6_s5",
+    "blueprint_id": "B1B-871",
+    "wave": "wave_b6",
+    "sub_batch": "wave_b6_s5",
+    "source_origin": "raw_ore_vein1",
+    "jtbd_ids": [
+      "W-3.1-01"
+    ],
+    "value_stream_ids": [
+      "BVS-01",
+      "BVS-05"
+    ],
+    "orchestrated_seat_ids": []
+  }
+}

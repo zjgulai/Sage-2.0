@@ -1,0 +1,75 @@
+{
+  "slug": "combo-cs-triage-recovery-desk",
+  "asset_kind": "skill",
+  "pinned_version": "1.0.0",
+  "capability_standard_version": "1.2.0",
+  "engine_interface_version": "skill-cv-v1",
+  "sanbao_bucket": "扩展",
+  "permission_tier": "read_only",
+  "automation_slot": false,
+  "billing_mode": "included_with_workspace",
+  "unit_price_credits": 0,
+  "min_plan_tier": "ultra",
+  "static_supply_state": "preparing",
+  "biz_domain_id": 2,
+  "problem_family": "incident_governance",
+  "interface_l4": "desktop_mount",
+  "skill_layer": "composite",
+  "channels": [
+    "cross_channel"
+  ],
+  "markets": "*",
+  "category": "general",
+  "fixture_ref": "SYN0000101",
+  "clause_prefix": "SKL-BR-772",
+  "name_zh": "多语种客服分诊与服务补救工作台",
+  "name_en": "Playbook: Cs Triage Recovery Desk",
+  "summary_zh": "统筹跨境多语种售前咨询与售后客诉分级分诊，打通海外仓退换货核实、高危差评及纠纷升级熔断与标准化服务补救话术校验，兼顾口碑挽回与成本可控。",
+  "summary_en": "Read-only cross-border operational review for Playbook: Cs Triage Recovery Desk, enforcing evidence verification, deterministic calculation boundaries, and actionable next steps.",
+  "graph": {
+    "l2_zh": "售后客诉与服务补救",
+    "l2_en": "Aftersales Triage & Service Recovery",
+    "l3_zh": "多语种客服分诊与补救工作台",
+    "l3_en": "Playbook: Cs Triage Recovery",
+    "l4_zh": "多语种客服分诊与服务补救工作台",
+    "l4_en": "Playbook: Cs Triage Recovery Desk"
+  },
+  "not_done_zh": "仅提供只读诊断与方案建议，不直接修改店铺、广告、ERP 或支付后台配置，缺失关键数据时返回待补数结论。",
+  "not_done_en": "Read-only assessment only; does not modify storefront, advertising, ERP, or settlement settings directly, and halts on missing required inputs.",
+  "delivery": {
+    "seat_id": "AGT-037",
+    "duty_slot_ids": [],
+    "knowledge_evidence_tier": "K2",
+    "half_life_days": 180,
+    "required_calculators": []
+  },
+  "_internal_trace_meta": {
+    "store_id": "ST-772",
+    "ssl_id": "SSL-772",
+    "wp_id": "WP-ST-772",
+    "soul_capability_ids": [
+      "D02-01",
+      "D09-07",
+      "D04-12"
+    ],
+    "batch": "wave_b6_s1",
+    "blueprint_id": "B1B-772",
+    "wave": "wave_b6",
+    "sub_batch": "wave_b6_s1",
+    "source_origin": "raw_ore_vein3",
+    "jtbd_ids": [
+      "W-9.2-02",
+      "W-4.1-01"
+    ],
+    "value_stream_ids": [
+      "BVS-05"
+    ],
+    "orchestrated_seat_ids": [
+      "AGT-037",
+      "AGT-006",
+      "AGT-036",
+      "AGT-020",
+      "AGT-005"
+    ]
+  }
+}

@@ -1,0 +1,86 @@
+{
+  "slug": "combo-connector-idempotent-delivery",
+  "asset_kind": "skill",
+  "pinned_version": "1.0.0",
+  "capability_standard_version": "1.2.0",
+  "engine_interface_version": "skill-cv-v1",
+  "sanbao_bucket": "扩展",
+  "permission_tier": "read_only",
+  "automation_slot": false,
+  "billing_mode": "included_with_workspace",
+  "unit_price_credits": 0,
+  "min_plan_tier": "ultra",
+  "static_supply_state": "preparing",
+  "biz_domain_id": 8,
+  "problem_family": "supply_runtime_audit",
+  "interface_l4": "desktop_mount",
+  "skill_layer": "composite",
+  "channels": [
+    "amazon",
+    "shopify_dtc",
+    "tiktok_shop",
+    "walmart"
+  ],
+  "markets": [
+    "US",
+    "DE",
+    "FR",
+    "IT",
+    "ES",
+    "GB",
+    "JP",
+    "CA",
+    "AU"
+  ],
+  "category": "general",
+  "fixture_ref": "SYN0000101",
+  "clause_prefix": "SKL-BR-768",
+  "name_zh": "商业连接器交付→防重回执适配→安全准入与平行入口清查包",
+  "name_en": "Playbook: Connector Idempotent Delivery",
+  "summary_zh": "三岗联动规范跨平台商业连接器上线交付，覆盖接口能力七维登记、防重复投递回执适配、高危写权限收口与影子平行通道清查的只读准入核验。",
+  "summary_en": "Read-only cross-border operational review for Playbook: Connector Idempotent Delivery, enforcing evidence verification, deterministic calculation boundaries, and actionable next steps.",
+  "graph": {
+    "l2_zh": "系统集成与业务连接器",
+    "l2_en": "System Integration & Tool Connectors",
+    "l3_zh": "商业连接器交付与安全准入",
+    "l3_en": "Playbook: Connector Idempotent Delivery",
+    "l4_zh": "商业连接器交付→防重回执适配→安全准入与平行入口清查包",
+    "l4_en": "Playbook: Connector Idempotent Delivery"
+  },
+  "not_done_zh": "仅提供只读诊断与方案建议，不直接修改店铺、广告、ERP 或支付后台配置，缺失关键数据时返回待补数结论。",
+  "not_done_en": "Read-only assessment only; does not modify storefront, advertising, ERP, or settlement settings directly, and halts on missing required inputs.",
+  "delivery": {
+    "seat_id": "AGT-047",
+    "duty_slot_ids": [],
+    "knowledge_evidence_tier": "K1",
+    "half_life_days": 365,
+    "required_calculators": []
+  },
+  "_internal_trace_meta": {
+    "store_id": "ST-768",
+    "ssl_id": "SSL-768",
+    "wp_id": "WP-ST-768",
+    "soul_capability_ids": [
+      "D08-04",
+      "D08-01",
+      "D08-02",
+      "D08-03"
+    ],
+    "batch": "wave_b6_s1",
+    "blueprint_id": "B1B-768",
+    "wave": "wave_b6",
+    "sub_batch": "wave_b6_s1",
+    "source_origin": "constitution_partd_and_regulation",
+    "jtbd_ids": [
+      "W-3.2-02"
+    ],
+    "value_stream_ids": [
+      "CVS-03"
+    ],
+    "orchestrated_seat_ids": [
+      "AGT-047",
+      "AGT-050",
+      "AGT-005"
+    ]
+  }
+}

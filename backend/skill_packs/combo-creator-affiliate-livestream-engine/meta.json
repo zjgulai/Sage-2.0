@@ -1,0 +1,85 @@
+{
+  "slug": "combo-creator-affiliate-livestream-engine",
+  "asset_kind": "skill",
+  "pinned_version": "1.0.0",
+  "capability_standard_version": "1.2.0",
+  "engine_interface_version": "skill-cv-v1",
+  "sanbao_bucket": "扩展",
+  "permission_tier": "read_only",
+  "automation_slot": false,
+  "billing_mode": "included_with_workspace",
+  "unit_price_credits": 0,
+  "min_plan_tier": "ultra",
+  "static_supply_state": "preparing",
+  "biz_domain_id": 4,
+  "problem_family": "video_creative",
+  "interface_l4": "desktop_mount",
+  "skill_layer": "composite",
+  "channels": [
+    "tiktok_shop",
+    "shopify_dtc",
+    "amazon"
+  ],
+  "markets": [
+    "US",
+    "GB",
+    "DE",
+    "FR",
+    "IT",
+    "ES",
+    "JP"
+  ],
+  "category": "general",
+  "fixture_ref": "SYN0000101",
+  "clause_prefix": "SKL-BR-769",
+  "name_zh": "海外达人分级建联→寄样佣金台账→短视频/直播矩阵转化复盘包",
+  "name_en": "Playbook: Creator Affiliate Livestream Engine",
+  "summary_zh": "打通海外达人分层建联筛选、寄样成本与阶梯佣金台账核对、短视频分镜及直播话术协同与增量转化归因复盘，打造可核验的品效合一达人运营引擎。",
+  "summary_en": "Read-only cross-border operational review for Playbook: Creator Affiliate Livestream Engine, enforcing evidence verification, deterministic calculation boundaries, and actionable next steps.",
+  "graph": {
+    "l2_zh": "海外达人与联盟分销",
+    "l2_en": "Creator & Affiliate Partnerships",
+    "l3_zh": "达人建联寄样与直播转化复盘",
+    "l3_en": "Playbook: Creator Affiliate Livestream",
+    "l4_zh": "海外达人分级建联→寄样佣金台账→短视频/直播矩阵转化复盘包",
+    "l4_en": "Playbook: Creator Affiliate Livestream Engine"
+  },
+  "not_done_zh": "仅提供只读诊断与方案建议，不直接修改店铺、广告、ERP 或支付后台配置，缺失关键数据时返回待补数结论。",
+  "not_done_en": "Read-only assessment only; does not modify storefront, advertising, ERP, or settlement settings directly, and halts on missing required inputs.",
+  "delivery": {
+    "seat_id": "AGT-033",
+    "duty_slot_ids": [],
+    "knowledge_evidence_tier": "K1",
+    "half_life_days": 365,
+    "required_calculators": []
+  },
+  "_internal_trace_meta": {
+    "store_id": "ST-769",
+    "ssl_id": "SSL-769",
+    "wp_id": "WP-ST-769",
+    "soul_capability_ids": [
+      "D04-09",
+      "D10-06"
+    ],
+    "batch": "wave_b6_s1",
+    "blueprint_id": "B1B-769",
+    "wave": "wave_b6",
+    "sub_batch": "wave_b6_s1",
+    "source_origin": "constitution_partd_and_regulation",
+    "jtbd_ids": [
+      "W-8.1-01",
+      "W-8.1-02",
+      "W-8.2-01"
+    ],
+    "value_stream_ids": [
+      "BVS-09"
+    ],
+    "orchestrated_seat_ids": [
+      "AGT-033",
+      "AGT-030",
+      "AGT-031",
+      "AGT-029",
+      "AGT-035"
+    ]
+  }
+}

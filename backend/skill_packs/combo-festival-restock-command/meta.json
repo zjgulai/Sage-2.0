@@ -1,0 +1,78 @@
+{
+  "slug": "combo-festival-restock-command",
+  "asset_kind": "skill",
+  "pinned_version": "1.0.0",
+  "capability_standard_version": "1.2.0",
+  "engine_interface_version": "skill-cv-v1",
+  "sanbao_bucket": "扩展",
+  "permission_tier": "read_only",
+  "automation_slot": false,
+  "billing_mode": "included_with_workspace",
+  "unit_price_credits": 0,
+  "min_plan_tier": "ultra",
+  "static_supply_state": "preparing",
+  "biz_domain_id": 4,
+  "problem_family": "fulfillment_reverse_logistics",
+  "interface_l4": "desktop_mount",
+  "skill_layer": "composite",
+  "channels": [
+    "cross_channel"
+  ],
+  "markets": "*",
+  "category": "general",
+  "fixture_ref": "SYN0000101",
+  "clause_prefix": "SKL-BR-777",
+  "name_zh": "大促备货与常态智能补货指挥台",
+  "name_en": "Playbook: Festival Restock Command",
+  "summary_zh": "统筹旺季大促需求波动预测、安全库存与再订货点测算、供应商起订量阶梯报价核验及资金预算占用预审，输出可直接交办的只读备货与分批补货清单。",
+  "summary_en": "Read-only cross-border operational review for Playbook: Festival Restock Command, enforcing evidence verification, deterministic calculation boundaries, and actionable next steps.",
+  "graph": {
+    "l2_zh": "需求预测与智能补货",
+    "l2_en": "Demand Forecasting & Replenishment",
+    "l3_zh": "大促备货与常态补货指挥台",
+    "l3_en": "Playbook: Festival Restock Command",
+    "l4_zh": "大促备货与常态智能补货指挥台",
+    "l4_en": "Playbook: Festival Restock Command"
+  },
+  "not_done_zh": "仅提供只读诊断与方案建议，不直接修改店铺、广告、ERP 或支付后台配置，缺失关键数据时返回待补数结论。",
+  "not_done_en": "Read-only assessment only; does not modify storefront, advertising, ERP, or settlement settings directly, and halts on missing required inputs.",
+  "delivery": {
+    "seat_id": "AGT-016",
+    "duty_slot_ids": [],
+    "knowledge_evidence_tier": "K2",
+    "half_life_days": 180,
+    "required_calculators": [
+      "first_leg_dimensional_freight",
+      "tiered_1688_procurement_quote"
+    ]
+  },
+  "_internal_trace_meta": {
+    "store_id": "ST-777",
+    "ssl_id": "SSL-777",
+    "wp_id": "WP-ST-777",
+    "soul_capability_ids": [
+      "D04-11",
+      "D03-10",
+      "D08-05"
+    ],
+    "batch": "wave_b6_s1",
+    "blueprint_id": "B1B-777",
+    "wave": "wave_b6",
+    "sub_batch": "wave_b6_s1",
+    "source_origin": "raw_ore_vein3",
+    "jtbd_ids": [
+      "W-3.5-01",
+      "W-3.5-02"
+    ],
+    "value_stream_ids": [
+      "BVS-03"
+    ],
+    "orchestrated_seat_ids": [
+      "AGT-016",
+      "AGT-017",
+      "AGT-015",
+      "AGT-041",
+      "AGT-005"
+    ]
+  }
+}

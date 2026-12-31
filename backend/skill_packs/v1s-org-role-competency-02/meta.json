@@ -1,0 +1,70 @@
+{
+  "slug": "v1s-org-role-competency-02",
+  "asset_kind": "skill",
+  "pinned_version": "1.0.0",
+  "capability_standard_version": "1.2.0",
+  "engine_interface_version": "skill-cv-v1",
+  "sanbao_bucket": "扩展",
+  "permission_tier": "read_only",
+  "automation_slot": false,
+  "billing_mode": "included_with_workspace",
+  "unit_price_credits": 0,
+  "min_plan_tier": "pro_plus",
+  "static_supply_state": "preparing",
+  "biz_domain_id": 10,
+  "problem_family": "org_capability_planning",
+  "interface_l4": "desktop_mount",
+  "skill_layer": "category",
+  "channels": [
+    "cross_channel"
+  ],
+  "markets": "*",
+  "category": "kids_pets",
+  "fixture_ref": "SYN0000101",
+  "clause_prefix": "SKL-BR-877",
+  "name_zh": "岗位胜任力与人机分工评估（第2组）",
+  "name_en": "Org Role Competency 02",
+  "summary_zh": "针对 8 岁以上益智教具与宠物用品跨渠道团队，通过硬性准入否决、能力间隙量化、任务结构化与重复度二维替代测算及经营单元供需缺口体检，防止未达标人机越权承接。",
+  "summary_en": "Read-only cross-border operational review for Org Role Competency 02, enforcing evidence verification, deterministic calculation boundaries, and actionable next steps.",
+  "graph": {
+    "l2_zh": "组织能力与岗位治理",
+    "l2_en": "Org Capability & Role Readiness",
+    "l3_zh": "承接资格审计与人机供需矩阵",
+    "l3_en": "Org Role Competency 02",
+    "l4_zh": "岗位胜任力与人机分工评估（第2组）",
+    "l4_en": "Org Role Competency 02"
+  },
+  "not_done_zh": "仅提供只读诊断与方案建议，不直接修改店铺、广告、ERP 或支付后台配置，缺失关键数据时返回待补数结论。",
+  "not_done_en": "Read-only assessment only; does not modify storefront, advertising, ERP, or settlement settings directly, and halts on missing required inputs.",
+  "delivery": {
+    "seat_id": "AGT-004",
+    "duty_slot_ids": [],
+    "knowledge_evidence_tier": "K3",
+    "half_life_days": 90,
+    "required_calculators": [
+      "listing_compliance_threshold"
+    ]
+  },
+  "_internal_trace_meta": {
+    "store_id": "ST-877",
+    "ssl_id": "SSL-877",
+    "wp_id": "WP-ST-877",
+    "soul_capability_ids": [
+      "D10-08",
+      "D10-07"
+    ],
+    "batch": "wave_b6_s5",
+    "blueprint_id": "B1B-877",
+    "wave": "wave_b6",
+    "sub_batch": "wave_b6_s5",
+    "source_origin": "raw_ore_vein1",
+    "jtbd_ids": [
+      "W-MP3-01"
+    ],
+    "value_stream_ids": [
+      "CVS-01",
+      "BVS-08"
+    ],
+    "orchestrated_seat_ids": []
+  }
+}

@@ -1,0 +1,76 @@
+{
+  "slug": "ceo-search-ppc-ads-rtb-realtime",
+  "asset_kind": "skill",
+  "pinned_version": "1.0.0",
+  "capability_standard_version": "1.2.0",
+  "engine_interface_version": "skill-cv-v1",
+  "sanbao_bucket": "扩展",
+  "permission_tier": "read_only",
+  "automation_slot": false,
+  "billing_mode": "included_with_workspace",
+  "unit_price_credits": 0,
+  "min_plan_tier": "pro_plus",
+  "static_supply_state": "preparing",
+  "biz_domain_id": 4,
+  "problem_family": "executive_strategy",
+  "interface_l4": "desktop_mount",
+  "skill_layer": "channel_market",
+  "channels": [
+    "amazon",
+    "shopify_dtc",
+    "tiktok_shop"
+  ],
+  "markets": [
+    "CA",
+    "AU"
+  ],
+  "category": "general",
+  "fixture_ref": "SYN0000101",
+  "clause_prefix": "SKL-BR-831",
+  "name_zh": "加澳多约束实时竞价控速与扣除退货级联净转化核验",
+  "name_en": "Canada and Australia Multi-Constraint Bidding Pacing and Refund-Adjusted Net Conversion Audit",
+  "summary_zh": "面向加澳跨时区展示广告与短视频竞价，联合核查预算平稳消耗、多目标出价权衡与点击下单、下单退货双阶段延迟偏差，以真实净转化率锚定保本投放。",
+  "summary_en": "Read-only audit of multi-constraint ad pacing and cascaded click-to-purchase-to-refund net conversion measurement across Canada and Australia time zones.",
+  "graph": {
+    "l2_zh": "Amazon 店铺综合经营",
+    "l2_en": "Amazon Storefront Operations",
+    "l3_zh": "加澳实时控速与净转化核验",
+    "l3_en": "CA/AU Pacing & Net Conv Audit",
+    "l4_zh": "加澳多约束实时竞价控速与扣除退货级联净转化核验",
+    "l4_en": "Canada and Australia Multi-Constraint Bidding Pacing and Refund-Adjusted Net Conversion Audit"
+  },
+  "not_done_zh": "仅提供只读诊断与方案建议，不直接修改店铺、广告、ERP 或支付后台配置，缺失关键数据时返回待补数结论。",
+  "not_done_en": "Read-only assessment only; does not modify storefront, advertising, ERP, or settlement settings directly, and halts on missing required inputs.",
+  "delivery": {
+    "seat_id": "AGT-021",
+    "duty_slot_ids": [],
+    "knowledge_evidence_tier": "K2",
+    "half_life_days": 180,
+    "required_calculators": [
+      "gross_margin_breakeven_roas"
+    ]
+  },
+  "_internal_trace_meta": {
+    "store_id": "ST-831",
+    "ssl_id": "SSL-831",
+    "wp_id": "WP-ST-831",
+    "soul_capability_ids": [
+      "D04-02",
+      "D08-11",
+      "D09-04"
+    ],
+    "batch": "wave_b6_s3",
+    "blueprint_id": "B1B-831",
+    "wave": "wave_b6",
+    "sub_batch": "wave_b6_s3",
+    "source_origin": "raw_ore_vein2",
+    "jtbd_ids": [
+      "W-AM1-02"
+    ],
+    "value_stream_ids": [
+      "BVS-01",
+      "BVS-04"
+    ],
+    "orchestrated_seat_ids": []
+  }
+}

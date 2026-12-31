@@ -1,0 +1,70 @@
+{
+  "slug": "v1s-b2b-channel-expansion",
+  "asset_kind": "skill",
+  "pinned_version": "1.0.0",
+  "capability_standard_version": "1.2.0",
+  "engine_interface_version": "skill-cv-v1",
+  "sanbao_bucket": "扩展",
+  "permission_tier": "read_only",
+  "automation_slot": false,
+  "billing_mode": "included_with_workspace",
+  "unit_price_credits": 0,
+  "min_plan_tier": "pro_plus",
+  "static_supply_state": "preparing",
+  "biz_domain_id": 4,
+  "problem_family": "omnichannel_b2b_retail",
+  "interface_l4": "desktop_mount",
+  "skill_layer": "channel_market",
+  "channels": [
+    "offline_b2b",
+    "temu_shein"
+  ],
+  "markets": "*",
+  "category": "general",
+  "fixture_ref": "SYN0000101",
+  "clause_prefix": "SKL-BR-866",
+  "name_zh": "B2B渠道拓展与大客户跟进",
+  "name_en": "B2B Channel Expansion",
+  "summary_zh": "融合跨轮次商机记忆归因、三层对照试点验收与全量风险客群动态沙盘推演，构建批发分销渠道进入评估、阶梯报价与大客户持续跟进体系。",
+  "summary_en": "Read-only cross-border operational review for B2B Channel Expansion, enforcing evidence verification, deterministic calculation boundaries, and actionable next steps.",
+  "graph": {
+    "l2_zh": "线下商超与批发分销",
+    "l2_en": "Retail Chains & B2B Distribution",
+    "l3_zh": "B2B 渠道拓展与大客户跟进",
+    "l3_en": "B2B Channel Expansion",
+    "l4_zh": "B2B渠道拓展与大客户跟进",
+    "l4_en": "B2B Channel Expansion"
+  },
+  "not_done_zh": "仅提供只读诊断与方案建议，不直接修改店铺、广告、ERP 或支付后台配置，缺失关键数据时返回待补数结论。",
+  "not_done_en": "Read-only assessment only; does not modify storefront, advertising, ERP, or settlement settings directly, and halts on missing required inputs.",
+  "delivery": {
+    "seat_id": "AGT-025",
+    "duty_slot_ids": [],
+    "knowledge_evidence_tier": "K3",
+    "half_life_days": 90,
+    "required_calculators": [
+      "tiered_1688_procurement_quote"
+    ]
+  },
+  "_internal_trace_meta": {
+    "store_id": "ST-866",
+    "ssl_id": "SSL-866",
+    "wp_id": "WP-ST-866",
+    "soul_capability_ids": [
+      "D04-13"
+    ],
+    "batch": "wave_b6_s5",
+    "blueprint_id": "B1B-866",
+    "wave": "wave_b6",
+    "sub_batch": "wave_b6_s5",
+    "source_origin": "raw_ore_vein1",
+    "jtbd_ids": [
+      "W-1.1-05"
+    ],
+    "value_stream_ids": [
+      "BVS-04",
+      "BVS-01"
+    ],
+    "orchestrated_seat_ids": []
+  }
+}

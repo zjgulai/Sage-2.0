@@ -1,0 +1,87 @@
+{
+  "slug": "combo-b2b-bigbox-retail-expansion",
+  "asset_kind": "skill",
+  "pinned_version": "1.0.0",
+  "capability_standard_version": "1.2.0",
+  "engine_interface_version": "skill-cv-v1",
+  "sanbao_bucket": "扩展",
+  "permission_tier": "read_only",
+  "automation_slot": false,
+  "billing_mode": "included_with_workspace",
+  "unit_price_credits": 0,
+  "min_plan_tier": "ultra",
+  "static_supply_state": "preparing",
+  "biz_domain_id": 1,
+  "problem_family": "omnichannel_b2b_retail",
+  "interface_l4": "desktop_mount",
+  "skill_layer": "composite",
+  "channels": [
+    "offline_b2b",
+    "walmart"
+  ],
+  "markets": [
+    "US",
+    "DE",
+    "FR",
+    "IT",
+    "ES",
+    "GB",
+    "CA",
+    "AU"
+  ],
+  "category": "general",
+  "fixture_ref": "SYN0000101",
+  "clause_prefix": "SKL-BR-765",
+  "name_zh": "北美商超与海外线下 B2B 渠道拓展×价盘返利×关务履约包",
+  "name_en": "Playbook: B2B Bigbox Retail Expansion",
+  "summary_zh": "统筹商超选品报价单、阶梯返利与最低零售价保护机制，联动法务经销合同审查、财务账期资金占用测算及整柜关务履约，护航高毛利海外线下分销拓展。",
+  "summary_en": "Read-only cross-border operational review for Playbook: B2B Bigbox Retail Expansion, enforcing evidence verification, deterministic calculation boundaries, and actionable next steps.",
+  "graph": {
+    "l2_zh": "线下商超与批发分销",
+    "l2_en": "Retail Chains & B2B Distribution",
+    "l3_zh": "海外商超B2B拓展与价盘履约",
+    "l3_en": "Playbook: B2B Bigbox Retail",
+    "l4_zh": "北美商超与海外线下 B2B 渠道拓展×价盘返利×关务履约包",
+    "l4_en": "Playbook: B2B Bigbox Retail Expansion"
+  },
+  "not_done_zh": "仅提供只读诊断与方案建议，不直接修改店铺、广告、ERP 或支付后台配置，缺失关键数据时返回待补数结论。",
+  "not_done_en": "Read-only assessment only; does not modify storefront, advertising, ERP, or settlement settings directly, and halts on missing required inputs.",
+  "delivery": {
+    "seat_id": "AGT-025",
+    "duty_slot_ids": [],
+    "knowledge_evidence_tier": "K1",
+    "half_life_days": 365,
+    "required_calculators": [
+      "first_leg_dimensional_freight"
+    ]
+  },
+  "_internal_trace_meta": {
+    "store_id": "ST-765",
+    "ssl_id": "SSL-765",
+    "wp_id": "WP-ST-765",
+    "soul_capability_ids": [
+      "D01-04",
+      "D01-05",
+      "D01-06"
+    ],
+    "batch": "wave_b6_s1",
+    "blueprint_id": "B1B-765",
+    "wave": "wave_b6",
+    "sub_batch": "wave_b6_s1",
+    "source_origin": "constitution_partd_and_regulation",
+    "jtbd_ids": [
+      "W-1.1-02",
+      "W-1.1-04",
+      "W-1.1-05"
+    ],
+    "value_stream_ids": [
+      "BVS-04"
+    ],
+    "orchestrated_seat_ids": [
+      "AGT-025",
+      "AGT-043",
+      "AGT-041",
+      "AGT-019"
+    ]
+  }
+}

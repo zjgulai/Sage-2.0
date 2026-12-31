@@ -1,0 +1,78 @@
+{
+  "slug": "combo-video-content-factory-ops",
+  "asset_kind": "skill",
+  "pinned_version": "1.0.0",
+  "capability_standard_version": "1.2.0",
+  "engine_interface_version": "skill-cv-v1",
+  "sanbao_bucket": "扩展",
+  "permission_tier": "read_only",
+  "automation_slot": false,
+  "billing_mode": "included_with_workspace",
+  "unit_price_credits": 0,
+  "min_plan_tier": "ultra",
+  "static_supply_state": "preparing",
+  "biz_domain_id": 4,
+  "problem_family": "visual_compliance",
+  "interface_l4": "desktop_mount",
+  "skill_layer": "composite",
+  "channels": [
+    "cross_channel"
+  ],
+  "markets": "*",
+  "category": "general",
+  "fixture_ref": "SYN0000101",
+  "clause_prefix": "SKL-BR-807",
+  "name_zh": "视频电商与 AI 内容工厂全链路剧本",
+  "name_en": "Playbook: Video Content Factory Ops",
+  "summary_zh": "覆盖素材采集标准、多平台内容矩阵规划、视频标签化归因与投放效果复核。",
+  "summary_en": "Read-only cross-border operational review for Playbook: Video Content Factory Ops, enforcing evidence verification, deterministic calculation boundaries, and actionable next steps.",
+  "graph": {
+    "l2_zh": "视觉视频与素材质检",
+    "l2_en": "Visual & Video Asset Production",
+    "l3_zh": "视频电商与 AI 内容工厂全链路",
+    "l3_en": "Playbook: Video Content Factory",
+    "l4_zh": "视频电商与 AI 内容工厂全链路剧本",
+    "l4_en": "Playbook: Video Content Factory Ops"
+  },
+  "not_done_zh": "仅提供只读诊断与方案建议，不直接修改店铺、广告、ERP 或支付后台配置，缺失关键数据时返回待补数结论。",
+  "not_done_en": "Read-only assessment only; does not modify storefront, advertising, ERP, or settlement settings directly, and halts on missing required inputs.",
+  "delivery": {
+    "seat_id": "AGT-031",
+    "duty_slot_ids": [],
+    "knowledge_evidence_tier": "K2",
+    "half_life_days": 180,
+    "required_calculators": [
+      "listing_compliance_threshold"
+    ]
+  },
+  "_internal_trace_meta": {
+    "store_id": "ST-807",
+    "ssl_id": "SSL-807",
+    "wp_id": "WP-ST-807",
+    "soul_capability_ids": [
+      "D04-09",
+      "D04-12",
+      "D09-04"
+    ],
+    "batch": "wave_b6_s2",
+    "blueprint_id": "B1B-807",
+    "wave": "wave_b6",
+    "sub_batch": "wave_b6_s2",
+    "source_origin": "raw_ore_vein3",
+    "jtbd_ids": [
+      "W-7.2-02",
+      "W-7.2-03"
+    ],
+    "value_stream_ids": [
+      "BVS-09",
+      "BVS-01"
+    ],
+    "orchestrated_seat_ids": [
+      "AGT-031",
+      "AGT-030",
+      "AGT-032",
+      "AGT-035",
+      "AGT-005"
+    ]
+  }
+}

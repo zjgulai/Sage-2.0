@@ -1,0 +1,88 @@
+{
+  "slug": "combo-amz-gmv-triad-growth",
+  "asset_kind": "skill",
+  "pinned_version": "1.0.0",
+  "capability_standard_version": "1.2.0",
+  "engine_interface_version": "skill-cv-v1",
+  "sanbao_bucket": "扩展",
+  "permission_tier": "read_only",
+  "automation_slot": false,
+  "billing_mode": "included_with_workspace",
+  "unit_price_credits": 0,
+  "min_plan_tier": "ultra",
+  "static_supply_state": "preparing",
+  "biz_domain_id": 2,
+  "problem_family": "storefront_conversion",
+  "interface_l4": "desktop_mount",
+  "skill_layer": "composite",
+  "channels": [
+    "amazon"
+  ],
+  "markets": [
+    "US",
+    "DE",
+    "FR",
+    "IT",
+    "ES",
+    "GB",
+    "JP",
+    "CA",
+    "AU"
+  ],
+  "category": "general",
+  "fixture_ref": "SYN0000101",
+  "clause_prefix": "SKL-BR-763",
+  "name_zh": "Amazon 存量投×价×库三联动增长包",
+  "name_en": "Playbook: Amazon GMV Triad Growth",
+  "summary_zh": "打通 Amazon 存量商品广告投放诊断、促销价格调整与安全库存预留三方协同，强制执行折扣叠加、预算上限与贡献毛利双重联防核验，实现稳健增长。",
+  "summary_en": "Read-only cross-border operational review for Playbook: Amazon GMV Triad Growth, enforcing evidence verification, deterministic calculation boundaries, and actionable next steps.",
+  "graph": {
+    "l2_zh": "Amazon 店铺综合经营",
+    "l2_en": "Amazon Storefront Operations",
+    "l3_zh": "Amazon投价库三联动增长",
+    "l3_en": "Playbook: Amazon GMV Triad",
+    "l4_zh": "Amazon 存量投×价×库三联动增长包",
+    "l4_en": "Playbook: Amazon GMV Triad Growth"
+  },
+  "not_done_zh": "仅提供只读诊断与方案建议，不直接修改店铺、广告、ERP 或支付后台配置，缺失关键数据时返回待补数结论。",
+  "not_done_en": "Read-only assessment only; does not modify storefront, advertising, ERP, or settlement settings directly, and halts on missing required inputs.",
+  "delivery": {
+    "seat_id": "AGT-021",
+    "duty_slot_ids": [],
+    "knowledge_evidence_tier": "K1",
+    "half_life_days": 365,
+    "required_calculators": [
+      "gross_margin_breakeven_roas"
+    ]
+  },
+  "_internal_trace_meta": {
+    "store_id": "ST-763",
+    "ssl_id": "SSL-763",
+    "wp_id": "WP-ST-763",
+    "soul_capability_ids": [
+      "D02-04",
+      "D01-07",
+      "D02-03"
+    ],
+    "batch": "wave_b6_s1",
+    "blueprint_id": "B1B-763",
+    "wave": "wave_b6",
+    "sub_batch": "wave_b6_s1",
+    "source_origin": "constitution_partd_and_regulation",
+    "jtbd_ids": [
+      "W-3.1-01",
+      "W-3.1-02",
+      "W-3.2-01"
+    ],
+    "value_stream_ids": [
+      "BVS-01"
+    ],
+    "orchestrated_seat_ids": [
+      "AGT-021",
+      "AGT-026",
+      "AGT-032",
+      "AGT-016",
+      "AGT-005"
+    ]
+  }
+}

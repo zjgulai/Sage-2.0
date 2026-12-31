@@ -1,0 +1,88 @@
+{
+  "slug": "combo-omnichannel-catalog-price-sync",
+  "asset_kind": "skill",
+  "pinned_version": "1.0.0",
+  "capability_standard_version": "1.2.0",
+  "engine_interface_version": "skill-cv-v1",
+  "sanbao_bucket": "扩展",
+  "permission_tier": "read_only",
+  "automation_slot": false,
+  "billing_mode": "included_with_workspace",
+  "unit_price_credits": 0,
+  "min_plan_tier": "ultra",
+  "static_supply_state": "preparing",
+  "biz_domain_id": 1,
+  "problem_family": "omnichannel_b2b_retail",
+  "interface_l4": "desktop_mount",
+  "skill_layer": "composite",
+  "channels": [
+    "amazon",
+    "shopify_dtc",
+    "tiktok_shop",
+    "walmart"
+  ],
+  "markets": [
+    "US",
+    "DE",
+    "FR",
+    "IT",
+    "ES",
+    "GB",
+    "JP",
+    "CA",
+    "AU"
+  ],
+  "category": "general",
+  "fixture_ref": "SYN0000101",
+  "clause_prefix": "SKL-BR-788",
+  "name_zh": "多平台商品主数据映射×价格体系防串货×一致性巡检包（含 Temu/Shein/Walmart）",
+  "name_en": "Playbook: Omnichannel Catalog Price Sync",
+  "summary_zh": "贯通跨平台商品资料一致性巡检、SKU 主数据映射、半托管核价护栏、同品不同规格防串货机制与九十天新平台盈亏评估闸门。",
+  "summary_en": "Read-only cross-border operational review for Playbook: Omnichannel Catalog Price Sync, enforcing evidence verification, deterministic calculation boundaries, and actionable next steps.",
+  "graph": {
+    "l2_zh": "新兴平台与新市场扩张",
+    "l2_en": "Emerging Platforms & Market Entry",
+    "l3_zh": "多平台主数据映射与价盘防串货",
+    "l3_en": "Playbook: Omnichannel Catalog Price",
+    "l4_zh": "多平台商品主数据映射×价格体系防串货×一致性巡检包（含 Temu/Shein/Walmart）",
+    "l4_en": "Playbook: Omnichannel Catalog Price Sync"
+  },
+  "not_done_zh": "仅提供只读诊断与方案建议，不直接修改店铺、广告、ERP 或支付后台配置，缺失关键数据时返回待补数结论。",
+  "not_done_en": "Read-only assessment only; does not modify storefront, advertising, ERP, or settlement settings directly, and halts on missing required inputs.",
+  "delivery": {
+    "seat_id": "AGT-024",
+    "duty_slot_ids": [],
+    "knowledge_evidence_tier": "K1",
+    "half_life_days": 365,
+    "required_calculators": []
+  },
+  "_internal_trace_meta": {
+    "store_id": "ST-788",
+    "ssl_id": "SSL-788",
+    "wp_id": "WP-ST-788",
+    "soul_capability_ids": [
+      "D01-04",
+      "D01-05",
+      "D01-06"
+    ],
+    "batch": "wave_b6_s2",
+    "blueprint_id": "B1B-788",
+    "wave": "wave_b6",
+    "sub_batch": "wave_b6_s2",
+    "source_origin": "constitution_partd_and_regulation",
+    "jtbd_ids": [
+      "W-MP1-01",
+      "W-MP1-02",
+      "W-MP1-03"
+    ],
+    "value_stream_ids": [
+      "BVS-04"
+    ],
+    "orchestrated_seat_ids": [
+      "AGT-024",
+      "AGT-026",
+      "AGT-045",
+      "AGT-041"
+    ]
+  }
+}

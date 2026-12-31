@@ -1,0 +1,77 @@
+{
+  "slug": "walmart-wfs-otif-compliance-scorecard",
+  "asset_kind": "skill",
+  "pinned_version": "1.0.0",
+  "capability_standard_version": "1.2.0",
+  "engine_interface_version": "skill-cv-v1",
+  "sanbao_bucket": "扩展",
+  "permission_tier": "read_only",
+  "automation_slot": false,
+  "billing_mode": "included_with_workspace",
+  "unit_price_credits": 0,
+  "min_plan_tier": "pro_plus",
+  "static_supply_state": "preparing",
+  "biz_domain_id": 4,
+  "problem_family": "omnichannel_b2b_retail",
+  "interface_l4": "desktop_mount",
+  "skill_layer": "channel_market",
+  "channels": [
+    "walmart"
+  ],
+  "markets": [
+    "US",
+    "CA"
+  ],
+  "category": "bulky_home",
+  "fixture_ref": "SYN0000101",
+  "clause_prefix": "SKL-BR-882",
+  "name_zh": "Walmart WFS 准时足量交付与类目绩效核验",
+  "name_en": "Walmart WFS OTIF Delivery and Seller Scorecard Guard",
+  "summary_zh": "面向北美沃尔玛官方仓大件家居类目，建立 WFS 入仓箱标与跌落包装核验、OTIF 准时足量交付追踪、全网价格平价防下架预警与退货率考核防线。",
+  "summary_en": "Read-only cross-border operational review for Walmart WFS OTIF Delivery and Seller Scorecard Guard, enforcing evidence verification, deterministic calculation boundaries, and actionable next steps.",
+  "graph": {
+    "l2_zh": "线下商超与批发分销",
+    "l2_en": "Retail Chains & B2B Distribution",
+    "l3_zh": "Walmart WFS 交付与绩效护栏",
+    "l3_en": "Walmart WFS OTIF Delivery",
+    "l4_zh": "Walmart WFS 准时足量交付与类目绩效核验",
+    "l4_en": "Walmart WFS OTIF Delivery and Seller Scorecard Guard"
+  },
+  "not_done_zh": "仅提供只读诊断与方案建议，不直接修改店铺、广告、ERP 或支付后台配置，缺失关键数据时返回待补数结论。",
+  "not_done_en": "Read-only assessment only; does not modify storefront, advertising, ERP, or settlement settings directly, and halts on missing required inputs.",
+  "delivery": {
+    "seat_id": "AGT-025",
+    "duty_slot_ids": [],
+    "knowledge_evidence_tier": "K1",
+    "half_life_days": 365,
+    "required_calculators": [
+      "first_leg_dimensional_freight",
+      "gross_margin_breakeven_roas"
+    ]
+  },
+  "_internal_trace_meta": {
+    "store_id": "ST-882",
+    "ssl_id": "SSL-882",
+    "wp_id": "WP-ST-882",
+    "soul_capability_ids": [
+      "D04-13",
+      "D09-01",
+      "D03-09"
+    ],
+    "batch": "wave_b6_s5",
+    "blueprint_id": "B1B-882",
+    "wave": "wave_b6",
+    "sub_batch": "wave_b6_s5",
+    "source_origin": "constitution_partd_and_regulation",
+    "jtbd_ids": [
+      "W-MP1-01",
+      "W-MP1-03",
+      "W-5.3-03"
+    ],
+    "value_stream_ids": [
+      "BVS-04",
+      "BVS-03"
+    ],
+    "orchestrated_seat_ids": []
+  }
+}

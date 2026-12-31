@@ -1,0 +1,72 @@
+{
+  "slug": "crm-lifecycle-cohort-churn",
+  "asset_kind": "skill",
+  "pinned_version": "1.0.0",
+  "capability_standard_version": "1.2.0",
+  "engine_interface_version": "skill-cv-v1",
+  "sanbao_bucket": "扩展",
+  "permission_tier": "read_only",
+  "automation_slot": false,
+  "billing_mode": "included_with_workspace",
+  "unit_price_credits": 0,
+  "min_plan_tier": "pro_plus",
+  "static_supply_state": "preparing",
+  "biz_domain_id": 1,
+  "problem_family": "lifecycle_crm_retention",
+  "interface_l4": "desktop_mount",
+  "skill_layer": "category",
+  "channels": [
+    "shopify_dtc",
+    "amazon",
+    "tiktok_shop"
+  ],
+  "markets": "*",
+  "category": "beauty_personal_care",
+  "fixture_ref": "SYN0000101",
+  "clause_prefix": "SKL-BR-848",
+  "name_zh": "美妆个护低留存客群挽回调度与消费周期补购预测",
+  "name_en": "Beauty Cohort Churn Rescue & Consumption-Cadence Repurchase Forecast",
+  "summary_zh": "按护肤彩妆单品容量耗尽周期识别偏离正常补购节拍的客群，结合评价与客服流失前兆信号分级派发挽回权益，并以毛利保本线锁定补贴上限。",
+  "summary_en": "Read-only cohort churn rescue and depletion-cadence repurchase forecasting for beauty and personal care, linking customer feedback signals to margin guardrails.",
+  "graph": {
+    "l2_zh": "老客留存与复购运营",
+    "l2_en": "Lifecycle CRM & Retention",
+    "l3_zh": "美妆低留存挽回与补购节奏预测",
+    "l3_en": "Beauty Churn Rescue & Cadence",
+    "l4_zh": "美妆个护低留存客群挽回调度与消费周期补购预测",
+    "l4_en": "Beauty Cohort Churn Rescue & Consumption-Cadence Repurchase Forecast"
+  },
+  "not_done_zh": "仅提供只读诊断与方案建议，不直接修改店铺、广告、ERP 或支付后台配置，缺失关键数据时返回待补数结论。",
+  "not_done_en": "Read-only assessment only; does not modify storefront, advertising, ERP, or settlement settings directly, and halts on missing required inputs.",
+  "delivery": {
+    "seat_id": "AGT-034",
+    "duty_slot_ids": [],
+    "knowledge_evidence_tier": "K2",
+    "half_life_days": 180,
+    "required_calculators": [
+      "gross_margin_breakeven_roas"
+    ]
+  },
+  "_internal_trace_meta": {
+    "store_id": "ST-848",
+    "ssl_id": "SSL-848",
+    "wp_id": "WP-ST-848",
+    "soul_capability_ids": [
+      "D01-05",
+      "D04-02",
+      "D09-06"
+    ],
+    "batch": "wave_b6_s4",
+    "blueprint_id": "B1B-848",
+    "wave": "wave_b6",
+    "sub_batch": "wave_b6_s4",
+    "source_origin": "raw_ore_vein2",
+    "jtbd_ids": [
+      "W-8.2-02"
+    ],
+    "value_stream_ids": [
+      "BVS-05"
+    ],
+    "orchestrated_seat_ids": []
+  }
+}

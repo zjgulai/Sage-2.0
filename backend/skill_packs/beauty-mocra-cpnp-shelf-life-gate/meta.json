@@ -1,0 +1,81 @@
+{
+  "slug": "beauty-mocra-cpnp-shelf-life-gate",
+  "asset_kind": "skill",
+  "pinned_version": "1.0.0",
+  "capability_standard_version": "1.2.0",
+  "engine_interface_version": "skill-cv-v1",
+  "sanbao_bucket": "扩展",
+  "permission_tier": "read_only",
+  "automation_slot": false,
+  "billing_mode": "included_with_workspace",
+  "unit_price_credits": 0,
+  "min_plan_tier": "ultra",
+  "static_supply_state": "preparing",
+  "biz_domain_id": 7,
+  "problem_family": "supply_compliance",
+  "interface_l4": "desktop_mount",
+  "skill_layer": "category",
+  "channels": [
+    "amazon",
+    "tiktok_shop",
+    "shopify_dtc"
+  ],
+  "markets": [
+    "US",
+    "DE",
+    "FR",
+    "IT",
+    "ES"
+  ],
+  "category": "beauty_personal_care",
+  "fixture_ref": "SYN0000101",
+  "clause_prefix": "SKL-BR-809",
+  "name_zh": "美妆个护 MoCRA/CPNP 备案与近效期库存合规包",
+  "name_en": "Beauty Personal Care MoCRA/CPNP Filing and Shelf-Life Gate",
+  "summary_zh": "核验美妆个护成分表、功效宣称边界、欧美法规备案凭证与海外仓先进先出剩余保质期门槛，拦截宣称违规与临期销毁。",
+  "summary_en": "Read-only compliance audit for beauty and personal care INCI formulas, efficacy claim boundaries, US MoCRA and EU CPNP filings, and warehouse FIFO remaining shelf-life thresholds.",
+  "graph": {
+    "l2_zh": "产品认证与隐私合规",
+    "l2_en": "Product Safety & Privacy Compliance",
+    "l3_zh": "美妆个护 MoCRA/CPNP 备案",
+    "l3_en": "Beauty MoCRA/CPNP Filing",
+    "l4_zh": "美妆个护 MoCRA/CPNP 备案与近效期库存合规包",
+    "l4_en": "Beauty Personal Care MoCRA/CPNP Filing and Shelf-Life Gate"
+  },
+  "not_done_zh": "仅提供只读诊断与方案建议，不直接修改店铺、广告、ERP 或支付后台配置，缺失关键数据时返回待补数结论。",
+  "not_done_en": "Read-only assessment only; does not modify storefront, advertising, ERP, or settlement settings directly, and halts on missing required inputs.",
+  "delivery": {
+    "seat_id": "AGT-044",
+    "duty_slot_ids": [],
+    "knowledge_evidence_tier": "K1",
+    "half_life_days": 365,
+    "required_calculators": [
+      "listing_compliance_threshold"
+    ]
+  },
+  "_internal_trace_meta": {
+    "store_id": "ST-809",
+    "ssl_id": "SSL-809",
+    "wp_id": "WP-ST-809",
+    "soul_capability_ids": [
+      "D07-05",
+      "D09-10",
+      "D04-13"
+    ],
+    "batch": "wave_b6_s3",
+    "blueprint_id": "B1B-809",
+    "wave": "wave_b6",
+    "sub_batch": "wave_b6_s3",
+    "source_origin": "constitution_partd_and_regulation",
+    "jtbd_ids": [
+      "W-1.1-03",
+      "W-1.3-02",
+      "W-5.1-02"
+    ],
+    "value_stream_ids": [
+      "BVS-04",
+      "BVS-03"
+    ],
+    "orchestrated_seat_ids": []
+  }
+}

@@ -1,0 +1,75 @@
+{
+  "slug": "crm-data-kg-gov-graph-knowledge",
+  "asset_kind": "skill",
+  "pinned_version": "1.0.0",
+  "capability_standard_version": "1.2.0",
+  "engine_interface_version": "skill-cv-v1",
+  "sanbao_bucket": "扩展",
+  "permission_tier": "read_only",
+  "automation_slot": false,
+  "billing_mode": "included_with_workspace",
+  "unit_price_credits": 0,
+  "min_plan_tier": "pro_plus",
+  "static_supply_state": "preparing",
+  "biz_domain_id": 6,
+  "problem_family": "lifecycle_crm_retention",
+  "interface_l4": "desktop_mount",
+  "skill_layer": "channel_market",
+  "channels": [
+    "amazon",
+    "shopify_dtc",
+    "tiktok_shop"
+  ],
+  "markets": [
+    "JP"
+  ],
+  "category": "general",
+  "fixture_ref": "SYN0000101",
+  "clause_prefix": "SKL-BR-843",
+  "name_zh": "日本站点商品关联图谱轻量化推荐与冷启动排序",
+  "name_en": "Japan Marketplace Graph-Distilled Merchandising & Cold-Start Ranking",
+  "summary_zh": "适配日本市场重细节说明、小包装多规格及高复购审美特征，通过商品属性关联网络优化跨品搭配推荐与新品冷启动曝光，并复核日站标题与包装尺寸红线。",
+  "summary_en": "Read-only product relation graph merchandising and cold-start recommendation review tailored for Japan marketplaces, paired with Japan listing threshold checks.",
+  "graph": {
+    "l2_zh": "站内搜索与商品页转化",
+    "l2_en": "Marketplace Search & Listing Conversion",
+    "l3_zh": "日本站图谱关联推荐与冷启动",
+    "l3_en": "Japan Graph Merchandising Ranking",
+    "l4_zh": "日本站点商品关联图谱轻量化推荐与冷启动排序",
+    "l4_en": "Japan Marketplace Graph-Distilled Merchandising & Cold-Start Ranking"
+  },
+  "not_done_zh": "仅提供只读诊断与方案建议，不直接修改店铺、广告、ERP 或支付后台配置，缺失关键数据时返回待补数结论。",
+  "not_done_en": "Read-only assessment only; does not modify storefront, advertising, ERP, or settlement settings directly, and halts on missing required inputs.",
+  "delivery": {
+    "seat_id": "AGT-022",
+    "duty_slot_ids": [],
+    "knowledge_evidence_tier": "K2",
+    "half_life_days": 180,
+    "required_calculators": [
+      "listing_compliance_threshold"
+    ]
+  },
+  "_internal_trace_meta": {
+    "store_id": "ST-843",
+    "ssl_id": "SSL-843",
+    "wp_id": "WP-ST-843",
+    "soul_capability_ids": [
+      "D06-01",
+      "D06-05",
+      "D06-06"
+    ],
+    "batch": "wave_b6_s4",
+    "blueprint_id": "B1B-843",
+    "wave": "wave_b6",
+    "sub_batch": "wave_b6_s4",
+    "source_origin": "raw_ore_vein2",
+    "jtbd_ids": [
+      "W-1.3-01"
+    ],
+    "value_stream_ids": [
+      "CVS-02",
+      "CVS-03"
+    ],
+    "orchestrated_seat_ids": []
+  }
+}

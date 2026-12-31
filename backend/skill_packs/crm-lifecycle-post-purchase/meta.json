@@ -1,0 +1,72 @@
+{
+  "slug": "crm-lifecycle-post-purchase",
+  "asset_kind": "skill",
+  "pinned_version": "1.0.0",
+  "capability_standard_version": "1.2.0",
+  "engine_interface_version": "skill-cv-v1",
+  "sanbao_bucket": "扩展",
+  "permission_tier": "read_only",
+  "automation_slot": false,
+  "billing_mode": "included_with_workspace",
+  "unit_price_credits": 0,
+  "min_plan_tier": "pro_plus",
+  "static_supply_state": "preparing",
+  "biz_domain_id": 1,
+  "problem_family": "lifecycle_crm_retention",
+  "interface_l4": "desktop_mount",
+  "skill_layer": "category",
+  "channels": [
+    "shopify_dtc",
+    "amazon",
+    "tiktok_shop"
+  ],
+  "markets": "*",
+  "category": "beauty_personal_care",
+  "fixture_ref": "SYN0000101",
+  "clause_prefix": "SKL-BR-852",
+  "name_zh": "美妆个护购后邮件触达节拍调优与动态序列复购激活",
+  "name_en": "Beauty Post-Purchase Email Cadence & Adaptive Sequence Optimization",
+  "summary_zh": "围绕美妆签收后开箱教学、空瓶提醒与套装连带构建多波次邮件触达策略，依据退订率与打开反馈动态调优发信间隔，确保发券复购始终高于毛利保本线。",
+  "summary_en": "Read-only post-purchase email lifecycle sequencing and cadence optimization for beauty consumables, balancing unsubscribes, replenishment timing, and margin floors.",
+  "graph": {
+    "l2_zh": "老客留存与复购运营",
+    "l2_en": "Lifecycle CRM & Retention",
+    "l3_zh": "美妆购后邮件序列与复购激活",
+    "l3_en": "Beauty Post-Purchase Email Cadence",
+    "l4_zh": "美妆个护购后邮件触达节拍调优与动态序列复购激活",
+    "l4_en": "Beauty Post-Purchase Email Cadence & Adaptive Sequence Optimization"
+  },
+  "not_done_zh": "仅提供只读诊断与方案建议，不直接修改店铺、广告、ERP 或支付后台配置，缺失关键数据时返回待补数结论。",
+  "not_done_en": "Read-only assessment only; does not modify storefront, advertising, ERP, or settlement settings directly, and halts on missing required inputs.",
+  "delivery": {
+    "seat_id": "AGT-034",
+    "duty_slot_ids": [],
+    "knowledge_evidence_tier": "K2",
+    "half_life_days": 180,
+    "required_calculators": [
+      "gross_margin_breakeven_roas"
+    ]
+  },
+  "_internal_trace_meta": {
+    "store_id": "ST-852",
+    "ssl_id": "SSL-852",
+    "wp_id": "WP-ST-852",
+    "soul_capability_ids": [
+      "D01-05",
+      "D04-02",
+      "D09-06"
+    ],
+    "batch": "wave_b6_s4",
+    "blueprint_id": "B1B-852",
+    "wave": "wave_b6",
+    "sub_batch": "wave_b6_s4",
+    "source_origin": "raw_ore_vein2",
+    "jtbd_ids": [
+      "W-9.4-01"
+    ],
+    "value_stream_ids": [
+      "BVS-05"
+    ],
+    "orchestrated_seat_ids": []
+  }
+}

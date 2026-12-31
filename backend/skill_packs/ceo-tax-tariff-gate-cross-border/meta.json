@@ -1,0 +1,79 @@
+{
+  "slug": "ceo-tax-tariff-gate-cross-border",
+  "asset_kind": "skill",
+  "pinned_version": "1.0.0",
+  "capability_standard_version": "1.2.0",
+  "engine_interface_version": "skill-cv-v1",
+  "sanbao_bucket": "扩展",
+  "permission_tier": "read_only",
+  "automation_slot": false,
+  "billing_mode": "included_with_workspace",
+  "unit_price_credits": 0,
+  "min_plan_tier": "ultra",
+  "static_supply_state": "preparing",
+  "biz_domain_id": 7,
+  "problem_family": "executive_strategy",
+  "interface_l4": "desktop_mount",
+  "skill_layer": "category",
+  "channels": [
+    "amazon",
+    "shopify_dtc",
+    "tiktok_shop"
+  ],
+  "markets": [
+    "DE",
+    "FR",
+    "IT",
+    "ES"
+  ],
+  "category": "3c_electronics",
+  "fixture_ref": "SYN0000101",
+  "clause_prefix": "SKL-BR-835",
+  "name_zh": "德法意西3C消费电子关税归类与电子发票合规核查",
+  "name_en": "DE/FR/IT/ES Electronics Tariff Classification & E-Invoicing Check",
+  "summary_zh": "针对消费电子品类销往德法意西四国的海关编码归类、附加关税风险与跨境电子发票结构校验，结合商品规格合规边界输出只读放行核查清单。",
+  "summary_en": "Read-only customs tariff classification and cross-border e-invoicing schema verification for consumer electronics sold across Germany, France, Italy, and Spain.",
+  "graph": {
+    "l2_zh": "法务合同与知识产权保护",
+    "l2_en": "Legal & IP Brand Protection",
+    "l3_zh": "德法意西关税归类与电票核查",
+    "l3_en": "DE/FR/IT/ES Tariff & E-Invoicing",
+    "l4_zh": "德法意西3C消费电子关税归类与电子发票合规核查",
+    "l4_en": "DE/FR/IT/ES Electronics Tariff Classification & E-Invoicing Check"
+  },
+  "not_done_zh": "仅提供只读诊断与方案建议，不直接修改店铺、广告、ERP 或支付后台配置，缺失关键数据时返回待补数结论。",
+  "not_done_en": "Read-only assessment only; does not modify storefront, advertising, ERP, or settlement settings directly, and halts on missing required inputs.",
+  "delivery": {
+    "seat_id": "AGT-043",
+    "duty_slot_ids": [],
+    "knowledge_evidence_tier": "K2",
+    "half_life_days": 180,
+    "required_calculators": [
+      "listing_compliance_threshold"
+    ]
+  },
+  "_internal_trace_meta": {
+    "store_id": "ST-835",
+    "ssl_id": "SSL-835",
+    "wp_id": "WP-ST-835",
+    "soul_capability_ids": [
+      "D07-08",
+      "D07-05",
+      "D08-03",
+      "D01-07"
+    ],
+    "batch": "wave_b6_s4",
+    "blueprint_id": "B1B-835",
+    "wave": "wave_b6",
+    "sub_batch": "wave_b6_s4",
+    "source_origin": "raw_ore_vein2",
+    "jtbd_ids": [
+      "W-SH2-01"
+    ],
+    "value_stream_ids": [
+      "BVS-04",
+      "BVS-07"
+    ],
+    "orchestrated_seat_ids": []
+  }
+}

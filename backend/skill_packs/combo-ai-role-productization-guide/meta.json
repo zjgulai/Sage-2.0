@@ -1,0 +1,75 @@
+{
+  "slug": "combo-ai-role-productization-guide",
+  "asset_kind": "skill",
+  "pinned_version": "1.0.0",
+  "capability_standard_version": "1.2.0",
+  "engine_interface_version": "skill-cv-v1",
+  "sanbao_bucket": "扩展",
+  "permission_tier": "read_only",
+  "automation_slot": false,
+  "billing_mode": "included_with_workspace",
+  "unit_price_credits": 0,
+  "min_plan_tier": "ultra",
+  "static_supply_state": "preparing",
+  "biz_domain_id": 4,
+  "problem_family": "org_capability_planning",
+  "interface_l4": "desktop_mount",
+  "skill_layer": "composite",
+  "channels": [
+    "cross_channel"
+  ],
+  "markets": "*",
+  "category": "general",
+  "fixture_ref": "SYN0000101",
+  "clause_prefix": "SKL-BR-762",
+  "name_zh": "高频岗位提效与 AI 助手职责蓝图",
+  "name_en": "Playbook: AI Role Productization Guide",
+  "summary_zh": "面向跨境电商运营团队，统筹重复工时盘点、人机分工边界契约、试运行准确率核验与渐进式职责爬坡规划，稳妥推进高频岗位协同提效。",
+  "summary_en": "Read-only cross-border operational review for Playbook: AI Role Productization Guide, enforcing evidence verification, deterministic calculation boundaries, and actionable next steps.",
+  "graph": {
+    "l2_zh": "组织能力与岗位治理",
+    "l2_en": "Org Capability & Role Readiness",
+    "l3_zh": "高频岗位提效与职责蓝图",
+    "l3_en": "Playbook: AI Role Productization",
+    "l4_zh": "高频岗位提效与 AI 助手职责蓝图",
+    "l4_en": "Playbook: AI Role Productization Guide"
+  },
+  "not_done_zh": "仅提供只读诊断与方案建议，不直接修改店铺、广告、ERP 或支付后台配置，缺失关键数据时返回待补数结论。",
+  "not_done_en": "Read-only assessment only; does not modify storefront, advertising, ERP, or settlement settings directly, and halts on missing required inputs.",
+  "delivery": {
+    "seat_id": "AGT-004",
+    "duty_slot_ids": [],
+    "knowledge_evidence_tier": "K2",
+    "half_life_days": 180,
+    "required_calculators": []
+  },
+  "_internal_trace_meta": {
+    "store_id": "ST-762",
+    "ssl_id": "SSL-762",
+    "wp_id": "WP-ST-762",
+    "soul_capability_ids": [
+      "D04-03",
+      "D05-06",
+      "D05-11"
+    ],
+    "batch": "wave_b6_s1",
+    "blueprint_id": "B1B-762",
+    "wave": "wave_b6",
+    "sub_batch": "wave_b6_s1",
+    "source_origin": "raw_ore_vein3",
+    "jtbd_ids": [
+      "W-1.3-04",
+      "W-1.3-05"
+    ],
+    "value_stream_ids": [
+      "CVS-01"
+    ],
+    "orchestrated_seat_ids": [
+      "AGT-004",
+      "AGT-016",
+      "AGT-003",
+      "AGT-032",
+      "AGT-005"
+    ]
+  }
+}
