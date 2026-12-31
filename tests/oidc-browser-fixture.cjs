@@ -62,8 +62,15 @@ function oidcFixture(base, input) {
     });
   }
   async function assertEntry(page) {
-    await page.locator('#auth-oidc-note').filter({hasText: '旧登录入口已关闭'}).waitFor();
+    await page.locator('#auth-oidc').waitFor({state: 'visible'});
     assert.equal(await page.locator('#auth-oidc').isEnabled(), true);
+    assert.equal(await page.locator('#auth-oidc-register').isVisible(), true);
+    assert.equal(await page.locator('#auth-oidc-register').isEnabled(), true);
+    assert.equal(await page.locator('#auth-oidc-subtitle').isVisible(), true);
+    assert.equal((await page.locator('#auth-oidc-note').textContent()).trim(), '');
+    const bodyText = await page.locator('body').innerText();
+    assert.equal(bodyText.includes('旧登录入口已关闭'), false, 'Old legacy-closed banner must be removed');
+    assert.equal(bodyText.includes('Legacy sign-in is closed'), false, 'Old English legacy-closed banner must be removed');
     for (const selector of ['#auth-form', '#auth-contact', '#auth-password', '#auth-verify', '#auth-captcha']) {
       assert.equal(await page.locator(selector).isVisible(), false, 'Legacy entry must remain hidden: '+selector);
     }

@@ -1253,7 +1253,11 @@ class IdentityProvisioningEpoch14ContractTests(TestCase):
                 REMOTE_ADDR=f'10.99.0.{idx + 1}',
             )
             self.assertEqual(res.status_code, 403, res.content)
-            self.assertEqual(res.json(), {'state': 'refused', 'code': 'desktop-account-not-linked'})
+            self.assertEqual(res.json(), {
+                'state': 'refused',
+                'code': 'desktop-account-not-linked',
+                'activation_url': desktop_auth.DESKTOP_ACTIVATION_URL,
+            })
 
     def test_verified_email_with_auxiliary_phone_provisions_and_account_deleted_tombstone(self):
         valid_by_id = {item['id']: item['record'] for item in self.fixtures['valid_cases']}

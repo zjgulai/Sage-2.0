@@ -150,7 +150,7 @@ class OidcBrowserFixture:
         self.case.assertTrue(all(len(value) == 1 for value in values.values()))
         query = {key: value[0] for key, value in values.items()}
         self.case.assertEqual(set(query), {'client_id', 'response_type', 'redirect_uri', 'scope',
-            'state', 'nonce', 'code_challenge', 'code_challenge_method'})
+            'state', 'nonce', 'code_challenge', 'code_challenge_method', 'first_screen'})
         self.case.assertEqual(query['client_id'], CLIENT_ID)
         self.case.assertEqual(query['redirect_uri'], self.redirect)
         self.case.assertEqual(query['response_type'], 'code')
@@ -164,6 +164,7 @@ class OidcBrowserFixture:
         self.case.assertEqual(len(matching), 1, 'Authorization must come from a real saved RP session')
         flow = matching[0]
         self.case.assertEqual(flow['nonce_digest'], digest(query['nonce']))
+        self.case.assertEqual(query['first_screen'], 'register' if flow.get('intent') == 'register' else 'sign_in')
         self.case.assertIn(event['outcome'], ('success', 'bad_nonce'))
         self.authorizations.append(query)
         code = secrets.token_urlsafe(32)

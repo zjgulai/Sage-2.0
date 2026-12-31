@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import test from 'node:test';
 
 import {
@@ -24,7 +25,10 @@ import {
   validateUploadFileSize,
 } from '../src/lib/runtime-console-engine.ts';
 import { mapQuoteEnvelope } from '../src/lib/store-run-mappers.ts';
-import { DEVICE_CONSOLE_MESSAGES } from '../src/locales/device-console.messages.ts';
+import {
+  buildDeviceAuthLoginHref,
+  DEVICE_CONSOLE_MESSAGES,
+} from '../src/locales/device-console.messages.ts';
 import { TRIAL_REMOTE_MESSAGES } from '../src/locales/trial-remote.messages.ts';
 import {
   resetRuntimeConsoleStoreForTest,
@@ -806,5 +810,91 @@ test('5. Quote detail restores nested run_id/processed/decision and tracks run s
       .getState()
       .runs.find((r) => r.runNumber === 'R2026122301')?.state,
     'running',
+  );
+});
+
+test('6. Device auth unauthenticated login CTA preserves bilingual user_code return target and obeys source guardrails', () => {
+  const zhWithCode = buildDeviceAuthLoginHref('zh', 'HKQT-7342');
+  assert.equal(
+    zhWithCode,
+    '/pages/auth.html?return=%2Fstore%2Fdevice%2F%3Fuser_code%3DHKQT-7342',
+  );
+  const zhUrl = new URL(zhWithCode, 'https://sagegogo.com');
+  assert.equal(zhUrl.pathname, '/pages/auth.html');
+  assert.equal(
+    zhUrl.searchParams.get('return'),
+    '/store/device/?user_code=HKQT-7342',
+  );
+
+  const enWithTrimmedCode = buildDeviceAuthLoginHref('en', '  HKQT-7342  ');
+  assert.equal(
+    enWithTrimmedCode,
+    '/pages/auth-en.html?return=%2Fstore%2Fen%2Fdevice%2F%3Fuser_code%3DHKQT-7342',
+  );
+  const enUrl = new URL(enWithTrimmedCode, 'https://sagegogo.com');
+  assert.equal(enUrl.pathname, '/pages/auth-en.html');
+  assert.equal(
+    enUrl.searchParams.get('return'),
+    '/store/en/device/?user_code=HKQT-7342',
+  );
+
+  assert.equal(
+    buildDeviceAuthLoginHref('zh', '   '),
+    '/pages/auth.html?return=%2Fstore%2Fdevice%2F',
+  );
+  assert.equal(
+    buildDeviceAuthLoginHref('en', ''),
+    '/pages/auth-en.html?return=%2Fstore%2Fen%2Fdevice%2F',
+  );
+
+  const encodedSpecial = buildDeviceAuthLoginHref('zh', 'HKQT 7342&x=1');
+  const specialReturn = new URL(encodedSpecial, 'https://sagegogo.com').searchParams.get(
+    'return',
+  );
+  assert.ok(specialReturn);
+  const nestedReturnUrl = new URL(specialReturn, 'https://sagegogo.com');
+  assert.equal(nestedReturnUrl.pathname, '/store/device/');
+  assert.equal(nestedReturnUrl.searchParams.get('user_code'), 'HKQT 7342&x=1');
+  assert.equal(nestedReturnUrl.searchParams.get('x'), null);
+
+  assert.equal(
+    DEVICE_CONSOLE_MESSAGES.zh.device.verifyStep.signInToAuthorizeBtn,
+    '登录后完成设备授权',
+  );
+  assert.equal(
+    DEVICE_CONSOLE_MESSAGES.zh.device.verifyStep.signInRequiredHint,
+    '当前尚未登录 Sage 账号。点击下方按钮完成登录后将自动返回本页并保留当前设备码。',
+  );
+  assert.equal(
+    DEVICE_CONSOLE_MESSAGES.en.device.verifyStep.signInToAuthorizeBtn,
+    'Sign in to authorize device',
+  );
+  assert.equal(
+    DEVICE_CONSOLE_MESSAGES.en.device.verifyStep.signInRequiredHint,
+    'Sign in to your Sage account first. You will be returned here automatically with your device code preserved.',
+  );
+
+  const deviceViewSrc = readFileSync(
+    new URL('../src/components/device/DeviceAuthView.tsx', import.meta.url),
+    'utf8',
+  );
+  const lineCount = deviceViewSrc.split('\n').length;
+  assert.ok(
+    lineCount < 850,
+    `DeviceAuthView.tsx must remain < 850 lines (got ${lineCount})`,
+  );
+  assert.ok(
+    lineCount < 750,
+    `DeviceAuthView.tsx must remain < 750 lines (got ${lineCount})`,
+  );
+  assert.equal(deviceViewSrc.includes('useSessionAccountStore'), true);
+  assert.equal(deviceViewSrc.includes('buildDeviceAuthLoginHref'), true);
+  assert.equal(deviceViewSrc.includes('signInRequiredHint'), true);
+  assert.equal(deviceViewSrc.includes('signInToAuthorizeBtn'), true);
+  assert.equal(
+    /linear-gradient|radial-gradient|conic-gradient|bg-gradient-to-/.test(
+      deviceViewSrc,
+    ),
+    false,
   );
 });

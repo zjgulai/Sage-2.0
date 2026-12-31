@@ -5,12 +5,18 @@ import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { localizeHref, pickLocale, type Locale } from '@/lib/i18n';
 import { MANDATORY_DEVICE_SECURITY_GUARDRAIL } from '@/lib/runtime-console-engine';
-import { DEVICE_CONSOLE_MESSAGES } from '@/locales/device-console.messages';
+import {
+  buildDeviceAuthLoginHref,
+  DEVICE_CONSOLE_MESSAGES,
+} from '@/locales/device-console.messages';
 import { useRuntimeConsoleStore } from '@/stores/useRuntimeConsoleStore';
+import { useSessionAccountStore } from '@/stores/useSessionAccountStore';
 import { McpDeveloperDocsPanel } from '@/components/device/McpDeveloperDocsPanel';
 import { ConsoleSubNav } from '@/components/shell/SubNavBars';
 import { Numeric } from '@/components/ui/Numeric';
 import { HairlineCard, StatusBadge } from '@/components/ui/Primitives';
+
+export { buildDeviceAuthLoginHref };
 
 function DeviceCodeQuerySync({
   onCode,
@@ -68,6 +74,7 @@ export function DeviceAuthView({
   readonly locale: Locale;
 }): React.JSX.Element {
   const dict = pickLocale(DEVICE_CONSOLE_MESSAGES, locale).device;
+  const authenticated = useSessionAccountStore((s) => s.authenticated);
 
   const deviceStep = useRuntimeConsoleStore((s) => s.deviceStep);
   const deviceUserCode = useRuntimeConsoleStore((s) => s.deviceUserCode);
@@ -132,9 +139,16 @@ export function DeviceAuthView({
           deviceErrorStatus ? ` (${deviceErrorStatus})` : ''
         }`
       : null;
+  const loginHref = buildDeviceAuthLoginHref(locale, deviceUserCode);
 
   async function handleVerifyCodeSubmit(e: React.FormEvent): Promise<void> {
     e.preventDefault();
+    if (!authenticated) {
+      if (typeof window !== 'undefined') {
+        window.location.assign(loginHref);
+      }
+      return;
+    }
     await submitVerifyDeviceCode();
   }
 
@@ -246,22 +260,41 @@ export function DeviceAuthView({
               )}
             </div>
 
-            <div className="flex flex-wrap items-center gap-3">
-              <button
-                type="submit"
-                disabled={deviceLoading}
-                className="min-h-[44px] rounded-full bg-primary px-6 text-xs font-medium text-on-primary hover:bg-primary-hover disabled:opacity-50 sm:text-sm"
+            {!authenticated ? (
+              <div
+                data-device-auth-signin-prompt="true"
+                className="space-y-3 rounded-md border border-border bg-surface-tint p-4"
               >
-                {dict.verifyStep.submitBtn}
-              </button>
-              <button
-                type="button"
-                onClick={markDeviceCodeExpired}
-                className="min-h-[44px] rounded-full border border-border bg-surface px-4 text-xs font-medium text-on-surface-muted hover:text-on-surface"
-              >
-                {dict.verifyStep.simulateExpiredBtn}
-              </button>
-            </div>
+                <p className="text-xs leading-relaxed text-on-surface sm:text-sm">
+                  {dict.verifyStep.signInRequiredHint}
+                </p>
+                <div className="flex flex-wrap items-center gap-3">
+                  <a
+                    href={loginHref}
+                    className="inline-flex min-h-[44px] items-center justify-center rounded-full bg-primary px-6 text-xs font-medium text-on-primary hover:bg-primary-hover sm:text-sm"
+                  >
+                    {dict.verifyStep.signInToAuthorizeBtn}
+                  </a>
+                </div>
+              </div>
+            ) : (
+              <div className="flex flex-wrap items-center gap-3">
+                <button
+                  type="submit"
+                  disabled={deviceLoading}
+                  className="min-h-[44px] rounded-full bg-primary px-6 text-xs font-medium text-on-primary hover:bg-primary-hover disabled:opacity-50 sm:text-sm"
+                >
+                  {dict.verifyStep.submitBtn}
+                </button>
+                <button
+                  type="button"
+                  onClick={markDeviceCodeExpired}
+                  className="min-h-[44px] rounded-full border border-border bg-surface px-4 text-xs font-medium text-on-surface-muted hover:text-on-surface"
+                >
+                  {dict.verifyStep.simulateExpiredBtn}
+                </button>
+              </div>
+            )}
           </form>
         )}
 

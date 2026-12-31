@@ -86,4 +86,25 @@ assert.equal(redirectEn('/pages/store-industrial-content-audit.html'),'/pages/st
 assert.equal(redirectEn('/pages/store-viral-video-replication.html'),'/pages/store-viral-video-replication-en.html');
 assert.equal(redirectEn('/store/en/detail/content-review/'),'/store/en/detail/content-review/');
 assert.equal(redirectEn('https://evil.invalid/store/'),'../index-en.html');
+assert.equal(redirect('/pages/auth.html?desktop_activated=1'),'/pages/auth.html?desktop_activated=1','Allow exact desktop activation return');
+assert.equal(redirect('/pages/auth-en.html?desktop_activated=1'),'/pages/auth.html?desktop_activated=1','Normalize language suffix on desktop activation return');
+assert.equal(redirectEn('/pages/auth.html?desktop_activated=1'),'/pages/auth-en.html?desktop_activated=1','Normalize English language suffix on desktop activation return');
+assert.equal(redirectEn('/pages/auth-en.html?desktop_activated=1'),'/pages/auth-en.html?desktop_activated=1','Allow English desktop activation return');
+for(const value of ['/pages/auth.html','/pages/auth-en.html','/pages/auth.html?mode=register','/pages/auth.html?desktop_activated=1&extra=1','/pages/auth.html?desktop_activated=1#top','/pages/auth.html?desktop_activated=2','/pages/../pages/auth.html?desktop_activated=1']){
+ assert.equal(redirect(value),'../index.html','Reject non-exact auth return '+value);
+ assert.equal(redirectEn(value),'../index-en.html','Reject non-exact English auth return '+value);
+}
+assert.ok(auth.includes("params.get('return')||params.get('next')"),'Auth destination honors ?return= first and ?next= fallback');
+assert.ok(auth.includes("desktop_activated")&&auth.includes("if(desktopActivated){form.hidden=true;"),'Authenticated ?desktop_activated=1 stays on page instead of redirecting away');
+const authOidc=read('src/pages/auth-oidc.js');
+assert.ok(!authOidc.includes('旧登录入口已关闭')&&!authOidc.includes('Legacy sign-in is closed'),'Old legacy-closed banner copy must not remain in auth-oidc.js');
+assert.ok(!auth.includes('旧登录入口已关闭')&&!auth.includes('Legacy sign-in is closed'),'Old legacy-closed banner copy must not remain in auth.js');
+assert.ok(!authOidc.includes('localStorage')&&!authOidc.includes('sessionStorage'),'auth-oidc.js keeps zero browser credential storage');
+assert.ok(authOidc.includes("params.get('return') ||")&&authOidc.includes("params.get('next') ||"),'OIDC return_to honors ?return= priority and ?next= fallback');
+assert.ok(authOidc.includes("location.pathname + '?desktop_activated=1'"),'Unauthenticated ?desktop_activated=1 falls back to itself after sign-in');
+for(const token of ['auth-oidc-subtitle','auth-oidc-register','auth-desktop-activated','使用 Sage 账号登录','免费注册新账号','Sign in with Sage','Create a free account','云端账号已激活 · 请切回 Sage 桌面端继续使用','Cloud account activated · Switch back to the Sage desktop app to continue',"start('sign_in')","start('register')"]){
+ assert.ok(authOidc.includes(token),'auth-oidc.js requires '+token);
+}
+const authCss=read('src/pages/auth.css');
+assert.ok(!/(?:linear|radial|conic)-gradient\s*\(/i.test(authCss),'auth.css stays flat with zero gradients');
 console.log('Website account source contracts passed');

@@ -159,6 +159,39 @@ class OidcStartTests(OidcFixture):
         self.assertIn('state_digest', flow)
         self.assertIn('nonce_digest', flow)
         self.assertEqual(flow['return_to'], '/pages/pricing.html')
+        self.assertEqual(query['first_screen'], 'sign_in')
+
+    def test_start_forwards_first_screen_for_sign_in_login_and_register(self):
+        cases = [
+            ({'intent': 'sign_in'}, 'sign_in', 'sign_in'),
+            ({'intent': 'login'}, 'login', 'sign_in'),
+            ({'intent': 'register'}, 'register', 'register'),
+            ({}, 'sign_in', 'sign_in'),
+        ]
+        for extra, expected_intent, expected_screen in cases:
+            with self.subTest(extra=extra):
+                body = {
+                    'return_to': '/pages/auth.html?desktop_activated=1',
+                    'language': 'zh',
+                    'agreement_acceptance': AUTH_FIXTURE['AUTH_REGISTRATION_TERMS_VERSION'],
+                }
+                body.update(extra)
+                response = self.client.post(
+                    '/api/auth/oidc/start',
+                    json.dumps(body),
+                    content_type='application/json',
+                    HTTP_X_CSRFTOKEN=self.csrf,
+                )
+                self.assertEqual(response.status_code, 201, response.content)
+                query = {key: values[0] for key, values in parse_qs(
+                    urlsplit(response.json()['authorization_url']).query).items()}
+                self.assertEqual(query['first_screen'], expected_screen)
+                flow = self.client.session['oidc_flow']
+                self.assertEqual(flow['intent'], expected_intent)
+                self.assertEqual(flow['return_to'], '/pages/auth.html?desktop_activated=1')
+        bad = self.start(intent='unknown')
+        self.assertEqual(bad.status_code, 400)
+        self.assertEqual(bad.json()['error']['code'], 'INVALID_REQUEST')
 
     def test_register_rejects_unapproved_agreement(self):
         response = self.start(intent='register', agreement_acceptance='attacker-version')

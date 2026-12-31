@@ -515,7 +515,7 @@ def audit_live_store_vhost(image, base_tmp):
     try:
         ctx = ssl.create_default_context(cafile=str(cert_path))
 
-        def sreq(path):
+        def sreq(path, method='GET', headers=None):
             for _ in range(50):
                 try:
                     conn = http.client.HTTPSConnection('127.0.0.1', port, timeout=5, context=ctx)
@@ -523,10 +523,13 @@ def audit_live_store_vhost(image, base_tmp):
                         socket.create_connection(('127.0.0.1', port), 5),
                         server_hostname='store.sagegogo.com',
                     )
-                    conn.request('GET', path, headers={'Host': 'store.sagegogo.com'})
+                    req_hdrs = {'Host': 'store.sagegogo.com'}
+                    if headers:
+                        req_hdrs.update(headers)
+                    conn.request(method, path, headers=req_hdrs)
                     resp = conn.getresponse()
                     body = resp.read()
-                    hdrs = parse_unique_headers(resp.getheaders(), f'store:{path}')
+                    hdrs = parse_unique_headers(resp.getheaders(), f'store:{method}:{path}')
                     conn.close()
                     return resp.status, hdrs, body
                 except (ConnectionRefusedError, ssl.SSLError, OSError):
@@ -539,21 +542,94 @@ def audit_live_store_vhost(image, base_tmp):
             'referrer-policy': 'strict-origin-when-cross-origin',
             'x-robots-tag': 'noindex, nofollow, noarchive',
         }
+        checks = 0
         st, hdr, body = sreq('/.well-known/oauth-protected-resource/mcp/v1')
         assert st == 200 and b'https://store.sagegogo.com/mcp/v1' in body
         assert hdr.get('cache-control') == 'no-cache'
         assert 'max-age=31536000' in hdr.get('strict-transport-security', '')
         for k, v in expected_sec.items():
             assert hdr.get(k) == v, f'store well-known {k}: expected {v!r}, got {hdr.get(k)!r}'
+        checks += 1
         for path, loc in (('/', 'https://sagegogo.com/store/'), ('/pages/pricing.html', 'https://sagegogo.com/pages/pricing.html')):
             st, hdr, _ = sreq(path)
             assert st == 301 and hdr.get('location') == loc, f'store {path}: {st} {hdr}'
             assert 'max-age=31536000' in hdr.get('strict-transport-security', '')
             for k, v in expected_sec.items():
                 assert hdr.get(k) == v, f'store {path} {k}: expected {v!r}, got {hdr.get(k)!r}'
+            checks += 1
+
+        # POST trailing-slash normalization on OAuth device/token endpoints (308 preserves POST)
+        for path, loc in (
+            ('/oauth/device/', 'https://store.sagegogo.com/oauth/device'),
+            ('/oauth/token/', 'https://store.sagegogo.com/oauth/token'),
+        ):
+            st, hdr, _ = sreq(path, method='POST')
+            assert st == 308 and hdr.get('location') == loc, f'store POST {path}: {st} {hdr}'
+            assert 'max-age=31536000' in hdr.get('strict-transport-security', '')
+            for k, v in expected_sec.items():
+                assert hdr.get(k) == v, f'store POST {path} {k}: expected {v!r}, got {hdr.get(k)!r}'
+            checks += 1
+
+        # OPTIONS preflight on /mcp/v1 & /oauth/*: whitelisted origin -> 204 + ACAO;
+        # no origin -> 204 without CORS headers; foreign origin -> 403 + zero access-control-allow-*
+        for path in ('/mcp/v1', '/oauth/device', '/oauth/token'):
+            for raw_origin, canonical in (
+                ('https://store.sagegogo.com', 'https://store.sagegogo.com'),
+                ('https://sagegogo.com', 'https://sagegogo.com'),
+                ('https://store.sagegogo.com/', 'https://store.sagegogo.com'),
+            ):
+                st, hdr, _ = sreq(path, method='OPTIONS', headers={'Origin': raw_origin})
+                assert st == 204, f'store OPTIONS {path} origin={raw_origin}: expected 204, got {st}'
+                assert hdr.get('access-control-allow-origin') == canonical, f'store OPTIONS {path} ACAO: {hdr}'
+                assert hdr.get('access-control-allow-methods') == 'GET, POST, OPTIONS'
+                assert 'Authorization' in hdr.get('access-control-allow-headers', '')
+                assert hdr.get('access-control-max-age') == '86400'
+                assert hdr.get('cache-control') == 'no-store'
+                assert hdr.get('vary') == 'Origin'
+                assert 'max-age=31536000' in hdr.get('strict-transport-security', '')
+                for k, v in expected_sec.items():
+                    assert hdr.get(k) == v, f'store OPTIONS {path} {k}: expected {v!r}, got {hdr.get(k)!r}'
+                checks += 1
+
+            st, hdr, _ = sreq(path, method='OPTIONS')
+            assert st == 204, f'store OPTIONS {path} no-origin: expected 204, got {st}'
+            assert not any(k.startswith('access-control-allow-') for k in hdr), f'no-origin leaked CORS: {hdr}'
+            assert 'access-control-max-age' not in hdr, f'no-origin leaked Max-Age: {hdr}'
+            assert hdr.get('cache-control') == 'no-store'
+            assert hdr.get('vary') == 'Origin'
+            assert 'max-age=31536000' in hdr.get('strict-transport-security', '')
+            for k, v in expected_sec.items():
+                assert hdr.get(k) == v, f'store OPTIONS {path} no-origin {k}: expected {v!r}, got {hdr.get(k)!r}'
+            checks += 1
+
+            for foreign in (
+                'https://evil.example',
+                'http://store.sagegogo.com',
+                'https://store.sagegogo.com.evil.example',
+                'null',
+            ):
+                st, hdr, body = sreq(path, method='OPTIONS', headers={'Origin': foreign})
+                assert st == 403, f'store OPTIONS {path} foreign={foreign}: expected 403, got {st}'
+                assert hdr.get('content-type', '').startswith('application/json'), (
+                    f'store OPTIONS {path} foreign content-type: {hdr}'
+                )
+                assert json.loads(body.decode('utf-8')) == {
+                    'error': 'invalid_request',
+                    'error_description': 'Request rejected.',
+                }, f'store OPTIONS {path} foreign body: {body!r}'
+                assert not any(k.startswith('access-control-allow-') for k in hdr), (
+                    f'store OPTIONS {path} foreign={foreign} leaked CORS headers: {hdr}'
+                )
+                assert 'access-control-max-age' not in hdr
+                assert hdr.get('cache-control') == 'no-store'
+                assert hdr.get('vary') == 'Origin'
+                assert 'max-age=31536000' in hdr.get('strict-transport-security', '')
+                for k, v in expected_sec.items():
+                    assert hdr.get(k) == v, f'store OPTIONS {path} foreign {k}: expected {v!r}, got {hdr.get(k)!r}'
+                checks += 1
     finally:
         subprocess.run(['docker', 'rm', '-f', name], capture_output=True)
-    return 3
+    return checks
 
 
 def audit_live_web_container(image, *, mount_dist=False):

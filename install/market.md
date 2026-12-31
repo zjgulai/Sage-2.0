@@ -37,7 +37,7 @@ description: 接入 Sage Store 的按结果计费出海工作流（工业级内�
    client_name=Codex
    ```
 
-   返回 `device_code`、`user_code`（例如 `HKQT-7342`）、`verification_uri_complete`、`expires_in`（900 秒）和 `interval`（5 秒）。
+   返回 `device_code`、`user_code`（例如 `HKQT-7342`）、`verification_uri_complete`（例如 `https://sagegogo.com/store/device/?user_code=HKQT-7342`，携带标准 `user_code` 参数，网页登录往返后自动保留预填）、`expires_in`（900 秒）和 `interval`（5 秒）。
 
 2. 把 `verification_uri_complete` 链接和 `user_code` 告诉用户：请用户在浏览器打开链接，登录 Sage，核对屏幕上的码和你给的码一致，选账户，设置这把 Key 的名称、可用工作流、月度预算、单次上限和有效期，然后确认授权。码 15 分钟内有效。只有账户所有者能确认授权。
 

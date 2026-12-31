@@ -584,8 +584,15 @@ class GoogleAuthenticationTests(GoogleFixture,TestCase):
         self.assertEqual(self.client.post('/api/auth/google/resume','{}',content_type='application/json').status_code,403)
         for bad in ('https://evil.invalid','//evil.invalid','/pages/profile.html\\x','/not-approved','/pages/profile.html?email=private',
                 '/store/../evil','/store/%2e%2e/evil','/store/%252e%252e/evil','/store/%5cevil','/store/unknown.html',
-                '/pages/store-unknown.html','javascript:alert(1)'):
+                '/pages/store-unknown.html','javascript:alert(1)',
+                '/pages/auth.html','/pages/auth-en.html','/pages/auth.html?mode=register',
+                '/pages/auth.html?desktop_activated=1&extra=1','/pages/auth.html?desktop_activated=1#frag',
+                '/pages/auth.html?desktop_activated=2','/pages/auth.html?desktop_activated=1&code=abc'):
             self.assertEqual(safe_return(bad),'/index.html', bad)
+        self.assertEqual(safe_return('/pages/auth-en.html', 'en'), '/index-en.html')
+        self.assertEqual(safe_return('/pages/auth-en.html?desktop_activated=1&x=1', 'en'), '/index-en.html')
+        self.assertEqual(safe_return('/pages/auth.html?desktop_activated=1'), '/pages/auth.html?desktop_activated=1')
+        self.assertEqual(safe_return('/pages/auth-en.html?desktop_activated=1', 'en'), '/pages/auth-en.html?desktop_activated=1')
         self.assertEqual(safe_return('/pages/pricing.html?plan=pro'),'/pages/pricing.html?plan=pro')
         for good in ('/store/','/store/en/','/store/detail/content-review/','/store/en/detail/content-review/?x=1#top',
                 '/store/console/review/','/store/run/','/store/device/','/store/confirm/',

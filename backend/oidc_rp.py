@@ -405,8 +405,8 @@ def start(request):
     language = data.get('language')
     if language not in ('zh', 'en'):
         return error(request, 'INVALID_REQUEST', 400)
-    intent = data.get('intent', 'login')
-    if intent not in ('login', 'register'):
+    intent = data.get('intent', 'sign_in')
+    if intent not in ('login', 'sign_in', 'register'):
         return error(request, 'INVALID_REQUEST', 400)
     raw_acceptance = data.get('agreement_acceptance')
     if raw_acceptance is None and legal_terms_published():
@@ -446,6 +446,7 @@ def start(request):
         'nonce': nonce,
         'code_challenge': challenge,
         'code_challenge_method': 'S256',
+        'first_screen': 'register' if intent == 'register' else 'sign_in',
     }
     return JsonResponse({'authorization_url': discovery['authorization_endpoint'] + '?' + urlencode(params)},
                         status=201)

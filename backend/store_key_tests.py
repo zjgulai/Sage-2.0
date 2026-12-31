@@ -4,7 +4,7 @@ import json
 import re
 from datetime import timedelta
 from pathlib import Path
-from urllib.parse import urlencode
+from urllib.parse import parse_qs, urlencode, urlsplit
 
 from django.conf import settings
 from django.contrib.auth import get_user_model
@@ -12,8 +12,10 @@ from django.test import Client, TestCase, override_settings
 from django.utils import timezone
 
 from . import store_catalog
+from .google_auth import safe_return
 from .models import (AuditEvent, BillingAccount, Membership, StoreApiKey, StoreDemandSignup,
                      StoreDeviceAuth, StoreKeyCall, StoreWorkflow)
+from .oidc_rp_tests import OIDC_FIXTURE, OidcFixture as _OidcFixture
 from .store_keys import DEVICE_GRANT, KEY_LIMIT, install_url, mcp_url, site
 
 FULL_KEY = re.compile(r'sk-sage-[0-9a-f]{4}-[a-z2-7]{32}')
@@ -252,7 +254,7 @@ class DeviceGrantTests(StoreKeyBase):
         started = self.start()
         self.assertRegex(started['user_code'], r'^[B-Z]{4}-[2-9]{4}$')
         self.assertEqual(started['verification_uri'], 'https://sagegogo.com/store/device/')
-        self.assertEqual(started['verification_uri_complete'], started['verification_uri'] + '?code=' + started['user_code'])
+        self.assertEqual(started['verification_uri_complete'], started['verification_uri'] + '?user_code=' + started['user_code'])
         self.assertEqual((started['expires_in'], started['interval']), (900, 5))
         self.assertNotIn(hashlib.sha256(started['device_code'].encode()).hexdigest(), started['device_code'])
         self.assertEqual(self.poll(started['device_code']).json()['error'], 'authorization_pending')
@@ -375,6 +377,42 @@ class DeviceGrantTests(StoreKeyBase):
         self.post(f'/api/store/keys/{first.pk}/revoke', {})
         self.assertEqual(self.mcp(tokens[0], 'ping').status_code, 401)
         self.assertEqual(self.mcp(tokens[1], 'ping').status_code, 200)
+
+    def test_safe_return_preserves_user_code_and_blocks_legacy_code(self):
+        started = self.start()
+        zh_return = '/store/device/?user_code=' + started['user_code']
+        en_return = '/store/en/device/?user_code=' + started['user_code']
+        self.assertEqual(safe_return(zh_return, 'zh'), zh_return)
+        self.assertEqual(safe_return(en_return, 'en'), en_return)
+        self.assertEqual(safe_return('/store/device/?code=' + started['user_code'], 'zh'), '/index.html')
+        self.assertEqual(safe_return('/store/en/device/?code=' + started['user_code'], 'en'), '/index-en.html')
+
+
+@override_settings(**OIDC_FIXTURE)
+class DeviceAuthOidcReturnTests(_OidcFixture):
+    def test_oidc_start_and_callback_preserve_device_user_code_return_to(self):
+        started_response = form('/oauth/device', {'client_name': 'Codex'})
+        self.assertEqual(started_response.status_code, 200, started_response.content)
+        started = started_response.json()
+        return_to = '/store/device/?user_code=' + started['user_code']
+        self.assertEqual(started['verification_uri_complete'],
+                         started['verification_uri'] + '?user_code=' + started['user_code'])
+        self.assertEqual(safe_return(return_to, 'zh'), return_to)
+        self.assertEqual(safe_return('/store/device/?code=' + started['user_code'], 'zh'), '/index.html')
+
+        start_response = self.start(language='zh', intent='login', return_to=return_to)
+        self.assertEqual(start_response.status_code, 201, start_response.content)
+        auth_url = urlsplit(start_response.json()['authorization_url'])
+        query = {key: values[0] for key, values in parse_qs(auth_url.query).items()}
+        self.assertEqual(self.client.session['oidc_flow']['return_to'], return_to)
+
+        callback_response = self.callback(query, self.claims_for(query['nonce']))
+        self.assertEqual(callback_response.status_code, 303)
+        self.assertEqual(callback_response['Location'], return_to)
+        self.assertTrue(self.client.get('/api/auth/session').json()['authenticated'])
+        lookup = self.client.get('/api/store/device', {'code': started['user_code']})
+        self.assertEqual(lookup.status_code, 200, lookup.content)
+        self.assertEqual(lookup.json()['user_code'], started['user_code'])
 
 
 class RemoteMcpTests(StoreKeyBase):

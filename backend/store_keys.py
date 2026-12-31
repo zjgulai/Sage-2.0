@@ -725,7 +725,7 @@ def device_start(request):
     page = site() + '/store/device/'
     response = JsonResponse({'device_code': device_code, 'user_code': format_code(code),
                              'verification_uri': page,
-                             'verification_uri_complete': page + '?code=' + format_code(code),
+                             'verification_uri_complete': page + '?user_code=' + format_code(code),
                              'expires_in': int(DEVICE_TTL.total_seconds()), 'interval': POLL_INTERVAL})
     response['Cache-Control'] = 'no-store'
     return response

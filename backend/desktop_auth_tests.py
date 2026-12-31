@@ -100,9 +100,12 @@ class DesktopBearerTests(TestCase):
         headers.update(extra)
         return self.client.get('/api/desktop/account', **headers)
 
-    def assertRefused(self, response, status, code):
+    def assertRefused(self, response, status, code, *, activation_url=None):
         self.assertEqual(response.status_code, status)
-        self.assertEqual(response.json(), {'state': 'refused', 'code': code})
+        expected = {'state': 'refused', 'code': code}
+        if activation_url is not None:
+            expected['activation_url'] = activation_url
+        self.assertEqual(response.json(), expected)
 
     def test_valid_rs256_token_reads_the_minimal_account(self):
         response = self.get(f'Bearer {self.token()}')
@@ -153,7 +156,16 @@ class DesktopBearerTests(TestCase):
 
     def test_unmapped_subject_is_refused_without_creating_a_mapping(self):
         before = ExternalIdentity.objects.count()
-        self.assertRefused(self.get(f'Bearer {self.token(sub="subject-unknown")}'), 403, 'desktop-account-not-linked')
+        self.assertEqual(
+            desktop_auth.DESKTOP_ACTIVATION_URL,
+            '/pages/auth.html?return=%2Fpages%2Fauth.html%3Fdesktop_activated%3D1',
+        )
+        self.assertRefused(
+            self.get(f'Bearer {self.token(sub="subject-unknown")}'),
+            403,
+            'desktop-account-not-linked',
+            activation_url=desktop_auth.DESKTOP_ACTIVATION_URL,
+        )
         self.assertEqual(ExternalIdentity.objects.count(), before)
 
     def test_disabled_account_is_refused(self):
@@ -208,6 +220,7 @@ class DesktopBearerTests(TestCase):
             self.get(f'Bearer {unverified_tok}', REMOTE_ADDR='10.20.0.1'),
             403,
             'desktop-account-not-linked',
+            activation_url=desktop_auth.DESKTOP_ACTIVATION_URL,
         )
         self.assertEqual(ExternalIdentity.objects.count(), before_identities)
 
@@ -559,7 +572,11 @@ class DesktopBearerTests(TestCase):
                 token = self.token(sub=f'subject-phone-{idx}', **extra)
                 res = self.get(f'Bearer {token}', REMOTE_ADDR=f'10.23.0.{idx + 1}')
                 self.assertEqual(res.status_code, 403, res.content)
-                self.assertEqual(res.json(), {'state': 'refused', 'code': 'desktop-account-not-linked'})
+                self.assertEqual(res.json(), {
+                    'state': 'refused',
+                    'code': 'desktop-account-not-linked',
+                    'activation_url': desktop_auth.DESKTOP_ACTIVATION_URL,
+                })
         self.assertEqual(get_user_model().objects.count(), users_before)
         self.assertEqual(ExternalIdentity.objects.count(), identities_before)
 

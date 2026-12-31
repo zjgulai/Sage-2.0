@@ -94,6 +94,8 @@ def safe_return(value, language='zh'):
         if _safe_store_path(parsed.path):
             return value
         path = unquote(parsed.path)
+        if path in ('/pages/auth.html', '/pages/auth-en.html') and parsed.query == 'desktop_activated=1' and not parsed.fragment:
+            return value
         allowed = {'/','/index.html','/index-en.html','/pages/product.html'}
         for name in ('billing','checkout','pricing','trial','profile','notifications','team',
                 'enterprise','docs','download','store','store-content-review','store-storyboard',

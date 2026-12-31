@@ -9,8 +9,25 @@
   <meta http-equiv="refresh" content="0; url=/store/device/">
   <script>
   (() => {
-    const target = document.documentElement.lang === 'en' ? '/store/en/device/' : '/store/device/';
-    window.location.replace(target + window.location.search + window.location.hash);
+    const isEn = document.documentElement.lang === 'en';
+    const target = isEn ? '/store/en/device/' : '/store/device/';
+    const destination = target + window.location.search + window.location.hash;
+    const syncFallbackLinks = () => {
+      document.querySelectorAll('[data-store-bridge-link]').forEach((link) => {
+        link.setAttribute('href', destination);
+      });
+      const authLink = document.querySelector('a.trial-account');
+      if (authLink) {
+        const authBase = (authLink.getAttribute('href') || (isEn ? 'auth-en.html' : 'auth.html')).split('?')[0];
+        authLink.setAttribute('href', authBase + '?return=' + encodeURIComponent(destination));
+      }
+    };
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', syncFallbackLinks, { once: true });
+    } else {
+      syncFallbackLinks();
+    }
+    window.location.replace(destination);
   })();
   </script>
 </head>

@@ -37,7 +37,7 @@ logger = logging.getLogger('sage')
 DEFAULT_AUDIENCE = 'https://api.sagegogo.com'
 DEFAULT_CLIENT_ID = 'sage-desktop'
 DEFAULT_SCOPE = 'desktop.commerce.read'
-DESKTOP_ACTIVATION_URL = '/pages/auth.html?return=%2Fstore%2F'
+DESKTOP_ACTIVATION_URL = '/pages/auth.html?return=%2Fpages%2Fauth.html%3Fdesktop_activated%3D1'
 JWKS_TTL_SECONDS = 300
 JWKS_TIMEOUT_SECONDS = 5
 MAX_JWKS_BYTES = 65536
@@ -477,7 +477,7 @@ def authenticate_desktop_request(request, scope=None):
             raise DesktopAuthError('desktop-token-revoked', 401, reason='account_deleted') from error
         access_has_email = isinstance(payload.get('email'), str) and bool(payload.get('email').strip())
         raw_id_token = (request.headers.get('X-Sage-Oidc-Id-Token') or '').strip()
-        not_linked_activation_url = None
+        not_linked_activation_url = DESKTOP_ACTIVATION_URL
         if not access_has_email and raw_id_token:
             id_claims = _verify_desktop_id_token(
                 raw_id_token,
@@ -514,12 +514,18 @@ def authenticate_desktop_request(request, scope=None):
             verified_phone = None
             if payload.get('phone_number_verified') is True:
                 if not isinstance(payload.get('phone_number'), str):
-                    raise DesktopAuthError('desktop-account-not-linked', 403) from error
+                    raise DesktopAuthError(
+                        'desktop-account-not-linked', 403, activation_url=DESKTOP_ACTIVATION_URL,
+                    ) from error
                 verified_phone = verified_phone_from_claims(payload)
                 if verified_phone is None:
-                    raise DesktopAuthError('desktop-account-not-linked', 403) from error
+                    raise DesktopAuthError(
+                        'desktop-account-not-linked', 403, activation_url=DESKTOP_ACTIVATION_URL,
+                    ) from error
             if not verified_email:
-                raise DesktopAuthError('desktop-account-not-linked', 403) from error
+                raise DesktopAuthError(
+                    'desktop-account-not-linked', 403, activation_url=DESKTOP_ACTIVATION_URL,
+                ) from error
             display_name = payload.get('name') or payload.get('preferred_username')
         agreement_version = None
         if getattr(settings, 'AUTH_REGISTRATION_TERMS_READY', False):

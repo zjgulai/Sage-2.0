@@ -1,4 +1,4 @@
-import { defineMessages } from '../lib/i18n.ts';
+import { defineMessages, type Locale } from '../lib/i18n.ts';
 
 export const DEVICE_CONSOLE_MESSAGES = defineMessages({
   zh: {
@@ -18,6 +18,9 @@ export const DEVICE_CONSOLE_MESSAGES = defineMessages({
         label: '核对终端显示的 8 位设备码（15m 内有效）',
         placeholder: '例如 HKQT-7342',
         hint: '请确认下方设备码与你本机终端发起 /oauth/device 后输出的字符完全一致；切勿核准他人发送的未知设备码。',
+        signInRequiredHint:
+          '当前尚未登录 Sage 账号。点击下方按钮完成登录后将自动返回本页并保留当前设备码。',
+        signInToAuthorizeBtn: '登录后完成设备授权',
         submitBtn: '核对无误，下一步 →',
         simulateExpiredBtn: '预览授权码已过期恢复态',
         invalidError: '请输入标准 8 位字母数字设备码（格式如 HKQT-7342）。',
@@ -188,6 +191,9 @@ export const DEVICE_CONSOLE_MESSAGES = defineMessages({
         label: 'Verify the 8-character code displayed in your terminal (15m TTL)',
         placeholder: 'e.g. HKQT-7342',
         hint: 'Confirm this code matches the exact output from your local /oauth/device session. Never approve unsolicited codes.',
+        signInRequiredHint:
+          'Sign in to your Sage account first. You will be returned here automatically with your device code preserved.',
+        signInToAuthorizeBtn: 'Sign in to authorize device',
         submitBtn: 'Code Matches, Continue →',
         simulateExpiredBtn: 'Preview Expired Code Recovery State',
         invalidError: 'Enter a valid 8-character alphanumeric code (e.g. HKQT-7342).',
@@ -342,3 +348,16 @@ export const DEVICE_CONSOLE_MESSAGES = defineMessages({
     },
   },
 });
+
+export function buildDeviceAuthLoginHref(
+  locale: Locale,
+  userCode: string,
+): string {
+  const devicePath = locale === 'en' ? '/store/en/device/' : '/store/device/';
+  const trimmed = userCode.trim();
+  const returnTarget = trimmed
+    ? `${devicePath}?user_code=${encodeURIComponent(trimmed)}`
+    : devicePath;
+  const authPath = locale === 'en' ? '/pages/auth-en.html' : '/pages/auth.html';
+  return `${authPath}?return=${encodeURIComponent(returnTarget)}`;
+}
