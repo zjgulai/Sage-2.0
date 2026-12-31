@@ -713,7 +713,7 @@ class OidcCallbackTests(OidcFixture):
         self.assertTrue(self.client.get('/api/auth/session').json()['authenticated'])
 
     def test_malformed_verified_phone_claim_is_rejected_not_500(self):
-        for bad in (12345, None, 'not-a-phone', '123', '008613800138000'):
+        for bad in (12345, None, 'not-a-phone', '123', '008613800138000', '13800138000', '+8612000138000'):
             with self.subTest(phone_number=bad):
                 self.client = Client(enforce_csrf_checks=True)
                 self.csrf = self.client.get('/api/auth/session').json()['csrf_token']
@@ -737,6 +737,11 @@ class OidcCallbackTests(OidcFixture):
         self.assertEqual(response.status_code, 303)
         self.assertEqual(response['Location'], '/pages/pricing.html')
         mapping = ExternalIdentity.objects.get(issuer=ISSUER, subject='subject-logto-phone-new')
+        self.assertTrue(
+            LoginIdentity.objects.filter(
+                user=mapping.user, method='phone', identifier='+8613800138000',
+            ).exists()
+        )
         self.assertTrue(self.client.get('/api/auth/session').json()['authenticated'])
         self.assertEqual(AccountProfile.objects.get(user=mapping.user).agreement_version,
                          AUTH_FIXTURE['AUTH_REGISTRATION_TERMS_VERSION'])
@@ -905,6 +910,44 @@ class OidcLogoutTests(OidcFixture):
         self.assertEqual(response.status_code, 200)
         self.assertFalse(response.json()['provider_signout'])
         self.assertFalse(self.client.get('/api/auth/session').json()['authenticated'])
+
+    def test_logout_all_devices_revokes_all_browser_sessions_and_desktop_tokens(self):
+        from .models import DesktopTokenRevocation
+
+        response, _, _ = self.login()
+        self.assertEqual(response.status_code, 303)
+        user = ExternalIdentity.objects.get(issuer=ISSUER, subject='subject-1').user
+
+        other = Client(enforce_csrf_checks=True)
+        other.force_login(user)
+        other.get('/api/account/profile')
+        self.assertEqual(AccountSession.objects.filter(user=user, revoked_at__isnull=True).count(), 2)
+
+        self.csrf = self.client.get('/api/auth/session').json()['csrf_token']
+        bad = self.client.post(
+            '/api/auth/oidc/logout',
+            json.dumps({'all_devices': 'yes'}),
+            content_type='application/json',
+            HTTP_X_CSRFTOKEN=self.csrf,
+        )
+        self.assertEqual(bad.status_code, 422)
+
+        res = self.client.post(
+            '/api/auth/oidc/logout',
+            json.dumps({'all_devices': True}),
+            content_type='application/json',
+            HTTP_X_CSRFTOKEN=self.csrf,
+        )
+        self.assertEqual(res.status_code, 200, res.content)
+        self.assertTrue(res.json()['ok'])
+        self.assertFalse(self.client.get('/api/auth/session').json()['authenticated'])
+        self.assertEqual(other.get('/api/account/profile').status_code, 401)
+        self.assertEqual(AccountSession.objects.filter(user=user, revoked_at__isnull=True).count(), 0)
+        self.assertTrue(
+            DesktopTokenRevocation.objects.filter(
+                issuer=ISSUER, subject='subject-1', jti='', reason='user_logout_all_devices',
+            ).exists()
+        )
 
 
 @override_settings(**OIDC_FIXTURE)

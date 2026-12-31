@@ -1,8 +1,10 @@
 #!/usr/bin/env python3
-"""Idempotent Logto sign-in experience branding sync and rollback helper.
+"""Idempotent Logto sign-in experience branding & auth policy sync/rollback helper.
 
-Strictly limited to ALLOWED_BRAND_KEYS; never modifies signIn, signUp, or
-signInMode, never embeds credentials, and never prints secrets or tokens.
+Strictly limited to ALLOWED_BRAND_KEYS (6 visual/legal brand keys plus optional
+signUp/signIn/signInMode policy keys); preserves all unsubmitted security
+policies (e.g. mfa, socialSignIn, passwordPolicy), never embeds credentials,
+and never prints secrets or tokens.
 """
 from __future__ import annotations
 
@@ -27,12 +29,33 @@ ALLOWED_BRAND_KEYS = (
     'privacyPolicyUrl',
     'languageInfo',
     'customCss',
+    'signUp',
+    'signIn',
+    'signInMode',
 )
-PRESERVED_AUTH_KEYS = ('signIn', 'signUp', 'signInMode')
+CORE_BRAND_KEYS = (
+    'branding',
+    'color',
+    'termsOfUseUrl',
+    'privacyPolicyUrl',
+    'languageInfo',
+    'customCss',
+)
+PRESERVED_SECURITY_KEYS = (
+    'mfa',
+    'socialSignIn',
+    'passwordPolicy',
+    'socialSignInConnectorTargets',
+    'singleSignOnEnabled',
+    'captchaPolicy',
+    'sentinelPolicy',
+    'emailBlocklistPolicy',
+    'agreeToTermsPolicy',
+)
 
 DEFAULT_BRAND_FILE = Path(__file__).resolve().parent / 'sign-in-exp.brand.json'
 DEFAULT_BACKUP_DIR = Path('/opt/sage-logto-backups')
-DEFAULT_BASELINE_FILENAME = 'sign-in-exp-pre-auth1.json'
+DEFAULT_BASELINE_FILENAME = 'sign-in-exp-pre-auth2.json'
 DEFAULT_DB_CONTAINER = 'sage-logto-production-logto-db-1'
 DEFAULT_DB_USER = 'logto'
 DEFAULT_DB_NAME = 'logto'
@@ -76,19 +99,19 @@ def validate_brand_payload(data: dict[str, Any]) -> dict[str, Any]:
         raise ValueError(
             f'Brand config contains disallowed keys (only {list(ALLOWED_BRAND_KEYS)} allowed): {extra}'
         )
-    missing = [k for k in ALLOWED_BRAND_KEYS if k not in data]
+    missing = [k for k in CORE_BRAND_KEYS if k not in data]
     if missing:
-        raise ValueError(f'Brand config missing required keys: {missing}')
-    return {k: data[k] for k in ALLOWED_BRAND_KEYS}
+        raise ValueError(f'Brand config missing required brand keys: {missing}')
+    return {k: data[k] for k in ALLOWED_BRAND_KEYS if k in data}
 
 
 def extract_rollback_payload(backup_data: dict[str, Any]) -> dict[str, Any]:
     if not isinstance(backup_data, dict):
         raise ValueError('Backup payload must be a JSON object')
-    missing = [k for k in ALLOWED_BRAND_KEYS if k not in backup_data]
+    missing = [k for k in CORE_BRAND_KEYS if k not in backup_data]
     if missing:
         raise ValueError(f'Backup JSON missing expected brand keys: {missing}')
-    return {k: backup_data[k] for k in ALLOWED_BRAND_KEYS}
+    return {k: backup_data[k] for k in ALLOWED_BRAND_KEYS if k in backup_data}
 
 
 def resolve_m2m_secret(app_id: str, timeout: int) -> str:
@@ -302,21 +325,24 @@ def verify_post_patch(
     desired: dict[str, Any],
     after: dict[str, Any],
 ) -> None:
-    mismatched_brand = [k for k in ALLOWED_BRAND_KEYS if after.get(k) != desired[k]]
-    if mismatched_brand:
+    submitted_keys = [k for k in ALLOWED_BRAND_KEYS if k in desired]
+    mismatched_submitted = [k for k in submitted_keys if after.get(k) != desired[k]]
+    if mismatched_submitted:
         raise RuntimeError(
-            f'Post-PATCH verification failed: brand fields mismatch on {mismatched_brand}'
+            f'Post-PATCH verification failed: submitted fields mismatch on {mismatched_submitted}'
         )
-    drifted_auth = [k for k in PRESERVED_AUTH_KEYS if after.get(k) != before.get(k)]
-    if drifted_auth:
+    unsubmitted_allowed = [k for k in ALLOWED_BRAND_KEYS if k not in desired]
+    preserved_keys = list(dict.fromkeys([*unsubmitted_allowed, *PRESERVED_SECURITY_KEYS]))
+    drifted_preserved = [k for k in preserved_keys if after.get(k) != before.get(k)]
+    if drifted_preserved:
         raise RuntimeError(
-            f'Post-PATCH verification failed: preserved auth fields drifted on {drifted_auth}'
+            f'Post-PATCH verification failed: preserved policy fields drifted on {drifted_preserved}'
         )
 
 
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(
-        description='Safely sync or roll back Logto sign-in experience branding fields only.'
+        description='Safely sync or roll back whitelisted Logto sign-in experience branding and auth policy fields.'
     )
     parser.add_argument(
         '--brand-file',
@@ -403,8 +429,9 @@ def run(args: argparse.Namespace, secrets_to_mask: list[str]) -> dict[str, Any]:
     secrets_to_mask.append(access_token)
 
     before = get_sign_in_exp(core_url, public_host, access_token, timeout=args.timeout)
-    changed_keys = [k for k in ALLOWED_BRAND_KEYS if before.get(k) != desired[k]]
-    unchanged_keys = [k for k in ALLOWED_BRAND_KEYS if before.get(k) == desired[k]]
+    submitted_keys = [k for k in ALLOWED_BRAND_KEYS if k in desired]
+    changed_keys = [k for k in submitted_keys if before.get(k) != desired[k]]
+    unchanged_keys = [k for k in submitted_keys if before.get(k) == desired[k]]
 
     if args.dry_run:
         return {
@@ -413,10 +440,11 @@ def run(args: argparse.Namespace, secrets_to_mask: list[str]) -> dict[str, Any]:
             'source_file': str(source_path),
             'core_api_url': core_url,
             'public_host': public_host,
+            'submitted_keys': submitted_keys,
             'changed_keys': changed_keys,
             'unchanged_keys': unchanged_keys,
-            'verified_brand_keys': [],
-            'preserved_auth_keys_unchanged': True,
+            'verified_keys': [],
+            'preserved_security_keys_unchanged': True,
             'backup_path': None,
             'baseline_backup_path': str(primary_backup) if primary_backup.exists() else None,
             'backup_kind': None,
@@ -438,10 +466,11 @@ def run(args: argparse.Namespace, secrets_to_mask: list[str]) -> dict[str, Any]:
         'source_file': str(source_path),
         'core_api_url': core_url,
         'public_host': public_host,
+        'submitted_keys': submitted_keys,
         'changed_keys': changed_keys,
         'unchanged_keys': unchanged_keys,
-        'verified_brand_keys': list(ALLOWED_BRAND_KEYS),
-        'preserved_auth_keys_unchanged': True,
+        'verified_keys': submitted_keys,
+        'preserved_security_keys_unchanged': True,
         'backup_path': str(backup_path) if backup_path is not None else None,
         'baseline_backup_path': str(primary_backup) if primary_backup.exists() else None,
         'backup_kind': backup_kind,

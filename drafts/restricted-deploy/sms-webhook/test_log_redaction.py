@@ -15,8 +15,11 @@ import unittest
 
 MODULE_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "app.py")
 
-PHONE = "13800001111"
+LOCAL_MOBILE = "13800001111"
+PHONE = "+86" + LOCAL_MOBILE
+BARE_86_PHONE = "86" + LOCAL_MOBILE
 CODE = "993177"
+EXPECTED_REJECT_MESSAGE = "当前短信通道仅支持中国大陆 +86 手机号，海外用户请使用邮箱验证码注册或登录。"
 
 
 def load_app(phone_hash_salt="", shared_secret="", require_secret="0"):
@@ -76,8 +79,8 @@ def logged_lines(module):
 
 
 TENCENT_OK = {"Response": {"SendStatusSet": [{
-    "Code": "Ok", "Message": "send success", "PhoneNumber": "+86" + PHONE,
-    "SerialNo": "993177-" + PHONE, "Fee": 1}]}}
+    "Code": "Ok", "Message": "send success", "PhoneNumber": PHONE,
+    "SerialNo": "993177-" + LOCAL_MOBILE, "Fee": 1}]}}
 
 
 class RedactionTests(unittest.TestCase):
@@ -90,12 +93,12 @@ class RedactionTests(unittest.TestCase):
 
     def test_successful_send_writes_no_phone_code_or_body(self):
         self.module.send_sms = lambda phone, code, kind: TENCENT_OK["Response"]
-        replies = post(self.module, {"to": "+" + PHONE, "type": "SignIn", "payload": {"code": CODE}})
+        replies = post(self.module, {"to": PHONE, "type": "SignIn", "payload": {"code": CODE}})
         self.assertEqual(replies, [(200, {"ok": True, "code": "Ok"})])
         lines = logged_lines(self.module)
         self.assertEqual(len(lines), 1)
         blob = "".join(lines)
-        for secret in (CODE, PHONE, "1380000", "993177"):
+        for secret in (CODE, LOCAL_MOBILE, PHONE, "1380000", "993177"):
             self.assertNotIn(secret, blob, "leaked %r into the request log" % secret)
         entry = json.loads(lines[0])
         self.assertEqual(sorted(entry), ["at", "body_keys", "recipient", "result", "template", "type"])
@@ -108,7 +111,8 @@ class RedactionTests(unittest.TestCase):
 
     def test_log_file_is_owner_only(self):
         self.module.send_sms = lambda phone, code, kind: TENCENT_OK["Response"]
-        post(self.module, {"to": PHONE, "type": "SignIn", "payload": {"code": CODE}})
+        replies = post(self.module, {"to": PHONE, "type": "SignIn", "payload": {"code": CODE}})
+        self.assertEqual(replies[0][0], 200)
         mode = stat.S_IMODE(os.stat(self.module.LOG).st_mode)
         self.assertEqual(mode, 0o600)
 
@@ -117,19 +121,20 @@ class RedactionTests(unittest.TestCase):
         with open(self.module.LOG, "w", encoding="utf-8") as handle:
             handle.write('{"at":"old","body":"LEAK ' + CODE + '"}\n')
         os.chmod(self.module.LOG, 0o644)
-        post(self.module, {"to": PHONE, "type": "SignIn", "payload": {"code": CODE}})
+        replies = post(self.module, {"to": BARE_86_PHONE, "type": "SignIn", "payload": {"code": CODE}})
+        self.assertEqual(replies[0][0], 200)
         self.assertEqual(stat.S_IMODE(os.stat(self.module.LOG).st_mode), 0o600)
 
     def test_dedupe_and_missing_code_paths_stay_clean(self):
         self.module.send_sms = lambda phone, code, kind: TENCENT_OK["Response"]
         first = post(self.module, {"to": PHONE, "type": "SignIn", "payload": {"code": CODE}})
-        second = post(self.module, {"to": PHONE, "type": "SignIn", "payload": {"code": CODE}})
+        second = post(self.module, {"to": BARE_86_PHONE, "type": "SignIn", "payload": {"code": CODE}})
         skipped = post(self.module, {"to": PHONE, "type": "SignIn"})
         self.assertEqual(first[0][0], 200)
         self.assertEqual(second[0][0], 429)
         self.assertEqual(skipped[0], (200, {"ok": True, "skipped": True}))
         blob = "".join(logged_lines(self.module))
-        for secret in (CODE, PHONE, "1380000"):
+        for secret in (CODE, LOCAL_MOBILE, PHONE, BARE_86_PHONE, "1380000"):
             self.assertNotIn(secret, blob)
         results = [json.loads(line)["result"] for line in logged_lines(self.module)]
         self.assertEqual(results[1], {"skipped": "dedupe-30s"})
@@ -137,11 +142,12 @@ class RedactionTests(unittest.TestCase):
 
     def test_provider_error_text_is_digit_masked(self):
         def boom(phone, code, kind):
-            raise RuntimeError("SendSms failed for +86" + PHONE + " with code " + CODE)
+            raise RuntimeError("SendSms failed for " + PHONE + " with code " + CODE)
         self.module.send_sms = boom
         replies = post(self.module, {"to": PHONE, "type": "Register", "payload": {"code": CODE}})
         self.assertEqual(replies[0][0], 500)
         blob = "".join(logged_lines(self.module))
+        self.assertNotIn(LOCAL_MOBILE, blob)
         self.assertNotIn(PHONE, blob)
         self.assertNotIn(CODE, blob)
         entry = json.loads(logged_lines(self.module)[-1])
@@ -153,6 +159,7 @@ class RedactionTests(unittest.TestCase):
         replies = post(self.module, '{"to": "' + PHONE + '", broken')
         self.assertEqual(replies, [(400, {"ok": False, "code": "BadRequest"})])
         blob = "".join(logged_lines(self.module))
+        self.assertNotIn(LOCAL_MOBILE, blob)
         self.assertNotIn(PHONE, blob)
 
     def test_invalid_and_oversized_content_length_are_rejected(self):
@@ -189,21 +196,26 @@ class RedactionTests(unittest.TestCase):
 
     def test_phone_free_serial_survives_for_support_tickets(self):
         self.module.send_sms = lambda phone, code, kind: {"SendStatusSet": [{
-            "Code": "Ok", "Message": "send success", "PhoneNumber": "+86" + PHONE,
+            "Code": "Ok", "Message": "send success", "PhoneNumber": PHONE,
             "SerialNo": "a1b2c3d4-e5f6-7890-abcd-ef1234567890", "Fee": 1}]}
-        post(self.module, {"to": PHONE, "type": "SignIn", "payload": {"code": CODE}})
+        replies = post(self.module, {"to": PHONE, "type": "SignIn", "payload": {"code": CODE}})
+        self.assertEqual(replies[0][0], 200)
         entry = json.loads(logged_lines(self.module)[-1])
         self.assertEqual(entry["result"]["serial"], "a1b2c3d4-e5f6-7890-abcd-ef1234567890")
-        self.assertNotIn(PHONE, "".join(logged_lines(self.module)))
+        blob = "".join(logged_lines(self.module))
+        self.assertNotIn(LOCAL_MOBILE, blob)
+        self.assertNotIn(PHONE, blob)
 
     def test_tencent_rejection_status_is_forwarded(self):
         self.module.send_sms = lambda phone, code, kind: {
             "SendStatusSet": [{"Code": "LimitExceeded.PhoneNumberDailyLimit",
-                "Message": "daily limit", "PhoneNumber": "+86" + PHONE, "SerialNo": "x", "Fee": 0}]}
+                "Message": "daily limit", "PhoneNumber": PHONE, "SerialNo": "x", "Fee": 0}]}
         replies = post(self.module, {"to": PHONE, "type": "SignIn", "payload": {"code": CODE}})
         self.assertEqual(replies[0][0], 429)
         self.assertEqual(replies[0][1]["code"], "LimitExceeded.PhoneNumberDailyLimit")
-        self.assertNotIn(PHONE, "".join(logged_lines(self.module)))
+        blob = "".join(logged_lines(self.module))
+        self.assertNotIn(LOCAL_MOBILE, blob)
+        self.assertNotIn(PHONE, blob)
 
     def test_shared_secret_disables_open_relay_when_configured(self):
         module = load_app("salt", shared_secret="connector-secret")
@@ -222,24 +234,31 @@ class RedactionTests(unittest.TestCase):
         module = load_app("salt-a")
         other = load_app("salt-b")
         first = module.recipient_ref(PHONE)
-        self.assertEqual(first, module.recipient_ref("+86 " + PHONE))
+        self.assertEqual(first, module.recipient_ref(BARE_86_PHONE))
+        self.assertEqual(first, module.recipient_ref("+86 " + LOCAL_MOBILE))
         self.assertNotEqual(first, other.recipient_ref(PHONE))
+        self.assertNotIn(LOCAL_MOBILE, first)
         self.assertNotIn(PHONE, first)
         unsalted = load_app("")
         self.assertEqual(unsalted.recipient_ref(PHONE), "redacted")
 
     def test_send_payload_still_uses_e164_china_number(self):
-        captured = {}
+        captured = []
 
         def fake(phone, code, kind):
-            captured["phone"] = phone
-            captured["code"] = code
-            captured["kind"] = kind
+            captured.append({"phone": phone, "code": code, "kind": kind})
             return TENCENT_OK["Response"]
 
         self.module.send_sms = fake
-        post(self.module, {"to": "+86 " + PHONE, "type": "Register", "payload": {"code": CODE}})
-        self.assertEqual(captured, {"phone": "+86 " + PHONE, "code": CODE, "kind": "Register"})
+        first = post(self.module, {"to": "+86 " + LOCAL_MOBILE, "type": "Register", "payload": {"code": CODE}})
+        self.module._RECENT.clear()
+        second = post(self.module, {"to": BARE_86_PHONE, "type": "SignIn", "payload": {"code": CODE}})
+        self.assertEqual(first[0][0], 200)
+        self.assertEqual(second[0][0], 200)
+        self.assertEqual(captured, [
+            {"phone": PHONE, "code": CODE, "kind": "Register"},
+            {"phone": PHONE, "code": CODE, "kind": "SignIn"},
+        ])
 
     def test_send_sms_builds_e164_and_tc3_signature(self):
         from unittest import mock
@@ -262,13 +281,102 @@ class RedactionTests(unittest.TestCase):
             return Resp()
 
         with mock.patch.object(self.module.urllib.request, "urlopen", fake_open):
-            for phone in (PHONE, "+86" + PHONE, "+86 " + PHONE, "138-0000-1111"):
+            for phone in (PHONE, BARE_86_PHONE, "+86 " + LOCAL_MOBILE, "+86 (138) 0000-1111", "86 138-0000-1111"):
                 self.module.send_sms(phone, CODE, "SignIn")
-                self.assertEqual(captured["body"]["PhoneNumberSet"], ["+86" + PHONE])
+                self.assertEqual(captured["body"]["PhoneNumberSet"], [PHONE])
         self.assertEqual(captured["body"]["TemplateParamSet"], [CODE])
         self.assertEqual(captured["body"]["TemplateId"], "2795597")
         self.assertIn("TC3-HMAC-SHA256 Credential=AKIDdummy/", captured["auth"])
         self.assertIn("SignedHeaders=content-type;host;x-tc-action", captured["auth"])
+
+    def test_normalize_mainland_sms_phone_strict_allowlist(self):
+        normalize = self.module.normalize_mainland_sms_phone
+        for valid in (
+            "+8613800001111",
+            "8613800001111",
+            "+86 138-0000-1111",
+            "(+86)\t138-0000-1111",
+            "  86 (138) 0000-1111  ",
+        ):
+            self.assertEqual(normalize(valid), ("+8613800001111", None), valid)
+
+        for foreign in (
+            "+14155552671",
+            "+447911123456",
+            "+4915123456789",
+            "+85291234567",
+            "0014155552671",
+            "+13800001111",
+        ):
+            self.assertEqual(normalize(foreign), (None, "UnsupportedCountryCode"), foreign)
+
+        for invalid in (
+            "+8612345",
+            "13800001111",
+            "+8610000000000",
+            "+86138000011110",
+            "+8613800001111\n",
+            "+8613800001111\r\n",
+            "+8613800001111\x00",
+            "+86138００００１１１１",
+            "",
+            "   ",
+            None,
+            8613800001111,
+        ):
+            self.assertEqual(normalize(invalid), (None, "InvalidPhoneNumber"), repr(invalid))
+
+    def test_rejects_international_and_invalid_numbers_fail_closed(self):
+        from unittest import mock
+
+        cases = [
+            ("+14155552671", "UnsupportedCountryCode", ("4155552671", "14155552671")),
+            ("+447911123456", "UnsupportedCountryCode", ("7911123456", "447911123456")),
+            ("+4915123456789", "UnsupportedCountryCode", ("15123456789", "4915123456789")),
+            ("+85291234567", "UnsupportedCountryCode", ("91234567", "85291234567")),
+            ("0014155552671", "UnsupportedCountryCode", ("4155552671", "0014155552671")),
+            ("+8612345", "InvalidPhoneNumber", ("8612345", "12345")),
+            ("13800001111", "InvalidPhoneNumber", ("13800001111", "1380000")),
+            ("+13800001111", "UnsupportedCountryCode", ("13800001111", "1380000")),
+            ("+8613800001111\n", "InvalidPhoneNumber", ("13800001111", "1380000")),
+        ]
+        with mock.patch.object(self.module.urllib.request, "urlopen") as mock_open:
+            for raw_phone, expected_code, secrets in cases:
+                replies = post(self.module, {"to": raw_phone, "type": "SignIn", "payload": {"code": CODE}})
+                self.assertEqual(replies, [(400, {
+                    "ok": False,
+                    "code": expected_code,
+                    "message": EXPECTED_REJECT_MESSAGE,
+                })], raw_phone)
+                entry = json.loads(logged_lines(self.module)[-1])
+                self.assertEqual(entry["result"], {"rejected": expected_code})
+            self.assertEqual(mock_open.call_count, 0)
+
+        blob = "".join(logged_lines(self.module))
+        self.assertNotIn(CODE, blob)
+        for raw_phone, _, secrets in cases:
+            self.assertNotIn(raw_phone.strip(), blob)
+            for secret in secrets:
+                self.assertNotIn(secret, blob)
+
+    def test_send_sms_raises_value_error_for_rejected_numbers_without_urlopen(self):
+        from unittest import mock
+
+        bad_numbers = (
+            "+14155552671",
+            "+447911123456",
+            "+4915123456789",
+            "+85291234567",
+            "0014155552671",
+            "+8612345",
+            "13800001111",
+        )
+        with mock.patch.object(self.module.urllib.request, "urlopen") as mock_open:
+            for bad_phone in bad_numbers:
+                with self.assertRaises(ValueError) as ctx:
+                    self.module.send_sms(bad_phone, CODE, "SignIn")
+                self.assertNotIn(bad_phone, str(ctx.exception))
+            self.assertEqual(mock_open.call_count, 0)
 
 
 if __name__ == "__main__":

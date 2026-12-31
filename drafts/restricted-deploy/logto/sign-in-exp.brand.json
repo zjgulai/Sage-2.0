@@ -15,5 +15,37 @@
     "autoDetect": true,
     "fallbackLanguage": "zh-CN"
   },
-  "customCss": "html[data-theme=\"light\"] { --color-bg-body: #F8FAFC; --color-bg-float-base: #F8FAFC; }\nhtml[data-theme=\"dark\"] { --color-bg-body: #111822; --color-bg-float-base: #111822; }\nhtml[data-theme=\"light\"] body.desktop, html[data-theme=\"light\"] body.desktop [class*=\"_viewBox\"] { background-color: #F8FAFC; }\nhtml[data-theme=\"dark\"] body.desktop, html[data-theme=\"dark\"] body.desktop [class*=\"_viewBox\"] { background-color: #111822; }\nhtml[data-theme=\"light\"] body.desktop [class$=\"_main\"] {\n  background-color: #FFFFFF; border: 1px solid #E2E8F0; border-radius: 14px; box-shadow: 0 8px 24px rgba(15, 23, 42, 0.06);\n}\nhtml[data-theme=\"dark\"] body.desktop [class$=\"_main\"] {\n  background-color: #17202E; border: 1px solid #253245; border-radius: 14px; box-shadow: 0 10px 28px rgba(0, 0, 0, 0.32);\n}\nhtml[data-theme=\"light\"] button[class*=\"_primary\"] {\n  background-color: #0F172A !important; border-color: #0F172A !important; color: #FFFFFF !important; border-radius: 8px;\n}\nhtml[data-theme=\"light\"] body button[class*=\"_primary\"]:not(:disabled):hover {\n  background-color: #1E293B !important; border-color: #1E293B !important;\n}\nhtml[data-theme=\"dark\"] button[class*=\"_primary\"] {\n  background-color: #F1F5F9 !important; border-color: #F1F5F9 !important; color: #0F172A !important; border-radius: 8px;\n}\nhtml[data-theme=\"dark\"] body button[class*=\"_primary\"]:not(:disabled):hover {\n  background-color: #E2E8F0 !important; border-color: #E2E8F0 !important;\n}\n[class*=\"_inputField\"] > div, [class*=\"_cardWrapper\"] { border-radius: 8px; }\nhtml[data-theme=\"light\"] [class*=\"_inputField\"] > div:focus-within { border-color: #396397 !important; box-shadow: 0 0 0 3px rgba(57, 99, 151, 0.16); }\nhtml[data-theme=\"dark\"] [class*=\"_inputField\"] > div:focus-within { border-color: #7AA5DC !important; box-shadow: 0 0 0 3px rgba(122, 165, 220, 0.22); }\nbody.desktop [class$=\"_signature\"] { margin-top: 12px; padding-block: 4px; opacity: 0.65; }\n"
+  "customCss": "html[data-theme=\"light\"] { --color-bg-body: #F8FAFC; --color-bg-float-base: #F8FAFC; }\nhtml[data-theme=\"dark\"] { --color-bg-body: #111822; --color-bg-float-base: #111822; }\nhtml[data-theme=\"light\"] body.desktop, html[data-theme=\"light\"] body.desktop [class*=\"_viewBox\"] { background-color: #F8FAFC; }\nhtml[data-theme=\"dark\"] body.desktop, html[data-theme=\"dark\"] body.desktop [class*=\"_viewBox\"] { background-color: #111822; }\nhtml[data-theme=\"light\"] body.desktop [class$=\"_main\"] {\n  background-color: #FFFFFF; border: 1px solid #E2E8F0; border-radius: 14px; box-shadow: 0 8px 24px rgba(15, 23, 42, 0.06);\n}\nhtml[data-theme=\"dark\"] body.desktop [class$=\"_main\"] {\n  background-color: #17202E; border: 1px solid #253245; border-radius: 14px; box-shadow: 0 10px 28px rgba(0, 0, 0, 0.32);\n}\nhtml[data-theme=\"light\"] button[class*=\"_primary\"] {\n  background-color: #0F172A !important; border-color: #0F172A !important; color: #FFFFFF !important; border-radius: 8px;\n}\nhtml[data-theme=\"light\"] body button[class*=\"_primary\"]:not(:disabled):hover {\n  background-color: #1E293B !important; border-color: #1E293B !important;\n}\nhtml[data-theme=\"dark\"] button[class*=\"_primary\"] {\n  background-color: #F1F5F9 !important; border-color: #F1F5F9 !important; color: #0F172A !important; border-radius: 8px;\n}\nhtml[data-theme=\"dark\"] body button[class*=\"_primary\"]:not(:disabled):hover {\n  background-color: #E2E8F0 !important; border-color: #E2E8F0 !important;\n}\n[class*=\"_inputField\"] > div, [class*=\"_cardWrapper\"] { border-radius: 8px; }\nhtml[data-theme=\"light\"] [class*=\"_inputField\"] > div:focus-within { border-color: #396397 !important; box-shadow: 0 0 0 3px rgba(57, 99, 151, 0.16); }\nhtml[data-theme=\"dark\"] [class*=\"_inputField\"] > div:focus-within { border-color: #7AA5DC !important; box-shadow: 0 0 0 3px rgba(122, 165, 220, 0.22); }\nbody.desktop [class$=\"_signature\"] { margin-top: 12px; padding-block: 4px; opacity: 0.65; }\n",
+  "signInMode": "SignInAndRegister",
+  "signUp": {
+    "identifiers": [
+      "phone",
+      "email"
+    ],
+    "password": false,
+    "verify": true,
+    "secondaryIdentifiers": []
+  },
+  "signIn": {
+    "methods": [
+      {
+        "identifier": "phone",
+        "password": false,
+        "verificationCode": true,
+        "isPasswordPrimary": false
+      },
+      {
+        "identifier": "email",
+        "password": true,
+        "verificationCode": true,
+        "isPasswordPrimary": false
+      },
+      {
+        "identifier": "username",
+        "password": true,
+        "verificationCode": false,
+        "isPasswordPrimary": true
+      }
+    ]
+  }
 }

@@ -3,9 +3,10 @@
 Runs when the soul-repo contract home is present (sibling checkout or SAGE_CONTRACTS_DIR).
 A single-repo CI checkout skips visibly with the skip reason; it does not silently pass.
 """
-from datetime import timedelta
+from datetime import datetime, timedelta
 from decimal import Decimal
 from functools import lru_cache
+import copy
 import hashlib
 import importlib.util
 import json
@@ -16,13 +17,13 @@ import time
 from pathlib import Path
 from unittest import mock, skipUnless
 
-from jsonschema import Draft202012Validator
+from jsonschema import Draft202012Validator, FormatChecker
 
 from cryptography.hazmat.primitives.asymmetric import rsa
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
 from cryptography.hazmat.primitives.serialization import load_pem_public_key
 from django.contrib.auth import get_user_model
-from django.test import Client, TestCase
+from django.test import Client, TestCase, override_settings
 from django.urls import resolve
 from django.utils import timezone
 
@@ -38,9 +39,11 @@ from . import (
 )
 from .desktop_auth_tests import AUDIENCE, CLIENT_ID, ISSUER, JWKS_URI, SCOPE, public_jwk, sign
 from .models import (
+    AuditEvent,
     BillingAccount,
     DesktopTokenRevocation,
     ExternalIdentity,
+    LoginIdentity,
     Membership,
     StoreAccessPlan,
     StoreAccessReceipt,
@@ -51,16 +54,16 @@ from .store_v2_wave2_bundles import canonical_json_bytes, reset_ephemeral_test_s
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 LOCAL_PIN_PATH = REPO_ROOT / 'contracts-pin.json'
-EXPECTED_SOUL_COMMIT = '388f5cc6b8297ff68b78b09a7e7b7584a5a77bdf'
-EXPECTED_SOUL_PIN_SHA256 = 'f897a7b83ee279275502f85c11d2f8ed117f97071fe7e972c3ef71efd122ce1a'
-EXPECTED_PINNED_CONTRACT_COUNT = 48
+EXPECTED_SOUL_COMMIT = '028c592d33ce38a5acac14a30cf54d27b2302c96'
+EXPECTED_SOUL_PIN_SHA256 = '35424efddcb97ceb1bd9668a1c50cd0902b08e2c0da9f3112403bca766dab50d'
+EXPECTED_PINNED_CONTRACT_COUNT = 51
 EXPECTED_SANBAO_BUCKETS = ('工作流', '专家', '知识中心', '扩展', '自动化')
 EXPECTED_CONTRACT_VERSION = '1.2'
 EXPECTED_ACCESS_PLAN_CONTRACT_VERSION = '1.4'
 EXPECTED_ACCESS_RECEIPT_CONTRACT_VERSION = '1.4'
 EXPECTED_SANITIZATION_CONTRACT_VERSION = '1.4'
-EXPECTED_IDENTITY_PROV_CONTRACT_VERSION = '1.4'
-EXPECTED_CONTRACT_EPOCH = '1.5'
+EXPECTED_IDENTITY_PROV_CONTRACT_VERSION = '2.0'
+EXPECTED_CONTRACT_EPOCH = '1.6'
 DEFAULT_CONTRACTS_DIR = Path(__file__).resolve().parents[2] / 'Sage-Native-soul' / 'docs' / 'contracts'
 CONTRACTS_DIR = Path(os.environ.get('SAGE_CONTRACTS_DIR', DEFAULT_CONTRACTS_DIR))
 SOUL_ROOT = CONTRACTS_DIR.parents[1] if len(CONTRACTS_DIR.parents) >= 2 else CONTRACTS_DIR.parent
@@ -76,8 +79,8 @@ STORE_REG_AVAILABLE = (
 COMMERCIAL_CATALOG_PATH = CONTRACTS_DIR / 'registries' / 'sage-commercial-catalog-purchase-2026-12.v1.json'
 COMPAT_MATRIX_PATH = CONTRACTS_DIR / 'registries' / 'sage-compatibility-matrix-v1.json'
 ERROR_CODES_PATH = CONTRACTS_DIR / 'registries' / 'sage-error-codes-v1.json'
-IDENTITY_PROV_SCHEMA_PATH = CONTRACTS_DIR / 'schemas' / 'sage-identity-provisioning-v1.schema.json'
-IDENTITY_PROV_FIXTURES_PATH = CONTRACTS_DIR / 'fixtures' / 'identity-provisioning' / 'contract.fixtures.json'
+IDENTITY_PROV_SCHEMA_PATH = CONTRACTS_DIR / 'schemas' / 'sage-identity-provisioning-v2.schema.json'
+IDENTITY_PROV_FIXTURES_PATH = CONTRACTS_DIR / 'fixtures' / 'identity-provisioning' / 'contract-v2.fixtures.json'
 OPERATING_SCOPE_SCHEMA_PATH = CONTRACTS_DIR / 'schemas' / 'sage-operating-scope-v1.schema.json'
 MCP_TOOLS_REGISTRY_PATH = CONTRACTS_DIR / 'registries' / 'sage-mcp-tools-v1.json'
 ARTIFACT_BUNDLE_SCHEMA_PATH = CONTRACTS_DIR / 'schemas' / 'sage-artifact-bundle-v1.schema.json'
@@ -1101,8 +1104,8 @@ class Epoch12RegistriesContractTests(TestCase):
         prov_schema = json.loads(IDENTITY_PROV_SCHEMA_PATH.read_text(encoding='utf-8'))
         prov_fixtures = json.loads(IDENTITY_PROV_FIXTURES_PATH.read_text(encoding='utf-8'))
         self.assertEqual(prov_schema['contract_version'], EXPECTED_IDENTITY_PROV_CONTRACT_VERSION)
-        self.assertEqual(len(prov_fixtures.get('valid_cases', [])), 8)
-        self.assertEqual(len(prov_fixtures.get('invalid_cases', [])), 9)
+        self.assertEqual(len(prov_fixtures.get('valid_cases', [])), 10)
+        self.assertEqual(len(prov_fixtures.get('invalid_cases', [])), 10)
         bindings_schema = json.loads(BINDINGS_SCHEMA_PATH.read_text(encoding='utf-8'))
         self.assertIn('$defs', bindings_schema)
 
@@ -1149,12 +1152,40 @@ class Epoch12RegistriesContractTests(TestCase):
 
 
 @skipUnless(EPOCH12_AVAILABLE, SKIP_REASON)
-class IdentityProvisioningEpoch14ContractTests(TestCase):
-    """[runtime-conformance] Drives all 8 positive + 9 negative identity-provisioning fixtures."""
+class IdentityProvisioningEpoch16ContractTests(TestCase):
+    """[runtime-conformance] Drives all 10 positive + 10 negative Epoch 1.6 v2 fixtures & runtime flows."""
 
     @classmethod
     def setUpTestData(cls):
+        cls.schema = json.loads(IDENTITY_PROV_SCHEMA_PATH.read_text(encoding='utf-8'))
         cls.fixtures = json.loads(IDENTITY_PROV_FIXTURES_PATH.read_text(encoding='utf-8'))
+        Draft202012Validator.check_schema(cls.schema)
+        fc = FormatChecker()
+        dt_rx = re.compile(r'^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})$')
+
+        @fc.checks('date-time')
+        def _check_dt(val):
+            if not isinstance(val, str):
+                return True
+            if not dt_rx.match(val):
+                return False
+            try:
+                datetime.fromisoformat(val.replace('Z', '+00:00'))
+                return True
+            except ValueError:
+                return False
+
+        @fc.checks('uri')
+        def _check_uri(val):
+            if not isinstance(val, str):
+                return True
+            return bool(re.match(r'^https?://[^\s]+$', val))
+
+        cls.validator = Draft202012Validator(cls.schema, format_checker=fc)
+        cls.wire_read_validator = Draft202012Validator({
+            '$ref': '#/$defs/DesktopAccountReadWireResponse',
+            '$defs': cls.schema['$defs'],
+        }, format_checker=fc)
         cls.rsa_key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
         cls.jwks = [public_jwk(cls.rsa_key, 'rsa-prov-1', 'RS256')]
 
@@ -1178,79 +1209,177 @@ class IdentityProvisioningEpoch14ContractTests(TestCase):
         payload = {
             'iss': ISSUER,
             'aud': [AUDIENCE],
-            'sub': claims.pop('sub', 'sub-prov-contract'),
+            'sub': claims.pop('sub', 'sub-prov-v2-contract'),
             'client_id': CLIENT_ID,
             'scope': SCOPE,
             'exp': now + 300,
             'nbf': now - 10,
+            'iat': now - 5,
         }
         payload.update(claims)
         return sign(payload, self.rsa_key, 'rsa-prov-1')
 
-    def test_eight_positive_and_nine_negative_fixtures_shape_and_claims(self):
+    @staticmethod
+    def _apply_mutations(record, mutations):
+        mutated = copy.deepcopy(record)
+        for m in mutations:
+            cur = mutated
+            for k in m['path'][:-1]:
+                cur = cur[k]
+            if m['op'] == 'set':
+                cur[m['path'][-1]] = m.get('value')
+            elif m['op'] == 'remove':
+                cur.pop(m['path'][-1], None)
+            else:
+                raise AssertionError(f"unsupported mutation op: {m['op']}")
+        return mutated
+
+    def test_ten_positive_and_ten_negative_v2_fixtures_validate_against_schema(self):
+        self.assertEqual(self.fixtures['contract'], 'sage-identity-provisioning-v2')
+        self.assertEqual(self.fixtures['contract_version'], EXPECTED_IDENTITY_PROV_CONTRACT_VERSION)
+        self.assertEqual(self.schema['contract_version'], EXPECTED_IDENTITY_PROV_CONTRACT_VERSION)
         valid = self.fixtures['valid_cases']
         invalid = self.fixtures['invalid_cases']
-        self.assertEqual(len(valid), 8)
-        self.assertEqual(len(invalid), 9)
-        valid_ids = {item['id'] for item in valid}
+        self.assertEqual(len(valid), 10)
+        self.assertEqual(len(invalid), 10)
+        valid_by_id = {item['id']: item['record'] for item in valid}
+        self.assertEqual(len(valid_by_id), 10)
+
         for item in valid:
             rec = item['record']
+            errors = list(self.validator.iter_errors(rec))
+            self.assertEqual(errors, [], f"valid fixture {item['id']} failed schema: {errors}")
             if rec.get('record_type') == 'account_deleted_tombstone':
                 self.assertTrue(rec['permanent'])
                 self.assertTrue(rec['revoke_before_identity_delete'])
                 self.assertTrue(rec['ignores_iat'])
+                self.assertTrue(rec['oidc_refresh_token_or_auth_time_fenced'])
                 self.assertEqual(rec['auth_error_http'], 401)
                 self.assertEqual(rec['auth_error_code'], 'desktop-token-revoked')
                 self.assertEqual(rec['auth_error_reason'], 'account_deleted')
                 self.assertTrue(rec['duplicate_provisioning_forbidden'])
+            elif rec.get('record_type') == 'd72_session_revocation':
+                self.assertTrue(rec['desktop_token_revocation_written'])
+                self.assertTrue(rec['oidc_refresh_token_or_auth_time_fenced'])
+                self.assertTrue(rec['access_token_blocked_immediately'])
+                self.assertTrue(rec['stale_refresh_exchange_blocked'])
             else:
                 claims = rec['claims']
                 self.assertIn('phone_number_verified', claims)
                 self.assertNotIn('phone_verified', claims)
-                if isinstance(claims.get('phone_number'), str):
-                    self.assertTrue(claims['phone_number'].startswith('+'))
-                if rec['outcome']['decision'] == 'rate_limited':
-                    self.assertEqual(rec['outcome']['http_status'], 429)
-                    self.assertIsNotNone(rec['outcome']['retry_after_seconds'])
+
         for item in invalid:
-            self.assertIn(item['base'], valid_ids, item['id'])
+            self.assertIn(item['base'], valid_by_id, item['id'])
             self.assertTrue(item['mutations'], item['id'])
             self.assertEqual(item['expect'], 'fail', item['id'])
+            mutated = self._apply_mutations(valid_by_id[item['base']], item['mutations'])
+            errors = list(self.validator.iter_errors(mutated))
+            self.assertTrue(errors, f"invalid fixture {item['id']} was not rejected by v2 schema")
 
-    def test_standard_phone_only_browser_first_and_legacy_plus_e164_rejection(self):
+    def test_v2_runtime_email_plus86_bare_861_dual_sub_reuse_and_steady_read(self):
         from .identity_link import verified_phone_from_claims
+
         valid_by_id = {item['id']: item['record'] for item in self.fixtures['valid_cases']}
-        aux_claims = dict(valid_by_id['prov-email-verified-phone-e164-auxiliary-link']['claims'])
-        e164_phone = verified_phone_from_claims(aux_claims)
-        self.assertIsNotNone(e164_phone)
-        self.assertTrue(e164_phone.startswith('+'))
 
-        # Negative fixture: legacy phone_verified claim must fail closed.
-        legacy_claims = dict(aux_claims)
-        legacy_claims.pop('phone_number_verified', None)
-        legacy_claims['phone_verified'] = False
-        self.assertIsNone(verified_phone_from_claims(legacy_claims))
-
-        # Negative fixture: missing leading '+' E.164 must fail closed.
-        no_plus_claims = dict(aux_claims)
-        no_plus_claims['phone_number'] = aux_claims['phone_number'].lstrip('+')
-        self.assertIsNone(verified_phone_from_claims(no_plus_claims))
-
-        # Runtime: verified phone-only (no verified email) -> 403 desktop-account-not-linked.
-        phone_only_tokens = (
-            self._token(sub='sub-phone-only-ok', phone_number=aux_claims['phone_number'], phone_number_verified=True),
-            self._token(sub='sub-phone-only-legacy', phone_number=aux_claims['phone_number'], phone_verified=True),
-            self._token(
-                sub='sub-phone-only-no-plus',
-                phone_number=aux_claims['phone_number'].lstrip('+'),
-                phone_number_verified=True,
-            ),
+        # 1) Verified email-only silent provisioning -> 200
+        c1 = valid_by_id['prov-v2-01-verified-email-only-200']['claims']
+        r1 = Client().get(
+            '/api/desktop/account',
+            HTTP_AUTHORIZATION=f"Bearer {self._token(sub=c1['sub'], email=c1['email'], email_verified=True)}",
+            REMOTE_ADDR='10.99.10.1',
         )
-        for idx, token in enumerate(phone_only_tokens):
+        self.assertEqual(r1.status_code, 200, r1.content)
+        b1 = r1.json()
+        self.assertEqual(list(self.wire_read_validator.iter_errors(b1)), [], b1)
+        self.assertEqual(b1['account']['email'], c1['email'])
+
+        # 2) Verified +86 phone-only (email=None) -> 200 with masked displayName, email="", LoginIdentity synced
+        c2 = valid_by_id['prov-v2-02-verified-plus86-phone-only-email-null-200']['claims']
+        self.assertEqual(
+            verified_phone_from_claims({'phone_number': c2['raw_phone_claim'], 'phone_number_verified': True}),
+            c2['normalized_phone_e164'],
+        )
+        r2 = Client().get(
+            '/api/desktop/account',
+            HTTP_AUTHORIZATION=f"Bearer {self._token(sub=c2['sub'], email=None, email_verified=False, phone_number=c2['raw_phone_claim'], phone_number_verified=True)}",
+            REMOTE_ADDR='10.99.10.2',
+        )
+        self.assertEqual(r2.status_code, 200, r2.content)
+        b2 = r2.json()
+        self.assertEqual(list(self.wire_read_validator.iter_errors(b2)), [], b2)
+        self.assertEqual(b2['account']['email'], '')
+        self.assertEqual(b2['account']['displayName'], '138****8001')
+        m2 = ExternalIdentity.objects.get(issuer=ISSUER, subject=c2['sub'])
+        self.assertTrue(
+            LoginIdentity.objects.filter(user=m2.user, method='phone', identifier=c2['normalized_phone_e164']).exists()
+        )
+        self.assertTrue(AuditEvent.objects.filter(actor=m2.user, action='auth.desktop_silent_provisioned').exists())
+
+        # 3) Bare 8613800138002 (email key omitted) -> normalized to +8613800138002 & 200
+        c3 = valid_by_id['prov-v2-03-bare-861-normalized-to-plus861-email-omitted-200']['claims']
+        self.assertEqual(
+            verified_phone_from_claims({'phone_number': c3['raw_phone_claim'], 'phone_number_verified': True}),
+            c3['normalized_phone_e164'],
+        )
+        r3 = Client().get(
+            '/api/desktop/account',
+            HTTP_AUTHORIZATION=f"Bearer {self._token(sub=c3['sub'], phone_number=c3['raw_phone_claim'], phone_number_verified=True)}",
+            REMOTE_ADDR='10.99.10.3',
+        )
+        self.assertEqual(r3.status_code, 200, r3.content)
+        b3 = r3.json()
+        self.assertEqual(list(self.wire_read_validator.iter_errors(b3)), [], b3)
+        self.assertEqual(b3['account']['email'], '')
+        self.assertEqual(b3['account']['displayName'], '138****8002')
+        m3 = ExternalIdentity.objects.get(issuer=ISSUER, subject=c3['sub'])
+        self.assertTrue(
+            LoginIdentity.objects.filter(user=m3.user, method='phone', identifier=c3['normalized_phone_e164']).exists()
+        )
+
+        # 4) Dual-sub reuse via LoginIdentity (anti-split) -> same user, no duplicate account
+        r6 = Client().get(
+            '/api/desktop/account',
+            HTTP_AUTHORIZATION=f"Bearer {self._token(sub='sub-v2-second-oidc-client-reuse', phone_number=c2['normalized_phone_e164'], phone_number_verified=True)}",
+            REMOTE_ADDR='10.99.10.6',
+        )
+        self.assertEqual(r6.status_code, 200, r6.content)
+        self.assertEqual(r6.json()['account']['id'], str(m2.user.pk))
+        self.assertEqual(
+            ExternalIdentity.objects.get(issuer=ISSUER, subject='sub-v2-second-oidc-client-reuse').user_id,
+            m2.user_id,
+        )
+
+        # 5) Linked steady-state read -> 200 exempt from silent signup rate-limit gates
+        with override_settings(
+            DESKTOP_SILENT_SIGNUP_IP_HOURLY_LIMIT=1,
+            DESKTOP_SILENT_SIGNUP_IP_DAILY_LIMIT=1,
+            DESKTOP_SILENT_SIGNUP_IDENTIFIER_DAILY_LIMIT=1,
+        ):
+            for _ in range(3):
+                r8 = Client().get(
+                    '/api/desktop/account',
+                    HTTP_AUTHORIZATION=f"Bearer {self._token(sub=c2['sub'])}",
+                    REMOTE_ADDR='10.99.10.8',
+                )
+                self.assertEqual(r8.status_code, 200, r8.content)
+                self.assertEqual(r8.json()['account']['id'], str(m2.user.pk))
+
+    def test_v2_runtime_unverified_rate_limit_ambiguous_tombstone_and_d72_fence(self):
+        from .identity_link import verified_phone_from_claims
+
+        valid_by_id = {item['id']: item['record'] for item in self.fixtures['valid_cases']}
+
+        # 1) Unverified phone & deprecated legacy phone_verified claim fail closed with 403 + activation_url
+        c4 = valid_by_id['prov-v2-04-unverified-phone-no-email-403-activation-url']['claims']
+        self.assertIsNone(verified_phone_from_claims({'phone_number': c4['raw_phone_claim'], 'phone_verified': True}))
+        for idx, tok in enumerate((
+            self._token(sub='sub-v2-unverified-1', phone_number=c4['raw_phone_claim'], phone_number_verified=False),
+            self._token(sub='sub-v2-legacy-claim-2', phone_number=c4['raw_phone_claim'], phone_verified=True),
+        )):
             res = Client().get(
                 '/api/desktop/account',
-                HTTP_AUTHORIZATION=f'Bearer {token}',
-                REMOTE_ADDR=f'10.99.0.{idx + 1}',
+                HTTP_AUTHORIZATION=f'Bearer {tok}',
+                REMOTE_ADDR=f'10.99.11.{idx + 1}',
             )
             self.assertEqual(res.status_code, 403, res.content)
             self.assertEqual(res.json(), {
@@ -1259,50 +1388,92 @@ class IdentityProvisioningEpoch14ContractTests(TestCase):
                 'activation_url': desktop_auth.DESKTOP_ACTIVATION_URL,
             })
 
-    def test_verified_email_with_auxiliary_phone_provisions_and_account_deleted_tombstone(self):
-        valid_by_id = {item['id']: item['record'] for item in self.fixtures['valid_cases']}
-        aux_claims = valid_by_id['prov-email-verified-phone-e164-auxiliary-link']['claims']
-        token = self._token(
-            sub='sub-prov-email-aux',
-            email='aux-contract@example.test',
-            email_verified=True,
-            phone_number=aux_claims['phone_number'],
-            phone_number_verified=True,
-        )
-        res = Client().get(
-            '/api/desktop/account',
-            HTTP_AUTHORIZATION=f'Bearer {token}',
-            REMOTE_ADDR='10.99.1.1',
-        )
-        self.assertEqual(res.status_code, 200, res.content)
-        mapping = desktop_auth.ExternalIdentity.objects.get(issuer=ISSUER, subject='sub-prov-email-aux')
-        self.assertTrue(mapping.user.is_active)
+        # 2) Rate-limit gate triggered -> fail-closed 403 desktop-account-not-linked + audit, zero new account
+        with override_settings(
+            DESKTOP_SILENT_SIGNUP_IP_HOURLY_LIMIT=1,
+            DESKTOP_SILENT_SIGNUP_IP_DAILY_LIMIT=5,
+            DESKTOP_SILENT_SIGNUP_IDENTIFIER_DAILY_LIMIT=2,
+        ):
+            ok_first = Client().get(
+                '/api/desktop/account',
+                HTTP_AUTHORIZATION=f"Bearer {self._token(sub='sub-v2-rl-first', phone_number='+8613800138011', phone_number_verified=True)}",
+                REMOTE_ADDR='10.99.12.1',
+            )
+            self.assertEqual(ok_first.status_code, 200, ok_first.content)
+            throttled = Client().get(
+                '/api/desktop/account',
+                HTTP_AUTHORIZATION=f"Bearer {self._token(sub='sub-v2-rl-second', phone_number='+8613800138012', phone_number_verified=True)}",
+                REMOTE_ADDR='10.99.12.1',
+            )
+            self.assertEqual(throttled.status_code, 403, throttled.content)
+            self.assertEqual(throttled.json(), {
+                'state': 'refused',
+                'code': 'desktop-account-not-linked',
+                'activation_url': desktop_auth.DESKTOP_ACTIVATION_URL,
+            })
+            self.assertFalse(ExternalIdentity.objects.filter(subject='sub-v2-rl-second').exists())
+            self.assertTrue(
+                AuditEvent.objects.filter(action='auth.desktop_silent_provisioning_throttled').exists()
+            )
 
-        # account_deleted permanent tombstone: 401 + reason=account_deleted even with future iat.
+        # 3) Multi-legacy conflict -> 403 desktop-account-ambiguous, never silent-merge
+        user_model = get_user_model()
+        u_a = user_model.objects.create_user(username='legacy-ambig-a', email='dup-v2@example.test')
+        u_b = user_model.objects.create_user(username='legacy-ambig-b', email='')
+        LoginIdentity.objects.create(user=u_a, method='email', identifier='dup-v2@example.test')
+        LoginIdentity.objects.create(user=u_b, method='phone', identifier='+8613800138006')
+        self.assertNotEqual(u_a.pk, u_b.pk)
+        ambig = Client().get(
+            '/api/desktop/account',
+            HTTP_AUTHORIZATION=f"Bearer {self._token(sub='sub-v2-ambig-07', email='dup-v2@example.test', email_verified=True, phone_number='+8613800138006', phone_number_verified=True)}",
+            REMOTE_ADDR='10.99.13.1',
+        )
+        self.assertEqual(ambig.status_code, 403, ambig.content)
+        self.assertEqual(ambig.json(), {'state': 'refused', 'code': 'desktop-account-ambiguous'})
+        self.assertFalse(ExternalIdentity.objects.filter(subject='sub-v2-ambig-07').exists())
+
+        # 4) Permanent account_deleted tombstone -> 401 desktop-token-revoked reason=account_deleted ignoring future iat
         DesktopTokenRevocation.objects.create(
             issuer=ISSUER,
-            subject='user-erased-001',
+            subject='user-v2-erased-009',
             jti='',
             revoked_before=timezone.now() - timedelta(minutes=5),
             reason='account_deleted',
         )
-        erased_token = self._token(
-            sub='user-erased-001',
-            email='erased@example.test',
-            email_verified=True,
-            iat=int(time.time()) + 3600,
-        )
         erased_res = Client().get(
             '/api/desktop/account',
-            HTTP_AUTHORIZATION=f'Bearer {erased_token}',
-            REMOTE_ADDR='10.99.1.2',
+            HTTP_AUTHORIZATION=f"Bearer {self._token(sub='user-v2-erased-009', phone_number='+8613800138099', phone_number_verified=True, iat=int(time.time()) + 3600)}",
+            REMOTE_ADDR='10.99.14.1',
         )
         self.assertEqual(erased_res.status_code, 401, erased_res.content)
         self.assertEqual(
             erased_res.json(),
             {'state': 'refused', 'code': 'desktop-token-revoked', 'reason': 'account_deleted'},
         )
-        self.assertFalse(desktop_auth.ExternalIdentity.objects.filter(subject='user-erased-001').exists())
+        self.assertFalse(ExternalIdentity.objects.filter(subject='user-v2-erased-009').exists())
+
+        # 5) D-72 revocation auth_time fence -> newly refreshed iat with stale auth_time blocked immediately
+        u_rev = user_model.objects.create_user(username='d72-fenced-user', email='d72-fenced@example.test')
+        ExternalIdentity.objects.create(issuer=ISSUER, subject='user-v2-revoked-010', user=u_rev)
+        now_ts = int(time.time())
+        desktop_auth.revoke_desktop_token(
+            ISSUER,
+            'user-v2-revoked-010',
+            reason='password_changed',
+            now=timezone.now(),
+        )
+        refreshed_stale_auth = self._token(
+            sub='user-v2-revoked-010',
+            iat=now_ts + 60,
+            auth_time=now_ts - 120,
+        )
+        fenced_res = Client().get(
+            '/api/desktop/account',
+            HTTP_AUTHORIZATION=f'Bearer {refreshed_stale_auth}',
+            REMOTE_ADDR='10.99.15.1',
+        )
+        self.assertEqual(fenced_res.status_code, 401, fenced_res.content)
+        self.assertEqual(fenced_res.json(), {'state': 'refused', 'code': 'desktop-token-revoked'})
 
 
 @skipUnless(AVAILABLE, SKIP_REASON)

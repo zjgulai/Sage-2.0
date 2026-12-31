@@ -1,12 +1,12 @@
 {
   "pin_format": "sage-contracts-pin-v1.1",
-  "contract_epoch": "1.5",
+  "contract_epoch": "1.6",
   "consumer": "Store",
   "soul_repo": "Sage-Native-soul",
-  "soul_commit": "388f5cc6b8297ff68b78b09a7e7b7584a5a77bdf",
-  "soul_pin_sha256": "f897a7b83ee279275502f85c11d2f8ed117f97071fe7e972c3ef71efd122ce1a",
+  "soul_commit": "028c592d33ce38a5acac14a30cf54d27b2302c96",
+  "soul_pin_sha256": "35424efddcb97ceb1bd9668a1c50cd0902b08e2c0da9f3112403bca766dab50d",
   "pin_state": "pinned",
-  "updated_at": "2026-12-29",
+  "updated_at": "2026-12-31",
   "contracts": [
     {
       "file": "docs/contracts/sage-store-registration-access-v1.schema.json",
@@ -295,6 +295,24 @@
       "kind": "schema",
       "contract_version": "1.5",
       "sha256": "ba8e5b7d5b2b93a3c4d1ba5d9d7aff20454648ab3419f3216b241a7143184b02"
+    },
+    {
+      "file": "docs/contracts/schemas/sage-identity-provisioning-v2.schema.json",
+      "kind": "schema",
+      "contract_version": "2.0",
+      "sha256": "63827a8b5b93c7fe805554078052f41a33f81c6b25202ccb568c6929b83afe26"
+    },
+    {
+      "file": "docs/contracts/fixtures/identity-provisioning/contract-v2.fixtures.json",
+      "kind": "fixture",
+      "contract_version": "2.0",
+      "sha256": "4dbb39ffdbf530af22ea841eea49af4e815b3238da2be4202aadc269208924bd"
+    },
+    {
+      "file": "docs/contracts/desktop-identity-provisioning-v2.md",
+      "kind": "prose",
+      "contract_version": "2.0",
+      "sha256": "ca50d19d9b14d7731d5211254491f34d912f86f15a49193e771e83f8eb6fa654"
     }
   ]
 }

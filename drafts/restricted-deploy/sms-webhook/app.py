@@ -5,6 +5,8 @@ Tencent template and forward one SendSms call. Delivery outcomes are appended to
 requests.jsonl as non-identifying receipts only: the phone number, the verification code
 and the raw Logto body never reach the log (identity contract section 8, G3 gate 5).
 """
+from __future__ import annotations
+
 import hashlib
 import hmac
 import json
@@ -41,6 +43,33 @@ GENERIC = os.environ["SMSTEMPLATEGENERIC"]
 
 ALLOWED_ENTRY_KEYS = ("at", "type", "recipient", "body_keys", "template", "result")
 _DIGIT_RUN = re.compile(r"\d{4,}")
+_CONTROL_CHAR = re.compile(r"[\x00-\x08\x0a-\x1f\x7f]")
+_FORMAT_SEP = re.compile(r"[ \t()\-]")
+_MAINLAND_E164 = re.compile(r"\+861[3-9][0-9]{9}")
+_MAINLAND_BARE_86 = re.compile(r"861[3-9][0-9]{9}")
+_INTL_PLUS = re.compile(r"\+[1-9][0-9]+")
+_INTL_IDD = re.compile(r"00[1-9][0-9]+")
+NON_MAINLAND_SMS_MESSAGE = (
+    "当前短信通道仅支持中国大陆 +86 手机号，海外用户请使用邮箱验证码注册或登录。"
+)
+
+
+def normalize_mainland_sms_phone(raw_phone: str) -> tuple[str | None, str | None]:
+    """Validate and normalize a mainland China +86 mobile number; fail closed otherwise."""
+    if not isinstance(raw_phone, str) or not raw_phone or _CONTROL_CHAR.search(raw_phone):
+        return None, "InvalidPhoneNumber"
+    cleaned = _FORMAT_SEP.sub("", raw_phone.strip())
+    if not cleaned:
+        return None, "InvalidPhoneNumber"
+    if _MAINLAND_E164.fullmatch(cleaned):
+        return cleaned, None
+    if _MAINLAND_BARE_86.fullmatch(cleaned):
+        return "+" + cleaned, None
+    if cleaned.startswith("+86"):
+        return None, "InvalidPhoneNumber"
+    if _INTL_PLUS.fullmatch(cleaned) or _INTL_IDD.fullmatch(cleaned):
+        return None, "UnsupportedCountryCode"
+    return None, "InvalidPhoneNumber"
 
 
 def _hmac(key: bytes, msg: str) -> bytes:
@@ -52,8 +81,8 @@ def _sha256(text: str) -> str:
 
 
 def _digits(phone: str) -> str:
-    digits = "".join(ch for ch in phone if ch.isdigit())
-    # Logto sends "+8613800001111", the console form may send "13800001111".
+    digits = "".join(ch for ch in str(phone) if ch.isdigit())
+    # Logto sends "+8613800001111" or "8613800001111"; strip mainland prefix for stable correlation.
     if len(digits) == 13 and digits.startswith("86"):
         digits = digits[2:]
     return digits
@@ -94,10 +123,12 @@ def receipt(outcome: dict, phone: str = "", code: str = "") -> dict:
 
 
 def send_sms(phone: str, code: str, logto_type: str) -> dict:
+    e164_phone, err_code = normalize_mainland_sms_phone(phone)
+    if e164_phone is None:
+        raise ValueError(f"Rejected SMS phone number: {err_code}")
     template = TEMPLATES.get(logto_type, GENERIC)
-    digits = _digits(phone)
     payload = json.dumps({
-        "PhoneNumberSet": ["+" + (digits if digits.startswith("86") else "86" + digits)],
+        "PhoneNumberSet": [e164_phone],
         "SmsSdkAppId": SDK_APP_ID,
         "SignName": SIGN,
         "TemplateId": template,
@@ -199,8 +230,11 @@ class Handler(BaseHTTPRequestHandler):
         if not isinstance(body, dict):
             self._reply(400, {"ok": False, "code": "BadRequest"})
             return
-        phone = str(body.get("to") or body.get("phone") or "")
-        code = str((body.get("payload") or {}).get("code") or body.get("code") or "")
+        raw_phone = body.get("to") if body.get("to") not in (None, "") else body.get("phone")
+        phone = raw_phone if isinstance(raw_phone, str) else ""
+        phone_present = raw_phone not in (None, "")
+        payload_obj = body.get("payload") if isinstance(body.get("payload"), dict) else {}
+        code = str(payload_obj.get("code") or body.get("code") or "")
         kind = str(body.get("type") or "")
 
         entry = {
@@ -209,26 +243,36 @@ class Handler(BaseHTTPRequestHandler):
             "recipient": recipient_ref(phone),
             "body_keys": sorted(str(key)[:32] for key in body)[:8],
         }
-        if not phone or not code:
+        if not phone_present or not code:
             # Not every Logto call carries a code; acknowledge so a probe can inspect it.
             entry["result"] = {"skipped": "missing phone or code"}
             record(entry)
             self._reply(200, {"ok": True, "skipped": True})
             return
-        if not _fresh(phone):
+        e164_phone, err_code = normalize_mainland_sms_phone(raw_phone)
+        if e164_phone is None:
+            entry["result"] = {"rejected": err_code}
+            record(entry)
+            self._reply(400, {
+                "ok": False,
+                "code": err_code,
+                "message": NON_MAINLAND_SMS_MESSAGE,
+            })
+            return
+        if not _fresh(e164_phone):
             entry["result"] = {"skipped": "dedupe-30s"}
             record(entry)
             self._reply(429, {"ok": False, "code": "RateLimited", "message": "验证码 30 秒内只能发送一次，请稍后重试"})
             return
         try:
-            outcome = send_sms(phone, code, kind)
+            outcome = send_sms(e164_phone, code, kind)
         except Exception as error:  # noqa: BLE001 - surface every failure to Logto and the log
             entry["result"] = {"error": error.__class__.__name__, "detail": safe_text(error)}
             record(entry)
             self._reply(500, {"ok": False, "error": safe_text(error, 80)})
             return
         entry["template"] = TEMPLATES.get(kind, GENERIC)
-        entry["result"] = receipt(outcome, phone, code)
+        entry["result"] = receipt(outcome, e164_phone, code)
         record(entry)
         status = entry["result"]["code"]
         if status == "Ok":

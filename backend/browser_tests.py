@@ -278,7 +278,11 @@ class AccountBrowserTests(LiveServerTestCase):
         # test explicitly seeds an internal payment/mandate fixture, never a PSP.
         self.assertEqual(get_user_model().objects.count(), 1)
         identity = ExternalIdentity.objects.get(issuer=settings.OIDC_ISSUER, subject='account-browser')
-        self.assertFalse(LoginIdentity.objects.exists())
+        self.assertTrue(
+            LoginIdentity.objects.filter(
+                user=identity.user, method='email', identifier='browser-smoke@example.test',
+            ).exists()
+        )
         self.assertFalse(identity.user.has_usable_password())
         self.assertEqual(AccountProfile.objects.get(user=identity.user).agreement_version,
                          AUTH_FIXTURE['AUTH_REGISTRATION_TERMS_VERSION'])

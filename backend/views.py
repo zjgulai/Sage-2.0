@@ -622,8 +622,15 @@ def _api_request(request, path):
             from . import oidc_rp
             if oidc_rp.ready():
                 return oidc_rp.logout(request)
-            payload(request, ())
-            revoke_current_session(request)
+            data = payload(request, (), optional=('all_devices',))
+            all_devices = data.get('all_devices', False)
+            if type(all_devices) is not bool:
+                raise ValueError('INVALID_REQUEST')
+            if all_devices:
+                from .account import revoke_all_user_sessions
+                revoke_all_user_sessions(request)
+            else:
+                revoke_current_session(request)
             logout(request)
             return JsonResponse({'ok': True})
         if path == 'billing/catalog':

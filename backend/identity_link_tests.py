@@ -1,12 +1,21 @@
 """G2: verified external subjects map to one Django account, fail closed otherwise."""
+from unittest import mock
+
 from django.contrib.auth import get_user_model
+from django.db import IntegrityError
 from django.test import TestCase
 from django.utils import timezone
 from datetime import timedelta
 
 from .account import _erase_account
 
-from .identity_link import IdentityLinkError, resolve_or_link
+from .identity_link import (
+    IdentityLinkError,
+    mask_e164_phone_display,
+    normalize_e164_phone,
+    resolve_or_link,
+    verified_phone_from_claims,
+)
 from .models import (AccountDeletionRequest, AccountProfile, BillingAccount, ExternalIdentity,
                      LoginIdentity, Membership)
 
@@ -127,3 +136,123 @@ class IdentityLinkTests(TestCase):
             with self.assertRaises(IdentityLinkError) as raised:
                 resolve_or_link(issuer=issuer, subject=subject)
             self.assertEqual(raised.exception.code, code)
+
+    def test_normalize_e164_phone_and_mask_display(self):
+        valid_cases = [
+            ('8613800138000', '+8613800138000'),
+            ('86 138-0013-8000', '+8613800138000'),
+            ('+8613800138000', '+8613800138000'),
+            ('+86 (138) 0013-8000', '+8613800138000'),
+            ('+15550100', '+15550100'),
+            ('+1 (415) 555-2671', '+14155552671'),
+        ]
+        for raw, expected in valid_cases:
+            with self.subTest(raw=raw):
+                self.assertEqual(normalize_e164_phone(raw), expected)
+
+        invalid_cases = [
+            None, '', '   ', 8613800138000, '13800138000', '008613800138000',
+            '+8612000138000', '+861380013800', '+86138001380001',
+            '8612000138000', '14155552671', '+0123456789', '+123456',
+            '+1234567890123456', '+8613800138000\n', '+8613800138000\x7f',
+            '+86\t13800138000', 'not-a-phone',
+        ]
+        for raw in invalid_cases:
+            with self.subTest(invalid=raw):
+                self.assertIsNone(normalize_e164_phone(raw))
+
+        self.assertEqual(mask_e164_phone_display('+8613800138000'), '138****8000')
+        self.assertEqual(mask_e164_phone_display('8613800138000'), '138****8000')
+        self.assertEqual(mask_e164_phone_display('+14155552671'), '+141****671')
+        self.assertEqual(mask_e164_phone_display('invalid'), '')
+
+        self.assertEqual(
+            verified_phone_from_claims({'phone_number_verified': True, 'phone_number': '8613800138000'}),
+            '+8613800138000',
+        )
+        self.assertIsNone(
+            verified_phone_from_claims({'phone_verified': True, 'phone_number': '+8613800138000'}),
+        )
+
+    def test_provision_user_writes_login_identities_and_prevents_dual_sub_split(self):
+        first = resolve_or_link(
+            issuer=ISSUER,
+            subject='sub-web-phone',
+            verified_phone='8613800138000',
+            agreement_version=terms,
+        )
+        self.assertTrue(first.created)
+        self.assertEqual(first.user.first_name, '138****8000')
+        self.assertEqual(first.user.email, '')
+        self.assertTrue(
+            LoginIdentity.objects.filter(
+                user=first.user, method='phone', identifier='+8613800138000',
+            ).exists()
+        )
+
+        # Second distinct sub with the same verified phone links cleanly without splitting.
+        second = resolve_or_link(
+            issuer=ISSUER,
+            subject='sub-desktop-phone',
+            verified_phone='+86 138-0013-8000',
+            agreement_version=terms,
+        )
+        self.assertFalse(second.created)
+        self.assertEqual(second.user, first.user)
+        self.assertEqual(get_user_model().objects.count(), 1)
+        self.assertEqual(ExternalIdentity.objects.filter(user=first.user).count(), 2)
+
+    def test_concurrent_dual_sub_login_identity_race_rolls_back_without_orphan_user(self):
+        winner = new_user('winner-phone')
+        LoginIdentity.objects.create(user=winner, method='phone', identifier='+8613800138009')
+        ExternalIdentity.objects.create(issuer=ISSUER, subject='sub-winner', user=winner)
+
+        # Simulate stale initial lookup returning empty before a concurrent LoginIdentity insert wins.
+        original_matching = resolve_or_link.__globals__['_matching_user_ids']
+        call_count = {'n': 0}
+
+        def stale_then_fresh(email, phone):
+            call_count['n'] += 1
+            if call_count['n'] == 1:
+                return set()
+            return original_matching(email, phone)
+
+        with mock.patch('backend.identity_link._matching_user_ids', side_effect=stale_then_fresh):
+            linked = resolve_or_link(
+                issuer=ISSUER,
+                subject='sub-racer',
+                verified_phone='+8613800138009',
+            )
+        self.assertFalse(linked.created)
+        self.assertEqual(linked.user, winner)
+        # Savepoint rolled back the loser's provisioned user: zero orphan users.
+        self.assertEqual(get_user_model().objects.count(), 1)
+        self.assertTrue(
+            ExternalIdentity.objects.filter(issuer=ISSUER, subject='sub-racer', user=winner).exists()
+        )
+
+    def test_concurrent_race_with_ambiguous_identities_still_fails_closed(self):
+        u1 = new_user('race-email')
+        u2 = new_user('race-phone')
+        LoginIdentity.objects.create(user=u1, method='email', identifier='race@example.com')
+        LoginIdentity.objects.create(user=u2, method='phone', identifier='+8613800138010')
+        original_matching = resolve_or_link.__globals__['_matching_user_ids']
+        calls = {'n': 0}
+
+        def stale_then_ambiguous(email, phone):
+            calls['n'] += 1
+            if calls['n'] == 1:
+                return set()
+            return original_matching(email, phone)
+
+        with mock.patch('backend.identity_link._matching_user_ids', side_effect=stale_then_ambiguous):
+            with self.assertRaises(IdentityLinkError) as raised:
+                resolve_or_link(
+                    issuer=ISSUER,
+                    subject='sub-race-ambiguous',
+                    verified_email='race@example.com',
+                    verified_phone='+8613800138010',
+                )
+        self.assertEqual(raised.exception.code, 'ambiguous-identity')
+        self.assertEqual(get_user_model().objects.count(), 2)
+        self.assertFalse(ExternalIdentity.objects.filter(subject='sub-race-ambiguous').exists())

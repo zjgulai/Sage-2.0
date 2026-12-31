@@ -8,6 +8,7 @@ mapping, never reads a Django session/cookie, and never logs token material.
 """
 from datetime import datetime, timezone as dt_timezone
 import base64
+import hashlib
 import json
 import logging
 import math
@@ -16,6 +17,7 @@ import re
 import threading
 import time
 import uuid
+from urllib.parse import quote, urlsplit
 
 import requests
 from cryptography.exceptions import InvalidSignature
@@ -29,14 +31,25 @@ from django.utils import timezone
 from django.utils.crypto import constant_time_compare
 from django.views.decorators.csrf import csrf_exempt
 
-from .identity_link import IdentityLinkError, resolve_or_link, verified_phone_from_claims
-from .models import AuditEvent, BillingAccount, DesktopTokenRevocation, ExternalIdentity
+from .identity_link import (
+    IdentityLinkError,
+    _matching_user_ids,
+    _normalize_email,
+    _normalize_phone,
+    mask_e164_phone_display,
+    normalize_e164_phone,
+    resolve_or_link,
+    verified_phone_from_claims,
+)
+from .models import AuditEvent, BillingAccount, DesktopTokenRevocation, ExternalIdentity, LoginIdentity
 
 logger = logging.getLogger('sage')
 
 DEFAULT_AUDIENCE = 'https://api.sagegogo.com'
 DEFAULT_CLIENT_ID = 'sage-desktop'
 DEFAULT_SCOPE = 'desktop.commerce.read'
+DEFAULT_LOGTO_MGMT_RESOURCE = 'https://default.logto.app/api'
+LOGTO_MGMT_TIMEOUT_SECONDS = 3
 DESKTOP_ACTIVATION_URL = '/pages/auth.html?return=%2Fpages%2Fauth.html%3Fdesktop_activated%3D1'
 JWKS_TTL_SECONDS = 300
 JWKS_TIMEOUT_SECONDS = 5
@@ -55,6 +68,10 @@ ALLOWED_ALGORITHMS = {
 
 _jwks_lock = threading.Lock()
 _jwks_cache = {}
+_mgmt_token_lock = threading.Lock()
+_mgmt_token_cache = {}
+_HEX32_RE = re.compile(r'^[0-9a-f]{32}$')
+_RAW_MAINLAND_11_RE = re.compile(r'^1[3-9]\d{9}$')
 
 
 class DesktopAuthError(Exception):
@@ -147,7 +164,266 @@ def revoke_desktop_token(issuer: str, subject: str, *, jti: str = '', reason: st
         return record
 
 
-def revoke_all_user_desktop_tokens(user, *, reason: str = '', now: datetime | None = None, actor=None) -> int:
+def _sha256_hex(value: str) -> str:
+    return hashlib.sha256(value.encode('utf-8')).hexdigest()
+
+
+def _is_safe_https_url(url: str) -> bool:
+    if not isinstance(url, str) or not url:
+        return False
+    try:
+        parsed = urlsplit(url)
+    except ValueError:
+        return False
+    return bool(
+        parsed.scheme == 'https'
+        and parsed.netloc
+        and not parsed.username
+        and not parsed.password
+        and not parsed.query
+        and not parsed.fragment
+    )
+
+
+def _desktop_account_email(user) -> str:
+    raw_email = getattr(user, 'email', '')
+    if isinstance(raw_email, str) and raw_email.strip():
+        return raw_email.strip()
+    email_identity = LoginIdentity.objects.filter(user=user, method='email').order_by('id').first()
+    if email_identity is not None and isinstance(email_identity.identifier, str):
+        return email_identity.identifier.strip()
+    google_identity = LoginIdentity.objects.filter(user=user, method='google').order_by('id').first()
+    if google_identity is not None and isinstance(google_identity.provider_email, str):
+        return google_identity.provider_email.strip()
+    return ''
+
+
+def desktop_display_name(user) -> str:
+    """Return a display-safe name without leaking raw phones or 32-hex usernames."""
+    first_name = (getattr(user, 'first_name', '') or '').strip()
+    if first_name:
+        if normalize_e164_phone(first_name) is not None:
+            masked = mask_e164_phone_display(first_name)
+            if masked:
+                return masked
+        if _RAW_MAINLAND_11_RE.fullmatch(first_name):
+            return f'{first_name[:3]}****{first_name[-4:]}'
+        return first_name
+    phone_identity = LoginIdentity.objects.filter(user=user, method='phone').order_by('id').first()
+    if phone_identity is not None:
+        masked = mask_e164_phone_display(phone_identity.identifier)
+        if masked:
+            return masked
+    email = _desktop_account_email(user)
+    if email and '@' in email:
+        local = email.split('@', 1)[0].strip()
+        if local:
+            return local
+    username = (getattr(user, 'username', '') or '').strip()
+    if username and not _HEX32_RE.fullmatch(username):
+        return username
+    return 'Sage 用户'
+
+
+def reset_logto_mgmt_token_cache():
+    with _mgmt_token_lock:
+        _mgmt_token_cache.clear()
+
+
+def _logto_mgmt_setting(name: str) -> str:
+    raw = os.environ.get(name, '')
+    if not raw:
+        raw = getattr(settings, name, '') or ''
+    return raw.strip() if isinstance(raw, str) else ''
+
+
+def _default_logto_api_base(issuer: str) -> str:
+    base = issuer.rstrip('/')
+    if base.endswith('/oidc'):
+        return base[:-len('/oidc')] + '/api'
+    return base + '/api'
+
+
+def _grant_client_id(grant) -> str:
+    if not isinstance(grant, dict):
+        return ''
+    for key in ('clientId', 'client_id'):
+        val = grant.get(key)
+        if isinstance(val, str) and val.strip():
+            return val.strip()
+    nested = grant.get('payload')
+    if isinstance(nested, dict):
+        for key in ('clientId', 'client_id'):
+            val = nested.get(key)
+            if isinstance(val, str) and val.strip():
+                return val.strip()
+    return ''
+
+
+def _get_logto_mgmt_bearer_token(issuer: str, *, sub_hash: str, safe_reason: str) -> tuple[str | None, tuple | None]:
+    static_bearer = _logto_mgmt_setting('SAGE_LOGTO_MANAGEMENT_BEARER_TOKEN')
+    if static_bearer:
+        return static_bearer, None
+    client_id = _logto_mgmt_setting('SAGE_LOGTO_MANAGEMENT_CLIENT_ID')
+    client_secret = _logto_mgmt_setting('SAGE_LOGTO_MANAGEMENT_CLIENT_SECRET')
+    if not client_id or not client_secret:
+        return None, None
+    token_url = _logto_mgmt_setting('SAGE_LOGTO_MANAGEMENT_TOKEN_URL') or (issuer.rstrip('/') + '/token')
+    if not _is_safe_https_url(token_url):
+        logger.warning(
+            'logto_mgmt_token_url_rejected sub_hash=%s reason=%s',
+            sub_hash[:16], safe_reason,
+        )
+        return None, None
+    resource = _logto_mgmt_setting('SAGE_LOGTO_MANAGEMENT_RESOURCE') or DEFAULT_LOGTO_MGMT_RESOURCE
+    cache_key = (token_url, client_id, _sha256_hex(client_secret), resource)
+    now = time.monotonic()
+    with _mgmt_token_lock:
+        cached = _mgmt_token_cache.get(cache_key)
+        if cached is not None and cached[0] > now:
+            return cached[1], cache_key
+    try:
+        resp = requests.post(
+            token_url,
+            data={
+                'grant_type': 'client_credentials',
+                'resource': resource,
+                'scope': 'all',
+            },
+            auth=(client_id, client_secret),
+            timeout=LOGTO_MGMT_TIMEOUT_SECONDS,
+            allow_redirects=False,
+        )
+        if resp.status_code != 200:
+            logger.warning(
+                'logto_mgmt_token_exchange_failed status=%s sub_hash=%s reason=%s',
+                resp.status_code, sub_hash[:16], safe_reason,
+            )
+            return None, None
+        doc = resp.json()
+    except (requests.RequestException, ValueError, TypeError, OSError) as exc:
+        logger.warning(
+            'logto_mgmt_token_exchange_error exc=%s sub_hash=%s reason=%s',
+            exc.__class__.__name__, sub_hash[:16], safe_reason,
+        )
+        return None, None
+    access_token = doc.get('access_token') if isinstance(doc, dict) else None
+    if not isinstance(access_token, str) or not access_token.strip():
+        logger.warning(
+            'logto_mgmt_token_exchange_invalid_shape sub_hash=%s reason=%s',
+            sub_hash[:16], safe_reason,
+        )
+        return None, None
+    raw_expires = doc.get('expires_in', 300)
+    try:
+        ttl = max(0, int(raw_expires) - 30)
+    except (TypeError, ValueError):
+        ttl = 270
+    if ttl > 0:
+        with _mgmt_token_lock:
+            _mgmt_token_cache[cache_key] = (time.monotonic() + ttl, access_token)
+    return access_token, cache_key
+
+
+def revoke_logto_user_grants(issuer: str, subject: str, *, reason: str = '', desktop_only: bool = False) -> int:
+    """Best-effort non-blocking Logto Management API grant revocation (D-72).
+
+    Returns the count of deleted grants, or 0 when unconfigured or on any
+    network/HTTP error. Never raises and never logs tokens, secrets or raw subs.
+    """
+    if not isinstance(issuer, str) or not issuer.strip() or not isinstance(subject, str) or not subject.strip():
+        return 0
+    issuer = issuer.strip()
+    subject = subject.strip()
+    safe_reason = re.sub(r'[^A-Za-z0-9_.:-]', '_', (reason or '')[:64]) or 'unspecified'
+    sub_hash = _sha256_hex(f'{issuer}\0{subject}')
+    bearer, cache_key = _get_logto_mgmt_bearer_token(issuer, sub_hash=sub_hash, safe_reason=safe_reason)
+    if not bearer:
+        return 0
+    api_base = (_logto_mgmt_setting('SAGE_LOGTO_MANAGEMENT_API_BASE') or _default_logto_api_base(issuer)).rstrip('/')
+    if not _is_safe_https_url(api_base):
+        logger.warning(
+            'logto_mgmt_api_base_rejected sub_hash=%s reason=%s',
+            sub_hash[:16], safe_reason,
+        )
+        return 0
+    desktop_client_id = (
+        os.environ.get('SAGE_DESKTOP_OIDC_CLIENT_ID', DEFAULT_CLIENT_ID).strip() or DEFAULT_CLIENT_ID
+    )
+    quoted_sub = quote(subject, safe='')
+    grants_url = f'{api_base}/users/{quoted_sub}/grants'
+    headers = {'Authorization': f'Bearer {bearer}'}
+    try:
+        list_resp = requests.get(
+            grants_url,
+            headers=headers,
+            timeout=LOGTO_MGMT_TIMEOUT_SECONDS,
+            allow_redirects=False,
+        )
+        if list_resp.status_code == 401 and cache_key is not None:
+            with _mgmt_token_lock:
+                _mgmt_token_cache.pop(cache_key, None)
+        if list_resp.status_code == 404:
+            return 0
+        if list_resp.status_code != 200:
+            logger.warning(
+                'logto_grant_list_failed status=%s sub_hash=%s reason=%s desktop_only=%s',
+                list_resp.status_code, sub_hash[:16], safe_reason, desktop_only,
+            )
+            return 0
+        body = list_resp.json()
+    except (requests.RequestException, ValueError, TypeError, OSError) as exc:
+        logger.warning(
+            'logto_grant_list_error exc=%s sub_hash=%s reason=%s desktop_only=%s',
+            exc.__class__.__name__, sub_hash[:16], safe_reason, desktop_only,
+        )
+        return 0
+    if isinstance(body, list):
+        grants = body
+    elif isinstance(body, dict) and isinstance(body.get('grants'), list):
+        grants = body['grants']
+    else:
+        return 0
+    revoked = 0
+    for grant in grants:
+        if not isinstance(grant, dict):
+            continue
+        if desktop_only and _grant_client_id(grant) != desktop_client_id:
+            continue
+        grant_id = grant.get('id')
+        if not isinstance(grant_id, str) or not grant_id.strip() or len(grant_id) > 255:
+            continue
+        del_url = f'{api_base}/users/{quoted_sub}/grants/{quote(grant_id.strip(), safe="")}'
+        try:
+            del_resp = requests.delete(
+                del_url,
+                headers=headers,
+                timeout=LOGTO_MGMT_TIMEOUT_SECONDS,
+                allow_redirects=False,
+            )
+            if del_resp.status_code in (200, 204, 404):
+                revoked += 1
+            else:
+                logger.warning(
+                    'logto_grant_delete_failed status=%s sub_hash=%s reason=%s desktop_only=%s',
+                    del_resp.status_code, sub_hash[:16], safe_reason, desktop_only,
+                )
+        except (requests.RequestException, ValueError, TypeError, OSError) as exc:
+            logger.warning(
+                'logto_grant_delete_error exc=%s sub_hash=%s reason=%s desktop_only=%s',
+                exc.__class__.__name__, sub_hash[:16], safe_reason, desktop_only,
+            )
+    return revoked
+
+
+def revoke_all_user_desktop_tokens(
+    user,
+    *,
+    reason: str = '',
+    now: datetime | None = None,
+    actor=None,
+    desktop_only: bool = False,
+) -> int:
     """Revoke every mapped desktop identity without copying credential data to audit."""
     cutoff = timezone.now() if now is None else now
     actor = user if actor is None else actor
@@ -157,6 +433,8 @@ def revoke_all_user_desktop_tokens(user, *, reason: str = '', now: datetime | No
         for issuer, subject in identities:
             revoke_desktop_token(issuer, subject, reason=reason, now=cutoff, revoked_by=actor)
         AuditEvent.objects.create(actor=actor, action='auth.desktop_tokens_revoked', request_id=uuid.uuid4())
+    for issuer, subject in identities:
+        revoke_logto_user_grants(issuer, subject, reason=reason, desktop_only=desktop_only)
     return len(identities)
 
 
@@ -166,8 +444,18 @@ def _account_deleted_tombstone(issuer, subject):
         issuer=issuer, subject=subject, reason='account_deleted').exists()
 
 
-def _check_token_revocation(issuer, subject, payload):
-    """D-72 instant bearer revocation check and permanent account-deletion tombstone."""
+def _parse_jwt_timestamp(raw_value) -> datetime:
+    if (not isinstance(raw_value, (int, float)) or isinstance(raw_value, bool)
+            or (isinstance(raw_value, float) and not math.isfinite(raw_value))):
+        raise DesktopAuthError('desktop-token-malformed', 401)
+    try:
+        return datetime.fromtimestamp(raw_value, tz=dt_timezone.utc)
+    except (OverflowError, OSError, ValueError) as error:
+        raise DesktopAuthError('desktop-token-malformed', 401) from error
+
+
+def _check_token_revocation(issuer, subject, payload, *, id_claims=None):
+    """D-72 instant bearer revocation check (jti, iat + auth_time fence, account_deleted tombstone)."""
     if _account_deleted_tombstone(issuer, subject):
         raise DesktopAuthError('desktop-token-revoked', 401, reason='account_deleted')
     raw_jti = payload.get('jti')
@@ -177,16 +465,19 @@ def _check_token_revocation(issuer, subject, payload):
     if jti and DesktopTokenRevocation.objects.filter(issuer=issuer, jti=jti).exists():
         raise DesktopAuthError('desktop-token-revoked', 401)
     revocations = DesktopTokenRevocation.objects.filter(issuer=issuer, subject=subject, jti='')
+    timestamps = []
     raw_iat = payload.get('iat')
     if raw_iat is not None:
-        if not isinstance(raw_iat, (int, float)) or isinstance(raw_iat, bool):
-            raise DesktopAuthError('desktop-token-malformed', 401)
-        try:
-            token_iat = datetime.fromtimestamp(raw_iat, tz=dt_timezone.utc)
-        except (OverflowError, OSError, ValueError) as error:
-            raise DesktopAuthError('desktop-token-malformed', 401) from error
-        revocations = revocations.filter(revoked_before__gte=token_iat)
-    # A legacy token without iat cannot prove it was minted after a subject cutoff.
+        timestamps.append(_parse_jwt_timestamp(raw_iat))
+    raw_auth_time = payload.get('auth_time')
+    if raw_auth_time is not None:
+        timestamps.append(_parse_jwt_timestamp(raw_auth_time))
+    if isinstance(id_claims, dict) and id_claims.get('auth_time') is not None:
+        timestamps.append(_parse_jwt_timestamp(id_claims.get('auth_time')))
+    if timestamps:
+        effective_ts = min(timestamps)
+        revocations = revocations.filter(revoked_before__gte=effective_ts)
+    # A legacy token without iat/auth_time cannot prove it was minted after a subject cutoff.
     if revocations.exists():
         raise DesktopAuthError('desktop-token-revoked', 401)
 
@@ -419,15 +710,98 @@ def _verify_desktop_id_token(raw_id_token, access_claims, config, now, *, allow_
     return id_claims
 
 
+def _int_setting(name: str, env_name: str, default: int) -> int:
+    val = getattr(settings, name, None)
+    if val is not None:
+        return int(val)
+    raw = os.environ.get(env_name, '').strip()
+    if raw:
+        return int(raw)
+    return default
+
+
+class _SilentSignupThrottled(Exception):
+    def __init__(self, dimension: str, id_hash: str):
+        self.dimension = dimension
+        self.id_hash = id_hash
+        super().__init__(dimension)
+
+
+def enforce_silent_signup_abuse_gate(request, *, issuer: str, subject: str,
+                                     verified_email: str, verified_phone: str):
+    """D-69.1 dual-dimension anti-abuse gate before silently creating a new cloud account.
+
+    - Dimension 1: hashed client IP (hourly default 3/3600s, daily default 5/86400s).
+    - Dimension 2: hashed verified phone/email identifier (daily default 2/86400s).
+    Fails closed to 403 `desktop-account-not-linked` + `activation_url`, writes
+    `AuditEvent('auth.desktop_silent_provisioning_throttled')`, and emits a
+    sanitized warning log with zero plaintext PII.
+    """
+    from .http import client_ip
+    from .views import throttle
+
+    ip_hourly = _int_setting(
+        'DESKTOP_SILENT_SIGNUP_IP_HOURLY_LIMIT',
+        'SAGE_DESKTOP_SILENT_SIGNUP_IP_HOURLY_LIMIT',
+        3,
+    )
+    ip_daily = _int_setting(
+        'DESKTOP_SILENT_SIGNUP_IP_DAILY_LIMIT',
+        'SAGE_DESKTOP_SILENT_SIGNUP_IP_DAILY_LIMIT',
+        5,
+    )
+    id_daily = _int_setting(
+        'DESKTOP_SILENT_SIGNUP_IDENTIFIER_DAILY_LIMIT',
+        'SAGE_DESKTOP_SILENT_SIGNUP_IDENTIFIER_DAILY_LIMIT',
+        2,
+    )
+    ip_addr = client_ip(request) or 'unknown'
+    ip_hash = _sha256_hex(ip_addr)
+    sub_hash = _sha256_hex(f'{issuer}\0{subject}')
+    phone_hash = _sha256_hex('phone:' + verified_phone) if verified_phone else ''
+    email_hash = _sha256_hex('email:' + verified_email.lower()) if verified_email else ''
+    try:
+        with transaction.atomic():
+            if not throttle(f'desktop-silent-ip-1h:{ip_hash}', ip_hourly, window_seconds=3600):
+                raise _SilentSignupThrottled('ip_hourly', phone_hash or email_hash)
+            if not throttle(f'desktop-silent-ip-24h:{ip_hash}', ip_daily, window_seconds=86400):
+                raise _SilentSignupThrottled('ip_daily', phone_hash or email_hash)
+            if phone_hash and not throttle(f'desktop-silent-id-24h:{phone_hash}', id_daily, window_seconds=86400):
+                raise _SilentSignupThrottled('phone_daily', phone_hash)
+            if email_hash and not throttle(f'desktop-silent-id-24h:{email_hash}', id_daily, window_seconds=86400):
+                raise _SilentSignupThrottled('email_daily', email_hash)
+    except _SilentSignupThrottled as throttled:
+        req_id = getattr(request, 'request_id', None) or uuid.uuid4()
+        AuditEvent.objects.create(
+            actor=None,
+            account=None,
+            action='auth.desktop_silent_provisioning_throttled',
+            request_id=req_id,
+        )
+        logger.warning(
+            'desktop_silent_provisioning_throttled dimension=%s sub_hash=%s ip_hash=%s id_hash=%s request_id=%s',
+            throttled.dimension,
+            sub_hash,
+            ip_hash,
+            throttled.id_hash,
+            req_id,
+        )
+        raise DesktopAuthError(
+            'desktop-account-not-linked',
+            403,
+            activation_url=DESKTOP_ACTIVATION_URL,
+        ) from throttled
+
+
 def authenticate_desktop_request(request, scope=None):
     """Return the mapped Django user or raise DesktopAuthError.
 
     Supports:
       - Version negotiation floor (`X-Sage-Desktop-Version` / `X-Sage-Contract-Epoch` -> HTTP 426)
       - D-72 instant revocation via `DesktopTokenRevocation` (`401 desktop-token-revoked`)
-      - D-69 silent provisioning only when an unlinked token carries a verified email
-        (`email_verified=True`); a verified phone is an auxiliary link key only, guarded
-        by IP (3/h, 10/d) & device (2/d) sliding windows.
+        including `auth_time` fencing across access token and companion ID token
+      - D-69.1 symmetric silent provisioning for verified email or verified E.164 phone,
+        guarded by probe rate limits (429) and dual-dimension new-signup abuse gate (403).
     """
     _enforce_version_negotiation(request)
     config = _config()
@@ -468,6 +842,18 @@ def authenticate_desktop_request(request, scope=None):
     now = time.time()
     subject, scopes = _validate_claims(payload, config, now)
     _check_token_revocation(config['issuer'], subject, payload)
+    raw_id_token = (request.headers.get('X-Sage-Oidc-Id-Token') or '').strip()
+    id_claims = None
+    if raw_id_token:
+        id_claims = _verify_desktop_id_token(
+            raw_id_token,
+            payload,
+            config,
+            now,
+            allow_force_refresh=not jwks_force_refreshed,
+        )
+        if id_claims.get('auth_time') is not None:
+            _check_token_revocation(config['issuer'], subject, payload, id_claims=id_claims)
     request.desktop_token_scopes = set(scopes)
     try:
         mapping = ExternalIdentity.objects.select_related('user').get(
@@ -476,17 +862,11 @@ def authenticate_desktop_request(request, scope=None):
         if _account_deleted_tombstone(config['issuer'], subject):
             raise DesktopAuthError('desktop-token-revoked', 401, reason='account_deleted') from error
         access_has_email = isinstance(payload.get('email'), str) and bool(payload.get('email').strip())
-        raw_id_token = (request.headers.get('X-Sage-Oidc-Id-Token') or '').strip()
+        access_has_phone = isinstance(payload.get('phone_number'), str) and bool(payload.get('phone_number').strip())
+        access_has_contact = access_has_email or access_has_phone
         not_linked_activation_url = DESKTOP_ACTIVATION_URL
-        if not access_has_email and raw_id_token:
-            id_claims = _verify_desktop_id_token(
-                raw_id_token,
-                payload,
-                config,
-                now,
-                allow_force_refresh=not jwks_force_refreshed,
-            )
-            enforce_desktop_provisioning_rate_limit(request)
+        from .oidc_rp import OidcFailure, _display_name, _verified_oidc_phone
+        if not access_has_contact and id_claims is not None:
             if id_claims.get('email_verified') is True:
                 raw_id_email = id_claims.get('email')
                 if raw_id_email is not None and not isinstance(raw_id_email, str):
@@ -494,39 +874,60 @@ def authenticate_desktop_request(request, scope=None):
                 verified_email = (raw_id_email or '').strip() or None
             else:
                 verified_email = None
-            from .oidc_rp import OidcFailure, _display_name, _verified_oidc_phone
             try:
                 verified_phone = _verified_oidc_phone(id_claims)
             except OidcFailure as phone_err:
+                enforce_desktop_provisioning_rate_limit(request)
                 raise DesktopAuthError(
                     'desktop-account-not-linked', 403, activation_url=DESKTOP_ACTIVATION_URL,
                 ) from phone_err
-            if not verified_email:
+            if not verified_email and not verified_phone:
+                enforce_desktop_provisioning_rate_limit(request)
                 raise DesktopAuthError(
                     'desktop-account-not-linked', 403, activation_url=DESKTOP_ACTIVATION_URL,
                 ) from error
             display_name = _display_name(id_claims)
             not_linked_activation_url = DESKTOP_ACTIVATION_URL
         else:
-            enforce_desktop_provisioning_rate_limit(request)
             raw_email = payload.get('email') if payload.get('email_verified') is True else None
-            verified_email = raw_email if isinstance(raw_email, str) and raw_email else None
+            verified_email = raw_email.strip() if isinstance(raw_email, str) and raw_email.strip() else None
             verified_phone = None
             if payload.get('phone_number_verified') is True:
                 if not isinstance(payload.get('phone_number'), str):
+                    enforce_desktop_provisioning_rate_limit(request)
                     raise DesktopAuthError(
                         'desktop-account-not-linked', 403, activation_url=DESKTOP_ACTIVATION_URL,
                     ) from error
                 verified_phone = verified_phone_from_claims(payload)
                 if verified_phone is None:
+                    enforce_desktop_provisioning_rate_limit(request)
                     raise DesktopAuthError(
                         'desktop-account-not-linked', 403, activation_url=DESKTOP_ACTIVATION_URL,
                     ) from error
-            if not verified_email:
+            if not verified_email and not verified_phone:
+                enforce_desktop_provisioning_rate_limit(request)
                 raise DesktopAuthError(
                     'desktop-account-not-linked', 403, activation_url=DESKTOP_ACTIVATION_URL,
                 ) from error
-            display_name = payload.get('name') or payload.get('preferred_username')
+            display_name = _display_name(payload)
+        try:
+            norm_email = _normalize_email(verified_email)
+            norm_phone = _normalize_phone(verified_phone)
+        except IdentityLinkError as norm_err:
+            enforce_desktop_provisioning_rate_limit(request)
+            raise DesktopAuthError(
+                'desktop-account-not-linked', 403, activation_url=not_linked_activation_url,
+            ) from norm_err
+        matching_ids = _matching_user_ids(norm_email, norm_phone)
+        if not matching_ids:
+            enforce_silent_signup_abuse_gate(
+                request,
+                issuer=config['issuer'],
+                subject=subject,
+                verified_email=norm_email,
+                verified_phone=norm_phone,
+            )
+        enforce_desktop_provisioning_rate_limit(request)
         agreement_version = None
         if getattr(settings, 'AUTH_REGISTRATION_TERMS_READY', False):
             version = getattr(settings, 'AUTH_REGISTRATION_TERMS_VERSION', '')
@@ -536,8 +937,8 @@ def authenticate_desktop_request(request, scope=None):
             linked = resolve_or_link(
                 issuer=config['issuer'],
                 subject=subject,
-                verified_email=verified_email,
-                verified_phone=verified_phone,
+                verified_email=norm_email or None,
+                verified_phone=norm_phone or None,
                 display_name=display_name,
                 agreement_version=agreement_version,
             )
@@ -549,6 +950,16 @@ def authenticate_desktop_request(request, scope=None):
             raise DesktopAuthError(
                 'desktop-account-not-linked', 403, activation_url=not_linked_activation_url,
             ) from link_err
+        if linked.created:
+            personal_account = BillingAccount.objects.filter(
+                kind='personal', personal_owner=linked.user,
+            ).first()
+            AuditEvent.objects.create(
+                actor=linked.user,
+                account=personal_account,
+                action='auth.desktop_silent_provisioned',
+                request_id=getattr(request, 'request_id', None) or uuid.uuid4(),
+            )
         user = linked.user
     except ExternalIdentity.MultipleObjectsReturned as error:
         raise DesktopAuthError('desktop-account-ambiguous', 403) from error
@@ -603,8 +1014,8 @@ def desktop_account(request):
         'state': 'read',
         'account': {
             'id': str(user.pk),
-            'displayName': user.first_name or user.username,
-            'email': user.email,
+            'displayName': desktop_display_name(user),
+            'email': _desktop_account_email(user),
         },
     })
 
@@ -637,12 +1048,20 @@ def desktop_token_revoke(request):
         reason = data.get('reason', 'desktop_self_logout')
         if not isinstance(reason, str) or len(reason) > 200 or not reason.strip():
             raise DesktopAuthError('desktop-request-invalid', 400)
+        clean_reason = reason.strip()
         with transaction.atomic():
             revoke_desktop_token(request.desktop_token_issuer, request.desktop_token_subject,
-                                 jti=request.desktop_token_jti, reason=reason.strip(), revoked_by=user)
+                                 jti=request.desktop_token_jti, reason=clean_reason, revoked_by=user)
             account = BillingAccount.objects.filter(kind='personal', personal_owner=user).first()
             AuditEvent.objects.create(actor=user, account=account, action='desktop.token_revoked',
                                       request_id=uuid.uuid4())
+        if not request.desktop_token_jti:
+            revoke_logto_user_grants(
+                request.desktop_token_issuer,
+                request.desktop_token_subject,
+                reason=clean_reason,
+                desktop_only=True,
+            )
     except DesktopAuthError as error:
         return desktop_auth_error_response(error)
     return JsonResponse({'state': 'revoked', 'revoked': True, 'jti': bool(request.desktop_token_jti)})

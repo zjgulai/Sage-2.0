@@ -12,7 +12,12 @@ from django.views.decorators.csrf import csrf_exempt
 
 from .commerce.billing import account_summary, credit_transactions_page, order_detail, orders_page
 from .commerce.subscriptions import list_subscriptions
-from .desktop_auth import DesktopAuthError, authenticate_desktop_request, desktop_auth_error_response
+from .desktop_auth import (
+    DesktopAuthError,
+    authenticate_desktop_request,
+    desktop_auth_error_response,
+    desktop_display_name,
+)
 from .models import BillingAccount, InvoiceRequest, Membership
 
 SOURCE = 'django-commerce'
@@ -103,7 +108,7 @@ def desktop_billing(request):
         _no_query(http_request)
         summary = account_summary(account)
         return {
-            'account': {'id': str(account.pk), 'displayName': user.first_name or user.username},
+            'account': {'id': str(account.pk), 'displayName': desktop_display_name(user)},
             'account_context': account_ctx,
             'credits': summary['credits'],
             'capabilities': summary['capabilities'],

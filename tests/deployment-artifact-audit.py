@@ -130,9 +130,9 @@ def audit_logto_branding_artifacts():
     assert sync_script.is_file(), f'Missing {sync_script}'
     assert sync_script.stat().st_mode & 0o111, 'sync-logto-branding.py must be executable (0755)'
 
-    # Brand JSON strict schema & CSS assertions
+    # Brand JSON strict 9-key schema, Auth-1 visual zero-drift & Auth-2b policy assertions
     brand = json.loads(contents(brand_path))
-    expected_keys = (
+    expected_core_keys = (
         'branding',
         'color',
         'termsOfUseUrl',
@@ -140,9 +140,13 @@ def audit_logto_branding_artifacts():
         'languageInfo',
         'customCss',
     )
+    expected_policy_keys = (
+        'signUp',
+        'signIn',
+        'signInMode',
+    )
+    expected_keys = expected_core_keys + expected_policy_keys
     assert set(brand.keys()) == set(expected_keys), f'Unexpected brand JSON keys: {sorted(brand.keys())}'
-    for forbidden in ('signIn', 'signUp', 'signInMode'):
-        assert forbidden not in brand
     assert brand['branding'] == {
         'logoUrl': 'https://sagegogo.com/assets/brand/sage-logo-product.svg',
         'darkLogoUrl': 'https://sagegogo.com/assets/brand/sage-logo-website.svg',
@@ -156,6 +160,35 @@ def audit_logto_branding_artifacts():
     assert brand['termsOfUseUrl'] == 'https://sagegogo.com/pages/terms.html'
     assert brand['privacyPolicyUrl'] == 'https://sagegogo.com/pages/privacy.html'
     assert brand['languageInfo'] == {'autoDetect': True, 'fallbackLanguage': 'zh-CN'}
+    assert brand['signInMode'] == 'SignInAndRegister'
+    assert brand['signUp'] == {
+        'identifiers': ['phone', 'email'],
+        'password': False,
+        'verify': True,
+        'secondaryIdentifiers': [],
+    }
+    assert brand['signIn'] == {
+        'methods': [
+            {
+                'identifier': 'phone',
+                'password': False,
+                'verificationCode': True,
+                'isPasswordPrimary': False,
+            },
+            {
+                'identifier': 'email',
+                'password': True,
+                'verificationCode': True,
+                'isPasswordPrimary': False,
+            },
+            {
+                'identifier': 'username',
+                'password': True,
+                'verificationCode': False,
+                'isPasswordPrimary': True,
+            },
+        ]
+    }
 
     css = brand['customCss']
     assert isinstance(css, str) and css.strip()
@@ -219,11 +252,34 @@ def audit_logto_branding_artifacts():
         'privacyPolicyUrl': None,
         'languageInfo': {'autoDetect': True, 'fallbackLanguage': 'en'},
         'customCss': None,
-        'signIn': {'methods': [{'identifier': 'email', 'password': True, 'verificationCode': True}]},
-        'signUp': {'identifiers': ['email'], 'password': True, 'verify': True},
-        'signInMode': 'SignInAndRegister',
+        'signIn': {
+            'methods': [
+                {
+                    'identifier': 'username',
+                    'password': True,
+                    'verificationCode': False,
+                    'isPasswordPrimary': True,
+                }
+            ]
+        },
+        'signUp': {
+            'identifiers': ['username'],
+            'password': True,
+            'verify': False,
+            'secondaryIdentifiers': [],
+        },
+        'signInMode': 'SignIn',
+        'mfa': {'factors': [], 'policy': 'UserControlled'},
+        'socialSignIn': {'automaticAccountLinking': False},
+        'passwordPolicy': {'length': {'min': 8, 'max': 256}},
     }
-    state = {'current': copy.deepcopy(initial_state), 'patches': [], 'corrupt_auth': False}
+    preserved_security_keys = ('mfa', 'socialSignIn', 'passwordPolicy')
+    state = {
+        'current': copy.deepcopy(initial_state),
+        'patches': [],
+        'corrupt_security': False,
+        'corrupt_unsubmitted_auth': False,
+    }
 
     class MockLogtoHandler(BaseHTTPRequestHandler):
         def do_POST(self):
@@ -270,8 +326,10 @@ def audit_logto_branding_artifacts():
             patch_body = json.loads(self.rfile.read(length).decode('utf-8'))
             state['patches'].append(patch_body)
             state['current'].update(patch_body)
-            if state['corrupt_auth']:
-                state['current']['signInMode'] = 'SignIn'
+            if state['corrupt_security']:
+                state['current']['mfa'] = {'factors': ['Totp'], 'policy': 'Mandatory'}
+            if state['corrupt_unsubmitted_auth']:
+                state['current']['signInMode'] = 'Register'
             payload = json.dumps(state['current']).encode('utf-8')
             self.send_response(200)
             self.send_header('Content-Type', 'application/json')
@@ -318,51 +376,71 @@ def audit_logto_branding_artifacts():
             assert res.returncode == 0, res.stderr
             dry_summary = json.loads(res.stdout)
             assert dry_summary['mode'] == 'dry-run' and dry_summary['patched'] is False
+            assert set(dry_summary['submitted_keys']) == set(expected_keys)
             assert set(dry_summary['changed_keys']) == set(expected_keys)
             assert not backup_dir.exists()
             assert len(state['patches']) == 0
 
-            # 2. First sync: creates 0700 dir + 0600 baseline backup, PATCHes 6 keys, verifies read-back
+            # Seed pre-existing Auth-1 baseline to assert Auth-2b never touches it
+            backup_dir.mkdir(mode=0o700)
+            pre_auth1_file = backup_dir / 'sign-in-exp-pre-auth1.json'
+            pre_auth1_sentinel = {'sentinel': 'wave-auth-1-untouched'}
+            pre_auth1_file.write_text(json.dumps(pre_auth1_sentinel), encoding='utf-8')
+            os.chmod(pre_auth1_file, 0o600)
+
+            # 2. First sync: creates 0600 sign-in-exp-pre-auth2.json baseline, leaves pre-auth1 untouched, PATCHes 9 keys
             res = run_sync('--brand-file', str(brand_path), '--backup-dir', str(backup_dir))
             assert res.returncode == 0, res.stderr
             sync_summary = json.loads(res.stdout)
             assert sync_summary['mode'] == 'sync' and sync_summary['patched'] is True
             assert sync_summary['backup_kind'] == 'baseline'
-            assert sync_summary['preserved_auth_keys_unchanged'] is True
-            baseline_file = backup_dir / 'sign-in-exp-pre-auth1.json'
+            assert sync_summary['preserved_security_keys_unchanged'] is True
+            assert set(sync_summary['verified_keys']) == set(expected_keys)
+            baseline_file = backup_dir / 'sign-in-exp-pre-auth2.json'
             assert baseline_file.is_file()
             assert stat.S_IMODE(backup_dir.stat().st_mode) == 0o700
             assert stat.S_IMODE(baseline_file.stat().st_mode) == 0o600
             assert json.loads(baseline_file.read_text(encoding='utf-8')) == initial_state
+            assert json.loads(pre_auth1_file.read_text(encoding='utf-8')) == pre_auth1_sentinel
             assert len(state['patches']) == 1
             assert set(state['patches'][0].keys()) == set(expected_keys)
             for k in expected_keys:
                 assert state['current'][k] == brand[k]
-            for auth_k in ('signIn', 'signUp', 'signInMode'):
-                assert state['current'][auth_k] == initial_state[auth_k]
+            for sec_k in preserved_security_keys:
+                assert state['current'][sec_k] == initial_state[sec_k]
 
-            # 3. Second sync: preserves original baseline untouched and writes 0600 timestamped snapshot
+            # 3. Second sync: preserves original baseline & pre-auth1 untouched and writes 0600 timestamped snapshot
             res = run_sync('--brand-file', str(brand_path), '--backup-dir', str(backup_dir))
             assert res.returncode == 0, res.stderr
             sync2_summary = json.loads(res.stdout)
             assert sync2_summary['backup_kind'] == 'snapshot'
+            assert sync2_summary['changed_keys'] == []
+            assert set(sync2_summary['unchanged_keys']) == set(expected_keys)
             assert json.loads(baseline_file.read_text(encoding='utf-8')) == initial_state
+            assert json.loads(pre_auth1_file.read_text(encoding='utf-8')) == pre_auth1_sentinel
             snapshots = sorted(backup_dir.glob('sign-in-exp-snapshot-*.json'))
             assert len(snapshots) == 1
             assert stat.S_IMODE(snapshots[0].stat().st_mode) == 0o600
 
-            # 4. --rollback (default baseline & explicit path): restores ALLOWED_BRAND_KEYS without touching auth fields
+            # 4. --rollback (dry-run, default pre-auth2 baseline, and explicit snapshot): restores all 9 keys without touching security policies
+            patches_before_rb_dry = len(state['patches'])
+            res_rb_dry = run_sync('--backup-dir', str(backup_dir), '--rollback', '--dry-run')
+            assert res_rb_dry.returncode == 0, res_rb_dry.stderr
+            assert json.loads(res_rb_dry.stdout)['mode'] == 'rollback-dry-run'
+            assert len(state['patches']) == patches_before_rb_dry
+
             res = run_sync('--backup-dir', str(backup_dir), '--rollback')
             assert res.returncode == 0, res.stderr
             rb_summary = json.loads(res.stdout)
             assert rb_summary['mode'] == 'rollback' and rb_summary['patched'] is True
+            assert set(rb_summary['verified_keys']) == set(expected_keys)
             assert set(state['patches'][-1].keys()) == set(expected_keys)
-            for forbidden in ('signIn', 'signUp', 'signInMode', 'id', 'tenantId'):
+            for forbidden in ('id', 'tenantId', *preserved_security_keys):
                 assert forbidden not in state['patches'][-1]
             for k in expected_keys:
                 assert state['current'][k] == initial_state[k]
-            for auth_k in ('signIn', 'signUp', 'signInMode'):
-                assert state['current'][auth_k] == initial_state[auth_k]
+            for sec_k in preserved_security_keys:
+                assert state['current'][sec_k] == initial_state[sec_k]
 
             res_explicit_rb = run_sync('--rollback', str(snapshots[0]))
             assert res_explicit_rb.returncode == 0, res_explicit_rb.stderr
@@ -370,26 +448,51 @@ def audit_logto_branding_artifacts():
             for k in expected_keys:
                 assert state['current'][k] == brand[k]
 
-            # 4b. --backup-file explicit path creates 0600 baseline at custom path
+            # 4b. 6-key brand-only subset compatibility: syncs 6 brand keys and preserves signUp/signIn/signInMode untouched
+            res_back_to_init = run_sync('--backup-dir', str(backup_dir), '--rollback')
+            assert res_back_to_init.returncode == 0, res_back_to_init.stderr
+            brand_6_file = Path(tmp) / 'brand-6-subset.json'
+            brand_6_payload = {k: brand[k] for k in expected_core_keys}
+            brand_6_file.write_text(json.dumps(brand_6_payload), encoding='utf-8')
+            res_subset = run_sync('--brand-file', str(brand_6_file), '--backup-dir', str(backup_dir))
+            assert res_subset.returncode == 0, res_subset.stderr
+            subset_summary = json.loads(res_subset.stdout)
+            assert set(subset_summary['verified_keys']) == set(expected_core_keys)
+            assert set(state['patches'][-1].keys()) == set(expected_core_keys)
+            for k in expected_core_keys:
+                assert state['current'][k] == brand[k]
+            for policy_k in expected_policy_keys:
+                assert state['current'][policy_k] == initial_state[policy_k]
+
+            # 4c. --backup-file explicit path creates 0600 baseline at custom path
             custom_backup = Path(tmp) / 'custom-dir' / 'custom-baseline.json'
             res_custom = run_sync('--brand-file', str(brand_path), '--backup-file', str(custom_backup))
             assert res_custom.returncode == 0, res_custom.stderr
             assert custom_backup.is_file() and stat.S_IMODE(custom_backup.stat().st_mode) == 0o600
             assert stat.S_IMODE(custom_backup.parent.stat().st_mode) == 0o700
 
-            # 5. Disallowed keys rejected before any PATCH
-            bad_brand = Path(tmp) / 'bad-brand.json'
-            bad_payload = {**brand, 'signInMode': 'SignIn'}
-            bad_brand.write_text(json.dumps(bad_payload), encoding='utf-8')
-            patches_before = len(state['patches'])
-            res = run_sync('--brand-file', str(bad_brand), '--backup-dir', str(backup_dir))
-            assert res.returncode != 0
-            assert 'signInMode' in res.stderr
-            assert len(state['patches']) == patches_before
+            # 5. Disallowed/unknown keys rejected before any PATCH
+            for bad_key, bad_val in (('mfa', {'factors': ['Totp']}), ('unknownPolicyKey', True)):
+                bad_brand = Path(tmp) / f'bad-brand-{bad_key}.json'
+                bad_payload = {**brand, bad_key: bad_val}
+                bad_brand.write_text(json.dumps(bad_payload), encoding='utf-8')
+                patches_before = len(state['patches'])
+                res = run_sync('--brand-file', str(bad_brand), '--backup-dir', str(backup_dir))
+                assert res.returncode != 0
+                assert bad_key in res.stderr
+                assert len(state['patches']) == patches_before
 
-            # 6. Post-PATCH auth field drift fails verification cleanly without leaking secrets
-            state['corrupt_auth'] = True
+            # 6. Post-PATCH unsubmitted security policy drift fails verification cleanly without leaking secrets
+            state['corrupt_security'] = True
             res = run_sync('--brand-file', str(brand_path), '--backup-dir', str(backup_dir))
+            assert res.returncode != 0
+            assert 'mfa' in res.stderr
+            state['corrupt_security'] = False
+            state['current']['mfa'] = copy.deepcopy(initial_state['mfa'])
+
+            # 7. Post-PATCH unsubmitted auth policy drift on 6-key subset fails verification cleanly
+            state['corrupt_unsubmitted_auth'] = True
+            res = run_sync('--brand-file', str(brand_6_file), '--backup-dir', str(backup_dir))
             assert res.returncode != 0
             assert 'signInMode' in res.stderr
     finally:
@@ -506,6 +609,22 @@ def main():
     assert 'SAGE_STORE_SAGEPACK_PRIVATE_KEY_FILE' in entrypoint
     assert '_validate_production_sagepack_key' in entrypoint
     assert 'Ed25519PrivateKey' in entrypoint
+    assert 'SAGE_LOGTO_MANAGEMENT_CLIENT_ID' in entrypoint
+    assert 'SAGE_LOGTO_MANAGEMENT_CLIENT_SECRET' in entrypoint
+    entrypoint_ast = ast.parse(entrypoint)
+    auth_keys_set = None
+    for node in entrypoint_ast.body:
+        if isinstance(node, ast.Assign):
+            for target in node.targets:
+                if isinstance(target, ast.Name) and target.id == 'auth_keys':
+                    auth_keys_set = ast.literal_eval(node.value)
+    assert isinstance(auth_keys_set, set), 'docker-entrypoint.py must define auth_keys set'
+    assert 'SAGE_LOGTO_MANAGEMENT_CLIENT_ID' in auth_keys_set
+    assert 'SAGE_LOGTO_MANAGEMENT_CLIENT_SECRET' in auth_keys_set
+    subprocess.run(
+        [sys.executable, str(DEPLOY / 'sms-webhook' / 'test_log_redaction.py')],
+        check=True,
+    )
     print('deployment artifact audit passed')
 
 

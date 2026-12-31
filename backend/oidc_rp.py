@@ -26,10 +26,10 @@ from django.db import DatabaseError, transaction
 from django.http import HttpResponse, JsonResponse
 from django.utils.crypto import constant_time_compare
 
-from .account import register_session, revoke_current_session
+from .account import register_session, revoke_all_user_sessions, revoke_current_session
 from .authentication import legal_terms_published
 from .http import error
-from .identity_link import IdentityLinkError, resolve_or_link, verified_phone_from_claims
+from .identity_link import IdentityLinkError, normalize_e164_phone, resolve_or_link
 from .models import AuditEvent
 from .views import digest, payload
 
@@ -43,7 +43,6 @@ MAX_DOCUMENT_BYTES = 65536
 MAX_ID_TOKEN_BYTES = 16384
 MAX_JWKS_KEYS = 20
 SUBJECT_PATTERN = re.compile(r'^[\x21-\x7e]{1,255}$')
-_LOGTO_DIGITS_PHONE_PATTERN = re.compile(r'^[1-9][0-9]{6,19}$')
 NAME_MAX_LENGTH = 150
 CACHE_TTL_SECONDS = 300
 JWKS_FORCE_REFRESH_SECONDS = 5
@@ -567,13 +566,7 @@ def _display_name(claims):
 def _verified_oidc_phone(claims):
     if claims.get('phone_number_verified') is not True:
         return None
-    raw = claims.get('phone_number')
-    if not isinstance(raw, str) or not raw:
-        raise OidcFailure('OIDC_REJECTED', 'phone_claim')
-    cleaned = re.sub(r'[\s()\-]', '', raw)
-    if _LOGTO_DIGITS_PHONE_PATTERN.fullmatch(cleaned):
-        cleaned = '+' + cleaned
-    phone = verified_phone_from_claims({'phone_number_verified': True, 'phone_number': cleaned})
+    phone = normalize_e164_phone(claims.get('phone_number'))
     if phone is None:
         raise OidcFailure('OIDC_REJECTED', 'phone_claim')
     return phone
@@ -660,9 +653,15 @@ def callback(request):
 
 
 def logout(request):
-    payload(request, ())
+    data = payload(request, (), optional=('all_devices',))
+    all_devices = data.get('all_devices', False)
+    if type(all_devices) is not bool:
+        raise ValueError('INVALID_REQUEST')
     id_token = request.session.get(ID_TOKEN_SESSION_KEY)
-    revoke_current_session(request)
+    if all_devices:
+        revoke_all_user_sessions(request)
+    else:
+        revoke_current_session(request)
     django_logout(request)
     provider_signout = False
     logout_url = None

@@ -35,7 +35,11 @@ class WebsiteBrowserTests(LiveServerTestCase):
         from .models import AuditEvent, ExternalIdentity, LoginIdentity
         identity = ExternalIdentity.objects.get(issuer=settings.OIDC_ISSUER, subject='website-browser')
         self.assertEqual(identity.user_id, user.pk)
-        self.assertFalse(LoginIdentity.objects.exists())
+        self.assertTrue(
+            LoginIdentity.objects.filter(
+                user=user, method='email', identifier='website-browser@example.test',
+            ).exists()
+        )
         self.assertFalse(user.has_usable_password())
         self.assertEqual(AccountProfile.objects.get(user=user).agreement_version,
                          AUTH_FIXTURE['AUTH_REGISTRATION_TERMS_VERSION'])

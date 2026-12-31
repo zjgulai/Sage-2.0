@@ -535,16 +535,21 @@ class DesktopBearerTests(TestCase):
 
     def test_verified_phone_from_claims_standard_e164_and_legacy_removed(self):
         from .identity_link import verified_phone_from_claims
-        # Epoch 1.4: a phone number without a leading '+' is not valid E.164 and fails closed.
-        self.assertIsNone(
+        # D-69.1: bare Logto mainland 861... normalizes symmetrically to +861...
+        self.assertEqual(
             verified_phone_from_claims({'phone_number_verified': True, 'phone_number': '8613800138000'}),
+            '+8613800138000',
         )
         # Display separators are normalized when the leading '+' is present.
         self.assertEqual(
             verified_phone_from_claims({'phone_number_verified': True, 'phone_number': '+86 138-0013-8000'}),
             '+8613800138000',
         )
-        # Epoch 1.4: legacy `phone_verified` fallback is removed; even a '+' number fails closed.
+        self.assertEqual(
+            verified_phone_from_claims({'phone_number_verified': True, 'phone_number': '+14155552671'}),
+            '+14155552671',
+        )
+        # Legacy `phone_verified` fallback stays removed; even a '+' number fails closed.
         self.assertIsNone(
             verified_phone_from_claims({'phone_verified': True, 'phone_number': '+8613800138000'}),
         )
@@ -553,23 +558,70 @@ class DesktopBearerTests(TestCase):
         self.assertIsNone(verified_phone_from_claims({'phone_number_verified': True, 'phone_number': 8613800138000}))
         self.assertIsNone(verified_phone_from_claims({'phone_verified': True, 'phone_number': None}))
         self.assertIsNone(verified_phone_from_claims({'phone_number_verified': True, 'phone_number': '123'}))
+        self.assertIsNone(verified_phone_from_claims({'phone_number_verified': True, 'phone_number': '13800138000'}))
+        self.assertIsNone(verified_phone_from_claims({'phone_number_verified': True, 'phone_number': '+8612000138000'}))
         self.assertIsNone(verified_phone_from_claims(None))
 
-    def test_d69_pure_phone_without_verified_email_is_refused_without_provisioning(self):
+    def test_d69_1_pure_phone_verified_provisions_200_with_v041_compat_and_invalid_phone_refuses(self):
         from django.contrib.auth import get_user_model
+        from .models import LoginIdentity
+
+        # Valid pure-phone Access Token (both bare 861..., +86..., and international E.164) -> 200
+        valid_cases = [
+            ('subject-phone-bare86', '8613800138101', '+8613800138101', '138****8101', '10.23.1.1'),
+            ('subject-phone-plus86', '+86 138-0013-8102', '+8613800138102', '138****8102', '10.23.1.2'),
+            ('subject-phone-intl', '+14155552671', '+14155552671', '+141****671', '10.23.1.3'),
+        ]
+        for sub, raw_phone, expected_e164, expected_display, ip in valid_cases:
+            with self.subTest(sub=sub):
+                token = self.token(sub=sub, phone_number=raw_phone, phone_number_verified=True)
+                res = self.get(f'Bearer {token}', REMOTE_ADDR=ip)
+                self.assertEqual(res.status_code, 200, res.content)
+                body = res.json()
+                # Sage.app v0.4.1 parseAccount exact keys invariant
+                self.assertEqual(set(body.keys()), {'state', 'account'})
+                self.assertEqual(body['state'], 'read')
+                self.assertEqual(set(body['account'].keys()), {'id', 'displayName', 'email'})
+                self.assertEqual(body['account']['email'], '')
+                self.assertIsInstance(body['account']['email'], str)
+                self.assertEqual(body['account']['displayName'], expected_display)
+                mapping = ExternalIdentity.objects.select_related('user').get(issuer=ISSUER, subject=sub)
+                self.assertTrue(
+                    LoginIdentity.objects.filter(
+                        user=mapping.user, method='phone', identifier=expected_e164,
+                    ).exists()
+                )
+                self.assertTrue(
+                    AuditEvent.objects.filter(
+                        actor=mapping.user, action='auth.desktop_silent_provisioned',
+                    ).exists()
+                )
+                # /api/desktop/billing also uses masked displayName, never 32-hex username
+                account = BillingAccount.objects.get(personal_owner=mapping.user, kind='personal')
+                billing_res = self.client.get(
+                    '/api/desktop/billing',
+                    HTTP_AUTHORIZATION=f'Bearer {token}',
+                    HTTP_X_BILLING_ACCOUNT=str(account.pk),
+                )
+                self.assertEqual(billing_res.status_code, 200, billing_res.content)
+                self.assertEqual(billing_res.json()['account']['displayName'], expected_display)
+
+        # Invalid, unverified, or legacy phone_verified claims remain fail-closed 403
         users_before = get_user_model().objects.count()
         identities_before = ExternalIdentity.objects.count()
-        cases = [
-            {'phone_number_verified': True, 'phone_number': '8613800138000'},
+        bad_cases = [
             {'phone_verified': True, 'phone_number': '8613800138000'},
+            {'phone_number_verified': False, 'phone_number': '+8613800138000'},
             {'phone_number_verified': True, 'phone_number': 8613800138000},
             {'phone_number_verified': True, 'phone_number': 'not-a-phone'},
+            {'phone_number_verified': True, 'phone_number': '13800138000'},
+            {'phone_number_verified': True, 'phone_number': '+8612000138000'},
             {'email_verified': True, 'email': 'bad-email@example.test',
              'phone_number_verified': True, 'phone_number': 12345},
         ]
-        for idx, extra in enumerate(cases):
+        for idx, extra in enumerate(bad_cases):
             with self.subTest(extra=extra):
-                token = self.token(sub=f'subject-phone-{idx}', **extra)
+                token = self.token(sub=f'subject-phone-bad-{idx}', **extra)
                 res = self.get(f'Bearer {token}', REMOTE_ADDR=f'10.23.0.{idx + 1}')
                 self.assertEqual(res.status_code, 403, res.content)
                 self.assertEqual(res.json(), {
@@ -768,9 +820,333 @@ class DesktopBearerTests(TestCase):
         self.assertEqual(caught.exception.status, 503)
 
     def test_malformed_revocation_claims_fail_closed(self):
-        for claims in ({'jti': 'x' * 129}, {'jti': 123}, {'iat': 'yesterday'}, {'iat': 1e100}):
+        for claims in (
+            {'jti': 'x' * 129},
+            {'jti': 123},
+            {'iat': 'yesterday'},
+            {'iat': 1e100},
+            {'auth_time': 'yesterday'},
+            {'auth_time': True},
+            {'auth_time': 1e100},
+        ):
             with self.subTest(claims=claims):
                 self.assertRefused(self.get(f'Bearer {self.token(**claims)}'), 401, 'desktop-token-malformed')
+
+    def test_d69_1_silent_signup_abuse_gate_throttles_ip_and_identifier_hashes_with_403_and_audit(self):
+        from django.test import override_settings
+        from .models import LoginIdentity
+
+        # Dimension 1: IP hourly limit (3/h default) -> 4th new silent signup fails closed with 403 + AuditEvent
+        for idx in range(3):
+            tok = self.token(
+                sub=f'subject-ip-gate-{idx}',
+                phone_number=f'+861390013800{idx}',
+                phone_number_verified=True,
+            )
+            res = self.get(f'Bearer {tok}', REMOTE_ADDR='10.77.0.1')
+            self.assertEqual(res.status_code, 200, res.content)
+
+        users_before = get_user_model().objects.count()
+        with self.assertLogs('sage', level='WARNING') as logs:
+            blocked = self.get(
+                f'Bearer {self.token(sub="subject-ip-gate-3", phone_number="+8613900138003", phone_number_verified=True)}',
+                REMOTE_ADDR='10.77.0.1',
+            )
+        self.assertRefused(
+            blocked, 403, 'desktop-account-not-linked',
+            activation_url=desktop_auth.DESKTOP_ACTIVATION_URL,
+        )
+        self.assertEqual(get_user_model().objects.count(), users_before)
+        self.assertTrue(
+            AuditEvent.objects.filter(
+                actor=None, action='auth.desktop_silent_provisioning_throttled',
+            ).exists()
+        )
+        joined = '\n'.join(logs.output)
+        self.assertIn('dimension=ip_hourly', joined)
+        self.assertIn('sub_hash=', joined)
+        self.assertIn('ip_hash=', joined)
+        self.assertIn('id_hash=', joined)
+        # Zero plaintext IP, phone, or subject in logs
+        self.assertNotIn('10.77.0.1', joined)
+        self.assertNotIn('+8613900138003', joined)
+        self.assertNotIn('subject-ip-gate-3', joined)
+
+        # Dimension 2: Phone/Email SHA-256 hash daily limit (default 2/24h) -> 3rd attempt fails closed 403
+        with override_settings(
+            DESKTOP_SILENT_SIGNUP_IDENTIFIER_DAILY_LIMIT=1,
+            DESKTOP_PROVISIONING_IP_HOURLY_LIMIT=10,
+        ):
+            first_phone = self.token(
+                sub='subject-id-gate-1',
+                phone_number='+8613900138111',
+                phone_number_verified=True,
+            )
+            self.assertEqual(self.get(f'Bearer {first_phone}', REMOTE_ADDR='10.77.1.1').status_code, 200)
+            # Remove LoginIdentity to simulate re-provisioning attempt for the same phone number
+            LoginIdentity.objects.filter(method='phone', identifier='+8613900138111').delete()
+            users_before_id = get_user_model().objects.count()
+            with self.assertLogs('sage', level='WARNING') as id_logs:
+                blocked_id = self.get(
+                    f'Bearer {self.token(sub="subject-id-gate-2", phone_number="+8613900138111", phone_number_verified=True)}',
+                    REMOTE_ADDR='10.77.1.2',
+                )
+            self.assertRefused(
+                blocked_id, 403, 'desktop-account-not-linked',
+                activation_url=desktop_auth.DESKTOP_ACTIVATION_URL,
+            )
+            self.assertEqual(get_user_model().objects.count(), users_before_id)
+            id_joined = '\n'.join(id_logs.output)
+            self.assertIn('dimension=phone_daily', id_joined)
+            self.assertNotIn('+8613900138111', id_joined)
+
+        # Existing account cross-device link is exempt from silent-signup abuse gate
+        existing = get_user_model().objects.create_user(username='legacy-cross-device', first_name='Legacy')
+        LoginIdentity.objects.create(user=existing, method='phone', identifier='+8613900138222')
+        with override_settings(
+            DESKTOP_SILENT_SIGNUP_IP_HOURLY_LIMIT=0,
+            DESKTOP_SILENT_SIGNUP_IDENTIFIER_DAILY_LIMIT=0,
+            DESKTOP_PROVISIONING_IP_HOURLY_LIMIT=10,
+        ):
+            res_existing = self.get(
+                f'Bearer {self.token(sub="subject-legacy-link", phone_number="+8613900138222", phone_number_verified=True)}',
+                REMOTE_ADDR='10.77.2.1',
+            )
+        self.assertEqual(res_existing.status_code, 200, res_existing.content)
+        self.assertEqual(
+            ExternalIdentity.objects.get(issuer=ISSUER, subject='subject-legacy-link').user_id,
+            existing.pk,
+        )
+
+    def test_d69_1_dual_sub_phone_reuse_and_ambiguous_conflict_refusal(self):
+        from .models import LoginIdentity
+
+        # Sub A provisions pure-phone user and writes LoginIdentity
+        tok_a = self.token(sub='subject-split-a', phone_number='8613800138777', phone_number_verified=True)
+        res_a = self.get(f'Bearer {tok_a}', REMOTE_ADDR='10.78.0.1')
+        self.assertEqual(res_a.status_code, 200, res_a.content)
+        users_after_a = get_user_model().objects.count()
+
+        # Sub B with same phone links to the same user (no split!)
+        tok_b = self.token(sub='subject-split-b', phone_number='+8613800138777', phone_number_verified=True)
+        res_b = self.get(f'Bearer {tok_b}', REMOTE_ADDR='10.78.0.2')
+        self.assertEqual(res_b.status_code, 200, res_b.content)
+        self.assertEqual(get_user_model().objects.count(), users_after_a)
+        self.assertEqual(res_b.json()['account']['id'], res_a.json()['account']['id'])
+
+        # Two conflicting legacy accounts stay fail-closed 403 desktop-account-ambiguous
+        u1 = get_user_model().objects.create_user(username='ambig-u1')
+        u2 = get_user_model().objects.create_user(username='ambig-u2')
+        LoginIdentity.objects.create(user=u1, method='email', identifier='ambig@example.test')
+        LoginIdentity.objects.create(user=u2, method='phone', identifier='+8613800138778')
+        tok_ambig = self.token(
+            sub='subject-ambig',
+            email='ambig@example.test',
+            email_verified=True,
+            phone_number='+8613800138778',
+            phone_number_verified=True,
+        )
+        res_ambig = self.get(f'Bearer {tok_ambig}', REMOTE_ADDR='10.78.0.3')
+        self.assertRefused(res_ambig, 403, 'desktop-account-ambiguous')
+        self.assertFalse(ExternalIdentity.objects.filter(subject='subject-ambig').exists())
+
+    def test_d72_auth_time_fence_blocks_refreshed_iat_from_stale_session(self):
+        from datetime import datetime, timezone as dt_timezone
+
+        now = int(time.time())
+        cutoff = datetime.fromtimestamp(now, tz=dt_timezone.utc)
+        DesktopTokenRevocation.objects.create(
+            issuer=ISSUER,
+            subject='subject-1',
+            jti='',
+            revoked_before=cutoff,
+            reason='user_logout_all_devices',
+            revoked_by=self.user,
+        )
+        # Refreshed Access Token has iat > cutoff, but auth_time <= cutoff -> STILL 401!
+        stale_refresh = self.token(jti='fresh-jti-stale-auth', iat=now + 60, auth_time=now - 30)
+        self.assertRefused(self.get(f'Bearer {stale_refresh}'), 401, 'desktop-token-revoked')
+
+        # Refreshed Access Token without auth_time, accompanied by ID Token carrying stale auth_time -> STILL 401!
+        fresh_access = self.token(jti='fresh-jti-id-fence', iat=now + 60)
+        stale_id = sign(
+            {
+                'iss': ISSUER,
+                'aud': CLIENT_ID,
+                'azp': CLIENT_ID,
+                'sub': 'subject-1',
+                'auth_time': now - 30,
+                'exp': now + 300,
+                'nbf': now - 10,
+            },
+            self.rsa_key,
+            'rsa-1',
+        )
+        self.assertRefused(
+            self.get(f'Bearer {fresh_access}', HTTP_X_SAGE_OIDC_ID_TOKEN=stale_id),
+            401,
+            'desktop-token-revoked',
+        )
+
+        # Genuine re-authentication: both iat and auth_time are after cutoff -> 200
+        fresh_reauth = self.token(jti='fresh-jti-reauth', iat=now + 60, auth_time=now + 30)
+        self.assertEqual(self.get(f'Bearer {fresh_reauth}').status_code, 200)
+
+    def test_d72_single_desktop_session_revoke_and_logout_all_devices(self):
+        from .models import AccountSession
+
+        ext2 = ExternalIdentity.objects.create(issuer=ISSUER, subject='subject-2', user=self.user)
+        now = int(time.time())
+        tok1 = self.token(sub='subject-1', jti='single-1', iat=now)
+        tok2 = self.token(sub='subject-2', jti='single-2', iat=now)
+        self.assertEqual(self.get(f'Bearer {tok1}').status_code, 200)
+        self.assertEqual(self.get(f'Bearer {tok2}').status_code, 200)
+
+        self.client.force_login(self.user)
+        self.client.get('/api/account/profile')
+
+        # 1) Explicit desktop:<ext_id> revokes ONLY subject-2
+        with mock.patch('backend.desktop_auth.revoke_logto_user_grants', return_value=1) as revoke_grants:
+            res = self.client.post(
+                '/api/account/sessions/revoke',
+                json.dumps({'session_id': f'desktop:{ext2.pk}'}),
+                content_type='application/json',
+            )
+        self.assertEqual(res.status_code, 200, res.content)
+        self.assertEqual(res.json()['revoked_count'], 1)
+        revoke_grants.assert_called_once_with(
+            ISSUER, 'subject-2', reason='single_desktop_session_revoke', desktop_only=True,
+        )
+        self.assertRefused(self.get(f'Bearer {tok2}'), 401, 'desktop-token-revoked')
+        self.assertEqual(self.get(f'Bearer {tok1}').status_code, 200)
+        self.assertEqual(self.client.get('/api/account/profile').status_code, 200)
+
+        # Foreign desktop session_id returns 404
+        foreign = get_user_model().objects.create_user(username='foreign-desk-rev')
+        foreign_ext = ExternalIdentity.objects.create(issuer=ISSUER, subject='foreign-sub', user=foreign)
+        res_foreign = self.client.post(
+            '/api/account/sessions/revoke',
+            json.dumps({'session_id': f'desktop:{foreign_ext.pk}'}),
+            content_type='application/json',
+        )
+        self.assertEqual(res_foreign.status_code, 404)
+
+        # 2) Explicit {"desktop_sessions": true} revokes remaining desktop subject-1
+        with mock.patch('backend.desktop_auth.revoke_logto_user_grants', return_value=1) as revoke_grants:
+            res_all_desk = self.client.post(
+                '/api/account/sessions/revoke',
+                json.dumps({'desktop_sessions': True}),
+                content_type='application/json',
+            )
+        self.assertEqual(res_all_desk.status_code, 200, res_all_desk.content)
+        self.assertEqual(res_all_desk.json()['revoked_count'], 2)
+        self.assertEqual(revoke_grants.call_count, 2)
+        self.assertTrue(all(call.kwargs['desktop_only'] is True for call in revoke_grants.call_args_list))
+        self.assertRefused(self.get(f'Bearer {tok1}'), 401, 'desktop-token-revoked')
+        self.assertEqual(self.client.get('/api/account/profile').status_code, 200)
+
+        # 3) Single AccountSession with desktop/Electron/Sage.app client revokes desktop tokens too
+        DesktopTokenRevocation.objects.all().delete()
+        tok1_again = self.token(sub='subject-1', jti='desk-client-1', iat=now)
+        self.assertEqual(self.get(f'Bearer {tok1_again}').status_code, 200)
+        desktop_sess = AccountSession.objects.create(
+            user=self.user, session_key='desktop-client-session-key', client='Sage.app / macOS',
+        )
+        with mock.patch('backend.desktop_auth.revoke_logto_user_grants', return_value=1) as revoke_grants:
+            res_client = self.client.post(
+                '/api/account/sessions/revoke',
+                json.dumps({'session_id': str(desktop_sess.pk)}),
+                content_type='application/json',
+            )
+        self.assertEqual(res_client.status_code, 200, res_client.content)
+        self.assertRefused(self.get(f'Bearer {tok1_again}'), 401, 'desktop-token-revoked')
+        self.assertGreaterEqual(revoke_grants.call_count, 1)
+
+        # 4) Non-OIDC /api/auth/logout with all_devices=True revokes all web sessions + desktop tokens
+        DesktopTokenRevocation.objects.all().delete()
+        tok_logout = self.token(sub='subject-1', jti='logout-all-1', iat=now)
+        self.assertEqual(self.get(f'Bearer {tok_logout}').status_code, 200)
+        other_browser = self.client_class()
+        other_browser.force_login(self.user)
+        other_browser.get('/api/account/profile')
+        res_logout = self.client.post(
+            '/api/auth/logout',
+            json.dumps({'all_devices': True}),
+            content_type='application/json',
+        )
+        self.assertEqual(res_logout.status_code, 200, res_logout.content)
+        self.assertEqual(other_browser.get('/api/account/profile').status_code, 401)
+        self.assertRefused(self.get(f'Bearer {tok_logout}'), 401, 'desktop-token-revoked')
+
+    def test_d72_logto_grant_revocation_m2m_success_filter_and_500_nonblocking(self):
+        desktop_auth.reset_logto_mgmt_token_cache()
+        self.addCleanup(desktop_auth.reset_logto_mgmt_token_cache)
+
+        # Unconfigured -> 0 without network
+        with mock.patch('backend.desktop_auth.requests.get') as mocked_get, \
+                mock.patch('backend.desktop_auth.requests.post') as mocked_post:
+            self.assertEqual(desktop_auth.revoke_logto_user_grants(ISSUER, 'subject-1', reason='test'), 0)
+            mocked_get.assert_not_called()
+            mocked_post.assert_not_called()
+
+        mgmt_env = {
+            'SAGE_LOGTO_MANAGEMENT_CLIENT_ID': 'm2m-client',
+            'SAGE_LOGTO_MANAGEMENT_CLIENT_SECRET': 'super-secret-value-never-log',
+            'SAGE_DESKTOP_OIDC_CLIENT_ID': CLIENT_ID,
+        }
+        grants_payload = [
+            {'id': 'grant-desk-1', 'payload': {'clientId': CLIENT_ID}},
+            {'id': 'grant-web-2', 'payload': {'clientId': 'sage-web-client'}},
+        ]
+        token_resp = mock.Mock(status_code=200, json=lambda: {'access_token': 'm2m-tok-xyz', 'expires_in': 3600})
+        list_resp = mock.Mock(status_code=200, json=lambda: grants_payload)
+        del_resp = mock.Mock(status_code=204)
+
+        with mock.patch.dict(os.environ, mgmt_env), \
+                mock.patch('backend.desktop_auth.requests.post', return_value=token_resp) as post_m, \
+                mock.patch('backend.desktop_auth.requests.get', return_value=list_resp) as get_m, \
+                mock.patch('backend.desktop_auth.requests.delete', return_value=del_resp) as del_m:
+            # desktop_only=True deletes only the desktop grant
+            count_desk = desktop_auth.revoke_logto_user_grants(
+                ISSUER, 'subject-1', reason='single_desktop_session_revoke', desktop_only=True,
+            )
+            self.assertEqual(count_desk, 1)
+            self.assertEqual(post_m.call_count, 1)
+            self.assertEqual(post_m.call_args.args[0], f'{ISSUER}/token')
+            self.assertEqual(get_m.call_args.args[0], 'https://auth.example.test/api/users/subject-1/grants')
+            self.assertEqual(del_m.call_count, 1)
+            self.assertEqual(
+                del_m.call_args.args[0],
+                'https://auth.example.test/api/users/subject-1/grants/grant-desk-1',
+            )
+
+            # Second call reuses cached M2M token; desktop_only=False deletes both grants
+            count_all = desktop_auth.revoke_logto_user_grants(
+                ISSUER, 'subject-1', reason='password_changed', desktop_only=False,
+            )
+            self.assertEqual(count_all, 2)
+            self.assertEqual(post_m.call_count, 1)
+            self.assertEqual(del_m.call_count, 3)
+
+        # Logto 500 must NOT block local DesktopTokenRevocation and must never leak secret/token
+        desktop_auth.reset_logto_mgmt_token_cache()
+        err_resp = mock.Mock(status_code=500, json=lambda: {'error': 'internal'})
+        with mock.patch.dict(os.environ, mgmt_env), \
+                mock.patch('backend.desktop_auth.requests.post', return_value=token_resp), \
+                mock.patch('backend.desktop_auth.requests.get', return_value=err_resp), \
+                self.assertLogs('sage', level='WARNING') as warn_logs:
+            count = desktop_auth.revoke_all_user_desktop_tokens(self.user, reason='security_incident')
+        self.assertEqual(count, 1)
+        self.assertTrue(
+            DesktopTokenRevocation.objects.filter(
+                issuer=ISSUER, subject='subject-1', reason='security_incident',
+            ).exists()
+        )
+        warn_text = '\n'.join(warn_logs.output)
+        self.assertIn('logto_grant_list_failed', warn_text)
+        self.assertNotIn('super-secret-value-never-log', warn_text)
+        self.assertNotIn('m2m-tok-xyz', warn_text)
+        self.assertNotIn('subject-1', warn_text)
 
 
 LOGTO_DESKTOP_CLIENT_ID = '4vbx77q3uad757gpcl9oj'
@@ -984,33 +1360,84 @@ class DesktopOidcIdTokenFirstLoginTests(TestCase):
         )
         self.assertEqual(good_res.status_code, 200, good_res.content)
 
-    def test_pure_phone_id_token_without_verified_email_refuses_403_with_activation_url(self):
-        users_before = get_user_model().objects.count()
-        identities_before = ExternalIdentity.objects.count()
-        accounts_before = BillingAccount.objects.count()
+    def test_pure_phone_id_token_provisions_200_v041_compat_and_unverified_refuses_403(self):
+        from .models import LoginIdentity
 
-        no_email_claims = self._id_claims(sub='logto-phone-only-no-email')
+        # D-69.1: verified pure phone via X-Sage-Oidc-Id-Token (email omitted or email_verified=False) -> 200
+        no_email_claims = self._id_claims(sub='logto-phone-only-no-email', phone_number='8613800138901')
         no_email_claims.pop('email', None)
         no_email_claims.pop('email_verified', None)
+        no_email_claims.pop('name', None)
         unverified_email_claims = self._id_claims(
-            sub='logto-phone-only-unverified',
+            sub='logto-phone-only-unverified-email',
             email='unverified@example.test',
             email_verified=False,
+            phone_number='8613800138902',
         )
+        unverified_email_claims.pop('name', None)
 
-        cases = [
-            ('no_email_account', '/api/desktop/account', 'logto-phone-only-no-email', no_email_claims, '10.88.3.1'),
-            ('unverified_email_account', '/api/desktop/account', 'logto-phone-only-unverified', unverified_email_claims, '10.88.3.2'),
-            ('no_email_store_accounts', '/api/desktop/store/accounts', 'logto-phone-only-no-email', no_email_claims, '10.88.3.3'),
-            ('unverified_email_store_accounts', '/api/desktop/store/accounts', 'logto-phone-only-unverified', unverified_email_claims, '10.88.3.4'),
-            ('no_email_billing', '/api/desktop/billing', 'logto-phone-only-no-email', no_email_claims, '10.88.3.5'),
-        ]
-        for label, path, sub, claims, ip in cases:
+        for label, sub, claims, expected_display, expected_e164, ip in (
+            ('no_email_account', 'logto-phone-only-no-email', no_email_claims, '138****8901', '+8613800138901', '10.88.3.1'),
+            ('unverified_email_account', 'logto-phone-only-unverified-email', unverified_email_claims, '138****8902', '+8613800138902', '10.88.3.2'),
+        ):
             with self.subTest(case=label):
                 access = self._access_token(sub=sub)
                 id_tok = self._id_token(claims)
                 res = self.client.get(
-                    path,
+                    '/api/desktop/account',
+                    HTTP_AUTHORIZATION=f'Bearer {access}',
+                    HTTP_X_SAGE_OIDC_ID_TOKEN=id_tok,
+                    REMOTE_ADDR=ip,
+                )
+                self.assertEqual(res.status_code, 200, res.content)
+                body = res.json()
+                self.assertEqual(set(body.keys()), {'state', 'account'})
+                self.assertEqual(body['state'], 'read')
+                self.assertEqual(set(body['account'].keys()), {'id', 'displayName', 'email'})
+                self.assertEqual(body['account']['displayName'], expected_display)
+                self.assertEqual(body['account']['email'], '')
+                mapping = ExternalIdentity.objects.select_related('user').get(issuer=ISSUER, subject=sub)
+                self.assertTrue(
+                    LoginIdentity.objects.filter(
+                        user=mapping.user, method='phone', identifier=expected_e164,
+                    ).exists()
+                )
+                # /api/desktop/store/accounts also works immediately for pure phone users
+                store_res = self.client.get(
+                    '/api/desktop/store/accounts',
+                    HTTP_AUTHORIZATION=f'Bearer {access}',
+                    REMOTE_ADDR=ip,
+                )
+                self.assertEqual(store_res.status_code, 200, store_res.content)
+
+        # Unverified phone or malformed phone without verified email still fails closed 403
+        users_before = get_user_model().objects.count()
+        identities_before = ExternalIdentity.objects.count()
+        accounts_before = BillingAccount.objects.count()
+
+        unverified_phone_claims = self._id_claims(
+            sub='logto-unverified-phone-only',
+            email='unverified@example.test',
+            email_verified=False,
+            phone_number='8613800138903',
+            phone_number_verified=False,
+        )
+        malformed_phone_claims = self._id_claims(
+            sub='logto-malformed-phone-only',
+            email='unverified@example.test',
+            email_verified=False,
+            phone_number='13800138904',
+            phone_number_verified=True,
+        )
+        for label, sub, claims, ip in (
+            ('unverified_phone', 'logto-unverified-phone-only', unverified_phone_claims, '10.88.3.10'),
+            ('malformed_phone', 'logto-malformed-phone-only', malformed_phone_claims, '10.88.3.11'),
+        ):
+            with self.subTest(case=label):
+                access = self._access_token(sub=sub)
+                id_tok = self._id_token(claims)
+                res = self.client.get(
+                    '/api/desktop/account',
                     HTTP_AUTHORIZATION=f'Bearer {access}',
                     HTTP_X_SAGE_OIDC_ID_TOKEN=id_tok,
                     REMOTE_ADDR=ip,

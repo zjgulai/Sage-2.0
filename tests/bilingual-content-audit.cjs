@@ -188,4 +188,20 @@ vm.runInNewContext(read('pages/ai-team-en.js'),{
 assert.equal(staffDirectory.textContent,'Digital employee directory failed to load. Refresh to retry.');
 assertNoHanzi([staffDirectory.textContent],'pages/ai-team-en.js fallback');
 
-console.log(`Bilingual content contracts passed: 40 matching articles, section/block parity, 9 chapters, approved page structure, ${englishPages.length} English pages, ${inlineChecked} inline scripts node --check OK, index-en.html ${indexEnSize} bytes, return URLs and neutral noscripts verified, catalog JSON ${collectStrings(inlineCatalog).length} strings and runtime DOM English verified`);
+// Auth-2b: Privacy policy sources must disclose first-time desktop sign-in provisioning with no Chinese leakage in EN.
+const privacyZhSrc=read('src/legal/privacy.zh.html');
+const privacyEnSrc=read('src/legal/privacy.en.html');
+const privacyZhSignIn=privacyZhSrc.match(/<h3>3\. 注册与登录<\/h3>\s*<ul>([\s\S]*?)<\/ul>/);
+assert.ok(privacyZhSignIn,'src/legal/privacy.zh.html must keep section 3. 注册与登录 list');
+assert.ok(privacyZhSignIn[1].includes('桌面端首次登录自动建档')&&privacyZhSignIn[1].includes('Sage.app')&&privacyZhSignIn[1].includes('官网浏览器完成验证激活'),'src/legal/privacy.zh.html must include first-time desktop sign-in provisioning disclosure');
+const privacyEnSignIn=privacyEnSrc.match(/<h3>2\.3 Registration and sign-in<\/h3>\s*<ul>([\s\S]*?)<\/ul>/);
+assert.ok(privacyEnSignIn,'src/legal/privacy.en.html must keep section 2.3 Registration and sign-in list');
+assert.ok(privacyEnSignIn[1].includes('First-time desktop sign-in provisioning')&&privacyEnSignIn[1].includes('Sage.app')&&privacyEnSignIn[1].includes('complete verification in your web browser'),'src/legal/privacy.en.html must include first-time desktop sign-in provisioning disclosure');
+assert.ok(!/[\u4e00-\u9fff]/.test(privacyEnSignIn[1]),'src/legal/privacy.en.html section 2.3 must contain no Chinese text');
+const privacyEnVisible=privacyEnSrc
+ .replace(/<(?!(?:html|script|style)\b)([a-z][a-z0-9:-]*)\b[^>]*\blang\s*=\s*["']zh-CN["'][^>]*>[\s\S]*?<\/\1>/gi,' ')
+ .replace(/<[^>]+>/g,' ');
+const privacyEnHanzi=privacyEnVisible.match(/[\u4e00-\u9fff]+/);
+assert.equal(privacyEnHanzi,null,`src/legal/privacy.en.html contains unexpected Chinese text: ${privacyEnHanzi&&privacyEnHanzi[0]}`);
+
+console.log(`Bilingual content contracts passed: 40 matching articles, section/block parity, 9 chapters, approved page structure, ${englishPages.length} English pages, ${inlineChecked} inline scripts node --check OK, index-en.html ${indexEnSize} bytes, return URLs and neutral noscripts verified, catalog JSON ${collectStrings(inlineCatalog).length} strings and runtime DOM English verified, privacy source disclosures verified`);

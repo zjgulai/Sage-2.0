@@ -66,6 +66,34 @@ def revoke_current_session(request):
                 sensitive_method='', sensitive_account_id=None)
 
 
+def revoke_all_user_sessions(request):
+    """Revoke every web session and desktop token for the authenticated user (D-72)."""
+    if not request.user.is_authenticated:
+        return
+    user = request.user
+    now = timezone.now()
+    with transaction.atomic():
+        rows = list(AccountSession.objects.select_for_update().filter(user=user).order_by('id'))
+        session_keys = [row.session_key for row in rows if row.session_key]
+        if request.session.session_key and request.session.session_key not in session_keys:
+            session_keys.append(request.session.session_key)
+        if session_keys:
+            Session.objects.filter(pk__in=session_keys).delete()
+        AccountSession.objects.filter(user=user, revoked_at__isnull=True).update(
+            revoked_at=now,
+            sensitive_verified_at=None,
+            sensitive_method='',
+            sensitive_account_id=None,
+        )
+    from .desktop_auth import revoke_all_user_desktop_tokens
+    revoke_all_user_desktop_tokens(user, reason='user_logout_all_devices', actor=user)
+
+
+def _is_desktop_session_client(client_label: str) -> bool:
+    lowered = (client_label or '').lower()
+    return any(marker in lowered for marker in ('desktop', 'electron', 'sage.app'))
+
+
 def session_is_active(request):
     if not request.user.is_authenticated:
         return False
@@ -1350,13 +1378,76 @@ def dispatch(request, path):
                 'is_current': row.session_key == request.session.session_key} for row in rows[:50]],
                 'next_offset': int(offset)+50 if len(rows) > 50 else None})
         if path == 'account/sessions/revoke':
-            # Two explicit input forms prevent accidentally revoking current credentials.
-            try:
-                data = payload(request, ('session_id',))
-            except ValueError as exc:
-                if str(exc) != 'INVALID_REQUEST':
-                    raise
-                data = payload(request, ('other_sessions',))
+            # Three mutually exclusive explicit input forms prevent accidentally revoking current credentials.
+            data = payload(request, (), optional=('session_id', 'other_sessions', 'desktop_sessions'))
+            if len(data) != 1:
+                raise ValueError('INVALID_REQUEST')
+            if 'desktop_sessions' in data:
+                if data['desktop_sessions'] is not True:
+                    raise ValueError('INVALID_REQUEST')
+                from .desktop_auth import revoke_desktop_token, revoke_logto_user_grants
+                now = timezone.now()
+                with transaction.atomic():
+                    list(AccountSession.objects.select_for_update().filter(
+                        user=request.user).order_by('id'))
+                    _lock_current(request)
+                    identities = list(
+                        ExternalIdentity.objects.select_for_update()
+                        .filter(user=request.user)
+                        .order_by('pk')
+                        .values_list('issuer', 'subject')
+                    )
+                    for issuer, subject in identities:
+                        revoke_desktop_token(
+                            issuer,
+                            subject,
+                            reason='desktop_sessions_revoked',
+                            now=now,
+                            revoked_by=request.user,
+                        )
+                    _audit(request, 'auth.desktop_tokens_revoked')
+                for issuer, subject in identities:
+                    revoke_logto_user_grants(
+                        issuer, subject, reason='desktop_sessions_revoked', desktop_only=True,
+                    )
+                return JsonResponse({'revoked_count': len(identities)})
+            if 'session_id' in data and isinstance(data['session_id'], str) and data['session_id'].startswith('desktop:'):
+                target_ref = data['session_id'][len('desktop:'):].strip()
+                if (not target_ref or len(target_ref) > 255
+                        or any(ord(ch) < 32 or ord(ch) == 127 for ch in target_ref)):
+                    raise ValueError('INVALID_REQUEST')
+                from .desktop_auth import revoke_desktop_token, revoke_logto_user_grants
+                match_filter = models.Q(subject=target_ref)
+                if target_ref.isdigit():
+                    match_filter |= models.Q(pk=int(target_ref))
+                now = timezone.now()
+                with transaction.atomic():
+                    list(AccountSession.objects.select_for_update().filter(
+                        user=request.user).order_by('id'))
+                    _lock_current(request)
+                    identities = list(
+                        ExternalIdentity.objects.select_for_update()
+                        .filter(user=request.user)
+                        .filter(match_filter)
+                        .order_by('pk')
+                        .values_list('issuer', 'subject')
+                    )
+                    if not identities:
+                        return error(request, 'NOT_FOUND', 404)
+                    for issuer, subject in identities:
+                        revoke_desktop_token(
+                            issuer,
+                            subject,
+                            reason='single_desktop_session_revoke',
+                            now=now,
+                            revoked_by=request.user,
+                        )
+                    _audit(request, 'auth.desktop_session_revoked')
+                for issuer, subject in identities:
+                    revoke_logto_user_grants(
+                        issuer, subject, reason='single_desktop_session_revoke', desktop_only=True,
+                    )
+                return JsonResponse({'revoked_count': len(identities)})
             query = AccountSession.objects.filter(user=request.user)
             if 'other_sessions' in data:
                 if data['other_sessions'] is not True:
@@ -1372,6 +1463,7 @@ def dispatch(request, path):
                     return error(request, 'NOT_FOUND', 404)
                 if query.filter(session_key=request.session.session_key).exists():
                     return error(request, 'CURRENT_SESSION_PROTECTED', 409, '请通过退出登录注销当前设备。')
+            desktop_identities_for_grants = []
             with transaction.atomic():
                 # Stable ordering serializes crossed multi-device revocations.
                 rows = list(AccountSession.objects.select_for_update().filter(
@@ -1379,13 +1471,37 @@ def dispatch(request, path):
                 _lock_current(request)
                 ids = set(query.filter(revoked_at__isnull=True).values_list('id', flat=True))
                 targets = [row for row in rows if row.pk in ids]
+                now = timezone.now()
                 Session.objects.filter(pk__in=[row.session_key for row in targets]).delete()
-                AccountSession.objects.filter(pk__in=ids).update(revoked_at=timezone.now())
+                AccountSession.objects.filter(pk__in=ids).update(revoked_at=now)
                 if data.get('other_sessions') is True:
                     from .desktop_auth import revoke_all_user_desktop_tokens
                     revoke_all_user_desktop_tokens(request.user, reason='user_logout_all_devices',
                                                    actor=request.user)
+                elif any(_is_desktop_session_client(row.client) for row in targets):
+                    from .desktop_auth import revoke_desktop_token
+                    desktop_identities_for_grants = list(
+                        ExternalIdentity.objects.select_for_update()
+                        .filter(user=request.user)
+                        .order_by('pk')
+                        .values_list('issuer', 'subject')
+                    )
+                    for issuer, subject in desktop_identities_for_grants:
+                        revoke_desktop_token(
+                            issuer,
+                            subject,
+                            reason='single_desktop_session_revoke',
+                            now=now,
+                            revoked_by=request.user,
+                        )
+                    _audit(request, 'auth.desktop_session_revoked')
                 _audit(request, 'auth.other_sessions_revoked')
+            if desktop_identities_for_grants:
+                from .desktop_auth import revoke_logto_user_grants
+                for issuer, subject in desktop_identities_for_grants:
+                    revoke_logto_user_grants(
+                        issuer, subject, reason='single_desktop_session_revoke', desktop_only=True,
+                    )
             return JsonResponse({'revoked_count': len(targets)})
         if path == 'account/avatar-image':
             profile = AccountProfile.objects.filter(user=request.user).first()

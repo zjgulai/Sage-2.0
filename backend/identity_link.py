@@ -17,7 +17,10 @@ from .models import AccountProfile, BillingAccount, ExternalIdentity, LoginIdent
 ISSUER_MAX_LENGTH = 512
 SUBJECT_MAX_LENGTH = 255
 EMAIL_PATTERN = re.compile(r'^[^@\s]+@[^@\s]+\.[^@\s]+$')
-PHONE_PATTERN = re.compile(r'^\+[0-9]{7,20}$')
+MAINLAND_BARE_PHONE_PATTERN = re.compile(r'^861[3-9]\d{9}$')
+MAINLAND_E164_PHONE_PATTERN = re.compile(r'^\+861[3-9]\d{9}$')
+INTL_E164_PHONE_PATTERN = re.compile(r'^\+[1-9]\d{6,14}$')
+PHONE_PATTERN = INTL_E164_PHONE_PATTERN
 
 
 class IdentityLinkError(ValueError):
@@ -67,41 +70,68 @@ def _normalize_email(value):
     return email
 
 
+def normalize_e164_phone(value) -> str | None:
+    """Symmetrically normalize a phone number to canonical E.164, or return None.
+
+    - Rejects non-str, empty string, or any ASCII control char (<32 or 127).
+    - Strips display separators (`[ \\t()\\-]`).
+    - Normalizes bare mainland `861[3-9]\\d{9}` to `+861[3-9]\\d{9}`.
+    - Requires `+86` numbers to match `^\\+861[3-9]\\d{9}$` strictly.
+    - Requires all other numbers to match international E.164 `^\\+[1-9]\\d{6,14}$`.
+    """
+    if not isinstance(value, str) or not value:
+        return None
+    if any(ord(char) < 32 or ord(char) == 127 for char in value):
+        return None
+    cleaned = re.sub(r'[ \t()\-]', '', value)
+    if not cleaned:
+        return None
+    if MAINLAND_BARE_PHONE_PATTERN.fullmatch(cleaned):
+        return '+' + cleaned
+    if cleaned.startswith('+86'):
+        return cleaned if MAINLAND_E164_PHONE_PATTERN.fullmatch(cleaned) else None
+    if INTL_E164_PHONE_PATTERN.fullmatch(cleaned):
+        return cleaned
+    return None
+
+
+def mask_e164_phone_display(phone: str) -> str:
+    """Return a display-safe masked phone string (never raw digits)."""
+    normalized = normalize_e164_phone(phone)
+    if normalized is None:
+        return ''
+    if MAINLAND_E164_PHONE_PATTERN.fullmatch(normalized):
+        local = normalized[3:]
+        return f'{local[:3]}****{local[-4:]}'
+    digits = normalized[1:]
+    if len(digits) <= 6:
+        return f'+{digits[:2]}****{digits[-2:]}'
+    return f'+{digits[:3]}****{digits[-3:]}'
+
+
 def _normalize_phone(value):
     if value is None or value == '':
         return ''
-    if not isinstance(value, str):
+    normalized = normalize_e164_phone(value)
+    if normalized is None:
         raise IdentityLinkError('invalid-phone')
-    phone = re.sub(r'[\s()\-]', '', value)
-    if not PHONE_PATTERN.fullmatch(phone):
-        raise IdentityLinkError('invalid-phone')
-    return phone
-
+    return normalized
 
 
 def verified_phone_from_claims(payload):
     """Return a normalized verified E.164 phone from OIDC claims, or None.
 
-    Epoch 1.4 (D-88 / XREPO-03): accepts only the standard OIDC
-    `phone_number_verified` claim (the legacy `phone_verified` fallback is
-    removed) and requires an explicit leading `+` E.164 phone number after
-    stripping display separators. Non-string or malformed values fail closed
-    (return None).
+    Accepts only the standard OIDC `phone_number_verified` claim (never the
+    legacy `phone_verified` fallback) and normalizes via `normalize_e164_phone`
+    (supporting both `+86...` and Logto bare `861...` mainland claims).
+    Non-string or malformed values fail closed (return None).
     """
     if not isinstance(payload, dict):
         return None
     if payload.get('phone_number_verified') is not True:
         return None
-    raw_phone = payload.get('phone_number')
-    if not isinstance(raw_phone, str) or not raw_phone:
-        return None
-    cleaned = re.sub(r'[\s()\-]', '', raw_phone)
-    if not cleaned.startswith('+'):
-        return None
-    try:
-        return _normalize_phone(cleaned)
-    except IdentityLinkError:
-        return None
+    return normalize_e164_phone(payload.get('phone_number'))
+
 
 def _matching_user_ids(email, phone):
     user_ids = set()
@@ -141,13 +171,23 @@ def _record_agreement(user, version, accepted_at):
     return profile
 
 
-def _provision_user(display_name, agreement_version, accepted_at):
+def _provision_user(display_name, agreement_version, accepted_at, *, verified_email='', verified_phone=''):
     name = ''
     if display_name is not None:
         name = _clean_text(display_name, 'display-name', 150, allow_empty=True)
-    user = get_user_model().objects.create_user(username=uuid.uuid4().hex, first_name=name)
+    if not name and verified_phone:
+        name = mask_e164_phone_display(verified_phone)
+    user = get_user_model().objects.create_user(
+        username=uuid.uuid4().hex,
+        first_name=name,
+        email=verified_email,
+    )
     _ensure_personal_account(user)
     _record_agreement(user, agreement_version, accepted_at)
+    if verified_email:
+        LoginIdentity.objects.create(user=user, method='email', identifier=verified_email)
+    if verified_phone:
+        LoginIdentity.objects.create(user=user, method='phone', identifier=verified_phone)
     return user
 
 
@@ -184,24 +224,68 @@ def resolve_or_link(*, issuer, subject, verified_email=None, verified_phone=None
                 raise IdentityLinkError('account-unavailable')
             if not user.is_active:
                 raise IdentityLinkError('account-disabled')
-            created = False
-        else:
-            user = _provision_user(display_name, agreement_version, accepted)
-            created = True
+            try:
+                with transaction.atomic():
+                    ExternalIdentity.objects.create(issuer=issuer, subject=subject, user=user)
+            except IntegrityError:
+                # A concurrent first login won the unique (issuer, subject) race.
+                existing = ExternalIdentity.objects.select_for_update().filter(
+                    issuer=issuer, subject=subject).first()
+                if existing is None:
+                    raise IdentityLinkError('account-unavailable')
+                if not existing.user.is_active:
+                    raise IdentityLinkError('account-disabled')
+                _ensure_personal_account(existing.user)
+                _record_agreement(existing.user, agreement_version, accepted)
+                return LinkedAccount(existing.user, False)
+            _ensure_personal_account(user)
+            _record_agreement(user, agreement_version, accepted)
+            return LinkedAccount(user, False)
 
         try:
             with transaction.atomic():
+                user = _provision_user(
+                    display_name,
+                    agreement_version,
+                    accepted,
+                    verified_email=email,
+                    verified_phone=phone,
+                )
                 ExternalIdentity.objects.create(issuer=issuer, subject=subject, user=user)
+            return LinkedAccount(user, True)
         except IntegrityError:
-            # A concurrent first login won the unique (issuer, subject) race.
-            existing = ExternalIdentity.objects.select_for_update().get(
-                issuer=issuer, subject=subject)
-            if not existing.user.is_active:
-                raise IdentityLinkError('account-disabled')
-            _ensure_personal_account(existing.user)
-            _record_agreement(existing.user, agreement_version, accepted)
-            return LinkedAccount(existing.user, False)
+            # Savepoint rolled back cleanly (zero orphan user). Re-check both
+            # ExternalIdentity (same sub race) and LoginIdentity (dual-sub race).
+            existing = ExternalIdentity.objects.select_for_update().filter(
+                issuer=issuer, subject=subject).first()
+            if existing is not None:
+                if not existing.user.is_active:
+                    raise IdentityLinkError('account-disabled')
+                _ensure_personal_account(existing.user)
+                _record_agreement(existing.user, agreement_version, accepted)
+                return LinkedAccount(existing.user, False)
 
-        _ensure_personal_account(user)
-        _record_agreement(user, agreement_version, accepted)
-        return LinkedAccount(user, created)
+            retry_user_ids = _matching_user_ids(email, phone)
+            if len(retry_user_ids) > 1:
+                raise IdentityLinkError('ambiguous-identity')
+            if not retry_user_ids:
+                raise IdentityLinkError('account-unavailable')
+            user = get_user_model().objects.filter(pk=next(iter(retry_user_ids))).first()
+            if user is None:
+                raise IdentityLinkError('account-unavailable')
+            if not user.is_active:
+                raise IdentityLinkError('account-disabled')
+            try:
+                with transaction.atomic():
+                    ExternalIdentity.objects.create(issuer=issuer, subject=subject, user=user)
+            except IntegrityError:
+                existing = ExternalIdentity.objects.select_for_update().filter(
+                    issuer=issuer, subject=subject).first()
+                if existing is None:
+                    raise IdentityLinkError('account-unavailable')
+                if not existing.user.is_active:
+                    raise IdentityLinkError('account-disabled')
+                user = existing.user
+            _ensure_personal_account(user)
+            _record_agreement(user, agreement_version, accepted)
+            return LinkedAccount(user, False)
