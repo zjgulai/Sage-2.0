@@ -277,7 +277,7 @@ export interface RuntimeConsoleStoreState extends RuntimeConsoleDataSlices {
 
   uploadInputFile: (
     file: File,
-    purpose?: 'input' | 'appeal',
+    purpose?: 'input' | 'appeal' | 'wf_table',
     options?: ConsoleRequestOptions,
   ) => Promise<{
     readonly ok: boolean;

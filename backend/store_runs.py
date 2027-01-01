@@ -23,7 +23,7 @@ from .models import (BillingAccount, ExecutionLedger, LoginIdentity, StoreAccoun
                      StoreWorkflow)
 
 logger = logging.getLogger('sage')
-from . import store_v13_executors, store_sdp01_adapter, store_sdp01_bundle_deliverables
+from . import store_v13_executors, store_sdp01_adapter, store_sdp01_bundle_deliverables, store_v2_workflow_packs, store_v2_workflow_runner, store_wf_tabular
 SENTIMENT_SLUG = 'user-sentiment-analysis'
 AD_DIAGNOSIS_SLUG = 'ad-diagnosis'
 V13_SLUGS = store_v13_executors.V13_SLUGS
@@ -33,10 +33,11 @@ QUOTABLE = (*RUNNABLE,)
 
 
 def effective_runnable_slugs():
-    """Return runnable workflow slugs, adding SDP-01 multi-slice bundles only when opted in."""
+    """Return runnable workflow slugs, adding SDP-01 multi-slice bundles when opted in and workflow packs."""
+    wf_slugs = store_v2_workflow_packs.get_workflow_pack_slugs()
     if store_sdp01_adapter.is_multislice_bundle_enabled():
-        return (*RUNNABLE, *store_sdp01_adapter.MULTISLICE_BUNDLE_SLUGS)
-    return RUNNABLE
+        return (*RUNNABLE, *store_sdp01_adapter.MULTISLICE_BUNDLE_SLUGS, *wf_slugs)
+    return (*RUNNABLE, *wf_slugs)
 # Runs a signed-in member starts by hand, as opposed to an AI tool through a Store key.
 MEMBER_SOURCES = ('web', 'app')
 QUOTE_TTL = timedelta(minutes=30)
@@ -165,6 +166,7 @@ def _remove(storage_name):
 
 
 VOC_DATASET_MAX_BYTES = 10 * 1024 * 1024
+WF_TABLE_MAX_BYTES = 10 * 1024 * 1024
 _VOC_REAL_ASIN_RE = re.compile(r'\b' + 'B' + '0' + r'[A-Z0-9]{8}\b')
 
 
@@ -200,18 +202,18 @@ def _sniff_voc_dataset(filename, content):
 
 def save_file(account, purpose, filename, content, *, user=None, key=None):
     import hashlib
-    if purpose == 'voc_dataset':
-        limit = VOC_DATASET_MAX_BYTES
-    elif purpose == 'input':
-        limit = INPUT_MAX_BYTES
-    else:
-        limit = APPEAL_MAX_BYTES
+    limit = {'voc_dataset': VOC_DATASET_MAX_BYTES, 'wf_table': WF_TABLE_MAX_BYTES, 'input': INPUT_MAX_BYTES}.get(purpose, APPEAL_MAX_BYTES)
     if not isinstance(content, (bytes, bytearray)) or not content:
         raise StoreError('INPUT_INVALID', 422, '文件是空的。')
     if len(content) > limit:
         raise StoreError('INPUT_INVALID', 422, f'单个文件不能超过 {limit // (1024 * 1024)} MB。')
     if purpose == 'voc_dataset':
         content_type = _sniff_voc_dataset(filename, bytes(content))
+    elif purpose == 'wf_table':
+        try:
+            content_type = store_wf_tabular.sniff_and_validate_tabular_upload(filename, bytes(content))[0]
+        except store_wf_tabular.TabularParseError as exc:
+            raise StoreError('INPUT_INVALID', 422, exc.message) from None
     else:
         content_type = _sniff(bytes(content[:16]))
         if content_type is None:
@@ -405,7 +407,7 @@ def _blocked(account, amount, fund):
 
 # ---- Quotes ----
 
-def _input_files(account, file_ids, *, user, key):
+def _input_files(account, file_ids, *, user, key, purpose='input'):
     if (not isinstance(file_ids, list) or not 1 <= len(file_ids) <= MAX_UNITS or
             len(set(map(str, file_ids))) != len(file_ids)):
         raise StoreError('INPUT_INVALID', 422, f'请选 1 到 {MAX_UNITS} 张图片。')
@@ -416,7 +418,7 @@ def _input_files(account, file_ids, *, user, key):
             file_id = uuid.UUID(str(value))
         except ValueError:
             raise StoreError('INPUT_INVALID', 422, '文件编号不对，请重新上传。') from None
-        row = StoreFile.objects.select_related('run').filter(pk=file_id, account=account, purpose='input').first()
+        row = StoreFile.objects.select_related('run').filter(pk=file_id, account=account, purpose=purpose).first()
         owner_ok = row is not None and (row.key_id == key.pk if key is not None else row.uploaded_by_id == user.pk)
         reusable = row is not None and (row.run is None or row.run.state == 'failed')
         if not owner_ok or not reusable or row.deleted_at is not None or row.expires_at <= now:
@@ -466,7 +468,7 @@ def create_quote(account, slug, *, source, user=None, key=None, membership=None,
             store_sdp01_adapter.EXPLICIT_GAP_MESSAGE,
             substrate_code=store_sdp01_adapter.EXPLICIT_GAP_SUBSTRATE_CODE,
         )
-    if row is None or row.slug not in store_catalog.DETAILS:
+    if row is None or (row.slug not in store_catalog.DETAILS and not store_v2_workflow_packs.is_workflow_pack_slug(row.slug)):
         raise StoreError('WORKFLOW_NOT_FOUND', 404, '没有这个工作流编号。')
     state = access(account, row)
     demo_candidate = row.slug == SENTIMENT_SLUG and store_sentiment.is_synthetic_demo_ref(product_ref)
@@ -506,6 +508,10 @@ def create_quote(account, slug, *, source, user=None, key=None, membership=None,
         )
         files = []
         trial = 0
+    elif store_v2_workflow_packs.is_workflow_pack_slug(row.slug):
+        input_json, files, units, normalized = store_v2_workflow_runner.normalize_workflow_pack_quote_input(
+            account, row.slug, file_ids=list(file_ids), extra=extra, user=user, key=key)
+        trial = 0
     else:
         input_json = {}
         normalized = normalize_category(category)
@@ -525,7 +531,7 @@ def create_quote(account, slug, *, source, user=None, key=None, membership=None,
         maximum = 0
         needs_confirm = False
     else:
-        price, placeholder = store_catalog.PRICES[row.slug]
+        price, placeholder = store_catalog.PRICES.get(row.slug) or store_v2_workflow_packs.get_workflow_pack_price(row.slug)
         list_max = price * (units - trial)
         beta = state == 'beta'
         maximum = 0 if beta else list_max
@@ -588,6 +594,8 @@ def quote_summary(quote, lang='zh'):
         return store_v13_executors.quote_summary(quote, lang)
     if quote.workflow_id in store_sdp01_adapter.MULTISLICE_BUNDLE_SLUGS:
         return store_sdp01_bundle_deliverables.bundle_quote_summary(quote, lang)
+    if store_v2_workflow_packs.is_workflow_pack_slug(quote.workflow_id):
+        return store_v2_workflow_runner.workflow_pack_quote_summary(quote, lang)
     if quote.workflow_id == SENTIMENT_SLUG:
         if _synthetic_demo_quote(quote):
             return ('合成基准样例试跑：本次 0 credit（使用内置合成评论数据，不采集真实评论、不调用外部模型）' if lang != 'en'
@@ -706,8 +714,9 @@ def start_run(account, code, *, user=None, key=None, membership=None, idempotenc
         sentiment = quote.workflow_id == SENTIMENT_SLUG
         v13 = quote.workflow_id in V13_SLUGS
         is_bundle = quote.workflow_id in store_sdp01_adapter.MULTISLICE_BUNDLE_SLUGS
+        is_wf_pack = store_v2_workflow_packs.is_workflow_pack_slug(quote.workflow_id)
         no_upload = sentiment or v13 or is_bundle
-        files = [] if no_upload else _input_files(account, quote.file_ids, user=quote.created_by, key=quote.key)
+        files = _input_files(account, quote.file_ids, user=quote.created_by, key=quote.key, purpose='wf_table') if is_wf_pack and quote.file_ids else ([] if (no_upload or is_wf_pack) else _input_files(account, quote.file_ids, user=quote.created_by, key=quote.key))
         if key is not None:
             _check_budgets(account, key, quote.max_credits)
         if quote.workflow_id == 'content-review':
@@ -721,13 +730,13 @@ def start_run(account, code, *, user=None, key=None, membership=None, idempotenc
             idempotency_key=idempotency_key or '', category=quote.category, beta=quote.beta,
             trial_units=quote.trial_units, unit_price=quote.unit_price, units=quote.units,
             reserved=quote.max_credits, list_charge=0, retain_until=now + RETENTION, next_sync_at=now,
-            engine={'input': quote.input_json} if no_upload else {})
+            engine={'input': quote.input_json} if (no_upload or is_wf_pack) else {})
         run.membership_id = membership.pk if membership is not None and account.kind == 'business' and key is None else None
         if quote.max_credits:
             run.reservation_id, _ = _reserve(run, quote, membership)
         run.save()
-        if no_upload:
-            label = 'Amazon reviews' if sentiment else store_v13_executors.unit_filename(quote.workflow_id)
+        if no_upload or (is_wf_pack and not files):
+            label = 'Amazon reviews' if sentiment else (f'{quote.workflow_id}.json' if is_wf_pack else store_v13_executors.unit_filename(quote.workflow_id))
             StoreRunUnit.objects.create(run=run, position=1, filename=label)
         for position, row in enumerate(files, 1):
             StoreRunUnit.objects.create(run=run, position=position, file=row, filename=row.filename)
@@ -782,6 +791,10 @@ def advance(run_id, *, force=False):
                     return finalize(run.pk, 'cancelled')
                 return store_sdp01_adapter.submit_bundle_run(run)
             return store_sdp01_adapter.sync_bundle_run(run)
+        if store_v2_workflow_packs.is_workflow_pack_slug(run.workflow_id):
+            if run.state == 'queued':
+                return finalize(run.pk, 'cancelled') if run.cancel_requested else store_v2_workflow_runner.submit_workflow_pack_run(run)
+            return store_v2_workflow_runner.sync_workflow_pack_run(run)
         if run.state == 'queued':
             if run.cancel_requested:
                 return finalize(run.pk, 'cancelled')
@@ -1236,7 +1249,7 @@ def finalize(run_id, outcome, *, failure=''):
                 from . import store_drafts
                 store_drafts.ensure_for_run(run)
             return run
-        if run.workflow_id in (*V13_SLUGS, *store_sdp01_adapter.MULTISLICE_BUNDLE_SLUGS):
+        if run.workflow_id in (*V13_SLUGS, *store_sdp01_adapter.MULTISLICE_BUNDLE_SLUGS, *store_v2_workflow_packs.get_workflow_pack_slugs()):
             valid_count = run.engine.get('valid_sample_count')
             valid_count = valid_count if isinstance(valid_count, int) and not isinstance(valid_count, bool) and valid_count >= 0 else 0
             billable_count = run.engine.get('billable_count')
@@ -1251,8 +1264,7 @@ def finalize(run_id, outcome, *, failure=''):
             )
             delivered = outcome != 'cancelled' and succeeded and billable_count > 0 and not sdp01_low
             charged_units = min(billable_count, run.units) if delivered else 0
-            unit = units[0] if units else None
-            if unit is not None:
+            for unit in units:
                 unit.state = 'reviewed' if delivered else ('cancelled' if outcome == 'cancelled' else 'failed')
                 unit.billable = delivered
                 unit.free = delivered and run.beta
@@ -1260,11 +1272,11 @@ def finalize(run_id, outcome, *, failure=''):
             free = charged_units if delivered and run.beta else 0
             list_charge = 0 if run.beta else (charged_units * run.unit_price if delivered else 0)
             charge = list_charge
-            run.sample_size = valid_count
+            run.sample_size = min(valid_count, 32767)
             run.sample_tier = (
                 store_sentiment.sample_tier(valid_count)
                 if run.workflow_id in (store_v13_executors.VOC_INSIGHT_SLUG, store_v13_executors.VOC_NPS_SLUG)
-                else (f'{valid_count}_items' if delivered else 'insufficient')
+                else (f'{run.sample_size}_items' if delivered else 'insufficient')
             )
             run.billable_units, run.free_units, run.list_charge = charged_units, free, list_charge
             run.state = 'cancelled' if outcome == 'cancelled' else ('delivered' if delivered else 'failed')
@@ -1660,7 +1672,9 @@ def run_dict(run, *, detail=False, links=True):
     unfrozen_credits = max(0, run.reserved - run.charged) if (run.state in TERMINAL and not run.settle_error) else 0
     open_window = _window_open(run)
     deliverables = []
-    if run.workflow_id in (SENTIMENT_SLUG, *V13_SLUGS, *store_sdp01_adapter.MULTISLICE_BUNDLE_SLUGS) and run.state == 'delivered' and run.purged_at is None:
+    is_wf_pack = store_v2_workflow_packs.is_workflow_pack_slug(run.workflow_id)
+    has_deliv_wf = is_wf_pack or run.workflow_id in (SENTIMENT_SLUG, *V13_SLUGS, *store_sdp01_adapter.MULTISLICE_BUNDLE_SLUGS)
+    if has_deliv_wf and (run.state == 'delivered' or (is_wf_pack and run.state == 'failed')) and run.purged_at is None:
         expires = min(now + LINK_TTL, run.retain_until)
         for row in run.deliverables.order_by('kind'):
             item = {'kind': row.kind, 'filename': row.filename, 'size': row.size, 'content_type': row.content_type}
@@ -1685,7 +1699,7 @@ def run_dict(run, *, detail=False, links=True):
         'unfrozen_credits': unfrozen_credits,
         'billable_units': run.billable_units, 'free_units': run.free_units, 'failure_code': run.failure_code,
         'sample_size': run.sample_size, 'sample_tier': run.sample_tier,
-        'input': run.engine.get('input') if detail and run.workflow_id in (SENTIMENT_SLUG, *V13_SLUGS, *store_sdp01_adapter.MULTISLICE_BUNDLE_SLUGS) else None,
+        'input': run.engine.get('input') if detail and has_deliv_wf else None,
         'deliverables': deliverables,
         'settle_pending': bool(run.settle_error), 'created_at': _when(run.created_at),
         'finished_at': _when(run.finished_at), 'appeal_deadline': _when(run.appeal_deadline),
@@ -1699,6 +1713,8 @@ def run_dict(run, *, detail=False, links=True):
     if detail:
         result['categories'] = category_summary(units)
         result['engine'] = {'snapshot': run.engine.get('snapshot'), 'estimated_seconds': run.engine.get('estimated_seconds')}
+        if isinstance(run.engine, dict) and 'deliverable_view' in run.engine:
+            result['deliverable_view'] = run.engine['deliverable_view']
     if links and run.state in ('delivered', 'cancelled') and run.purged_at is None and any(unit.state in ('reviewed', 'no_content') for unit in units):
         expires = min(now + LINK_TTL, run.retain_until)
         result['summary_csv'] = {'zh': signed_link('download', f'{run.number}/summary-zh.csv', expires),

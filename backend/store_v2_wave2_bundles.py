@@ -37,6 +37,7 @@ from .store_v2_skill_packs import (
     get_skill_pack_roster_internal,
     get_skill_wire_seat_map,
 )
+from .store_v2_workflow_packs import get_workflow_wire_seat_map
 
 SAGEPACK_SCHEMA = 'sage.sagepack.v1'
 SAGEPACK_MAX_FILES = 64
@@ -782,7 +783,7 @@ def build_artifact_delivery_descriptor(
 
 
 def resolve_desktop_wire_seat_id(slug: str) -> str | None:
-    seat_id = DESKTOP_WIRE_SEAT_BY_SLUG.get(slug) or get_skill_wire_seat_map().get(slug)
+    seat_id = DESKTOP_WIRE_SEAT_BY_SLUG.get(slug) or get_skill_wire_seat_map().get(slug) or get_workflow_wire_seat_map().get(slug)
     if seat_id is not None and SEAT_ID_RE.fullmatch(seat_id):
         return seat_id
     return None

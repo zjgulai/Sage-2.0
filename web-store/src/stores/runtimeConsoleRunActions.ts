@@ -25,6 +25,7 @@ import {
 import {
   createDeterministicMatterBinding,
   validateMatterBindRef,
+  type UploadPurpose,
 } from '../lib/runtime-console-engine.ts';
 import type { RuntimeConsoleStoreState } from './runtimeConsoleStoreTypes.ts';
 import {
@@ -161,7 +162,7 @@ export function createRunActions(
       }
     },
 
-    async uploadInputFile(file, purpose = 'input', options) {
+    async uploadInputFile(file, purpose: UploadPurpose = 'input', options) {
       const form = new FormData();
       form.append('purpose', purpose);
       form.append('file', file);

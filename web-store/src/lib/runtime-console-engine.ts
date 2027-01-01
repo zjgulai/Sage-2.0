@@ -1,15 +1,20 @@
 export const MAX_INPUT_UPLOAD_BYTES = 21 * 1024 * 1024;
+export const MAX_WF_TABLE_UPLOAD_BYTES = 10 * 1024 * 1024;
 export const MAX_APPEAL_UPLOAD_BYTES = 5 * 1024 * 1024;
 export const MAX_ACTIVE_API_KEYS = 20;
 export const MAX_MONTHLY_BUDGET_CREDITS = 10_000_000;
 
-export type UploadPurpose = 'input' | 'appeal';
+export type UploadPurpose = 'input' | 'appeal' | 'wf_table';
 
 export type UploadValidationResult =
   | { readonly valid: true; readonly maxBytes: number }
   | {
       readonly valid: false;
-      readonly code: 'FILE_EMPTY' | 'FILE_TOO_LARGE_21MB' | 'FILE_TOO_LARGE_5MB';
+      readonly code:
+        | 'FILE_EMPTY'
+        | 'FILE_TOO_LARGE_21MB'
+        | 'FILE_TOO_LARGE_10MB'
+        | 'FILE_TOO_LARGE_5MB';
       readonly maxBytes: number;
       readonly messageZh: string;
       readonly messageEn: string;
@@ -20,7 +25,11 @@ export function validateUploadFileSize(
   purpose: UploadPurpose = 'input',
 ): UploadValidationResult {
   const maxBytes =
-    purpose === 'appeal' ? MAX_APPEAL_UPLOAD_BYTES : MAX_INPUT_UPLOAD_BYTES;
+    purpose === 'appeal'
+      ? MAX_APPEAL_UPLOAD_BYTES
+      : purpose === 'wf_table'
+        ? MAX_WF_TABLE_UPLOAD_BYTES
+        : MAX_INPUT_UPLOAD_BYTES;
   if (!Number.isFinite(sizeBytes) || sizeBytes <= 0) {
     return {
       valid: false,
@@ -31,6 +40,15 @@ export function validateUploadFileSize(
     };
   }
   if (sizeBytes > maxBytes) {
+    if (purpose === 'wf_table') {
+      return {
+        valid: false,
+        code: 'FILE_TOO_LARGE_10MB',
+        maxBytes,
+        messageZh: '单张结构化表格文件不得超过 10 MB，请拆分或精简后再上传。',
+        messageEn: 'Tabular file exceeds the 10 MB limit. Please split or reduce the file and retry.',
+      };
+    }
     const isInput = purpose === 'input';
     return {
       valid: false,

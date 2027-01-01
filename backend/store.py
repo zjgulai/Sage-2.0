@@ -79,6 +79,7 @@ def workflows(request, member=_SESSION):
                   key=lambda row: (_WORKFLOW_ORDER.get(row.slug, len(_WORKFLOW_ORDER)), row.slug))
     from .store_catalog import PRICES
     from .store_runs import beta_slugs, effective_runnable_slugs, trial_available
+    from .store_v2_workflow_packs import get_workflow_pack_price
     from .views import membership
     runnable_slugs = effective_runnable_slugs()
     signups = {}
@@ -98,7 +99,7 @@ def workflows(request, member=_SESSION):
         item = {'slug': row.slug, 'status': status, 'name_zh': row.name_zh, 'name_en': row.name_en,
                 'signup': _signup_dict(signups[row.slug]) if row.slug in signups else None,
                 'runnable': status == 'listed' and row.slug in runnable_slugs,
-                'unit_price': PRICES.get(row.slug, (None, True))[0]}
+                'unit_price': (PRICES.get(row.slug) or get_workflow_pack_price(row.slug) or (None, True))[0]}
         if account is not None and item['runnable']:
             item['trial_available'] = trial_available(account, row)
         items.append(item)
@@ -191,7 +192,7 @@ def _prepare_notice(signup, channel, row):
 
 
 def _send_launch_notice(notice, channel, identifier, workflow):
-    name_zh, name_en = _WORKFLOW_NAMES[workflow.slug]
+    name_zh, name_en = _WORKFLOW_NAMES.get(workflow.slug, (workflow.name_zh, workflow.name_en))
     reference = ''
     try:
         if channel == 'sms':

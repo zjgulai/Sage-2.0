@@ -7,7 +7,7 @@ from django.db.models import Count, Q, Sum
 from django.http import HttpResponse, JsonResponse
 from django.utils import timezone
 
-from . import store_drafts, store_runs, store_sdp01_adapter, store_sdp01_bundle_deliverables
+from . import store_drafts, store_runs, store_sdp01_adapter, store_sdp01_bundle_deliverables, store_v2_workflow_packs
 from .http import error
 from .models import StoreAppeal, StoreFile, StoreRun, StoreRunUnit
 from .store_runs import StoreError
@@ -60,19 +60,18 @@ def upload(request, member):
     _query(request, ())
     purpose = request.POST.get('purpose', 'input')
     files = request.FILES.getlist('file')
-    if purpose not in ('input', 'appeal', 'voc_dataset') or len(files) != 1 or set(request.POST) - {'purpose'}:
+    if purpose not in ('input', 'appeal', 'voc_dataset', 'wf_table') or len(files) != 1 or set(request.POST) - {'purpose'}:
         raise ValueError('INVALID_REQUEST')
     with transaction.atomic():
         allowed = throttle('store-upload:' + str(member.account_id), UPLOADS_PER_HOUR)
     if not allowed:
         return error(request, 'RATE_LIMITED', 429, '上传太频繁，请稍后再试。')
     upload_file = files[0]
-    if purpose == 'voc_dataset':
-        limit = store_runs.VOC_DATASET_MAX_BYTES
-    elif purpose == 'input':
-        limit = store_runs.INPUT_MAX_BYTES
-    else:
-        limit = store_runs.APPEAL_MAX_BYTES
+    limit = {
+        'voc_dataset': store_runs.VOC_DATASET_MAX_BYTES,
+        'wf_table': store_runs.WF_TABLE_MAX_BYTES,
+        'input': store_runs.INPUT_MAX_BYTES,
+    }.get(purpose, store_runs.APPEAL_MAX_BYTES)
     if upload_file.size > limit:
         raise StoreError('INPUT_INVALID', 422, f'单个文件不能超过 {limit // (1024 * 1024)} MB。')
     row = store_runs.save_file(member.account, purpose, upload_file.name, upload_file.read(), user=request.user)
@@ -135,7 +134,7 @@ def quote(request, member, source='web'):
             'category', 'file_ids', 'lang', 'product_ref', 'review_window_days',
             'diagnosis_input', 'account_ref', 'objective', 'platform', 'period_days',
             'target_metric', 'report_rows', 'query', 'keywords', 'max_records',
-            'days', 'fields', 'category_scope', 'competitor_refs',
+            'days', 'fields', 'category_scope', 'competitor_refs', 'inputs',
             *store_sdp01_bundle_deliverables.MULTISLICE_WEB_OPTIONAL_KEYS,
         ),
         max_bytes=store_runs.QUOTE_MAX_BYTES,
@@ -279,10 +278,10 @@ def funding_view(request, member, source='web'):
     query = _query(request, ('workflow',))
     row = store_runs.workflow_row(query.get('workflow', 'content-review'))
     from .store_catalog import DETAILS, PRICES
-    if row is None or row.slug not in DETAILS:
+    if row is None or (row.slug not in DETAILS and not store_v2_workflow_packs.is_workflow_pack_slug(row.slug)):
         return error(request, 'WORKFLOW_NOT_FOUND', 404, '没有这个工作流编号。')
     state = store_runs.access(member.account, row)
-    price, placeholder = PRICES[row.slug]
+    price, placeholder = PRICES.get(row.slug) or store_v2_workflow_packs.get_workflow_pack_price(row.slug)
     runnable = state != 'preparing' and row.slug in store_runs.effective_runnable_slugs()
     trial_supported = row.slug == 'content-review'
     return JsonResponse({
@@ -433,7 +432,7 @@ def download(request, number, name):
     run = StoreRun.objects.filter(number=number, purged_at__isnull=True).first()
     if run is None:
         return _not_found(request)
-    match = re.fullmatch(r'summary-(zh|en)\.csv|u([0-9]{1,2})-(input|annotation)|(report|reviews|topics)', name)
+    match = re.fullmatch(r'summary-(zh|en)\.csv|u([0-9]{1,2})-(input|annotation)|(report|reviews|topics|result_json|ui_blocks|workbook)', name)
     if not match:
         return _not_found(request)
     if match.group(1):
@@ -444,7 +443,8 @@ def download(request, number, name):
         content = store_runs.read_file(row.storage_name) if row and row.storage_name else None
         if content is None:
             return _not_found(request)
-        return _bytes_response(content, row.content_type, row.filename)
+        ctype = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' if row.content_type == 'application/x-xlsx' else row.content_type
+        return _bytes_response(content, ctype, row.filename)
     unit = StoreRunUnit.objects.select_related('file').filter(run=run, position=int(match.group(2))).first()
     if unit is None:
         return _not_found(request)

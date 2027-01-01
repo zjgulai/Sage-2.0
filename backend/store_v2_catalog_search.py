@@ -26,6 +26,7 @@ from .store_v2_registry import ASSET_KINDS, ASSET_REGISTRY, BIZ_DOMAIN_ID_BY_LAB
 from .store_v2_seat_roles import get_role_slug_for_skill_slug, validate_public_seat_role_param
 from .store_v2_serializers import resolve_catalog_perspective, seller_json_response, staff_trace_json_response
 from .store_v2_skill_packs import ALLOWED_SKILL_CATEGORIES, ALLOWED_SKILL_LAYERS
+from .store_v2_workflow_packs import get_workflow_pack_price
 from .store_v2_starter_packs_api import CATEGORY_CORE_SLUGS_BY_KEY
 
 ALLOWED_SEARCH_PARAMS: frozenset[str] = frozenset({
@@ -141,6 +142,9 @@ def _project_compact_item(
     if kind == 'workflow' and slug in store_catalog.PRICES:
         unit_price, billing_mode = store_catalog.PRICES[slug][0], 'per_outcome_unit'
         display_text, trial_avail = store_catalog.describe(slug, 'en' if is_en else 'zh')['price'], (slug == 'content-review' and state == 'runnable')
+    elif kind == 'workflow' and (wf_price := get_workflow_pack_price(slug)) is not None:
+        unit_price, billing_mode = wf_price[0], 'per_outcome_unit'
+        display_text, trial_avail = (f'{unit_price} credits / run' if is_en else f'{unit_price} credits / 次'), False
     else:
         unit_price, billing_mode = entry.get('unit_price_credits', 0), entry.get('billing_mode', 'included_with_workspace')
         display_text, trial_avail = ('0 credit' if unit_price == 0 else f'{unit_price} credits'), False

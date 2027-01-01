@@ -32,6 +32,7 @@ from .models import (
 )
 from .store_v2_registry import REGISTRY_BY_SLUG, resolve_registry_slug
 from .store_v2_serializers import seller_json_response
+from .store_v2_workflow_packs import get_workflow_pack_price
 
 SYNTHETIC_FIXTURE_PATH = Path(__file__).resolve().parent / 'fixtures' / 'store_synthetic_v1.json'
 MAX_BODY_BYTES = 16384
@@ -349,7 +350,7 @@ def synthetic_trial_view(request: HttpRequest) -> JsonResponse:
         and trial_supported
         and store_runs.trial_available(account, wf_row)
     )
-    unit_price, placeholder = store_catalog.PRICES.get(canonical, (0, True))
+    unit_price, placeholder = store_catalog.PRICES.get(canonical) or get_workflow_pack_price(canonical) or (0, True)
 
     return seller_json_response({
         'synthetic': True,

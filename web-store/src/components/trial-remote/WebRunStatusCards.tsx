@@ -11,6 +11,7 @@ import {
   PostDeliveryMatterBindCard,
   StopReleaseAuditBanner,
 } from '@/components/trial-remote/RunStopAndMatterPanels';
+import { DeliverableViewRouter } from '@/components/run/DeliverableViewRouter';
 import { Numeric } from '@/components/ui/Numeric';
 import { HairlineCard, StatusBadge } from '@/components/ui/Primitives';
 
@@ -96,6 +97,14 @@ export function WebRunRunningStepCard({
 
       {run.failureCode && (
         <p className="text-xs font-medium text-error">{run.failureCode}</p>
+      )}
+
+      {run.state === 'failed' && run.deliverableView != null && (
+        <DeliverableViewRouter
+          locale={locale}
+          view={run.deliverableView}
+          deliverables={run.deliverables}
+        />
       )}
 
       {run.stopAudit && (
@@ -358,6 +367,14 @@ export function WebRunDeliveryStepCard({
           )}
         </div>
       </HairlineCard>
+
+      {run.deliverableView != null && (
+        <DeliverableViewRouter
+          locale={locale}
+          view={run.deliverableView}
+          deliverables={run.deliverables}
+        />
+      )}
 
       <OutboundDraftGatePanel locale={locale} drafts={run.drafts} />
       <PostDeliveryMatterBindCard

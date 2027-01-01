@@ -1,0 +1,202 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://sage.store/schemas/workflows/monthly-settlement-reconciliation.input.v1.schema.json",
+  "title": "Monthly Multi-Platform Settlement Reconciliation Input",
+  "description": "Structured input payload for cross-border multi-marketplace monthly settlement reconciliation and cost-pool P&L waterfall analysis.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "base_currency",
+    "settlement_period",
+    "fx_basis",
+    "variance_materiality_threshold",
+    "orders_table",
+    "settlement_table"
+  ],
+  "properties": {
+    "base_currency": {
+      "type": "string",
+      "enum": [
+        "USD",
+        "EUR",
+        "GBP",
+        "JPY"
+      ],
+      "description": "Reporting base currency used for consolidated reconciliation and waterfall totals."
+    },
+    "settlement_period": {
+      "type": "string",
+      "pattern": "^20\\d{2}-(0[1-9]|1[0-2])$",
+      "description": "Accounting period in YYYY-MM format."
+    },
+    "fx_basis": {
+      "type": "string",
+      "enum": [
+        "trade_date_weighted",
+        "settlement_date"
+      ],
+      "description": "Primary foreign-exchange translation basis for expected ledger revenue."
+    },
+    "variance_materiality_threshold": {
+      "type": "string",
+      "pattern": "^0\\.\\d{2,4}$",
+      "description": "Materiality ratio threshold expressed as a decimal string (e.g. 0.0050 for 0.50%)."
+    },
+    "brand_alias": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 80,
+      "description": "Optional neutral display alias for the seller storefront or brand."
+    },
+    "orders_table": {
+      "$ref": "#/$defs/TabularUploadSlot",
+      "description": "Uploaded order-level transactions table. Required columns enforced by input_gate: order_id, batch_id, marketplace, sku_code, currency, order_date, gross_sales, marketplace_tax_withheld, platform_fee, refund_amount.",
+      "x-required-columns": [
+        "order_id",
+        "batch_id",
+        "marketplace",
+        "sku_code",
+        "currency",
+        "order_date",
+        "gross_sales",
+        "marketplace_tax_withheld",
+        "platform_fee",
+        "refund_amount"
+      ],
+      "x-missing-column-policy": "INDETERMINATE_MISSING_INPUT"
+    },
+    "settlement_table": {
+      "$ref": "#/$defs/TabularUploadSlot",
+      "description": "Uploaded marketplace settlement batch table. Required columns enforced by input_gate: batch_id, marketplace, currency, settlement_date, trade_date_fx_rate, settlement_date_fx_rate, settled_net_foreign, ledger_booked_base.",
+      "x-required-columns": [
+        "batch_id",
+        "marketplace",
+        "currency",
+        "settlement_date",
+        "trade_date_fx_rate",
+        "settlement_date_fx_rate",
+        "settled_net_foreign",
+        "ledger_booked_base"
+      ],
+      "x-missing-column-policy": "INDETERMINATE_MISSING_INPUT"
+    },
+    "cost_pool_table": {
+      "$ref": "#/$defs/TabularUploadSlot",
+      "description": "Optional shared cost pool table. When provided, required columns enforced by input_gate: pool_id, pool_name, allocation_driver, pool_amount_base.",
+      "x-required-columns": [
+        "pool_id",
+        "pool_name",
+        "allocation_driver",
+        "pool_amount_base"
+      ],
+      "x-missing-column-policy": "INDETERMINATE_MISSING_INPUT"
+    },
+    "sku_channel_drivers": {
+      "type": "array",
+      "description": "Optional SKU x Marketplace cost and allocation driver metrics used for gross profit and multi-driver pool allocation.",
+      "items": {
+        "$ref": "#/$defs/SkuChannelDriverRow"
+      }
+    }
+  },
+  "$defs": {
+    "DecimalString": {
+      "type": "string",
+      "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d{1,6})?$"
+    },
+    "TabularUploadSlot": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "columns",
+        "rows"
+      ],
+      "properties": {
+        "file_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "format": {
+          "type": "string",
+          "enum": [
+            "csv",
+            "xlsx"
+          ]
+        },
+        "filename": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 180
+        },
+        "columns": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "uniqueItems": true
+        },
+        "rows": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": {
+              "type": [
+                "string",
+                "number",
+                "boolean",
+                "null"
+              ]
+            }
+          }
+        }
+      }
+    },
+    "SkuChannelDriverRow": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "cell_id",
+        "sku_code",
+        "marketplace",
+        "units",
+        "order_lines",
+        "cubic_volume",
+        "cogs_base"
+      ],
+      "properties": {
+        "cell_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "sku_code": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "marketplace": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "units": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "order_lines": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "cubic_volume": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "cogs_base": {
+          "$ref": "#/$defs/DecimalString"
+        }
+      }
+    }
+  }
+}

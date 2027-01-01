@@ -1,0 +1,556 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://sage.store/schemas/workflows/monthly-settlement-reconciliation.output.v1.schema.json",
+  "title": "Monthly Multi-Platform Settlement Reconciliation Output",
+  "description": "Deterministic accounting output contract for monthly multi-platform settlement reconciliation and P&L waterfall.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "verdict",
+    "headline_zh",
+    "status_tone",
+    "severity_grade",
+    "missing_fields",
+    "settlement_accounting",
+    "deterministic_outputs",
+    "evidence_passport",
+    "download_files"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "monthly_settlement_reconciliation.output.v1"
+    },
+    "verdict": {
+      "type": "string",
+      "enum": [
+        "RECONCILED_PASS",
+        "VARIANCE_ACTION_REQUIRED",
+        "INDETERMINATE_MISSING_INPUT"
+      ]
+    },
+    "headline_zh": {
+      "type": "string",
+      "minLength": 4,
+      "maxLength": 240
+    },
+    "status_tone": {
+      "type": "string",
+      "enum": [
+        "positive",
+        "warning",
+        "neutral"
+      ]
+    },
+    "severity_grade": {
+      "type": "string",
+      "enum": [
+        "NONE",
+        "MINOR",
+        "MODERATE",
+        "MAJOR",
+        "ABSTAINED"
+      ]
+    },
+    "missing_fields": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 120
+      },
+      "uniqueItems": true
+    },
+    "settlement_accounting": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "run_stop_state",
+        "quota_settlement_state",
+        "billable"
+      ],
+      "properties": {
+        "run_stop_state": {
+          "type": "string",
+          "enum": [
+            "completed",
+            "completed_abstained",
+            "unknown_timeout",
+            "failed"
+          ]
+        },
+        "quota_settlement_state": {
+          "type": "string",
+          "enum": [
+            "captured",
+            "released_zero_credit",
+            "released_low_sample_zero_credit",
+            "held_pending_reconcile"
+          ]
+        },
+        "billable": {
+          "type": "boolean"
+        }
+      }
+    },
+    "deterministic_outputs": {
+      "anyOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kpis",
+            "dual_basis_pairs",
+            "waterfall_steps",
+            "batch_variances",
+            "sku_channel_pnl",
+            "cost_pool_allocations",
+            "action_items"
+          ],
+          "properties": {
+            "kpis": {
+              "$ref": "#/$defs/ReconciliationKpis"
+            },
+            "dual_basis_pairs": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "$ref": "#/$defs/DualBasisPair"
+              }
+            },
+            "waterfall_steps": {
+              "type": "array",
+              "minItems": 2,
+              "items": {
+                "$ref": "#/$defs/WaterfallStep"
+              }
+            },
+            "batch_variances": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "$ref": "#/$defs/BatchVarianceRow"
+              }
+            },
+            "sku_channel_pnl": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "$ref": "#/$defs/SkuChannelPnlRow"
+              }
+            },
+            "cost_pool_allocations": {
+              "type": "array",
+              "minItems": 0,
+              "items": {
+                "$ref": "#/$defs/CostPoolAllocationRow"
+              }
+            },
+            "action_items": {
+              "type": "array",
+              "minItems": 0,
+              "items": {
+                "$ref": "#/$defs/ActionItem"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "evidence_passport": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "sample_size_summary",
+        "period_window",
+        "methodology_zh",
+        "data_completeness_zh",
+        "abstention_boundaries_zh",
+        "input_snapshot_sha256"
+      ],
+      "properties": {
+        "sample_size_summary": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 240
+        },
+        "period_window": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 80
+        },
+        "methodology_zh": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 500
+        },
+        "data_completeness_zh": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 300
+        },
+        "abstention_boundaries_zh": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 400
+        },
+        "input_snapshot_sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        }
+      }
+    },
+    "download_files": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "workbook_filename",
+        "report_filename",
+        "result_json_filename"
+      ],
+      "properties": {
+        "workbook_filename": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 160
+        },
+        "report_filename": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 160
+        },
+        "result_json_filename": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 160
+        }
+      }
+    }
+  },
+  "$defs": {
+    "DecimalString": {
+      "type": "string",
+      "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d{2,6})?$"
+    },
+    "ReconciliationKpis": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "base_currency",
+        "expected_txn_basis_total",
+        "expected_settle_basis_total",
+        "fx_timing_diff_total",
+        "actual_booked_total",
+        "net_variance_total",
+        "total_adjustment_amount",
+        "reconciliation_closure_delta",
+        "gross_profit_total",
+        "allocated_pool_expense_total",
+        "operating_profit_total",
+        "operating_margin_pct",
+        "breakeven_roas",
+        "waterfall_closure_delta"
+      ],
+      "properties": {
+        "base_currency": {
+          "type": "string",
+          "enum": [
+            "USD",
+            "EUR",
+            "GBP",
+            "JPY"
+          ]
+        },
+        "expected_txn_basis_total": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "expected_settle_basis_total": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "fx_timing_diff_total": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "actual_booked_total": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "net_variance_total": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "total_adjustment_amount": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "reconciliation_closure_delta": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "gross_profit_total": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "allocated_pool_expense_total": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "operating_profit_total": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "operating_margin_pct": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "breakeven_roas": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "waterfall_closure_delta": {
+          "$ref": "#/$defs/DecimalString"
+        }
+      }
+    },
+    "DualBasisPair": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "pair_label_zh",
+        "left_amount",
+        "right_amount",
+        "delta_amount"
+      ],
+      "properties": {
+        "pair_label_zh": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "left_amount": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "right_amount": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "delta_amount": {
+          "$ref": "#/$defs/DecimalString"
+        }
+      }
+    },
+    "WaterfallStep": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "step_label_zh",
+        "amount_base",
+        "step_kind"
+      ],
+      "properties": {
+        "step_label_zh": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "amount_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "step_kind": {
+          "type": "string",
+          "enum": [
+            "inflow",
+            "deduction",
+            "subtotal"
+          ]
+        }
+      }
+    },
+    "BatchVarianceRow": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "batch_id",
+        "marketplace",
+        "currency",
+        "expected_base",
+        "booked_base",
+        "variance_base",
+        "adjustment_base",
+        "variance_type_zh",
+        "materiality_grade_zh"
+      ],
+      "properties": {
+        "batch_id": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 64
+        },
+        "marketplace": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 64
+        },
+        "currency": {
+          "type": "string",
+          "enum": [
+            "USD",
+            "EUR",
+            "GBP",
+            "JPY"
+          ]
+        },
+        "expected_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "booked_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "variance_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "adjustment_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "variance_type_zh": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "materiality_grade_zh": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 40
+        }
+      }
+    },
+    "SkuChannelPnlRow": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "cell_id",
+        "sku_code",
+        "marketplace",
+        "net_revenue_base",
+        "gross_profit_base",
+        "allocated_expense_base",
+        "operating_profit_base",
+        "operating_margin_pct",
+        "health_tag_zh"
+      ],
+      "properties": {
+        "cell_id": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "sku_code": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 64
+        },
+        "marketplace": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 64
+        },
+        "net_revenue_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "gross_profit_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "allocated_expense_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "operating_profit_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "operating_margin_pct": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "health_tag_zh": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 40
+        }
+      }
+    },
+    "CostPoolAllocationRow": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "pool_id",
+        "pool_name_zh",
+        "driver_name",
+        "pool_total_base",
+        "sum_cells_base",
+        "penny_plug_cell_id",
+        "penny_plug_delta_base",
+        "post_plug_residual_base"
+      ],
+      "properties": {
+        "pool_id": {
+          "type": "string",
+          "pattern": "^POOL_[0-9]{2}$"
+        },
+        "pool_name_zh": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "driver_name": {
+          "type": "string",
+          "enum": [
+            "units",
+            "net_revenue",
+            "order_lines",
+            "cubic_volume"
+          ]
+        },
+        "pool_total_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "sum_cells_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "penny_plug_cell_id": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "penny_plug_delta_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "post_plug_residual_base": {
+          "$ref": "#/$defs/DecimalString"
+        }
+      }
+    },
+    "ActionItem": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "priority",
+        "summary_zh",
+        "owner_role_zh",
+        "expected_impact_base"
+      ],
+      "properties": {
+        "priority": {
+          "type": "string",
+          "enum": [
+            "P0",
+            "P1",
+            "P2"
+          ]
+        },
+        "summary_zh": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 240
+        },
+        "owner_role_zh": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 60
+        },
+        "expected_impact_base": {
+          "$ref": "#/$defs/DecimalString"
+        }
+      }
+    }
+  }
+}

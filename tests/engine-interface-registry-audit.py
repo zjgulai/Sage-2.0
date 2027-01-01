@@ -69,6 +69,12 @@ def main() -> int:
         checked += 1
         if not isinstance(iface, str) or (iface not in allowed and not GAP_IFACE_RE.fullmatch(iface)):
             errors.append(f'{rel}: unregistered engine_interface_version {iface!r}')
+    # 1c. Declarative workflow pack manifests
+    for meta_fp in sorted((ROOT / 'backend' / 'workflow_packs').glob('*/meta.json')):
+        rel, iface = meta_fp.relative_to(ROOT).as_posix(), json.loads(meta_fp.read_text(encoding='utf-8')).get('engine_interface_version')
+        checked += 1
+        if not isinstance(iface, str) or (iface not in allowed and not GAP_IFACE_RE.fullmatch(iface)):
+            errors.append(f'{rel}: unregistered engine_interface_version {iface!r}')
 
     # 2. Frontend web-store TS catalogs
     ts_targets = (

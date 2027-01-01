@@ -12,6 +12,7 @@ import type {
 import type { Locale } from './i18n.ts';
 import type { AssetKind } from './static-slugs.ts';
 import { TEN_BUSINESS_DOMAINS } from './taxonomy-data.ts';
+import { parseWorkflowInputSchema } from './workflow-schema-types.ts';
 
 type MutableRecord = Record<string, unknown>;
 
@@ -645,6 +646,10 @@ export function mergeLiveCatalogItem(
   const activeName = pickString(live, 'name');
   const activeSummary = pickString(live, 'summary');
   const pricingRaw = asRecord(live.pricing);
+  const parsedInputSchema =
+    live.input_schema !== undefined
+      ? parseWorkflowInputSchema(live.input_schema)
+      : base.input_schema;
 
   return {
     slug,
@@ -728,5 +733,8 @@ export function mergeLiveCatalogItem(
       live.deliverable_anatomy,
       base.deliverable_anatomy,
     ),
+    ...(parsedInputSchema !== undefined
+      ? { input_schema: parsedInputSchema }
+      : {}),
   };
 }

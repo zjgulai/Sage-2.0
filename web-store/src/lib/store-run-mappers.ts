@@ -1,5 +1,11 @@
 import { asBool, asNumber, asNullableNumber, asRecord, asString } from './store-api-mappers.ts';
 import type { OutboundDraftItem, OutboundDraftState, StopAndReleaseAuditInput } from './runtime-console-engine.ts';
+import {
+  isTabularUploadProperty,
+  parseDeliverableViewV1,
+  type DeliverableViewV1Dto,
+  type WorkflowInputSchemaDto,
+} from './workflow-schema-types.ts';
 
 
 /* -------------------------------------------------------------------------- */
@@ -57,6 +63,7 @@ export interface RemoteRunRecordDto {
   readonly drafts: readonly OutboundDraftItem[];
   readonly isSyntheticPreview: boolean;
   readonly failureCode: string | null;
+  readonly deliverableView?: DeliverableViewV1Dto | null;
 }
 
 const RUN_STATES = new Set(['queued', 'running', 'delivered', 'cancelled', 'failed']);
@@ -260,6 +267,7 @@ export function mapRunDict(
     drafts: [],
     isSyntheticPreview: Boolean(options.isSyntheticPreview),
     failureCode: asString(run.failure_code) || null,
+    deliverableView: parseDeliverableViewV1(run.deliverable_view),
   };
 }
 
@@ -399,6 +407,7 @@ export interface QuoteRequestInput {
   readonly platform?: string;
   readonly query?: string;
   readonly maxRecords?: number;
+  readonly workflowInputs?: Readonly<Record<string, unknown>>;
 }
 
 export function buildQuoteRequestPayload(
@@ -422,7 +431,79 @@ export function buildQuoteRequestPayload(
   if (typeof input.maxRecords === 'number' && input.maxRecords > 0) {
     payload.max_records = input.maxRecords;
   }
+  if (input.workflowInputs) {
+    payload.inputs = input.workflowInputs;
+  }
   return payload;
+}
+
+export interface TabularSlotBinding {
+  readonly fileId: string;
+  readonly filename: string;
+  readonly format: 'csv' | 'xlsx';
+}
+
+export type DynamicWorkflowInputsResult =
+  | {
+      readonly ok: true;
+      readonly fileIds: readonly string[];
+      readonly workflowInputs: Readonly<Record<string, unknown>>;
+    }
+  | {
+      readonly ok: false;
+      readonly errorMessage: string;
+    };
+
+export function validateAndPackDynamicWorkflowInputs(
+  schema: WorkflowInputSchemaDto,
+  dynamicValues: Readonly<Record<string, unknown>>,
+  uploads: Readonly<Record<string, TabularSlotBinding>>,
+  locale: 'zh' | 'en',
+): DynamicWorkflowInputsResult {
+  for (const reqKey of schema.required) {
+    const prop = schema.properties[reqKey];
+    if (prop && isTabularUploadProperty(prop)) {
+      if (!uploads[reqKey]?.fileId) {
+        return {
+          ok: false,
+          errorMessage:
+            locale === 'en'
+              ? `Upload the required table file for "${reqKey}" before requesting a quote.`
+              : `请先上传必填表格文件「${reqKey}」后再申请报价。`,
+        };
+      }
+      continue;
+    }
+    const val = dynamicValues[reqKey];
+    if (val === undefined || val === null || (typeof val === 'string' && val.trim().length === 0)) {
+      return {
+        ok: false,
+        errorMessage:
+          locale === 'en'
+            ? `Fill in the required field "${reqKey}" before requesting a quote.`
+            : `请先填写必填参数「${reqKey}」后再申请报价。`,
+      };
+    }
+  }
+  const fileIds: string[] = [];
+  const workflowInputs: Record<string, unknown> = {};
+  for (const [k, v] of Object.entries(dynamicValues)) {
+    if (v === undefined || v === null) continue;
+    if (typeof v === 'string') {
+      if (v.trim().length > 0) workflowInputs[k] = v.trim();
+    } else {
+      workflowInputs[k] = v;
+    }
+  }
+  for (const [slotKey, entry] of Object.entries(uploads)) {
+    fileIds.push(entry.fileId);
+    workflowInputs[slotKey] = {
+      file_id: entry.fileId,
+      filename: entry.filename,
+      format: entry.format,
+    };
+  }
+  return { ok: true, fileIds, workflowInputs };
 }
 
 export const CONTENT_REVIEW_CATEGORIES: readonly {

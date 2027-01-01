@@ -11,7 +11,7 @@ from django.http import HttpResponse, JsonResponse
 from django.utils import timezone
 from django.views.decorators.csrf import csrf_exempt
 
-from . import store_catalog, store_runs, store_sdp01_adapter, store_sdp01_bundle_deliverables, store_web
+from . import store_catalog, store_runs, store_sdp01_adapter, store_sdp01_bundle_deliverables, store_v2_workflow_packs, store_web
 from .http import client_ip
 from .models import StoreApiKey, StoreKeyCall, StoreRun, StoreWorkflow
 from .store import WORKFLOW_CATALOG, canonical_workflow_slug
@@ -53,7 +53,7 @@ ALL_TOOLS = (
      _schema({'workflow': _WORKFLOW, 'lang': _LANG}, ('workflow',)), True),
     ('sage_upload', '上传一张图片（png、jpg、webp；输入图单张小于 20 MB，申诉附图单张不超过 5 MB），返回文件编号。',
      _schema({'filename': {'type': 'string'}, 'content_base64': {'type': 'string'},
-              'purpose': {'type': 'string', 'enum': ['input', 'appeal'], 'description': 'input 为运行输入（默认），appeal 为申诉附图'}},
+              'purpose': {'type': 'string', 'enum': ['input', 'appeal', 'wf_table'], 'description': 'input 为运行输入（默认），appeal 为申诉附图'}},
              ('filename', 'content_base64')), False),
     ('sage_quote', '运行前报价：返回报价编号、预计消耗、上限和有效期；超出单次上限时返回网页确认链接。必须把费用告诉用户并得到同意。',
      _schema({'workflow': _WORKFLOW,
@@ -148,8 +148,16 @@ def _workflow_row(slug):
     return StoreWorkflow.objects.filter(pk=canonical_workflow_slug(slug)).first() if isinstance(slug, str) else None
 
 
+def _is_known_wf(slug):
+    return slug in store_catalog.DETAILS or store_v2_workflow_packs.is_workflow_pack_slug(slug)
+
+
+def _describe_wf(slug, lang):
+    return store_catalog.describe(slug, lang) if slug in store_catalog.DETAILS else store_v2_workflow_packs.get_workflow_pack_describe(slug, lang)
+
+
 def _summary(row, key, lang):
-    detail = store_catalog.describe(row.slug, lang)
+    detail = _describe_wf(row.slug, lang)
     status = 'preparing' if store_runs.access(key.account, row) == 'preparing' else 'listed'
     return {'workflow': row.slug, 'name': row.name_en if lang == 'en' else row.name_zh,
             'scene': detail['scene'], 'summary': detail['summary'], 'result_unit': detail['unit'],
@@ -160,8 +168,8 @@ def _summary(row, key, lang):
 
 def sage_search(key, args):
     lang = args.get('lang', 'zh')
-    rows = sorted((row for row in StoreWorkflow.objects.all() if row.slug in store_catalog.DETAILS),
-                  key=lambda row: _ORDER.get(row.slug, len(_ORDER)))
+    rows = sorted((row for row in StoreWorkflow.objects.all() if _is_known_wf(row.slug)),
+                  key=lambda row: (_ORDER.get(row.slug, len(_ORDER)), row.slug))
     if not args.get('include_market'):
         rows = [row for row in rows if row.slug in key.workflows]
     items = [_summary(row, key, lang) for row in rows]
@@ -182,9 +190,9 @@ def sage_search(key, args):
 def sage_describe(key, args):
     lang = args.get('lang', 'zh')
     row = _workflow_row(args['workflow'])
-    if row is None or row.slug not in store_catalog.DETAILS:
+    if row is None or not _is_known_wf(row.slug):
         raise ToolError('WORKFLOW_NOT_FOUND', '没有这个工作流编号，请先用 sage_search 查找。')
-    return {**_summary(row, key, lang), **store_catalog.describe(row.slug, lang)}
+    return {**_summary(row, key, lang), **_describe_wf(row.slug, lang)}
 
 
 def _not_open(message):
@@ -216,7 +224,7 @@ def sage_upload(key, args):
 
 def sage_quote(key, args):
     row = _workflow_row(args['workflow'])
-    if row is None or row.slug not in store_catalog.DETAILS:
+    if row is None or not _is_known_wf(row.slug):
         raise ToolError('WORKFLOW_NOT_FOUND', '没有这个工作流编号，请先用 sage_search 查找。')
     if store_runs.access(key.account, row) == 'preparing':
         # Demand is only recorded when the user signs up on the web page themselves.
@@ -269,6 +277,13 @@ def sage_quote(key, args):
             )
         except store_runs.StoreError as exc:
             raise _tool_error(exc) from None
+    elif store_v2_workflow_packs.is_workflow_pack_slug(row.slug):
+        try:
+            quote = store_runs.create_quote(
+                key.account, row.slug, source='agent', key=key,
+                file_ids=args.get('file_ids', []), extra={'inputs': inputs})
+        except store_runs.StoreError as exc:
+            raise _tool_error(exc) from None
     else:
         if set(inputs) - {'category'}:
             raise ToolError('INVALID_ARGUMENTS', 'inputs 只接受 category（品类）。')
@@ -297,6 +312,13 @@ def _key_run(key, run_id):
 
 def _run_result(run):
     result = store_runs.run_dict(run, detail=True)
+    if store_v2_workflow_packs.is_workflow_pack_slug(run.workflow_id):
+        result.pop('deliverable_view', None)
+        result['web_run_url'] = f'{site()}/store/run/?workflow={run.workflow_id}'
+        report = run.deliverables.filter(kind='report').first()
+        raw_md = store_runs.read_file(report.storage_name) if report and report.storage_name else None
+        result['summary_markdown'] = (raw_md.decode('utf-8', errors='replace')[:8000] if raw_md
+                                      else f"# {run.workflow.name_zh}\n\n- 状态：{run.state}\n- 网页可视化查看：{result['web_run_url']}\n")
     result['next_step'] = {
         'queued': '排队中，稍后用 sage_get_run 查询。', 'running': '审核中，大约 1 分钟一张，稍后用 sage_get_run 查询。',
         'delivered': '已交付。把报告和实际扣的 credits 告诉用户；用户可以在申诉截止前用 sage_accept 验收或用 sage_appeal 申诉。',

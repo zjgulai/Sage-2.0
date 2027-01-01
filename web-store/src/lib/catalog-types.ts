@@ -1,4 +1,5 @@
 import type { AssetKind } from './static-slugs.ts';
+import type { WorkflowInputSchemaDto } from './workflow-schema-types.ts';
 
 export type DeclaredSupplyState = 'runnable' | 'preparing' | 'explicit_gap';
 
@@ -154,6 +155,7 @@ export interface CatalogAssetDto {
     readonly fixture_ref: string;
     readonly benchmark_states: readonly DeliverableBenchmarkItem[];
   };
+  readonly input_schema?: WorkflowInputSchemaDto | null;
 }
 
 export interface SolutionBundlePreviewDto {

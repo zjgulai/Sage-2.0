@@ -48,6 +48,7 @@ from .store_v2_serializers import (
     seller_json_response,
     staff_trace_json_response,
 )
+from .store_v2_workflow_packs import get_workflow_pack_describe, get_workflow_pack_input_schema, get_workflow_pack_price, is_workflow_pack_slug
 
 ALLOWED_LIST_PARAMS: frozenset[str] = frozenset({
     'lang',
@@ -133,7 +134,7 @@ def _executor_configured(slug: str) -> bool:
         return bool(store_v13_executors.configured(slug))
     if slug in store_sdp01_adapter.MULTISLICE_BUNDLE_SLUGS:
         return store_sdp01_adapter.is_multislice_bundle_enabled() and store_sdp01_adapter.substrate_live_ready(slug)
-    return False
+    return is_workflow_pack_slug(slug)
 
 
 def _load_workspace_context(request: HttpRequest, member: Membership | None) -> dict[str, Any]:
@@ -360,6 +361,17 @@ def _project_catalog_item(
             'trial_units': trial_units,
             'trial_available': is_trial_avail,
             'appeal_policy': desc['appeal'],
+        }
+    elif asset_kind == 'workflow' and (wf_price := get_workflow_pack_price(slug)) is not None:
+        unit_price, price_placeholder, is_trial_avail = wf_price[0], wf_price[1], False
+        desc = get_workflow_pack_describe(slug, 'en' if is_en else 'zh') or {}
+        pricing = {
+            'billing_mode': 'per_outcome_unit', 'unit_label': desc.get('unit') or ('per run' if is_en else '每次'),
+            'unit_price_credits': unit_price, 'price_placeholder': price_placeholder,
+            'display_text': f'{unit_price} credits / run' if is_en else f'{unit_price} credits / 次',
+            'counts_as': desc.get('counts_as') or (entry['l4_en'] if is_en else entry['l4_zh']),
+            'not_charged_rules': desc.get('not_charged') or ('Zero credits on missing input or failure.' if is_en else '缺关键列无法判定或系统失败时不计费，全额释放预占 credits。'),
+            'trial_units': 0, 'trial_available': False, 'appeal_policy': desc.get('appeal') or store_catalog.APPEAL[1 if is_en else 0],
         }
     else:
         unit_price = entry.get('unit_price_credits', 0)
@@ -816,6 +828,8 @@ def catalog_detail(request: HttpRequest, slug: str) -> JsonResponse:
         include_trace=include_trace,
         ctx=ctx,
     )
+    if (in_schema := get_workflow_pack_input_schema(canonical)) is not None:
+        item['input_schema'] = in_schema
 
     payload: dict[str, Any] = {
         'authenticated': bool(getattr(request, 'user', None) and request.user.is_authenticated),

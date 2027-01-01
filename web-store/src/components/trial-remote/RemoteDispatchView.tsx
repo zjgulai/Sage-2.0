@@ -20,6 +20,9 @@ export function RemoteDispatchView({
 }): React.JSX.Element {
   const dict = pickLocale(TRIAL_REMOTE_MESSAGES, locale).remote;
   const authenticated = useSessionAccountStore((s) => s.authenticated);
+  const selectedWorkflowSlug = useRuntimeConsoleStore(
+    (s) => s.selectedWorkflowSlug,
+  );
   const runs = useRuntimeConsoleStore((s) => s.runs);
   const runStartPhase = useRuntimeConsoleStore((s) => s.runStartPhase);
   const runsLoading = useRuntimeConsoleStore((s) => s.runsLoading);
@@ -33,6 +36,12 @@ export function RemoteDispatchView({
   const [refreshMessage, setRefreshMessage] = useState<string | null>(null);
   const [stoppingRun, setStoppingRun] = useState<string | null>(null);
   const isUnknownSubmitLocked = runStartPhase === 'UNKNOWN_PENDING_VERIFY';
+  const newRunHref = localizeHref(
+    selectedWorkflowSlug
+      ? `/run/?workflow=${encodeURIComponent(selectedWorkflowSlug)}`
+      : '/run/',
+    locale,
+  );
 
   useEffect(() => {
     if (!authenticated) return;
@@ -88,7 +97,7 @@ export function RemoteDispatchView({
             </button>
           ) : (
             <Link
-              href={localizeHref('/run/', locale)}
+              href={newRunHref}
               className="inline-flex min-h-[44px] items-center rounded-full bg-primary px-5 text-xs font-medium text-on-primary hover:bg-primary-hover sm:text-sm"
             >
               {dict.primaryNewRunCta}
@@ -254,7 +263,9 @@ export function RemoteDispatchView({
                       )}
                       <Link
                         href={localizeHref(
-                          `/run/?no=${encodeURIComponent(run.runNumber)}`,
+                          run.workflowSlug
+                            ? `/run/?no=${encodeURIComponent(run.runNumber)}&workflow=${encodeURIComponent(run.workflowSlug)}`
+                            : `/run/?no=${encodeURIComponent(run.runNumber)}`,
                           locale,
                         )}
                         className="inline-flex min-h-[40px] items-center rounded-full border border-border bg-surface px-4 text-xs font-medium text-primary-text hover:bg-surface-tint"
@@ -305,7 +316,7 @@ export function RemoteDispatchView({
       <ThumbZoneActionBar
         summaryLabel={dict.mobileBarSummary}
         primaryLabel={dict.mobileBarPrimary}
-        primaryHref={localizeHref('/run/', locale)}
+        primaryHref={newRunHref}
         secondaryLabel={dict.mobileBarSecondary}
         secondaryHref={localizeHref('/trial/', locale)}
       />

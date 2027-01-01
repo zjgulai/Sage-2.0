@@ -4,9 +4,14 @@ import React, { useEffect, useRef } from 'react';
 import type { CatalogAssetDto } from '@/lib/catalog-data';
 import { pickLocale, type Locale } from '@/lib/i18n';
 import { CONTENT_REVIEW_CATEGORIES } from '@/lib/store-run-mappers';
+import type { WorkflowInputSchemaDto } from '@/lib/workflow-schema-types';
 import { TRIAL_REMOTE_MESSAGES } from '@/locales/trial-remote.messages';
 import type { ActiveQuoteDraftDto } from '@/stores/useRuntimeConsoleStore';
 import { useShellUiStore } from '@/stores/useShellUiStore';
+import {
+  DynamicWorkflowForm,
+  type WfTableUploadEntry,
+} from '@/components/run/DynamicWorkflowForm';
 import { CreditsAmount, Numeric } from '@/components/ui/Numeric';
 import { HairlineCard, StatusBadge } from '@/components/ui/Primitives';
 
@@ -88,6 +93,13 @@ export function WebRunUploadStepCard({
   quoteError,
   quotePending,
   onCreateQuote,
+  activeInputSchema = null,
+  dynamicValues = {},
+  wfTableUploads = {},
+  slotUploadErrors = {},
+  uploadingSlot = null,
+  onDynamicChange,
+  onUploadTableSlot,
 }: {
   readonly locale: Locale;
   readonly runnableWorkflows: readonly CatalogAssetDto[];
@@ -110,10 +122,18 @@ export function WebRunUploadStepCard({
   readonly quoteError: string | null;
   readonly quotePending: boolean;
   readonly onCreateQuote: () => void;
+  readonly activeInputSchema?: WorkflowInputSchemaDto | null;
+  readonly dynamicValues?: Readonly<Record<string, unknown>>;
+  readonly wfTableUploads?: Readonly<Record<string, WfTableUploadEntry>>;
+  readonly slotUploadErrors?: Readonly<Record<string, string>>;
+  readonly uploadingSlot?: string | null;
+  readonly onDynamicChange?: (fieldKey: string, value: unknown) => void;
+  readonly onUploadTableSlot?: (slotKey: string, file: File) => void;
 }): React.JSX.Element {
   const dict = pickLocale(TRIAL_REMOTE_MESSAGES, locale).wizard.upload;
-  const isContentReview = selectedWorkflowSlug === 'content-review';
-  const showProductInputs = !isContentReview;
+  const hasDynamicSchema = activeInputSchema !== null;
+  const isContentReview = !hasDynamicSchema && selectedWorkflowSlug === 'content-review';
+  const showProductInputs = !hasDynamicSchema && !isContentReview;
 
   return (
     <HairlineCard elevated className="space-y-5 p-6">
@@ -138,6 +158,22 @@ export function WebRunUploadStepCard({
           ))}
         </select>
       </div>
+
+      {hasDynamicSchema && activeInputSchema && (
+        <DynamicWorkflowForm
+          locale={locale}
+          schema={activeInputSchema}
+          values={dynamicValues}
+          uploads={wfTableUploads}
+          slotErrors={slotUploadErrors}
+          uploadingSlot={uploadingSlot}
+          disabled={quotePending}
+          onChange={(fieldKey, value) => onDynamicChange?.(fieldKey, value)}
+          onUploadTableSlot={(slotKey, file) =>
+            onUploadTableSlot?.(slotKey, file)
+          }
+        />
+      )}
 
       {isContentReview && (
         <>

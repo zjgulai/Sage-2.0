@@ -1,0 +1,343 @@
+{
+  "schema_version": "sage.deliverable_view.v1",
+  "workflow_slug": "monthly-settlement-reconciliation",
+  "title_zh": "月度多平台结算对账与损益瀑布交付视图",
+  "title_en": "Monthly Multi-Platform Settlement Reconciliation & P&L Waterfall View",
+  "action_ceiling": "WR-L1",
+  "external_write_authorized": false,
+  "auto_create_matter_allowed": false,
+  "constitutional_notices": {
+    "matter_outcome_non_equivalence": true,
+    "non_equivalence_banner_zh": "本交付视图仅提供基于确定性核算与只读规则校验的经营对账诊断，不等同于自动财务过账、法务审计意见或外部系统写入授权，最终调账与财务入账需由人工复核确认。",
+    "deterministic_arithmetic_only": true,
+    "indeterminate_verdict_token": "INDETERMINATE_MISSING_INPUT"
+  },
+  "indeterminate_fallback": {
+    "when_verdict_pointer": "/verdict",
+    "banner_title_zh": "必填对账字段缺失，已触发零扣费拒答保护",
+    "missing_fields_pointer": "/missing_fields",
+    "suppress_derived_numeric_blocks": true
+  },
+  "blocks": [
+    {
+      "block_id": "verdict_summary",
+      "block_type": "verdict_banner",
+      "title_zh": "月度结算对账与损益裁决",
+      "verdict_pointer": "/verdict",
+      "headline_pointer": "/headline_zh",
+      "status_tone_pointer": "/status_tone",
+      "severity_pointer": "/severity_grade"
+    },
+    {
+      "block_id": "core_reconciliation_kpis",
+      "block_type": "kpi_strip",
+      "title_zh": "核心对账与损益指标",
+      "items": [
+        {
+          "kpi_id": "expected_txn_basis_total",
+          "label_zh": "交易日口径应入账总额",
+          "value_pointer": "/deterministic_outputs/kpis/expected_txn_basis_total",
+          "currency_pointer": "/deterministic_outputs/kpis/base_currency",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "reconcile_dual_basis_revenue",
+          "format_kind": "currency_decimal"
+        },
+        {
+          "kpi_id": "actual_booked_total",
+          "label_zh": "财务账面实入账总额",
+          "value_pointer": "/deterministic_outputs/kpis/actual_booked_total",
+          "currency_pointer": "/deterministic_outputs/kpis/base_currency",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "reconcile_dual_basis_revenue",
+          "format_kind": "currency_decimal"
+        },
+        {
+          "kpi_id": "net_variance_total",
+          "label_zh": "对账净差异额",
+          "value_pointer": "/deterministic_outputs/kpis/net_variance_total",
+          "currency_pointer": "/deterministic_outputs/kpis/base_currency",
+          "delta_pointer": "/deterministic_outputs/kpis/total_adjustment_amount",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "classify_revenue_variances",
+          "format_kind": "currency_decimal"
+        },
+        {
+          "kpi_id": "reconciliation_closure_delta",
+          "label_zh": "调账后闭合尾差",
+          "value_pointer": "/deterministic_outputs/kpis/reconciliation_closure_delta",
+          "currency_pointer": "/deterministic_outputs/kpis/base_currency",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "reconcile_dual_basis_revenue",
+          "format_kind": "currency_decimal"
+        },
+        {
+          "kpi_id": "gross_profit_total",
+          "label_zh": "分摊前销售毛利",
+          "value_pointer": "/deterministic_outputs/kpis/gross_profit_total",
+          "currency_pointer": "/deterministic_outputs/kpis/base_currency",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "build_pnl_margin_waterfall",
+          "format_kind": "currency_decimal"
+        },
+        {
+          "kpi_id": "operating_profit_total",
+          "label_zh": "分摊后经营利润",
+          "value_pointer": "/deterministic_outputs/kpis/operating_profit_total",
+          "currency_pointer": "/deterministic_outputs/kpis/base_currency",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "build_pnl_margin_waterfall",
+          "format_kind": "currency_decimal"
+        },
+        {
+          "kpi_id": "operating_margin_pct",
+          "label_zh": "经营利润率",
+          "value_pointer": "/deterministic_outputs/kpis/operating_margin_pct",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "gross_margin_breakeven_roas",
+          "format_kind": "percent_decimal"
+        },
+        {
+          "kpi_id": "breakeven_roas",
+          "label_zh": "盈亏平衡投放回报倍数",
+          "value_pointer": "/deterministic_outputs/kpis/breakeven_roas",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "gross_margin_breakeven_roas",
+          "format_kind": "ratio_decimal"
+        }
+      ]
+    },
+    {
+      "block_id": "dual_basis_reconciliation_diff",
+      "block_type": "diff_panel",
+      "title_zh": "双口径收入与汇兑时差对账",
+      "pairs_pointer": "/deterministic_outputs/dual_basis_pairs",
+      "label_field_pointer": "/pair_label_zh",
+      "left_label_zh": "口径基准金额",
+      "left_value_pointer": "/left_amount",
+      "right_label_zh": "对照入账金额",
+      "right_value_pointer": "/right_amount",
+      "delta_value_pointer": "/delta_amount",
+      "provenance_kind": "deterministic_op"
+    },
+    {
+      "block_id": "pnl_waterfall_chart",
+      "block_type": "chart_spec",
+      "title_zh": "毛利至经营利润损益瀑布",
+      "chart_type": "waterfall",
+      "series_pointer": "/deterministic_outputs/waterfall_steps",
+      "x_field_pointer": "/step_label_zh",
+      "y_field_pointer": "/amount_base",
+      "kind_field_pointer": "/step_kind",
+      "currency_pointer": "/deterministic_outputs/kpis/base_currency",
+      "provenance_kind": "deterministic_op",
+      "allow_gradients": false
+    },
+    {
+      "block_id": "batch_variances_table",
+      "block_type": "data_table",
+      "title_zh": "批次差异拆解与零尾差调账表",
+      "rows_pointer": "/deterministic_outputs/batch_variances",
+      "empty_text_zh": "本期无批次差异记录",
+      "columns": [
+        {
+          "col_key": "batch_id",
+          "header_zh": "结算批次号",
+          "cell_pointer": "/batch_id",
+          "align": "left",
+          "value_kind": "text",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "marketplace",
+          "header_zh": "跨境站点",
+          "cell_pointer": "/marketplace",
+          "align": "left",
+          "value_kind": "text",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "currency",
+          "header_zh": "原币种",
+          "cell_pointer": "/currency",
+          "align": "center",
+          "value_kind": "badge",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "expected_base",
+          "header_zh": "应入账金额",
+          "cell_pointer": "/expected_base",
+          "align": "right",
+          "value_kind": "currency_decimal",
+          "provenance_kind": "deterministic_op"
+        },
+        {
+          "col_key": "booked_base",
+          "header_zh": "实入账金额",
+          "cell_pointer": "/booked_base",
+          "align": "right",
+          "value_kind": "currency_decimal",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "variance_base",
+          "header_zh": "账面差异",
+          "cell_pointer": "/variance_base",
+          "align": "right",
+          "value_kind": "currency_decimal",
+          "provenance_kind": "deterministic_op"
+        },
+        {
+          "col_key": "adjustment_base",
+          "header_zh": "建议调账额",
+          "cell_pointer": "/adjustment_base",
+          "align": "right",
+          "value_kind": "currency_decimal",
+          "provenance_kind": "deterministic_op"
+        },
+        {
+          "col_key": "variance_type_zh",
+          "header_zh": "差异归因",
+          "cell_pointer": "/variance_type_zh",
+          "align": "left",
+          "value_kind": "text",
+          "provenance_kind": "rule_tag"
+        },
+        {
+          "col_key": "materiality_grade_zh",
+          "header_zh": "重要性评级",
+          "cell_pointer": "/materiality_grade_zh",
+          "align": "center",
+          "value_kind": "badge",
+          "provenance_kind": "rule_tag"
+        }
+      ]
+    },
+    {
+      "block_id": "sku_channel_pnl_table",
+      "block_type": "data_table",
+      "title_zh": "SKU 与站点维度分摊后损益明细",
+      "rows_pointer": "/deterministic_outputs/sku_channel_pnl",
+      "empty_text_zh": "本期暂无 SKU 维度损益明细",
+      "columns": [
+        {
+          "col_key": "sku_code",
+          "header_zh": "商品编码",
+          "cell_pointer": "/sku_code",
+          "align": "left",
+          "value_kind": "text",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "marketplace",
+          "header_zh": "跨境站点",
+          "cell_pointer": "/marketplace",
+          "align": "left",
+          "value_kind": "text",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "net_revenue_base",
+          "header_zh": "净结算收入",
+          "cell_pointer": "/net_revenue_base",
+          "align": "right",
+          "value_kind": "currency_decimal",
+          "provenance_kind": "deterministic_op"
+        },
+        {
+          "col_key": "gross_profit_base",
+          "header_zh": "分摊前毛利",
+          "cell_pointer": "/gross_profit_base",
+          "align": "right",
+          "value_kind": "currency_decimal",
+          "provenance_kind": "deterministic_op"
+        },
+        {
+          "col_key": "allocated_expense_base",
+          "header_zh": "分摊公共费用",
+          "cell_pointer": "/allocated_expense_base",
+          "align": "right",
+          "value_kind": "currency_decimal",
+          "provenance_kind": "deterministic_op"
+        },
+        {
+          "col_key": "operating_profit_base",
+          "header_zh": "经营利润",
+          "cell_pointer": "/operating_profit_base",
+          "align": "right",
+          "value_kind": "currency_decimal",
+          "provenance_kind": "deterministic_op"
+        },
+        {
+          "col_key": "operating_margin_pct",
+          "header_zh": "经营利润率",
+          "cell_pointer": "/operating_margin_pct",
+          "align": "right",
+          "value_kind": "percent_decimal",
+          "provenance_kind": "deterministic_op"
+        },
+        {
+          "col_key": "health_tag_zh",
+          "header_zh": "盈利状态",
+          "cell_pointer": "/health_tag_zh",
+          "align": "center",
+          "value_kind": "badge",
+          "provenance_kind": "rule_tag"
+        }
+      ]
+    },
+    {
+      "block_id": "read_only_reconciliation_actions",
+      "block_type": "action_board",
+      "title_zh": "只读调账与经营复核建议",
+      "actions_pointer": "/deterministic_outputs/action_items",
+      "priority_field_pointer": "/priority",
+      "summary_field_pointer": "/summary_zh",
+      "owner_role_field_pointer": "/owner_role_zh",
+      "impact_field_pointer": "/expected_impact_base",
+      "action_mode": "read_only_advisory",
+      "external_write_buttons_allowed": false
+    },
+    {
+      "block_id": "evidence_passport_card",
+      "block_type": "evidence_passport",
+      "title_zh": "核算证据护照与边界声明",
+      "dismissible": false,
+      "sample_size_pointer": "/evidence_passport/sample_size_summary",
+      "period_window_pointer": "/evidence_passport/period_window",
+      "methodology_pointer": "/evidence_passport/methodology_zh",
+      "data_completeness_pointer": "/evidence_passport/data_completeness_zh",
+      "abstention_boundaries_pointer": "/evidence_passport/abstention_boundaries_zh",
+      "content_digest_pointer": "/evidence_passport/input_snapshot_sha256",
+      "non_equivalence_statement_zh": "本工作流产出为只读财务对账与分摊核验报告，所有数值均来自确定性十进制算子，不构成自动入账执行或外部审计鉴证结论。"
+    },
+    {
+      "block_id": "deliverable_downloads",
+      "block_type": "file_downloads",
+      "title_zh": "对账成果与底稿下载",
+      "artifacts": [
+        {
+          "artifact_id": "reconciliation_workbook",
+          "label_zh": "零尾差对账与分摊底稿表",
+          "deliverable_kind": "workbook",
+          "format": "xlsx",
+          "filename_pointer": "/download_files/workbook_filename"
+        },
+        {
+          "artifact_id": "reconciliation_report",
+          "label_zh": "月度经营对账诊断报告",
+          "deliverable_kind": "report",
+          "format": "md",
+          "filename_pointer": "/download_files/report_filename"
+        },
+        {
+          "artifact_id": "reconciliation_result_json",
+          "label_zh": "结构化核算结果数据",
+          "deliverable_kind": "result_json",
+          "format": "json",
+          "filename_pointer": "/download_files/result_json_filename"
+        }
+      ]
+    }
+  ]
+}

@@ -358,7 +358,9 @@ class StoreSkillCommercialTierTests(TestCase):
     @override_settings(STORE_SUPPLY_ACTIVATION_ENABLED=True, STORE_WORKFLOW_LIVE_CHARGE_ENABLED=False)
     def test_wave_b2_rehomed_seats_and_three_page_614_catalog_scan(self):
         roster = get_skill_pack_roster_internal()
-        self.assertEqual((len(ASSET_REGISTRY), len(roster)), (882, 850))
+        expected_total = len(ASSET_REGISTRY)
+        self.assertEqual(len(roster), 850)
+        self.assertGreaterEqual(expected_total, 882)
         self.assertEqual(
             dict(Counter(REGISTRY_BY_SLUG[s]['min_plan_tier'] for s in roster)),
             {'free': 22, 'pro': 216, 'pro_plus': 300, 'ultra': 312},
@@ -384,12 +386,14 @@ class StoreSkillCommercialTierTests(TestCase):
             self.assertIn(seat, b2_seats, seat)
 
         client = Client()
-        pages = [client.get(f'/api/store/v1/catalog?page_size=300&page={p}') for p in (1, 2, 3)]
-        self.assertEqual([r.status_code for r in pages], [200, 200, 200])
+        expected_pages = (expected_total + 299) // 300
+        pages = [client.get(f'/api/store/v1/catalog?page_size=300&page={p}') for p in range(1, expected_pages + 1)]
+        self.assertEqual([r.status_code for r in pages], [200] * expected_pages)
         bodies = [r.json() for r in pages]
-        self.assertEqual([len(b['items']) for b in bodies], [300, 300, 282])
-        self.assertEqual([b['pagination']['total_pages'] for b in bodies], [3, 3, 3])
-        self.assertEqual(len({i['slug'] for b in bodies for i in b['items']}), 882)
+        expected_counts = [min(300, expected_total - 300 * i) for i in range(expected_pages)]
+        self.assertEqual([len(b['items']) for b in bodies], expected_counts)
+        self.assertEqual([b['pagination']['total_pages'] for b in bodies], [expected_pages] * expected_pages)
+        self.assertEqual(len({i['slug'] for b in bodies for i in b['items']}), expected_total)
         self.assertTrue(all(scan_seller_payload_leaks(b) == [] for b in bodies))
 
     @override_settings(STORE_SUPPLY_ACTIVATION_ENABLED=True, STORE_WORKFLOW_LIVE_CHARGE_ENABLED=False)

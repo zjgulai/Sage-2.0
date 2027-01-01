@@ -41,6 +41,7 @@ from .store import canonical_workflow_slug
 from .store_runs import _code
 from .store_v2_registry import REGISTRY_BY_SLUG
 from .store_v2_serializers import is_authenticated_staff, scan_seller_payload_leaks, strip_internal_fields
+from .store_v2_workflow_packs import get_workflow_pack_price
 
 OFFICIAL_MAX_BODY_BYTES = 32768
 _VERSION_RE = re.compile(r'^[A-Za-z0-9][A-Za-z0-9._-]{0,31}$')
@@ -162,7 +163,7 @@ def _staff_display_name(user: Any) -> str | None:
 def _review_price_placeholder_cleared(record: StoreOfficialReviewRecord) -> bool:
     if not record.workflow_id:
         return True
-    _, is_placeholder = store_catalog.PRICES.get(record.workflow_id, (0, True))
+    _, is_placeholder = store_catalog.PRICES.get(record.workflow_id) or get_workflow_pack_price(record.workflow_id) or (0, True)
     return not is_placeholder
 
 
@@ -824,10 +825,10 @@ def review_decide(request: HttpRequest, review_number: str) -> JsonResponse:
 
         # Live placeholder-price safety guard for StoreWorkflow rows (also keyed by candidate_slug)
         wf_price_key = record.workflow_id or (
-            record.candidate_slug if record.candidate_slug in store_catalog.PRICES else None
+            record.candidate_slug if (record.candidate_slug in store_catalog.PRICES or get_workflow_pack_price(record.candidate_slug) is not None) else None
         )
         if wf_price_key:
-            _, is_placeholder = store_catalog.PRICES.get(wf_price_key, (0, True))
+            _, is_placeholder = store_catalog.PRICES.get(wf_price_key) or get_workflow_pack_price(wf_price_key) or (0, True)
             if is_placeholder:
                 return _internal_error(
                     request,

@@ -4,38 +4,26 @@ import React, { Suspense, useCallback, useEffect, useMemo, useState } from 'reac
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { storeFetchJson } from '@/lib/api-client';
-import {
-  fetchCatalogWithFallback,
-  WAVE1_CATALOG_ITEMS,
-  type CatalogAssetDto,
-} from '@/lib/catalog-data';
+import { WAVE1_CATALOG_ITEMS, type CatalogAssetDto } from '@/lib/catalog-data';
+import { buildLiveCatalogItem } from '@/lib/catalog-live-factory';
+import { mergeLiveCatalogItem } from '@/lib/catalog-live-merge';
 import { localizeHref, pickLocale, type Locale } from '@/lib/i18n';
-import {
-  MAX_INPUT_UPLOAD_BYTES,
-  validateUploadFileSize,
-} from '@/lib/runtime-console-engine';
+import { MAX_INPUT_UPLOAD_BYTES, validateUploadFileSize } from '@/lib/runtime-console-engine';
 import {
   CONTENT_REVIEW_CATEGORIES,
   EMPTY_QUOTE,
   mapQuoteEnvelope,
+  validateAndPackDynamicWorkflowInputs,
 } from '@/lib/store-run-mappers';
 import { describeStoreError } from '@/lib/store-http';
+import { parseWorkflowInputSchema, type WorkflowInputSchemaDto } from '@/lib/workflow-schema-types';
 import { TRIAL_REMOTE_MESSAGES } from '@/locales/trial-remote.messages';
-import {
-  useRuntimeConsoleStore,
-  type WizardStepNumber,
-} from '@/stores/useRuntimeConsoleStore';
+import { useRuntimeConsoleStore, type WizardStepNumber } from '@/stores/useRuntimeConsoleStore';
 import { useSessionAccountStore } from '@/stores/useSessionAccountStore';
+import { buildInitialDynamicFormValues, type WfTableUploadEntry } from '@/components/run/DynamicWorkflowForm';
 import { AppealDrawerModal } from '@/components/trial-remote/RunStopAndMatterPanels';
-import {
-  MobileWizardStickyBar,
-  WebRunQuoteStepCard,
-  WebRunUploadStepCard,
-} from '@/components/trial-remote/WebRunUploadAndQuoteSteps';
-import {
-  WebRunDeliveryStepCard,
-  WebRunRunningStepCard,
-} from '@/components/trial-remote/WebRunStatusCards';
+import { MobileWizardStickyBar, WebRunQuoteStepCard, WebRunUploadStepCard } from '@/components/trial-remote/WebRunUploadAndQuoteSteps';
+import { WebRunDeliveryStepCard, WebRunRunningStepCard } from '@/components/trial-remote/WebRunStatusCards';
 import { HairlineCard, StatusBadge } from '@/components/ui/Primitives';
 
 interface WizardUrlParamsPayload {
@@ -43,6 +31,39 @@ interface WizardUrlParamsPayload {
   readonly quoteCode: string | null;
   readonly workflow: string | null;
   readonly appeal: string | null;
+}
+
+const WORKFLOW_FALLBACK_ITEMS: readonly CatalogAssetDto[] =
+  WAVE1_CATALOG_ITEMS.filter((w) => w.asset_kind === 'workflow');
+
+function mapCompactWorkflowItems(
+  rawItems: readonly unknown[],
+  locale: Locale,
+): readonly CatalogAssetDto[] {
+  const mapped: CatalogAssetDto[] = [];
+  const seen = new Set<string>();
+  for (const raw of rawItems) {
+    if (raw === null || typeof raw !== 'object' || Array.isArray(raw)) continue;
+    const rec = raw as {
+      readonly slug?: unknown;
+      readonly canonical_slug?: unknown;
+      readonly aliases?: unknown;
+    };
+    const base = WORKFLOW_FALLBACK_ITEMS.find(
+      (w) =>
+        rec.slug === w.slug ||
+        rec.canonical_slug === w.slug ||
+        (typeof rec.slug === 'string' && w.aliases.includes(rec.slug)) ||
+        (Array.isArray(rec.aliases) && rec.aliases.includes(w.slug)),
+    );
+    const item = base
+      ? mergeLiveCatalogItem(base, raw, locale)
+      : buildLiveCatalogItem(raw, locale);
+    if (!item || item.asset_kind !== 'workflow' || seen.has(item.slug)) continue;
+    seen.add(item.slug);
+    mapped.push(item);
+  }
+  return mapped.length > 0 ? mapped : WORKFLOW_FALLBACK_ITEMS;
 }
 
 function WizardUrlQuerySync({
@@ -53,7 +74,7 @@ function WizardUrlQuerySync({
   const searchParams = useSearchParams();
   const runNo = searchParams.get('no') ?? searchParams.get('run');
   const quoteCode = searchParams.get('code') ?? searchParams.get('quote');
-  const workflow = searchParams.get('workflow');
+  const workflow = searchParams.get('workflow') ?? searchParams.get('slug');
   const appeal = searchParams.get('appeal');
 
   useEffect(() => {
@@ -74,9 +95,7 @@ export function WebRunWizardView({
 
   const authenticated = useSessionAccountStore((s) => s.authenticated);
   const wizardStep = useRuntimeConsoleStore((s) => s.wizardStep);
-  const selectedWorkflowSlug = useRuntimeConsoleStore(
-    (s) => s.selectedWorkflowSlug,
-  );
+  const selectedWorkflowSlug = useRuntimeConsoleStore((s) => s.selectedWorkflowSlug);
   const activeQuote = useRuntimeConsoleStore((s) => s.activeQuote);
   const runs = useRuntimeConsoleStore((s) => s.runs);
   const activeRunNumber = useRuntimeConsoleStore((s) => s.activeRunNumber);
@@ -85,29 +104,16 @@ export function WebRunWizardView({
   const runActionError = useRuntimeConsoleStore((s) => s.runActionError);
   const runDetailError = useRuntimeConsoleStore((s) => s.runDetailError);
   const runsError = useRuntimeConsoleStore((s) => s.runsError);
-
   const setWizardStep = useRuntimeConsoleStore((s) => s.setWizardStep);
-  const setSelectedWorkflowSlug = useRuntimeConsoleStore(
-    (s) => s.setSelectedWorkflowSlug,
-  );
-  const setActiveRunNumber = useRuntimeConsoleStore(
-    (s) => s.setActiveRunNumber,
-  );
+  const setSelectedWorkflowSlug = useRuntimeConsoleStore((s) => s.setSelectedWorkflowSlug);
+  const setActiveRunNumber = useRuntimeConsoleStore((s) => s.setActiveRunNumber);
   const applyLoadedQuote = useRuntimeConsoleStore((s) => s.applyLoadedQuote);
   const uploadInputFile = useRuntimeConsoleStore((s) => s.uploadInputFile);
-  const estimateSentiment = useRuntimeConsoleStore(
-    (s) => s.estimateSentiment,
-  );
+  const estimateSentiment = useRuntimeConsoleStore((s) => s.estimateSentiment);
   const requestQuote = useRuntimeConsoleStore((s) => s.requestQuote);
-  const confirmQuoteIdempotent = useRuntimeConsoleStore(
-    (s) => s.confirmQuoteIdempotent,
-  );
-  const verifyPendingQuoteConfirm = useRuntimeConsoleStore(
-    (s) => s.verifyPendingQuoteConfirm,
-  );
-  const startRemoteRunIdempotent = useRuntimeConsoleStore(
-    (s) => s.startRemoteRunIdempotent,
-  );
+  const confirmQuoteIdempotent = useRuntimeConsoleStore((s) => s.confirmQuoteIdempotent);
+  const verifyPendingQuoteConfirm = useRuntimeConsoleStore((s) => s.verifyPendingQuoteConfirm);
+  const startRemoteRunIdempotent = useRuntimeConsoleStore((s) => s.startRemoteRunIdempotent);
   const rejectQuote = useRuntimeConsoleStore((s) => s.rejectQuote);
   const loadRunDetail = useRuntimeConsoleStore((s) => s.loadRunDetail);
   const loadRunDrafts = useRuntimeConsoleStore((s) => s.loadRunDrafts);
@@ -116,13 +122,9 @@ export function WebRunWizardView({
   const retryRun = useRuntimeConsoleStore((s) => s.retryRun);
 
   const [uploadedFileId, setUploadedFileId] = useState<string | null>(null);
-  const [uploadedFileSummary, setUploadedFileSummary] = useState<string | null>(
-    null,
-  );
+  const [uploadedFileSummary, setUploadedFileSummary] = useState<string | null>(null);
   const [uploadError, setUploadError] = useState<string | null>(null);
-  const [contentCategory, setContentCategory] = useState<string>(
-    CONTENT_REVIEW_CATEGORIES[0]?.value ?? '吸奶器',
-  );
+  const [contentCategory, setContentCategory] = useState<string>(CONTENT_REVIEW_CATEGORIES[0]?.value ?? '吸奶器');
   const [productRef, setProductRef] = useState<string>('');
   const [windowDays, setWindowDays] = useState<number>(90);
   const [estimatedReviews, setEstimatedReviews] = useState<number | null>(null);
@@ -133,25 +135,55 @@ export function WebRunWizardView({
   const [actionPending, setActionPending] = useState<boolean>(false);
   const [quoteVoided, setQuoteVoided] = useState<boolean>(false);
   const [isAppealOpen, setIsAppealOpen] = useState<boolean>(false);
-  const [appealMode, setAppealMode] = useState<'appeal' | 'materials'>(
-    'appeal',
-  );
+  const [appealMode, setAppealMode] = useState<'appeal' | 'materials'>('appeal');
   const [detailLoadedFor, setDetailLoadedFor] = useState<string>('');
   const [draftsLoadedFor, setDraftsLoadedFor] = useState<string>('');
-  const [catalogItems, setCatalogItems] =
-    useState<readonly CatalogAssetDto[]>(WAVE1_CATALOG_ITEMS);
+  const [catalogItems, setCatalogItems] = useState<readonly CatalogAssetDto[]>(WORKFLOW_FALLBACK_ITEMS);
+  const [activeInputSchema, setActiveInputSchema] = useState<WorkflowInputSchemaDto | null>(null);
+  const [dynamicValues, setDynamicValues] = useState<Record<string, unknown>>({});
+  const [wfTableUploads, setWfTableUploads] = useState<Record<string, WfTableUploadEntry>>({});
+  const [slotUploadErrors, setSlotUploadErrors] = useState<Record<string, string>>({});
+  const [uploadingSlot, setUploadingSlot] = useState<string | null>(null);
 
   useEffect(() => {
     let active = true;
-    void fetchCatalogWithFallback(locale).then((res) => {
-      if (active && res.items.length > 0) {
-        setCatalogItems(res.items);
-      }
-    });
-    return () => {
-      active = false;
-    };
+    void storeFetchJson<{ readonly items?: readonly unknown[] }>(
+      `/api/store/v1/catalog?asset_type=workflow&view=compact&page_size=200&lang=${locale}&perspective=seller`,
+      { method: 'GET', timeoutMs: 4_500 },
+    )
+      .then((resp) => {
+        if (!active) return;
+        setCatalogItems(
+          Array.isArray(resp?.items) && resp.items.length > 0
+            ? mapCompactWorkflowItems(resp.items, locale)
+            : WORKFLOW_FALLBACK_ITEMS,
+        );
+      })
+      .catch(() => { if (active) setCatalogItems(WORKFLOW_FALLBACK_ITEMS); });
+    return () => { active = false; };
   }, [locale]);
+
+  useEffect(() => {
+    let active = true;
+    setActiveInputSchema(null);
+    setDynamicValues({});
+    setWfTableUploads({});
+    setSlotUploadErrors({});
+    setUploadingSlot(null);
+    if (!selectedWorkflowSlug) return () => { active = false; };
+    void storeFetchJson<{ readonly item?: { readonly input_schema?: unknown } }>(
+      `/api/store/v1/catalog/${encodeURIComponent(selectedWorkflowSlug)}?lang=${locale}&perspective=seller`,
+      { method: 'GET', timeoutMs: 4_500 },
+    )
+      .then((resp) => {
+        if (!active) return;
+        const parsed = parseWorkflowInputSchema(resp?.item?.input_schema);
+        setActiveInputSchema(parsed);
+        if (parsed) setDynamicValues(buildInitialDynamicFormValues(parsed));
+      })
+      .catch(() => { if (active) setActiveInputSchema(null); });
+    return () => { active = false; };
+  }, [locale, selectedWorkflowSlug]);
 
   const runnableWorkflows = useMemo(
     () =>
@@ -159,6 +191,7 @@ export function WebRunWizardView({
         (w) =>
           w.asset_kind === 'workflow' &&
           (w.runtime_gate_state === 'runnable' ||
+            w.runtime_gate_state === 'ready' ||
             (w.declared_supply_state === 'runnable' &&
               w.runtime_gate_state !== 'not_executable')),
       ),
@@ -324,44 +357,69 @@ export function WebRunWizardView({
     }
   }
 
+  async function handleUploadTableSlot(slotKey: string, file: File): Promise<void> {
+    const valid = validateUploadFileSize(file.size, 'wf_table');
+    if (!valid.valid) {
+      setSlotUploadErrors((prev) => ({ ...prev, [slotKey]: locale === 'en' ? valid.messageEn : valid.messageZh }));
+      return;
+    }
+    setSlotUploadErrors((prev) => { const next = { ...prev }; delete next[slotKey]; return next; });
+    setUploadingSlot(slotKey);
+    const res = await uploadInputFile(file, 'wf_table');
+    setUploadingSlot(null);
+    if (!res.ok || !res.fileId) {
+      setSlotUploadErrors((prev) => ({ ...prev, [slotKey]: res.errorText ?? 'UPLOAD_FAILED' }));
+      return;
+    }
+    const format: 'csv' | 'xlsx' = file.name.toLowerCase().endsWith('.xlsx') ? 'xlsx' : 'csv';
+    setWfTableUploads((prev) => ({
+      ...prev,
+      [slotKey]: { fileId: res.fileId!, filename: file.name, format, summary: res.fileSummary ?? file.name },
+    }));
+  }
+
+  function handleDynamicChange(fieldKey: string, value: unknown): void {
+    setDynamicValues((prev) => ({ ...prev, [fieldKey]: value }));
+  }
+
   async function handleCreateQuote(): Promise<void> {
     setQuoteError(null);
     setQuoteVoided(false);
     const wf =
       runnableWorkflows.find((w) => w.slug === selectedWorkflowSlug) ??
+      catalogItems.find((w) => w.slug === selectedWorkflowSlug) ??
       runnableWorkflows[0];
-    if (!wf) {
-      setQuoteError('NO_RUNNABLE_WORKFLOW');
+    const targetSlug = wf?.slug ?? (activeInputSchema ? selectedWorkflowSlug : '');
+    if (!targetSlug) { setQuoteError('NO_RUNNABLE_WORKFLOW'); return; }
+    if (activeInputSchema) {
+      const packed = validateAndPackDynamicWorkflowInputs(
+        activeInputSchema, dynamicValues, wfTableUploads, locale === 'en' ? 'en' : 'zh',
+      );
+      if (!packed.ok) { setQuoteError(packed.errorMessage); return; }
+      setQuotePending(true);
+      const res = await requestQuote({ workflowSlug: targetSlug, fileIds: packed.fileIds, workflowInputs: packed.workflowInputs });
+      setQuotePending(false);
+      if (!res.ok) setQuoteError(res.errorText ?? res.errorCode ?? 'QUOTE_FAILED');
       return;
     }
-    const isContentReview = wf.slug === 'content-review';
+    const isContentReview = targetSlug === 'content-review';
     if (isContentReview && !uploadedFileId) {
-      setQuoteError(
-        locale === 'en'
-          ? 'Upload 1 compliance input image before requesting a quote.'
-          : '请先上传 1 张待审核输入图片后再申请报价。',
-      );
+      setQuoteError(locale === 'en' ? 'Upload 1 compliance input image before requesting a quote.' : '请先上传 1 张待审核输入图片后再申请报价。');
       return;
     }
     if (!isContentReview && !productRef.trim()) {
-      setQuoteError(
-        locale === 'en'
-          ? 'Enter a product reference (ASIN or product URL) before requesting a quote.'
-          : '请先填写商品引用（ASIN 或商品链接）后再申请报价。',
-      );
+      setQuoteError(locale === 'en' ? 'Enter a product reference (ASIN or product URL) before requesting a quote.' : '请先填写商品引用（ASIN 或商品链接）后再申请报价。');
       return;
     }
     setQuotePending(true);
     const res = await requestQuote({
-      workflowSlug: wf.slug,
+      workflowSlug: targetSlug,
       ...(isContentReview
         ? { category: contentCategory, fileIds: [uploadedFileId!] }
         : { productRef: productRef.trim(), reviewWindowDays: windowDays }),
     });
     setQuotePending(false);
-    if (!res.ok) {
-      setQuoteError(res.errorText ?? res.errorCode ?? 'QUOTE_FAILED');
-    }
+    if (!res.ok) setQuoteError(res.errorText ?? res.errorCode ?? 'QUOTE_FAILED');
   }
 
   async function handleConfirmQuote(): Promise<void> {
@@ -567,8 +625,17 @@ export function WebRunWizardView({
           estimatePending={estimatePending}
           onEstimateSentiment={() => void handleEstimateSentiment()}
           quoteError={quoteError}
-          quotePending={quotePending || estimatePending}
+          quotePending={quotePending || estimatePending || uploadingSlot !== null}
           onCreateQuote={() => void handleCreateQuote()}
+          activeInputSchema={activeInputSchema}
+          dynamicValues={dynamicValues}
+          wfTableUploads={wfTableUploads}
+          slotUploadErrors={slotUploadErrors}
+          uploadingSlot={uploadingSlot}
+          onDynamicChange={handleDynamicChange}
+          onUploadTableSlot={(slotKey, file) =>
+            void handleUploadTableSlot(slotKey, file)
+          }
         />
       )}
 
@@ -667,12 +734,16 @@ export function WebRunWizardView({
       {wizardStep === 1 && (
         <MobileWizardStickyBar
           summaryLabel={
-            locale === 'en'
-              ? '≤ 21 MB · 72h · server quote'
-              : '≤ 21 MB · 72h · 服务端受控报价'
+            activeInputSchema
+              ? locale === 'en'
+                ? '≤ 10 MB · CSV/XLSX · server quote'
+                : '≤ 10 MB · CSV/XLSX · 服务端受控报价'
+              : locale === 'en'
+                ? '≤ 21 MB · 72h · server quote'
+                : '≤ 21 MB · 72h · 服务端受控报价'
           }
           primaryLabel={dict.upload.generateQuoteBtn}
-          disabled={quotePending || estimatePending}
+          disabled={quotePending || estimatePending || uploadingSlot !== null}
           onPrimaryClick={() => void handleCreateQuote()}
         />
       )}

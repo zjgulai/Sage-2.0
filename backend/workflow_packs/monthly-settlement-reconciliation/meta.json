@@ -1,0 +1,67 @@
+{
+  "schema_version": "workflow_pack.v1",
+  "slug": "monthly-settlement-reconciliation",
+  "pinned_version": "1.0.0",
+  "capability_standard_version": "1.0.0",
+  "asset_kind": "workflow",
+  "engine_interface_version": "mcp-v1",
+  "sanbao_bucket": "工作流",
+  "permission_tier": "read_only",
+  "automation_slot": false,
+  "billing_mode": "per_run_credits",
+  "unit_price_credits": 120,
+  "price_placeholder": false,
+  "name_zh": "月度多平台结算对账与损益瀑布",
+  "name_en": "Monthly Multi-Platform Settlement Reconciliation & P&L Waterfall",
+  "summary_zh": "面向跨境多站点卖家的月度订单流水、平台结算单与财务入账双口径对账及多动因费用分摊损益瀑布核验，输出零尾差调账清单与只读经营诊断。",
+  "summary_en": "Dual-basis monthly order-to-settlement-to-ledger reconciliation and multi-driver shared cost allocation P&L waterfall for cross-border multi-marketplace sellers, producing zero-delta adjustment schedules and read-only diagnostics.",
+  "biz_domain_id": 7,
+  "problem_family": "跨境多平台结算对账与经营损益核算",
+  "channels": [
+    "Amazon US",
+    "Amazon EU",
+    "Amazon UK",
+    "TikTok Shop US",
+    "TikTok Shop UK",
+    "Shopify DTC"
+  ],
+  "markets": [
+    "US",
+    "DE",
+    "FR",
+    "GB",
+    "JP",
+    "*"
+  ],
+  "delivery": {
+    "delivery_mode": "remote_managed_run",
+    "signature_alg": "none_remote_ref",
+    "requires_host_restart": false,
+    "seat_id": "AGT-040",
+    "reviewer_seat_id": "AGT-005",
+    "duty_slot_ids": [],
+    "required_calculators": [
+      "gross_margin_breakeven_roas"
+    ],
+    "knowledge_evidence_tier": "accounting_standard",
+    "half_life_days": 180
+  },
+  "_internal_trace_meta": {
+    "store_id": "ST-901",
+    "ssl_id": "SSL-901",
+    "wp_id": "WP-ST-901",
+    "soul_capability_ids": [
+      "D09-03",
+      "D09-01",
+      "D06-11"
+    ],
+    "batch": "wf_canary_1",
+    "source_l2_name": "经营损益分析工作流"
+  },
+  "file_sha256": {
+    "workflow_ir.json": "ba1ff286956d1184366b9f7e64f141effe3c6bac52ce943a5fd533e98be2d202",
+    "input.schema.json": "11766ddcae2ad9d3bdc52853e0b0d1ff4719585fe7190810f3a3ce3af29d237b",
+    "output.schema.json": "0a1c8c01ff7763c97a1dc72d27b6a3e5c45f072095e9fcd469adca6a6a638ba1",
+    "view_template.json": "3061a37f54f2bdb887480f9e1df0abdd910436cd6f900357320e31c59058cfe3"
+  }
+}

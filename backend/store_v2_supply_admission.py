@@ -36,6 +36,7 @@ from .store_skill_pack_invariants import verify_declarative_skill_admission_inva
 from .store_v2_registry import REGISTRY_BY_SLUG, resolve_registry_slug
 from .store_v2_serializers import scan_seller_payload_leaks, strip_internal_fields
 from .store_v2_wave2_bundles import build_wave2_component_artifact, verify_sagepack_bundle
+from .store_v2_workflow_packs import get_workflow_pack_price, get_workflow_pack_spec, is_workflow_pack_slug
 
 # Decoupled per D-87.3 (W4-01): SaaS subscriptions/credits-pack live switches
 # (`BILLING_SALES_ENABLED` etc.) are governed by UD-29 purchase-2026-12 and must NOT
@@ -82,6 +83,15 @@ def verify_sdp01_pack_admission_invariants(
     canonical = resolve_registry_slug(slug) or canonical_workflow_slug(slug) or (slug or '').strip().lower()
     roster = SDP01_SUPPLY_ROSTER_INTERNAL.get(canonical)
     if roster is None:
+        if is_workflow_pack_slug(canonical):
+            try:
+                spec = get_workflow_pack_spec(canonical)
+            except ValueError as exc:
+                raise OfficialReviewPublishRequiredError(f'workflow pack {canonical!r} invalid: {exc}') from exc
+            meta = spec.get('meta') if isinstance(spec, dict) else None
+            if not isinstance(meta, dict) or meta.get('price_placeholder') is not False or meta.get('unit_price_credits', 0) <= 0 or meta.get('engine_interface_version') != 'mcp-v1':
+                raise OfficialReviewPublishRequiredError(f'workflow pack {canonical!r} failed admission spec invariants')
+            return {'slug': canonical, 'asset_kind': 'workflow', 'key_id': 'workflow-pack-sha256', 'verified_files': sorted((meta.get('file_sha256') or {}).keys())}
         return verify_declarative_skill_admission_invariants(canonical, REGISTRY_BY_SLUG.get(canonical), solution_version=solution_version)
     reg_entry = REGISTRY_BY_SLUG.get(canonical)
     if reg_entry is None:
@@ -336,7 +346,7 @@ def execute_supply_state_transition(
         assert_not_explicit_gap_admission(canonical)
 
     if wf_exists and is_activating:
-        if store_catalog.PRICES.get(canonical, (None, True))[1]:
+        if (store_catalog.PRICES.get(canonical) or get_workflow_pack_price(canonical) or (None, True))[1]:
             raise ValueError('PRICE_PLACEHOLDER: set the real price before listing this workflow')
 
     review: StoreOfficialReviewRecord | None = None
