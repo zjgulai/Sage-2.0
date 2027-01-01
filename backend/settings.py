@@ -327,6 +327,46 @@ BILLING_CREDITS_PURCHASE_ENABLED = False
 if ENVIRONMENT == 'production' and os.environ.get('SAGE_BILLING_SALES_CONFIG_ENABLED') == '1':
     from backend.billing_sales_config import load_billing_sales
     globals().update(load_billing_sales('/run/secrets/billing_sales.json'))
+
+
+def _env_flag_enabled(name):
+    return os.environ.get(name, '').strip().lower() in ('1', 'true', 'yes', 'on')
+
+
+# Refund & invoice switches default strictly False / '' above (fail-closed).
+# Outside production they stay closed unless explicitly overridden in tests;
+# in production each gate opens only when explicitly enabled AND its required
+# credentials and restricted egress proxy ('http://egress:3128') are in place.
+if ENVIRONMENT == 'production':
+    _alipay_refund_egress_ready = (
+        bool(BILLING_ALIPAY_LIVE)
+        and BILLING_ALIPAY_EGRESS_PROXY == 'http://egress:3128'
+    )
+    _wechat_refund_egress_ready = (
+        bool(BILLING_WECHAT_NATIVE)
+        and BILLING_WECHAT_EGRESS_PROXY == 'http://egress:3128'
+    )
+    if _env_flag_enabled('SAGE_BILLING_ALIPAY_LIVE_REFUND_ENABLED') and _alipay_refund_egress_ready:
+        BILLING_ALIPAY_LIVE_REFUND_ENABLED = True
+    if _env_flag_enabled('SAGE_BILLING_WECHAT_LIVE_REFUND_ENABLED') and _wechat_refund_egress_ready:
+        BILLING_WECHAT_LIVE_REFUND_ENABLED = True
+
+    _invoice_ses_template = os.environ.get('SAGE_INVOICE_SES_TEMPLATE_ID', '').strip()
+    if _invoice_ses_template.isdigit():
+        INVOICE_SES_TEMPLATE_ID = _invoice_ses_template
+    if _env_flag_enabled('SAGE_INVOICE_REQUEST_ENABLED'):
+        INVOICE_REQUEST_ENABLED = True
+    _invoice_fulfillment_ses_ready = (
+        AUTH_EMAIL_ENABLED
+        and AUTH_EMAIL_TRANSPORT == 'ses'
+        and bool(DEFAULT_FROM_EMAIL)
+        and bool(SES_SECRET_ID)
+        and bool(SES_SECRET_KEY)
+        and bool(SES_REGION)
+        and bool(INVOICE_SES_TEMPLATE_ID)
+    )
+    if _env_flag_enabled('SAGE_INVOICE_FULFILLMENT_APPROVED') and _invoice_fulfillment_ses_ready:
+        INVOICE_FULFILLMENT_APPROVED = True
 # Explicit master gate for public self-serve checkout (/api/billing/catalog).
 # Production default is False (0); only flips to True after Wave Billing-1 live sign-off.
 SAGE_BILLING_PUBLIC_CHECKOUT_ENABLED = (

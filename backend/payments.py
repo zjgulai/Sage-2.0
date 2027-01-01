@@ -957,17 +957,24 @@ def verify_alipay_response(body, public_key, *, method):
 
 @sensitive_variables()
 @_payment_error_boundary
-def alipay_notification_fact(account, attempt_id, body, *, sandbox=False):
+def alipay_notification_fact(account, attempt_id, body, *, use_runtime_config=None, sandbox=False):
     """Map signed PC-payment notification evidence to the existing ledger input.
 
     This mapper never writes. Query JSON alone lacks signed app /
     seller identity and must not enter this notification boundary. An original
     dispatch claim and explicitly approved merchant identity/key are required.
+
+    When `use_runtime_config=True` (or legacy keyword alias `sandbox=True`),
+    credentials resolve from the active environment runtime config
+    (`BILLING_ALIPAY_LIVE` in production, `BILLING_ALIPAY_SANDBOX` in test)
+    and must match `attempt.dispatch_authorization`; otherwise `BILLING_APPROVED_CHANNELS`
+    is consulted for unit-level channel mapping tests.
     """
     from .commerce.billing import _identifier, _payment_snapshot
+    runtime_config = bool(sandbox) if use_runtime_config is None else bool(use_runtime_config)
     try:
         attempt = None
-        if sandbox:
+        if runtime_config:
             attempt = PaymentAttempt.objects.select_related('order__quote__product', 'order__account').filter(
                 account=account, pk=attempt_id).first()
             if not attempt:
@@ -1050,8 +1057,11 @@ def alipay_notification_fact(account, attempt_id, body, *, sandbox=False):
 def alipay_sandbox_webhook(request):
     """Exact signed-form callback under an explicitly configured channel gate.
 
-    The provider's literal success acknowledgment follows receipt persistence,
-    delivery and event recording. There is no session or outbound operation.
+    Historical view name kept verbatim for `backend/urls.py` route stability;
+    dispatches `BILLING_ALIPAY_LIVE` in production and `BILLING_ALIPAY_SANDBOX`
+    in isolated tests. The provider's literal success acknowledgment follows
+    receipt persistence, delivery and event recording. There is no session or
+    outbound operation.
     """
     if request.method != 'POST':
         response = HttpResponse('failure', status=405, content_type='text/plain')
@@ -1073,7 +1083,7 @@ def alipay_sandbox_webhook(request):
         attempt = PaymentAttempt.objects.select_related('account').get(pk=reference)
         account = attempt.account
         _alipay_reconciliation_context(account, attempt.pk)
-        fact = alipay_notification_fact(account, attempt.pk, body, sandbox=True)
+        fact = alipay_notification_fact(account, attempt.pk, body, use_runtime_config=True)
     except (ValueError, TypeError, KeyError, UnicodeError, ValidationError, PaymentAttempt.DoesNotExist):
         return HttpResponse('failure', status=400, content_type='text/plain')
     from .commerce.billing import record_attempt_event, record_confirmed_payment
@@ -1115,8 +1125,11 @@ def _alipay_reconciliation_context(account, attempt_id):
 def _alipay_sandbox_call(configuration, operation, reference, *, amount_minor=None, refund_reference=None):
     """One TLS call, raw RSA2 verification; callers supply frozen server context.
 
-    Public official SDK request/signature functions preserve its AOP contract.
-    All signed parameters stay in the form body, away from URL access logs.
+    Historical helper name preserved for test-patch compatibility; targets live
+    Alipay gateway when `ENVIRONMENT == 'production'` and sandbox gateway when
+    `ENVIRONMENT == 'test'`. Public official SDK request/signature functions
+    preserve its AOP contract, and all signed parameters stay in the form body,
+    away from URL access logs.
     """
     proxy_url = settings.BILLING_ALIPAY_EGRESS_PROXY
     if (type(proxy_url) is not str or proxy_url not in ('', ALIPAY_EGRESS_PROXY) or

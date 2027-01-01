@@ -1043,8 +1043,42 @@ def resolve_credit_refund(account, refund_id, outcome, *, evidence_hash):
     return _credit_refund_dict(item)
 
 
+def _refund_channel_enabled(channel):
+    env = getattr(settings, 'ENVIRONMENT', None)
+    if channel == 'alipay':
+        if getattr(settings, 'BILLING_ALIPAY_LIVE_REFUND_ENABLED', False) is not True:
+            return False
+        if env == 'production':
+            return (
+                getattr(settings, 'BILLING_ALIPAY_LIVE_ENABLED', False) is True
+                and bool(getattr(settings, 'BILLING_ALIPAY_LIVE', None))
+                and getattr(settings, 'BILLING_ALIPAY_EGRESS_PROXY', '') == 'http://egress:3128'
+            )
+        return bool(getattr(settings, 'BILLING_ALIPAY_SANDBOX', None)) or bool(getattr(settings, 'BILLING_ALIPAY_LIVE', None))
+    if channel == 'wechat':
+        if getattr(settings, 'BILLING_WECHAT_LIVE_REFUND_ENABLED', False) is not True:
+            return False
+        if env == 'production':
+            return (
+                getattr(settings, 'BILLING_WECHAT_LIVE_ENABLED', False) is True
+                and bool(getattr(settings, 'BILLING_WECHAT_NATIVE', None))
+                and getattr(settings, 'BILLING_WECHAT_EGRESS_PROXY', '') == 'http://egress:3128'
+            )
+        return bool(getattr(settings, 'BILLING_WECHAT_NATIVE', None))
+    return False
+
+
+def _billing_capabilities():
+    return {
+        "subscription": True,
+        "invoices": getattr(settings, 'INVOICE_REQUEST_ENABLED', False) is True,
+        "payment_methods": False,
+        "refunds": _refund_channel_enabled('alipay') or _refund_channel_enabled('wechat'),
+    }
+
+
 def account_summary(account):
-    return {"credits": credits_summary(account), "orders": list_orders(account), "capabilities": {"subscription": True, "invoices": False, "payment_methods": False, "refunds": False}}
+    return {"credits": credits_summary(account), "orders": list_orders(account), "capabilities": _billing_capabilities()}
 
 
 @transaction.atomic

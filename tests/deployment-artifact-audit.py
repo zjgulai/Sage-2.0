@@ -500,7 +500,51 @@ def audit_logto_branding_artifacts():
         server.server_close()
 
 
+def audit_dockerfile_permission_hardening():
+    dockerfile = contents(ROOT / 'Dockerfile')
+    stages = {}
+    current = None
+    for raw_line in dockerfile.splitlines():
+        line = raw_line.strip()
+        if not line or line.startswith('#'):
+            continue
+        match = re.match(r'^FROM\s+\S+\s+AS\s+(\S+)$', line, re.I)
+        if match:
+            current = match.group(1)
+            stages[current] = []
+            continue
+        assert current is not None, f'Dockerfile instruction before FROM: {line}'
+        stages[current].append(line)
+
+    assert list(stages.keys()) == ['store-build', 'build', 'app', 'web'], (
+        f'Dockerfile must keep exact 4 stages, got {list(stages.keys())}'
+    )
+    app_lines = stages['app']
+    copy_indices = [idx for idx, line in enumerate(app_lines) if line.startswith('COPY ')]
+    user_indices = [idx for idx, line in enumerate(app_lines) if line == 'USER 10001:10001']
+    chmod_indices = [
+        idx for idx, line in enumerate(app_lines)
+        if line.startswith('RUN ') and 'chmod -R a+rX' in line
+    ]
+    assert copy_indices and user_indices and chmod_indices, (
+        'Dockerfile app stage must normalize copied code permissions via RUN chmod -R a+rX before USER 10001:10001'
+    )
+    chmod_idx = chmod_indices[-1]
+    assert max(copy_indices) < chmod_idx < user_indices[0], (
+        'Dockerfile app stage chmod -R a+rX must run after all COPY instructions and before USER 10001:10001'
+    )
+    chmod_line = app_lines[chmod_idx]
+    for required_target in ('/app/backend', '/app/manage.py', '/app/src', '/app/deploy'):
+        assert required_target in chmod_line, f'Dockerfile permission hardening missing {required_target}'
+    for forbidden in ('/run/secrets', '/app/media', '/app/store-files', '777', 'a+w', 'o+w'):
+        assert forbidden not in chmod_line, f'Dockerfile permission hardening must not relax {forbidden}'
+    assert any('chmod 700 /app/media /app/store-files' in line for line in app_lines), (
+        'Dockerfile app stage must preserve chmod 700 on /app/media and /app/store-files'
+    )
+
+
 def main():
+    audit_dockerfile_permission_hardening()
     package = contents(PROD / 'package-deployment.sh')
     assert 'docker save -o "$RAW_ARCHIVE"' in package
     assert 'docker save "$APP_TAG" "$WEB_TAG" | gzip' not in package
