@@ -1,4 +1,4 @@
-"""Modular deterministic operator registry and Wave WF-2/WF-3/WF-5 pack dispatchers."""
+"""Modular deterministic operator registry and Wave WF-2/WF-3/WF-5/WF-6 pack dispatchers."""
 from __future__ import annotations
 
 from typing import Any, Callable
@@ -7,10 +7,14 @@ from ..store_wf_calculators import (
     build_pnl_margin_waterfall, cashflow_13week_stress_test, classify_revenue_variances,
     reconcile_dual_basis_revenue, safety_stock_reorder_point,
 )
-from . import finance_ops, growth_ops, logistics_ops, merch_ops, sourcing_ops, supply_ops
+from . import finance_ops, growth_ops, logistics_ops, merch_ops, omnichannel_ops, risk_ops, sourcing_ops, supply_ops
 from .growth_merch_views import (
     WF3_GROWTH_MERCH_SLUGS, assemble_growth_merch_deliverables,
     build_growth_merch_ui_blocks, build_growth_merch_workbook, validate_growth_merch_view_guards,
+)
+from .risk_omni_views import (
+    WF6_RISK_OMNI_SLUGS, assemble_risk_omni_deliverables,
+    build_risk_omni_ui_blocks, build_risk_omni_workbook, validate_risk_omni_view_guards,
 )
 from .src_3pl_views import (
     WF5_SRC_3PL_SLUGS, assemble_src_3pl_deliverables,
@@ -98,6 +102,30 @@ WF_OPERATOR_REGISTRY: dict[str, Callable[..., dict[str, Any]]] = {
     'reconcile_inbound_receiving_and_bin_shrinkage': logistics_ops.reconcile_inbound_receiving_and_bin_shrinkage,
     'compute_reimbursement_claim_window_and_value': logistics_ops.compute_reimbursement_claim_window_and_value,
     'detect_serial_refund_without_return_leakage': logistics_ops.detect_serial_refund_without_return_leakage,
+    'compute_odr_lsr_vtr_account_health_buffer': risk_ops.compute_odr_lsr_vtr_account_health_buffer,
+    'score_policy_violation_deactivation_risk': risk_ops.score_policy_violation_deactivation_risk,
+    'verify_poa_evidence_completeness_checklist': risk_ops.verify_poa_evidence_completeness_checklist,
+    'diff_contract_redline_liability_caps': risk_ops.diff_contract_redline_liability_caps,
+    'quantify_ip_dispute_exposure_and_escrow_hold': risk_ops.quantify_ip_dispute_exposure_and_escrow_hold,
+    'verify_signatory_authority_and_jurisdiction_matrix': risk_ops.verify_signatory_authority_and_jurisdiction_matrix,
+    'trace_affected_lot_inventory_across_channels': risk_ops.trace_affected_lot_inventory_across_channels,
+    'score_regulatory_safety_severity_tier': risk_ops.score_regulatory_safety_severity_tier,
+    'estimate_recall_reverse_logistics_and_writeoff_cost': risk_ops.estimate_recall_reverse_logistics_and_writeoff_cost,
+    'extract_velocity_and_avs_mismatch_features': risk_ops.extract_velocity_and_avs_mismatch_features,
+    'compute_expected_chargeback_loss_vs_false_decline': risk_ops.compute_expected_chargeback_loss_vs_false_decline,
+    'solve_profit_optimal_fraud_cutoff_threshold': risk_ops.solve_profit_optimal_fraud_cutoff_threshold,
+    'model_marketplace_commission_fulfillment_take_rate': omnichannel_ops.model_marketplace_commission_fulfillment_take_rate,
+    'simulate_channel_cannibalization_and_incremental_ebitda': omnichannel_ops.simulate_channel_cannibalization_and_incremental_ebitda,
+    'rank_new_channel_entry_payback_horizon': omnichannel_ops.rank_new_channel_entry_payback_horizon,
+    'compute_ka_wholesale_tiered_rebate_pocket_margin': omnichannel_ops.compute_ka_wholesale_tiered_rebate_pocket_margin,
+    'discount_net30_60_90_ar_carrying_cost': omnichannel_ops.discount_net30_60_90_ar_carrying_cost,
+    'audit_mdf_chargeback_and_price_floor_guardrails': omnichannel_ops.audit_mdf_chargeback_and_price_floor_guardrails,
+    'score_creator_audience_fit_and_engagement_authenticity': omnichannel_ops.score_creator_audience_fit_and_engagement_authenticity,
+    'compute_seeding_flatfee_commission_breakeven_gmv': omnichannel_ops.compute_seeding_flatfee_commission_breakeven_gmv,
+    'tier_creator_portfolio_expected_net_iroas': omnichannel_ops.tier_creator_portfolio_expected_net_iroas,
+    'allocate_brand_and_content_channel_budget_mix': omnichannel_ops.allocate_brand_and_content_channel_budget_mix,
+    'decompose_halo_lift_and_incremental_contribution': omnichannel_ops.decompose_halo_lift_and_incremental_contribution,
+    'verify_cross_channel_messaging_claim_consistency': omnichannel_ops.verify_cross_channel_messaging_claim_consistency,
 }
 
 WF_PACK_RUNNERS: dict[str, Callable[[dict[str, Any]], dict[str, Any]]] = {
@@ -124,6 +152,14 @@ WF_PACK_RUNNERS: dict[str, Callable[[dict[str, Any]], dict[str, Any]]] = {
     'last-mile-carrier-sla-rate-audit': logistics_ops.run_last_mile_carrier_sla_rate_audit,
     'cross-warehouse-transfer-planner': logistics_ops.run_cross_warehouse_transfer_planner,
     'fba-3pl-shrinkage-claim-recovery': logistics_ops.run_fba_3pl_shrinkage_claim_recovery,
+    'store-account-health-poa-audit': risk_ops.run_store_account_health_poa_audit,
+    'brand-ip-contract-dispute-audit': risk_ops.run_brand_ip_contract_dispute_audit,
+    'product-safety-batch-recall-gate': risk_ops.run_product_safety_batch_recall_gate,
+    'order-chargeback-fraud-risk-gate': risk_ops.run_order_chargeback_fraud_risk_gate,
+    'omnichannel-expansion-pnl-model': omnichannel_ops.run_omnichannel_expansion_pnl_model,
+    'b2b-ka-retail-rebate-quote-desk': omnichannel_ops.run_b2b_ka_retail_rebate_quote_desk,
+    'creator-affiliate-roi-commission': omnichannel_ops.run_creator_affiliate_roi_commission,
+    'integrated-campaign-budget-iroas': omnichannel_ops.run_integrated_campaign_budget_iroas,
 }
 
 
@@ -134,9 +170,10 @@ def dispatch_wf_operator(name: str, *args: Any, **kwargs: Any) -> dict[str, Any]
 
 
 __all__ = [
-    'WF3_GROWTH_MERCH_SLUGS', 'WF5_SRC_3PL_SLUGS', 'WF_OPERATOR_REGISTRY', 'WF_PACK_RUNNERS',
-    'assemble_growth_merch_deliverables', 'assemble_src_3pl_deliverables',
+    'WF3_GROWTH_MERCH_SLUGS', 'WF5_SRC_3PL_SLUGS', 'WF6_RISK_OMNI_SLUGS', 'WF_OPERATOR_REGISTRY', 'WF_PACK_RUNNERS',
+    'assemble_growth_merch_deliverables', 'assemble_risk_omni_deliverables', 'assemble_src_3pl_deliverables',
     'build_growth_merch_ui_blocks', 'build_growth_merch_workbook',
+    'build_risk_omni_ui_blocks', 'build_risk_omni_workbook',
     'build_src_3pl_ui_blocks', 'build_src_3pl_workbook', 'dispatch_wf_operator',
-    'validate_growth_merch_view_guards', 'validate_src_3pl_view_guards',
+    'validate_growth_merch_view_guards', 'validate_risk_omni_view_guards', 'validate_src_3pl_view_guards',
 ]

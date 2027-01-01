@@ -1,0 +1,63 @@
+{
+  "schema_version": "workflow_pack.v1",
+  "slug": "creator-affiliate-roi-commission",
+  "pinned_version": "1.0.0",
+  "capability_standard_version": "1.0.0",
+  "asset_kind": "workflow",
+  "engine_interface_version": "mcp-v1",
+  "sanbao_bucket": "工作流",
+  "permission_tier": "read_only",
+  "automation_slot": false,
+  "billing_mode": "per_run_credits",
+  "unit_price_credits": 100,
+  "price_placeholder": false,
+  "name_zh": "海外达人筛选、寄样损耗与联盟佣金保本 ROI 测算",
+  "name_en": "Overseas Creator Vetting, Seeding Loss & Affiliate Commission Breakeven ROI",
+  "summary_zh": "纯只读达人筛选与佣金保本测算（不含外部合作审批提交）：核验海外达人受众匹配度与疑似异常粉门禁，精确测算寄样成本、未发帖损耗、固定坑位费与联盟佣金保本 GMV 及组合净 iROAS 分层。",
+  "summary_en": "Read-only overseas creator vetting and affiliate commission breakeven calculator (no external partnership approval submission): audits audience fit and follower authenticity gates, models seeding cost, unposted sample loss, flat fee and commission breakeven GMV, and tiers expected net iROAS.",
+  "biz_domain_id": 5,
+  "problem_family": "海外达人筛选与联盟佣金保本测算",
+  "channels": [
+    "TikTok Shop Affiliate",
+    "YouTube Shopping",
+    "Instagram Creator",
+    "Shopify Collabs"
+  ],
+  "markets": [
+    "US",
+    "DE",
+    "GB",
+    "*"
+  ],
+  "delivery": {
+    "delivery_mode": "remote_managed_run",
+    "signature_alg": "none_remote_ref",
+    "requires_host_restart": false,
+    "seat_id": "AGT-033",
+    "reviewer_seat_id": "AGT-005",
+    "duty_slot_ids": [],
+    "required_calculators": [
+      "gross_margin_breakeven_roas"
+    ],
+    "knowledge_evidence_tier": "public_market_benchmark",
+    "half_life_days": 90
+  },
+  "_internal_trace_meta": {
+    "store_id": "ST-931",
+    "ssl_id": "SSL-931",
+    "wp_id": "WP-ST-931",
+    "soul_capability_ids": [
+      "D04-09",
+      "D09-04",
+      "D09-03"
+    ],
+    "batch": "wf_batch5_risk_omni",
+    "source_l2_name": "达人筛选与合作工作流"
+  },
+  "file_sha256": {
+    "workflow_ir.json": "48e6a4ad1950d4cda9d9816f63e06095290612f263eb72b0ba5c44cc627664f5",
+    "input.schema.json": "b9b31fb86951064bc1d2486367727101b3dadd078fea353dadbd8a6bb3ea5f17",
+    "output.schema.json": "9ea8b3a2beabb7fcb142bf95af4d633b630d2c026c84b71f8e3083fb62c293cc",
+    "view_template.json": "790ab1b2e2c4f3722237e1730e6eb5de0d65238c470603d144f5aaf4cc4ae671"
+  }
+}

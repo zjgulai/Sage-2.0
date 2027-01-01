@@ -1,0 +1,125 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://sage.store/schemas/workflows/b2b-ka-retail-rebate-quote-desk.input.v1.schema.json",
+  "title": "Overseas B2B Key-Account Retail Tiered Rebate, Credit & Pocket Margin Input",
+  "description": "Offline read-only input contract for overseas big-box retail KA wholesale tiered rebate, MDF/chargeback allowance, Net30/60/90 AR carrying cost, pocket margin floor, and credit headroom verification.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "base_currency",
+    "analysis_period",
+    "ka_quote_tier_table",
+    "ka_credit_guardrail_table"
+  ],
+  "properties": {
+    "base_currency": {
+      "type": "string",
+      "enum": [
+        "USD",
+        "EUR",
+        "GBP",
+        "JPY"
+      ]
+    },
+    "analysis_period": {
+      "type": "string",
+      "pattern": "^20\\d{2}-(0[1-9]|1[0-2])$"
+    },
+    "brand_alias": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 80
+    },
+    "retail_region_scope": {
+      "type": "string",
+      "minLength": 2,
+      "maxLength": 60
+    },
+    "ka_quote_tier_table": {
+      "$ref": "#/$defs/TabularUploadSlot",
+      "description": "B2B KA retail quote lines with order units, wholesale unit price, unit COGS, tiered rebate, MDF coop, chargeback allowance, payment term days, WACC, and minimum pocket margin percentage.",
+      "x-required-columns": [
+        "quote_line_id",
+        "ka_account_code",
+        "sku_code",
+        "order_units",
+        "list_wholesale_unit_base",
+        "unit_cogs_base",
+        "tier_rebate_rate",
+        "mdf_coop_rate",
+        "chargeback_allowance_rate",
+        "payment_term_days",
+        "annual_wacc_rate",
+        "min_pocket_margin_pct"
+      ],
+      "x-missing-column-policy": "INDETERMINATE_MISSING_INPUT"
+    },
+    "ka_credit_guardrail_table": {
+      "$ref": "#/$defs/TabularUploadSlot",
+      "description": "Key-account credit limit, current accounts receivable balance, and credit insurance status.",
+      "x-required-columns": [
+        "ka_account_code",
+        "credit_limit_base",
+        "existing_ar_base",
+        "credit_insured"
+      ],
+      "x-missing-column-policy": "INDETERMINATE_MISSING_INPUT"
+    }
+  },
+  "$defs": {
+    "DecimalString": {
+      "type": "string",
+      "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d{1,6})?$"
+    },
+    "TabularUploadSlot": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "columns",
+        "rows"
+      ],
+      "properties": {
+        "file_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "format": {
+          "type": "string",
+          "enum": [
+            "csv",
+            "xlsx"
+          ]
+        },
+        "filename": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 180
+        },
+        "columns": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "uniqueItems": true
+        },
+        "rows": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": {
+              "type": [
+                "string",
+                "number",
+                "boolean",
+                "null"
+              ]
+            }
+          }
+        }
+      }
+    }
+  }
+}

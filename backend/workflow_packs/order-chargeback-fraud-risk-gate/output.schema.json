@@ -1,0 +1,487 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://sage.store/schemas/workflows/order-chargeback-fraud-risk-gate.output.v1.schema.json",
+  "title": "DTC & Cross-Border Order Anti-Fraud Scoring & Chargeback Risk Gate Output",
+  "description": "Deterministic read-only order fraud risk scoring, expected net value evaluation, optimal cutoff frontier solution, and zero-residual closure.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "verdict",
+    "headline_zh",
+    "status_tone",
+    "severity_grade",
+    "missing_fields",
+    "settlement_accounting",
+    "deterministic_outputs",
+    "evidence_passport",
+    "download_files"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "order_chargeback_fraud_risk_gate.output.v1"
+    },
+    "verdict": {
+      "type": "string",
+      "enum": [
+        "HIGH_FRAUD_HOLD_ADVISORY",
+        "MODERATE_CUTOFF_RECALIBRATION",
+        "LOW_FRAUD_BASELINE_MONITOR",
+        "INDETERMINATE_MISSING_INPUT"
+      ]
+    },
+    "headline_zh": {
+      "type": "string",
+      "minLength": 4,
+      "maxLength": 240
+    },
+    "status_tone": {
+      "type": "string",
+      "enum": [
+        "positive",
+        "warning",
+        "neutral"
+      ]
+    },
+    "severity_grade": {
+      "type": "string",
+      "enum": [
+        "NONE",
+        "MINOR",
+        "MODERATE",
+        "MAJOR",
+        "ABSTAINED"
+      ]
+    },
+    "missing_fields": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 120
+      },
+      "uniqueItems": true
+    },
+    "settlement_accounting": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "run_stop_state",
+        "quota_settlement_state",
+        "billable"
+      ],
+      "properties": {
+        "run_stop_state": {
+          "type": "string",
+          "enum": [
+            "completed",
+            "completed_abstained",
+            "unknown_timeout",
+            "failed"
+          ]
+        },
+        "quota_settlement_state": {
+          "type": "string",
+          "enum": [
+            "captured",
+            "released_zero_credit",
+            "released_low_sample_zero_credit",
+            "held_pending_reconcile"
+          ]
+        },
+        "billable": {
+          "type": "boolean"
+        }
+      }
+    },
+    "deterministic_outputs": {
+      "anyOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kpis",
+            "fraud_diff_pairs",
+            "order_risk_rows",
+            "cutoff_frontier_rows",
+            "action_items"
+          ],
+          "properties": {
+            "kpis": {
+              "$ref": "#/$defs/FraudRiskKpis"
+            },
+            "fraud_diff_pairs": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "$ref": "#/$defs/DiffPair"
+              }
+            },
+            "order_risk_rows": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "$ref": "#/$defs/OrderRiskRow"
+              }
+            },
+            "cutoff_frontier_rows": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "$ref": "#/$defs/CutoffFrontierRow"
+              }
+            },
+            "action_items": {
+              "type": "array",
+              "minItems": 0,
+              "items": {
+                "$ref": "#/$defs/ActionItem"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "evidence_passport": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "sample_size_summary",
+        "period_window",
+        "methodology_zh",
+        "data_completeness_zh",
+        "abstention_boundaries_zh",
+        "input_snapshot_sha256"
+      ],
+      "properties": {
+        "sample_size_summary": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 240
+        },
+        "period_window": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 80
+        },
+        "methodology_zh": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 500
+        },
+        "data_completeness_zh": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 300
+        },
+        "abstention_boundaries_zh": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 400
+        },
+        "input_snapshot_sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        }
+      }
+    },
+    "download_files": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "workbook_filename",
+        "report_filename",
+        "result_json_filename"
+      ],
+      "properties": {
+        "workbook_filename": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 160
+        },
+        "report_filename": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 160
+        },
+        "result_json_filename": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 160
+        }
+      }
+    }
+  },
+  "$defs": {
+    "DecimalString": {
+      "type": "string",
+      "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d{2,6})?$"
+    },
+    "DiffPair": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "pair_label_zh",
+        "left_amount",
+        "right_amount",
+        "delta_amount"
+      ],
+      "properties": {
+        "pair_label_zh": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "left_amount": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "right_amount": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "delta_amount": {
+          "$ref": "#/$defs/DecimalString"
+        }
+      }
+    },
+    "ActionItem": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "priority",
+        "summary_zh",
+        "owner_role_zh",
+        "expected_impact_base"
+      ],
+      "properties": {
+        "priority": {
+          "type": "string",
+          "enum": [
+            "P0",
+            "P1",
+            "P2"
+          ]
+        },
+        "summary_zh": {
+          "type": "string",
+          "minLength": 6,
+          "maxLength": 240
+        },
+        "owner_role_zh": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 60
+        },
+        "expected_impact_base": {
+          "$ref": "#/$defs/DecimalString"
+        }
+      }
+    },
+    "FraudRiskKpis": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "base_currency",
+        "evaluated_order_count",
+        "advisory_hold_order_count",
+        "total_order_gmv_base",
+        "total_expected_cb_loss_base",
+        "total_expected_good_margin_base",
+        "total_net_expected_value_base",
+        "optimal_cutoff_score",
+        "optimal_cutoff_total_cost_base",
+        "fraud_cutoff_closure_delta"
+      ],
+      "properties": {
+        "base_currency": {
+          "type": "string",
+          "enum": [
+            "USD",
+            "EUR",
+            "GBP",
+            "JPY"
+          ]
+        },
+        "evaluated_order_count": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "advisory_hold_order_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "total_order_gmv_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "total_expected_cb_loss_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "total_expected_good_margin_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "total_net_expected_value_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "optimal_cutoff_score": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100
+        },
+        "optimal_cutoff_total_cost_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "fraud_cutoff_closure_delta": {
+          "$ref": "#/$defs/DecimalString"
+        }
+      }
+    },
+    "OrderRiskRow": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "order_ref",
+        "channel",
+        "order_amount_base",
+        "unit_margin_rate",
+        "avs_mismatch",
+        "cvv_mismatch",
+        "bin_ip_country_mismatch",
+        "velocity_24h_count",
+        "fraud_prob_rate",
+        "chargeback_fee_base",
+        "risk_signal_score",
+        "expected_chargeback_loss_base",
+        "expected_good_margin_base",
+        "net_expected_order_value_base",
+        "recommend_hold_advisory",
+        "hold_advisory_zh"
+      ],
+      "properties": {
+        "order_ref": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 48
+        },
+        "channel": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 48
+        },
+        "order_amount_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "unit_margin_rate": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "avs_mismatch": {
+          "type": "boolean"
+        },
+        "cvv_mismatch": {
+          "type": "boolean"
+        },
+        "bin_ip_country_mismatch": {
+          "type": "boolean"
+        },
+        "velocity_24h_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "fraud_prob_rate": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "chargeback_fee_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "risk_signal_score": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100
+        },
+        "expected_chargeback_loss_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "expected_good_margin_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "net_expected_order_value_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "recommend_hold_advisory": {
+          "type": "boolean"
+        },
+        "hold_advisory_zh": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 40
+        }
+      }
+    },
+    "CutoffFrontierRow": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "cutoff_score",
+        "cutoff_label_zh",
+        "blocked_fraud_orders",
+        "blocked_fraud_gmv_base",
+        "false_decline_orders",
+        "false_decline_margin_loss_base",
+        "escaped_fraud_orders",
+        "escaped_fraud_loss_base",
+        "escaped_cb_fees_base",
+        "total_fraud_and_decline_cost_base",
+        "is_optimal_cutoff",
+        "frontier_tag_zh"
+      ],
+      "properties": {
+        "cutoff_score": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100
+        },
+        "cutoff_label_zh": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 40
+        },
+        "blocked_fraud_orders": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "blocked_fraud_gmv_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "false_decline_orders": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "false_decline_margin_loss_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "escaped_fraud_orders": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "escaped_fraud_loss_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "escaped_cb_fees_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "total_fraud_and_decline_cost_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "is_optimal_cutoff": {
+          "type": "boolean"
+        },
+        "frontier_tag_zh": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 40
+        }
+      }
+    }
+  }
+}

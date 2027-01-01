@@ -1,0 +1,349 @@
+{
+  "schema_version": "sage.deliverable_view.v1",
+  "workflow_slug": "order-chargeback-fraud-risk-gate",
+  "title_zh": "独立站与跨境订单反欺诈评分及拒付风控交付视图",
+  "title_en": "DTC & Cross-Border Order Anti-Fraud Scoring & Chargeback Risk View",
+  "action_ceiling": "WR-L0",
+  "external_write_authorized": false,
+  "auto_create_matter_allowed": false,
+  "constitutional_notices": {
+    "matter_outcome_non_equivalence": true,
+    "non_equivalence_banner_zh": "本交付视图为纯只读订单反欺诈评分与拒付风控测算底稿（不含外部复核工单提交与交易状态写入），不自动拦截放行订单、不自动改动支付网关规则亦不触发资金扣款动作。",
+    "deterministic_arithmetic_only": true,
+    "indeterminate_verdict_token": "INDETERMINATE_MISSING_INPUT"
+  },
+  "indeterminate_fallback": {
+    "when_verdict_pointer": "/verdict",
+    "banner_title_zh": "订单风险信号表或阈值前沿表必填列缺失，已触发零扣费拒答保护",
+    "missing_fields_pointer": "/missing_fields",
+    "suppress_derived_numeric_blocks": true
+  },
+  "blocks": [
+    {
+      "block_id": "verdict_summary",
+      "block_type": "verdict_banner",
+      "title_zh": "独立站订单反欺诈评分与最优拦截阈值裁决",
+      "verdict_pointer": "/verdict",
+      "headline_pointer": "/headline_zh",
+      "status_tone_pointer": "/status_tone",
+      "severity_pointer": "/severity_grade"
+    },
+    {
+      "block_id": "fraud_kpis",
+      "block_type": "kpi_strip",
+      "title_zh": "订单风险敞口、期望净收益与最优阈值核心指标",
+      "items": [
+        {
+          "kpi_id": "evaluated_order_count",
+          "label_zh": "评估订单笔数",
+          "value_pointer": "/deterministic_outputs/kpis/evaluated_order_count",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "extract_velocity_and_avs_mismatch_features",
+          "format_kind": "integer"
+        },
+        {
+          "kpi_id": "advisory_hold_order_count",
+          "label_zh": "建议暂缓查验笔数",
+          "value_pointer": "/deterministic_outputs/kpis/advisory_hold_order_count",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "compute_expected_chargeback_loss_vs_false_decline",
+          "format_kind": "integer"
+        },
+        {
+          "kpi_id": "total_order_gmv_base",
+          "label_zh": "评估订单总金额",
+          "value_pointer": "/deterministic_outputs/kpis/total_order_gmv_base",
+          "currency_pointer": "/deterministic_outputs/kpis/base_currency",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "extract_velocity_and_avs_mismatch_features",
+          "format_kind": "currency_decimal"
+        },
+        {
+          "kpi_id": "total_expected_cb_loss_base",
+          "label_zh": "期望拒付总损失",
+          "value_pointer": "/deterministic_outputs/kpis/total_expected_cb_loss_base",
+          "currency_pointer": "/deterministic_outputs/kpis/base_currency",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "compute_expected_chargeback_loss_vs_false_decline",
+          "format_kind": "currency_decimal"
+        },
+        {
+          "kpi_id": "total_expected_good_margin_base",
+          "label_zh": "期望正常订单毛利",
+          "value_pointer": "/deterministic_outputs/kpis/total_expected_good_margin_base",
+          "currency_pointer": "/deterministic_outputs/kpis/base_currency",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "gross_margin_breakeven_roas",
+          "format_kind": "currency_decimal"
+        },
+        {
+          "kpi_id": "total_net_expected_value_base",
+          "label_zh": "组合期望净收益",
+          "value_pointer": "/deterministic_outputs/kpis/total_net_expected_value_base",
+          "currency_pointer": "/deterministic_outputs/kpis/base_currency",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "compute_expected_chargeback_loss_vs_false_decline",
+          "format_kind": "currency_decimal"
+        },
+        {
+          "kpi_id": "optimal_cutoff_score",
+          "label_zh": "利润最优拦截阈值分",
+          "value_pointer": "/deterministic_outputs/kpis/optimal_cutoff_score",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "solve_profit_optimal_fraud_cutoff_threshold",
+          "format_kind": "integer"
+        },
+        {
+          "kpi_id": "optimal_cutoff_total_cost_base",
+          "label_zh": "最优阈值综合风控成本",
+          "value_pointer": "/deterministic_outputs/kpis/optimal_cutoff_total_cost_base",
+          "currency_pointer": "/deterministic_outputs/kpis/base_currency",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "solve_profit_optimal_fraud_cutoff_threshold",
+          "format_kind": "currency_decimal"
+        },
+        {
+          "kpi_id": "fraud_cutoff_closure_delta",
+          "label_zh": "反欺诈风控闭合尾差",
+          "value_pointer": "/deterministic_outputs/kpis/fraud_cutoff_closure_delta",
+          "currency_pointer": "/deterministic_outputs/kpis/base_currency",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "solve_profit_optimal_fraud_cutoff_threshold",
+          "format_kind": "currency_decimal"
+        }
+      ]
+    },
+    {
+      "block_id": "cutoff_frontier_chart",
+      "block_type": "chart_spec",
+      "title_zh": "候选拦截阈值综合损失（误拒毛利损 + 漏放拒付成本）前沿曲线",
+      "chart_type": "line",
+      "series_pointer": "/deterministic_outputs/cutoff_frontier_rows",
+      "x_field_pointer": "/cutoff_label_zh",
+      "y_field_pointer": "/total_fraud_and_decline_cost_base",
+      "currency_pointer": "/deterministic_outputs/kpis/base_currency",
+      "provenance_kind": "deterministic_op",
+      "allow_gradients": false
+    },
+    {
+      "block_id": "fraud_cost_diff_panel",
+      "block_type": "diff_panel",
+      "title_zh": "正常订单毛利与拒付损失及阈值优化空间对照",
+      "pairs_pointer": "/deterministic_outputs/fraud_diff_pairs",
+      "label_field_pointer": "/pair_label_zh",
+      "left_label_zh": "基准额",
+      "left_value_pointer": "/left_amount",
+      "right_label_zh": "对照额",
+      "right_value_pointer": "/right_amount",
+      "delta_value_pointer": "/delta_amount",
+      "provenance_kind": "deterministic_op"
+    },
+    {
+      "block_id": "order_risk_table",
+      "block_type": "data_table",
+      "title_zh": "逐单核验信号评分与期望净收益测算明细",
+      "rows_pointer": "/deterministic_outputs/order_risk_rows",
+      "empty_text_zh": "本期无待评分订单记录",
+      "columns": [
+        {
+          "col_key": "order_ref",
+          "header_zh": "订单参考号",
+          "cell_pointer": "/order_ref",
+          "align": "left",
+          "value_kind": "text",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "channel",
+          "header_zh": "销售渠道",
+          "cell_pointer": "/channel",
+          "align": "center",
+          "value_kind": "badge",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "order_amount_base",
+          "header_zh": "订单金额",
+          "cell_pointer": "/order_amount_base",
+          "align": "right",
+          "value_kind": "currency_decimal",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "velocity_24h_count",
+          "header_zh": "24小时频次",
+          "cell_pointer": "/velocity_24h_count",
+          "align": "right",
+          "value_kind": "integer",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "risk_signal_score",
+          "header_zh": "风险信号分",
+          "cell_pointer": "/risk_signal_score",
+          "align": "right",
+          "value_kind": "integer",
+          "provenance_kind": "deterministic_op"
+        },
+        {
+          "col_key": "expected_good_margin_base",
+          "header_zh": "期望正常毛利",
+          "cell_pointer": "/expected_good_margin_base",
+          "align": "right",
+          "value_kind": "currency_decimal",
+          "provenance_kind": "deterministic_op"
+        },
+        {
+          "col_key": "expected_chargeback_loss_base",
+          "header_zh": "期望拒付损失",
+          "cell_pointer": "/expected_chargeback_loss_base",
+          "align": "right",
+          "value_kind": "currency_decimal",
+          "provenance_kind": "deterministic_op"
+        },
+        {
+          "col_key": "net_expected_order_value_base",
+          "header_zh": "期望净收益",
+          "cell_pointer": "/net_expected_order_value_base",
+          "align": "right",
+          "value_kind": "currency_decimal",
+          "provenance_kind": "deterministic_op"
+        },
+        {
+          "col_key": "hold_advisory_zh",
+          "header_zh": "只读参考结论",
+          "cell_pointer": "/hold_advisory_zh",
+          "align": "center",
+          "value_kind": "badge",
+          "provenance_kind": "rule_tag"
+        }
+      ]
+    },
+    {
+      "block_id": "cutoff_frontier_table",
+      "block_type": "data_table",
+      "title_zh": "不同拦截阈值下误拒损失与漏放拒付成本前沿明细",
+      "rows_pointer": "/deterministic_outputs/cutoff_frontier_rows",
+      "empty_text_zh": "本期无阈值前沿评估记录",
+      "columns": [
+        {
+          "col_key": "cutoff_label_zh",
+          "header_zh": "候选阈值档位",
+          "cell_pointer": "/cutoff_label_zh",
+          "align": "left",
+          "value_kind": "text",
+          "provenance_kind": "deterministic_op"
+        },
+        {
+          "col_key": "blocked_fraud_orders",
+          "header_zh": "拦获欺诈单数",
+          "cell_pointer": "/blocked_fraud_orders",
+          "align": "right",
+          "value_kind": "integer",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "false_decline_orders",
+          "header_zh": "误拒好单数",
+          "cell_pointer": "/false_decline_orders",
+          "align": "right",
+          "value_kind": "integer",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "false_decline_margin_loss_base",
+          "header_zh": "误拒毛利损失",
+          "cell_pointer": "/false_decline_margin_loss_base",
+          "align": "right",
+          "value_kind": "currency_decimal",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "escaped_fraud_loss_base",
+          "header_zh": "漏放欺诈本金损",
+          "cell_pointer": "/escaped_fraud_loss_base",
+          "align": "right",
+          "value_kind": "currency_decimal",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "escaped_cb_fees_base",
+          "header_zh": "漏放拒付手续费",
+          "cell_pointer": "/escaped_cb_fees_base",
+          "align": "right",
+          "value_kind": "currency_decimal",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "total_fraud_and_decline_cost_base",
+          "header_zh": "阈值综合总损失",
+          "cell_pointer": "/total_fraud_and_decline_cost_base",
+          "align": "right",
+          "value_kind": "currency_decimal",
+          "provenance_kind": "deterministic_op"
+        },
+        {
+          "col_key": "frontier_tag_zh",
+          "header_zh": "前沿优选标签",
+          "cell_pointer": "/frontier_tag_zh",
+          "align": "center",
+          "value_kind": "badge",
+          "provenance_kind": "rule_tag"
+        }
+      ]
+    },
+    {
+      "block_id": "advisory_actions",
+      "block_type": "action_board",
+      "title_zh": "纯只读风控阈值校准与拒付备证建议",
+      "actions_pointer": "/deterministic_outputs/action_items",
+      "priority_field_pointer": "/priority",
+      "summary_field_pointer": "/summary_zh",
+      "owner_role_field_pointer": "/owner_role_zh",
+      "impact_field_pointer": "/expected_impact_base",
+      "action_mode": "read_only_advisory",
+      "external_write_buttons_allowed": false
+    },
+    {
+      "block_id": "evidence_passport_card",
+      "block_type": "evidence_passport",
+      "title_zh": "订单反欺诈评分与拒付风控证据护照",
+      "dismissible": false,
+      "sample_size_pointer": "/evidence_passport/sample_size_summary",
+      "period_window_pointer": "/evidence_passport/period_window",
+      "methodology_pointer": "/evidence_passport/methodology_zh",
+      "data_completeness_pointer": "/evidence_passport/data_completeness_zh",
+      "abstention_boundaries_pointer": "/evidence_passport/abstention_boundaries_zh",
+      "content_digest_pointer": "/evidence_passport/input_snapshot_sha256",
+      "non_equivalence_statement_zh": "本工作流产出为纯只读反欺诈评分与拒付成本测算底稿（不含外部复核工单提交与交易状态写入），所有放行、暂缓或支付风控参数调整均由运营风控人员线下审批执行。"
+    },
+    {
+      "block_id": "deliverable_downloads",
+      "block_type": "file_downloads",
+      "title_zh": "反欺诈评分与阈值前沿底稿下载",
+      "artifacts": [
+        {
+          "artifact_id": "fraud_workbook",
+          "label_zh": "订单风险评分与阈值前沿测算表",
+          "deliverable_kind": "workbook",
+          "format": "xlsx",
+          "filename_pointer": "/download_files/workbook_filename"
+        },
+        {
+          "artifact_id": "fraud_report",
+          "label_zh": "独立站反欺诈与拒付防损分析报告",
+          "deliverable_kind": "report",
+          "format": "md",
+          "filename_pointer": "/download_files/report_filename"
+        },
+        {
+          "artifact_id": "fraud_result_json",
+          "label_zh": "结构化反欺诈风控结果数据",
+          "deliverable_kind": "result_json",
+          "format": "json",
+          "filename_pointer": "/download_files/result_json_filename"
+        }
+      ]
+    }
+  ]
+}

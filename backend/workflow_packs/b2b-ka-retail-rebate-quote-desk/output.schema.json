@@ -1,0 +1,513 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://sage.store/schemas/workflows/b2b-ka-retail-rebate-quote-desk.output.v1.schema.json",
+  "title": "Overseas B2B Key-Account Retail Tiered Rebate, Credit & Pocket Margin Output",
+  "description": "Deterministic KA retail pocket-margin waterfall, Net30/60/90 AR financing cost, price-floor guardrails, insured credit headroom ledger, and zero-residual closure.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "verdict",
+    "headline_zh",
+    "status_tone",
+    "severity_grade",
+    "missing_fields",
+    "settlement_accounting",
+    "deterministic_outputs",
+    "evidence_passport",
+    "download_files"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "b2b_ka_retail_rebate_quote_desk.output.v1"
+    },
+    "verdict": {
+      "type": "string",
+      "enum": [
+        "KA_QUOTE_ALL_GATES_PASS",
+        "KA_QUOTE_PARTIAL_BREACH",
+        "KA_QUOTE_BLOCKED_MARGIN_AND_CREDIT",
+        "INDETERMINATE_MISSING_INPUT"
+      ]
+    },
+    "headline_zh": {
+      "type": "string",
+      "minLength": 4,
+      "maxLength": 240
+    },
+    "status_tone": {
+      "type": "string",
+      "enum": [
+        "positive",
+        "warning",
+        "neutral"
+      ]
+    },
+    "severity_grade": {
+      "type": "string",
+      "enum": [
+        "NONE",
+        "MINOR",
+        "MODERATE",
+        "MAJOR",
+        "ABSTAINED"
+      ]
+    },
+    "missing_fields": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 120
+      },
+      "uniqueItems": true
+    },
+    "settlement_accounting": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "run_stop_state",
+        "quota_settlement_state",
+        "billable"
+      ],
+      "properties": {
+        "run_stop_state": {
+          "type": "string",
+          "enum": [
+            "completed",
+            "completed_abstained",
+            "unknown_timeout",
+            "failed"
+          ]
+        },
+        "quota_settlement_state": {
+          "type": "string",
+          "enum": [
+            "captured",
+            "released_zero_credit",
+            "released_low_sample_zero_credit",
+            "held_pending_reconcile"
+          ]
+        },
+        "billable": {
+          "type": "boolean"
+        }
+      }
+    },
+    "deterministic_outputs": {
+      "anyOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kpis",
+            "waterfall_steps",
+            "quote_diff_pairs",
+            "ka_pocket_margin_rows",
+            "ka_credit_rows",
+            "action_items"
+          ],
+          "properties": {
+            "kpis": {
+              "$ref": "#/$defs/KaQuoteKpis"
+            },
+            "waterfall_steps": {
+              "type": "array",
+              "minItems": 2,
+              "items": {
+                "$ref": "#/$defs/WaterfallStep"
+              }
+            },
+            "quote_diff_pairs": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "$ref": "#/$defs/DiffPair"
+              }
+            },
+            "ka_pocket_margin_rows": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "$ref": "#/$defs/KaPocketMarginRow"
+              }
+            },
+            "ka_credit_rows": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "$ref": "#/$defs/KaCreditRow"
+              }
+            },
+            "action_items": {
+              "type": "array",
+              "minItems": 0,
+              "items": {
+                "$ref": "#/$defs/ActionItem"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "evidence_passport": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "sample_size_summary",
+        "period_window",
+        "methodology_zh",
+        "data_completeness_zh",
+        "abstention_boundaries_zh",
+        "input_snapshot_sha256"
+      ],
+      "properties": {
+        "sample_size_summary": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 240
+        },
+        "period_window": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 80
+        },
+        "methodology_zh": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 500
+        },
+        "data_completeness_zh": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 300
+        },
+        "abstention_boundaries_zh": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 400
+        },
+        "input_snapshot_sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        }
+      }
+    },
+    "download_files": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "workbook_filename",
+        "report_filename",
+        "result_json_filename"
+      ],
+      "properties": {
+        "workbook_filename": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 160
+        },
+        "report_filename": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 160
+        },
+        "result_json_filename": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 160
+        }
+      }
+    }
+  },
+  "$defs": {
+    "DecimalString": {
+      "type": "string",
+      "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d{2,6})?$"
+    },
+    "DiffPair": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "pair_label_zh",
+        "left_amount",
+        "right_amount",
+        "delta_amount"
+      ],
+      "properties": {
+        "pair_label_zh": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "left_amount": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "right_amount": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "delta_amount": {
+          "$ref": "#/$defs/DecimalString"
+        }
+      }
+    },
+    "ActionItem": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "priority",
+        "summary_zh",
+        "owner_role_zh",
+        "expected_impact_base"
+      ],
+      "properties": {
+        "priority": {
+          "type": "string",
+          "enum": [
+            "P0",
+            "P1",
+            "P2"
+          ]
+        },
+        "summary_zh": {
+          "type": "string",
+          "minLength": 6,
+          "maxLength": 240
+        },
+        "owner_role_zh": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 60
+        },
+        "expected_impact_base": {
+          "$ref": "#/$defs/DecimalString"
+        }
+      }
+    },
+    "WaterfallStep": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "step_label_zh",
+        "amount_base",
+        "step_kind"
+      ],
+      "properties": {
+        "step_label_zh": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "amount_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "step_kind": {
+          "type": "string",
+          "enum": [
+            "inflow",
+            "deduction",
+            "subtotal"
+          ]
+        }
+      }
+    },
+    "KaQuoteKpis": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "base_currency",
+        "quote_line_count",
+        "price_floor_pass_count",
+        "credit_gate_pass_count",
+        "total_gross_invoice_base",
+        "total_rebate_deduction_base",
+        "total_mdf_cb_deduction_base",
+        "total_ar_carrying_cost_base",
+        "total_net_pocket_revenue_base",
+        "total_cogs_base",
+        "total_pocket_margin_base",
+        "blended_pocket_margin_pct",
+        "ka_pocket_margin_closure_delta"
+      ],
+      "properties": {
+        "base_currency": {
+          "type": "string",
+          "enum": [
+            "USD",
+            "EUR",
+            "GBP",
+            "JPY"
+          ]
+        },
+        "quote_line_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "price_floor_pass_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "credit_gate_pass_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "total_gross_invoice_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "total_rebate_deduction_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "total_mdf_cb_deduction_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "total_ar_carrying_cost_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "total_net_pocket_revenue_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "total_cogs_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "total_pocket_margin_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "blended_pocket_margin_pct": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "ka_pocket_margin_closure_delta": {
+          "$ref": "#/$defs/DecimalString"
+        }
+      }
+    },
+    "KaPocketMarginRow": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "quote_line_id",
+        "ka_account_code",
+        "sku_code",
+        "order_units",
+        "list_wholesale_unit_base",
+        "gross_invoice_base",
+        "rebate_deduction_base",
+        "mdf_and_cb_deduction_base",
+        "ar_carrying_cost_base",
+        "net_pocket_revenue_base",
+        "total_cogs_base",
+        "pocket_margin_base",
+        "pocket_margin_pct",
+        "min_pocket_margin_pct",
+        "payment_term_days",
+        "price_floor_passed",
+        "floor_status_zh"
+      ],
+      "properties": {
+        "quote_line_id": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 48
+        },
+        "ka_account_code": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 48
+        },
+        "sku_code": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 64
+        },
+        "order_units": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "list_wholesale_unit_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "gross_invoice_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "rebate_deduction_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "mdf_and_cb_deduction_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "ar_carrying_cost_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "net_pocket_revenue_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "total_cogs_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "pocket_margin_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "pocket_margin_pct": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "min_pocket_margin_pct": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "payment_term_days": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "price_floor_passed": {
+          "type": "boolean"
+        },
+        "floor_status_zh": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 40
+        }
+      }
+    },
+    "KaCreditRow": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "ka_account_code",
+        "credit_limit_base",
+        "existing_ar_base",
+        "credit_headroom_base",
+        "credit_insured",
+        "credit_gate_passed",
+        "credit_status_zh"
+      ],
+      "properties": {
+        "ka_account_code": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 48
+        },
+        "credit_limit_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "existing_ar_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "credit_headroom_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "credit_insured": {
+          "type": "boolean"
+        },
+        "credit_gate_passed": {
+          "type": "boolean"
+        },
+        "credit_status_zh": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 40
+        }
+      }
+    }
+  }
+}

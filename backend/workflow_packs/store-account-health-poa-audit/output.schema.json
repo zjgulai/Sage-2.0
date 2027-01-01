@@ -1,0 +1,514 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://sage.store/schemas/workflows/store-account-health-poa-audit.output.v1.schema.json",
+  "title": "Store Account Health Scoring & Policy Violation POA Audit Output",
+  "description": "Deterministic storefront health buffer scoring, deactivation risk flags, POA evidence checklist completeness, and zero-residual closure.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "verdict",
+    "headline_zh",
+    "status_tone",
+    "severity_grade",
+    "missing_fields",
+    "settlement_accounting",
+    "deterministic_outputs",
+    "evidence_passport",
+    "download_files"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "store_account_health_poa_audit.output.v1"
+    },
+    "verdict": {
+      "type": "string",
+      "enum": [
+        "DEACTIVATION_RISK_POA_URGENT",
+        "MIXED_BUFFER_POA_READY",
+        "ALL_STORES_HEALTHY_MONITOR_ONLY",
+        "INDETERMINATE_MISSING_INPUT"
+      ]
+    },
+    "headline_zh": {
+      "type": "string",
+      "minLength": 4,
+      "maxLength": 240
+    },
+    "status_tone": {
+      "type": "string",
+      "enum": [
+        "positive",
+        "warning",
+        "neutral"
+      ]
+    },
+    "severity_grade": {
+      "type": "string",
+      "enum": [
+        "NONE",
+        "MINOR",
+        "MODERATE",
+        "MAJOR",
+        "ABSTAINED"
+      ]
+    },
+    "missing_fields": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 120
+      },
+      "uniqueItems": true
+    },
+    "settlement_accounting": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "run_stop_state",
+        "quota_settlement_state",
+        "billable"
+      ],
+      "properties": {
+        "run_stop_state": {
+          "type": "string",
+          "enum": [
+            "completed",
+            "completed_abstained",
+            "unknown_timeout",
+            "failed"
+          ]
+        },
+        "quota_settlement_state": {
+          "type": "string",
+          "enum": [
+            "captured",
+            "released_zero_credit",
+            "released_low_sample_zero_credit",
+            "held_pending_reconcile"
+          ]
+        },
+        "billable": {
+          "type": "boolean"
+        }
+      }
+    },
+    "deterministic_outputs": {
+      "anyOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kpis",
+            "health_diff_pairs",
+            "account_health_rows",
+            "violation_poa_rows",
+            "action_items"
+          ],
+          "properties": {
+            "kpis": {
+              "$ref": "#/$defs/AccountHealthKpis"
+            },
+            "health_diff_pairs": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "$ref": "#/$defs/DiffPair"
+              }
+            },
+            "account_health_rows": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "$ref": "#/$defs/AccountHealthRow"
+              }
+            },
+            "violation_poa_rows": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "$ref": "#/$defs/ViolationPoaRow"
+              }
+            },
+            "action_items": {
+              "type": "array",
+              "minItems": 0,
+              "items": {
+                "$ref": "#/$defs/ActionItem"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "evidence_passport": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "sample_size_summary",
+        "period_window",
+        "methodology_zh",
+        "data_completeness_zh",
+        "abstention_boundaries_zh",
+        "input_snapshot_sha256"
+      ],
+      "properties": {
+        "sample_size_summary": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 240
+        },
+        "period_window": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 80
+        },
+        "methodology_zh": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 500
+        },
+        "data_completeness_zh": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 300
+        },
+        "abstention_boundaries_zh": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 400
+        },
+        "input_snapshot_sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        }
+      }
+    },
+    "download_files": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "workbook_filename",
+        "report_filename",
+        "result_json_filename"
+      ],
+      "properties": {
+        "workbook_filename": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 160
+        },
+        "report_filename": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 160
+        },
+        "result_json_filename": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 160
+        }
+      }
+    }
+  },
+  "$defs": {
+    "DecimalString": {
+      "type": "string",
+      "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d{2,6})?$"
+    },
+    "DiffPair": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "pair_label_zh",
+        "left_amount",
+        "right_amount",
+        "delta_amount"
+      ],
+      "properties": {
+        "pair_label_zh": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "left_amount": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "right_amount": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "delta_amount": {
+          "$ref": "#/$defs/DecimalString"
+        }
+      }
+    },
+    "ActionItem": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "priority",
+        "summary_zh",
+        "owner_role_zh",
+        "expected_impact_base"
+      ],
+      "properties": {
+        "priority": {
+          "type": "string",
+          "enum": [
+            "P0",
+            "P1",
+            "P2"
+          ]
+        },
+        "summary_zh": {
+          "type": "string",
+          "minLength": 6,
+          "maxLength": 240
+        },
+        "owner_role_zh": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 60
+        },
+        "expected_impact_base": {
+          "$ref": "#/$defs/DecimalString"
+        }
+      }
+    },
+    "AccountHealthKpis": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "base_currency",
+        "evaluated_store_count",
+        "deactivation_risk_store_count",
+        "total_orders_evaluated",
+        "blended_odr_pct",
+        "blended_lsr_pct",
+        "blended_vtr_pct",
+        "total_violation_points",
+        "total_at_risk_funds_base",
+        "poa_ready_count",
+        "poa_incomplete_count",
+        "overall_poa_completeness_pct",
+        "account_health_closure_delta"
+      ],
+      "properties": {
+        "base_currency": {
+          "type": "string",
+          "enum": [
+            "USD",
+            "EUR",
+            "GBP",
+            "JPY"
+          ]
+        },
+        "evaluated_store_count": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "deactivation_risk_store_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "total_orders_evaluated": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "blended_odr_pct": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "blended_lsr_pct": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "blended_vtr_pct": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "total_violation_points": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "total_at_risk_funds_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "poa_ready_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "poa_incomplete_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "overall_poa_completeness_pct": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "account_health_closure_delta": {
+          "$ref": "#/$defs/DecimalString"
+        }
+      }
+    },
+    "AccountHealthRow": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "store_code",
+        "marketplace",
+        "total_orders",
+        "defect_orders",
+        "late_ship_orders",
+        "valid_tracking_orders",
+        "odr_pct",
+        "lsr_pct",
+        "vtr_pct",
+        "odr_limit_pct",
+        "lsr_limit_pct",
+        "vtr_min_pct",
+        "odr_buffer_pct",
+        "lsr_buffer_pct",
+        "vtr_buffer_pct",
+        "ahr_score",
+        "ahr_deactivation_floor",
+        "ahr_buffer_points",
+        "deactivation_risk_flag",
+        "health_tier_zh"
+      ],
+      "properties": {
+        "store_code": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 48
+        },
+        "marketplace": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 48
+        },
+        "total_orders": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "defect_orders": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "late_ship_orders": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "valid_tracking_orders": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "odr_pct": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "lsr_pct": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "vtr_pct": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "odr_limit_pct": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "lsr_limit_pct": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "vtr_min_pct": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "odr_buffer_pct": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "lsr_buffer_pct": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "vtr_buffer_pct": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "ahr_score": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "ahr_deactivation_floor": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "ahr_buffer_points": {
+          "type": "integer"
+        },
+        "deactivation_risk_flag": {
+          "type": "boolean"
+        },
+        "health_tier_zh": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 40
+        }
+      }
+    },
+    "ViolationPoaRow": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "violation_id",
+        "store_code",
+        "policy_category",
+        "severity_points",
+        "at_risk_funds_base",
+        "required_evidence_items",
+        "verified_evidence_items",
+        "poa_completeness_pct",
+        "poa_ready",
+        "poa_status_zh"
+      ],
+      "properties": {
+        "violation_id": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 48
+        },
+        "store_code": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 48
+        },
+        "policy_category": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 64
+        },
+        "severity_points": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "at_risk_funds_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "required_evidence_items": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "verified_evidence_items": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "poa_completeness_pct": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "poa_ready": {
+          "type": "boolean"
+        },
+        "poa_status_zh": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 40
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,63 @@
+{
+  "schema_version": "workflow_pack.v1",
+  "slug": "order-chargeback-fraud-risk-gate",
+  "pinned_version": "1.0.0",
+  "capability_standard_version": "1.0.0",
+  "asset_kind": "workflow",
+  "engine_interface_version": "mcp-v1",
+  "sanbao_bucket": "工作流",
+  "permission_tier": "read_only",
+  "automation_slot": false,
+  "billing_mode": "per_run_credits",
+  "unit_price_credits": 100,
+  "price_placeholder": false,
+  "name_zh": "独立站与跨境订单反欺诈评分及拒付风控",
+  "name_en": "DTC & Cross-Border Order Anti-Fraud Scoring & Chargeback Risk Gate",
+  "summary_zh": "纯只读反欺诈评分与拒付风控测算（不含外部复核工单提交与交易状态写入）：基于 AVS、CVV、发卡行国家与 IP 偏移及 24 小时频次计算风险分与期望净收益，并求解误拒毛利损失与漏放拒付成本之和最小的利润最优阈值。",
+  "summary_en": "Read-only anti-fraud scoring and chargeback risk estimation without external review submission or transaction status writes: computes velocity/AVS/CVV/BIN-IP mismatch risk scores, expected net order value, and the profit-optimal cutoff score minimizing false-decline and chargeback loss.",
+  "biz_domain_id": 10,
+  "problem_family": "独立站与跨境订单反欺诈评分及拒付风控",
+  "channels": [
+    "Shopify DTC",
+    "Amazon US",
+    "Amazon EU",
+    "TikTok Shop US"
+  ],
+  "markets": [
+    "US",
+    "DE",
+    "GB",
+    "*"
+  ],
+  "delivery": {
+    "delivery_mode": "remote_managed_run",
+    "signature_alg": "none_remote_ref",
+    "requires_host_restart": false,
+    "seat_id": "AGT-050",
+    "reviewer_seat_id": "AGT-040",
+    "duty_slot_ids": [],
+    "required_calculators": [
+      "gross_margin_breakeven_roas"
+    ],
+    "knowledge_evidence_tier": "official_platform_policy",
+    "half_life_days": 90
+  },
+  "_internal_trace_meta": {
+    "store_id": "ST-928",
+    "ssl_id": "SSL-928",
+    "wp_id": "WP-ST-928",
+    "soul_capability_ids": [
+      "D07-05",
+      "D09-01",
+      "D09-03"
+    ],
+    "batch": "wf_batch5_risk_omni",
+    "source_l2_name": "交易反欺诈工作流"
+  },
+  "file_sha256": {
+    "workflow_ir.json": "109d99c3094f9abbc47f11834136306f022c2cf34f1cfcad182cd047aded87f1",
+    "input.schema.json": "ad2fc5d83273c276828c08bb6ca13ed391834970dac1c833c1db823ce7e12438",
+    "output.schema.json": "d1ed19833293b6bd9e99ed5a826550c529f13ac3d0b0b785ed030ca28e27aac3",
+    "view_template.json": "e4d070a2e81987646f9246980f569f5272db57ba48ff5b21f817ed39f2dd5d6f"
+  }
+}

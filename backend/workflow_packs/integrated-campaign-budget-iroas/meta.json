@@ -1,0 +1,64 @@
+{
+  "schema_version": "workflow_pack.v1",
+  "slug": "integrated-campaign-budget-iroas",
+  "pinned_version": "1.0.0",
+  "capability_standard_version": "1.0.0",
+  "asset_kind": "workflow",
+  "engine_interface_version": "mcp-v1",
+  "sanbao_bucket": "工作流",
+  "permission_tier": "read_only",
+  "automation_slot": false,
+  "billing_mode": "per_run_credits",
+  "unit_price_credits": 100,
+  "price_placeholder": false,
+  "name_zh": "全渠道品牌传播预算分配与内容增量 ROI 复盘",
+  "name_en": "Integrated Brand Campaign Budget Mix, Halo Lift & Claim Consistency Audit",
+  "summary_zh": "核算全渠道品牌传播预算占比、直接增量与光环拉动 GMV 及增量毛利贡献瀑布，同步核验跨渠道核心卖点口径一致性与实证附件完备率（纯只读复盘，不含外部投放写入操作）。",
+  "summary_en": "Allocates omnichannel brand campaign budget share, decomposes direct and halo-lift incremental GMV and net profit waterfall, and audits cross-channel core claim alignment and substantiation coverage (strictly read-only).",
+  "biz_domain_id": 5,
+  "problem_family": "全渠道品牌传播预算分配与内容增量复盘",
+  "channels": [
+    "YouTube Brand Video",
+    "TikTok Content Spark",
+    "Meta Reels & Social",
+    "Google Brand Search",
+    "PR & Editorial"
+  ],
+  "markets": [
+    "US",
+    "DE",
+    "GB",
+    "*"
+  ],
+  "delivery": {
+    "delivery_mode": "remote_managed_run",
+    "signature_alg": "none_remote_ref",
+    "requires_host_restart": false,
+    "seat_id": "AGT-029",
+    "reviewer_seat_id": "AGT-035",
+    "duty_slot_ids": [],
+    "required_calculators": [
+      "gross_margin_breakeven_roas"
+    ],
+    "knowledge_evidence_tier": "public_market_benchmark",
+    "half_life_days": 90
+  },
+  "_internal_trace_meta": {
+    "store_id": "ST-932",
+    "ssl_id": "SSL-932",
+    "wp_id": "WP-ST-932",
+    "soul_capability_ids": [
+      "D04-09",
+      "D09-04",
+      "D09-02"
+    ],
+    "batch": "wf_batch5_risk_omni",
+    "source_l2_name": "整合营销传播工作流"
+  },
+  "file_sha256": {
+    "workflow_ir.json": "57bd83ea8b8656dc32999b725407c9d74fcaa7601faa3f12ff8a82c69292d1c3",
+    "input.schema.json": "2b6b9a9913d7f17801ba72b31e4d40cbfa4df8eb1cc15a01ed16f800a4e5f5e6",
+    "output.schema.json": "77533b5f955b641087e726bba74c7aa71deda7d7d2e7749c356fc529ccea2e65",
+    "view_template.json": "c3b72f41508aa33fe73c4c420dfc041a3161b1ec9a9064ee61d85b073270639a"
+  }
+}

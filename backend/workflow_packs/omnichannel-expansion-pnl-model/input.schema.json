@@ -1,0 +1,125 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://sage.store/schemas/workflows/omnichannel-expansion-pnl-model.input.v1.schema.json",
+  "title": "Omnichannel New-Marketplace Entry Take-Rate & Incremental P&L Input",
+  "description": "Offline read-only input contract for new marketplace take-rate modeling, existing-channel cannibalization simulation, incremental monthly EBITDA valuation, and launch payback gating.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "base_currency",
+    "analysis_period",
+    "channel_unit_pnl_table",
+    "entry_guardrail_table"
+  ],
+  "properties": {
+    "base_currency": {
+      "type": "string",
+      "enum": [
+        "USD",
+        "EUR",
+        "GBP",
+        "SGD",
+        "JPY"
+      ]
+    },
+    "analysis_period": {
+      "type": "string",
+      "pattern": "^20\\d{2}-(0[1-9]|1[0-2])$"
+    },
+    "brand_alias": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 80
+    },
+    "expansion_scope": {
+      "type": "string",
+      "minLength": 2,
+      "maxLength": 60
+    },
+    "channel_unit_pnl_table": {
+      "$ref": "#/$defs/TabularUploadSlot",
+      "description": "Candidate new-channel monthly GMV, COGS, platform take-rate components, cannibalization drag rates, fixed monthly opex, and one-time launch capex.",
+      "x-required-columns": [
+        "channel_code",
+        "market_code",
+        "projected_monthly_gmv_base",
+        "cogs_rate",
+        "commission_rate",
+        "fulfillment_rate",
+        "ad_spend_rate",
+        "cannibalization_rate",
+        "existing_channel_cm_rate",
+        "fixed_monthly_opex_base",
+        "one_time_launch_capex_base"
+      ],
+      "x-missing-column-policy": "INDETERMINATE_MISSING_INPUT"
+    },
+    "entry_guardrail_table": {
+      "$ref": "#/$defs/TabularUploadSlot",
+      "description": "Per-channel entry guardrail thresholds (minimum incremental monthly EBITDA, maximum payback months, and compliance readiness flag), aligned 1:1 with channel_unit_pnl_table.",
+      "x-required-columns": [
+        "channel_code",
+        "min_incremental_ebitda_base",
+        "max_payback_months",
+        "compliance_ready"
+      ],
+      "x-missing-column-policy": "INDETERMINATE_MISSING_INPUT"
+    }
+  },
+  "$defs": {
+    "DecimalString": {
+      "type": "string",
+      "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d{1,6})?$"
+    },
+    "TabularUploadSlot": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "columns",
+        "rows"
+      ],
+      "properties": {
+        "file_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "format": {
+          "type": "string",
+          "enum": [
+            "csv",
+            "xlsx"
+          ]
+        },
+        "filename": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 180
+        },
+        "columns": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "uniqueItems": true
+        },
+        "rows": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": {
+              "type": [
+                "string",
+                "number",
+                "boolean",
+                "null"
+              ]
+            }
+          }
+        }
+      }
+    }
+  }
+}

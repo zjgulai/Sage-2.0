@@ -1,0 +1,494 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://sage.store/schemas/workflows/product-safety-batch-recall-gate.output.v1.schema.json",
+  "title": "Cross-Border Product Safety Compliance, Lot Traceability & Recall Cost Gate Output",
+  "description": "Deterministic read-only lot traceability ledger, regulatory severity classification, recall cost breakdown, and zero-residual closure.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "verdict",
+    "headline_zh",
+    "status_tone",
+    "severity_grade",
+    "missing_fields",
+    "settlement_accounting",
+    "deterministic_outputs",
+    "evidence_passport",
+    "download_files"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "product_safety_batch_recall_gate.output.v1"
+    },
+    "verdict": {
+      "type": "string",
+      "enum": [
+        "CLASS_I_RECALL_CRITICAL_HOLD",
+        "CLASS_II_MANDATORY_FILING_SCOPE",
+        "CLASS_III_ADVISORY_MONITOR_ONLY",
+        "INDETERMINATE_MISSING_INPUT"
+      ]
+    },
+    "headline_zh": {
+      "type": "string",
+      "minLength": 4,
+      "maxLength": 240
+    },
+    "status_tone": {
+      "type": "string",
+      "enum": [
+        "positive",
+        "warning",
+        "neutral"
+      ]
+    },
+    "severity_grade": {
+      "type": "string",
+      "enum": [
+        "NONE",
+        "MINOR",
+        "MODERATE",
+        "MAJOR",
+        "ABSTAINED"
+      ]
+    },
+    "missing_fields": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 120
+      },
+      "uniqueItems": true
+    },
+    "settlement_accounting": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "run_stop_state",
+        "quota_settlement_state",
+        "billable"
+      ],
+      "properties": {
+        "run_stop_state": {
+          "type": "string",
+          "enum": [
+            "completed",
+            "completed_abstained",
+            "unknown_timeout",
+            "failed"
+          ]
+        },
+        "quota_settlement_state": {
+          "type": "string",
+          "enum": [
+            "captured",
+            "released_zero_credit",
+            "released_low_sample_zero_credit",
+            "held_pending_reconcile"
+          ]
+        },
+        "billable": {
+          "type": "boolean"
+        }
+      }
+    },
+    "deterministic_outputs": {
+      "anyOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kpis",
+            "recall_diff_pairs",
+            "lot_recall_rows",
+            "incident_severity_rows",
+            "action_items"
+          ],
+          "properties": {
+            "kpis": {
+              "$ref": "#/$defs/RecallGateKpis"
+            },
+            "recall_diff_pairs": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "$ref": "#/$defs/DiffPair"
+              }
+            },
+            "lot_recall_rows": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "$ref": "#/$defs/LotRecallRow"
+              }
+            },
+            "incident_severity_rows": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "$ref": "#/$defs/IncidentSeverityRow"
+              }
+            },
+            "action_items": {
+              "type": "array",
+              "minItems": 0,
+              "items": {
+                "$ref": "#/$defs/ActionItem"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "evidence_passport": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "sample_size_summary",
+        "period_window",
+        "methodology_zh",
+        "data_completeness_zh",
+        "abstention_boundaries_zh",
+        "input_snapshot_sha256"
+      ],
+      "properties": {
+        "sample_size_summary": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 240
+        },
+        "period_window": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 80
+        },
+        "methodology_zh": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 500
+        },
+        "data_completeness_zh": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 300
+        },
+        "abstention_boundaries_zh": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 400
+        },
+        "input_snapshot_sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        }
+      }
+    },
+    "download_files": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "workbook_filename",
+        "report_filename",
+        "result_json_filename"
+      ],
+      "properties": {
+        "workbook_filename": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 160
+        },
+        "report_filename": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 160
+        },
+        "result_json_filename": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 160
+        }
+      }
+    }
+  },
+  "$defs": {
+    "DecimalString": {
+      "type": "string",
+      "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d{2,6})?$"
+    },
+    "DiffPair": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "pair_label_zh",
+        "left_amount",
+        "right_amount",
+        "delta_amount"
+      ],
+      "properties": {
+        "pair_label_zh": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "left_amount": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "right_amount": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "delta_amount": {
+          "$ref": "#/$defs/DecimalString"
+        }
+      }
+    },
+    "ActionItem": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "priority",
+        "summary_zh",
+        "owner_role_zh",
+        "expected_impact_base"
+      ],
+      "properties": {
+        "priority": {
+          "type": "string",
+          "enum": [
+            "P0",
+            "P1",
+            "P2"
+          ]
+        },
+        "summary_zh": {
+          "type": "string",
+          "minLength": 6,
+          "maxLength": 240
+        },
+        "owner_role_zh": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 60
+        },
+        "expected_impact_base": {
+          "$ref": "#/$defs/DecimalString"
+        }
+      }
+    },
+    "RecallGateKpis": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "base_currency",
+        "traced_lot_count",
+        "total_produced_units",
+        "total_shipped_buyer_units",
+        "total_warehouse_hold_units",
+        "total_unaccounted_units",
+        "mandatory_filing_incident_count",
+        "total_reverse_logistics_cost_base",
+        "total_inventory_writeoff_base",
+        "total_disposal_remediation_base",
+        "total_recall_cost_base",
+        "recall_cost_closure_delta"
+      ],
+      "properties": {
+        "base_currency": {
+          "type": "string",
+          "enum": [
+            "USD",
+            "EUR",
+            "GBP",
+            "JPY"
+          ]
+        },
+        "traced_lot_count": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "total_produced_units": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "total_shipped_buyer_units": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "total_warehouse_hold_units": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "total_unaccounted_units": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "mandatory_filing_incident_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "total_reverse_logistics_cost_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "total_inventory_writeoff_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "total_disposal_remediation_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "total_recall_cost_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "recall_cost_closure_delta": {
+          "$ref": "#/$defs/DecimalString"
+        }
+      }
+    },
+    "LotRecallRow": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "lot_id",
+        "sku_code",
+        "channel_node",
+        "produced_units",
+        "shipped_to_buyer_units",
+        "warehouse_hold_units",
+        "unaccounted_units",
+        "unit_cogs_base",
+        "reverse_logistics_unit_base",
+        "disposal_unit_base",
+        "remediation_credit_unit_base",
+        "reverse_logistics_cost_base",
+        "inventory_writeoff_cost_base",
+        "disposal_and_remediation_cost_base",
+        "lot_total_recall_cost_base",
+        "lot_disposition_zh"
+      ],
+      "properties": {
+        "lot_id": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 48
+        },
+        "sku_code": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 64
+        },
+        "channel_node": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 64
+        },
+        "produced_units": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "shipped_to_buyer_units": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "warehouse_hold_units": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "unaccounted_units": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "unit_cogs_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "reverse_logistics_unit_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "disposal_unit_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "remediation_credit_unit_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "reverse_logistics_cost_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "inventory_writeoff_cost_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "disposal_and_remediation_cost_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "lot_total_recall_cost_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "lot_disposition_zh": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 40
+        }
+      }
+    },
+    "IncidentSeverityRow": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "incident_id",
+        "lot_id",
+        "regulatory_regime",
+        "reported_incidents",
+        "injury_or_thermal_flag",
+        "mandatory_report_threshold",
+        "mandatory_filing_triggered",
+        "severity_tier",
+        "filing_status_zh"
+      ],
+      "properties": {
+        "incident_id": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 48
+        },
+        "lot_id": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 48
+        },
+        "regulatory_regime": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 48
+        },
+        "reported_incidents": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "injury_or_thermal_flag": {
+          "type": "boolean"
+        },
+        "mandatory_report_threshold": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "mandatory_filing_triggered": {
+          "type": "boolean"
+        },
+        "severity_tier": {
+          "type": "string",
+          "enum": [
+            "CLASS_I_CRITICAL",
+            "CLASS_II_MANDATORY",
+            "CLASS_III_ADVISORY"
+          ]
+        },
+        "filing_status_zh": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 40
+        }
+      }
+    }
+  }
+}

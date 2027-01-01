@@ -1,0 +1,278 @@
+{
+  "schema_version": "sage.deliverable_view.v1",
+  "workflow_slug": "omnichannel-expansion-pnl-model",
+  "title_zh": "全渠道新平台扩张准入费率与盈利模型测算交付视图",
+  "title_en": "Omnichannel New-Marketplace Entry Take-Rate & Incremental P&L View",
+  "action_ceiling": "WR-L0",
+  "external_write_authorized": false,
+  "auto_create_matter_allowed": false,
+  "constitutional_notices": {
+    "matter_outcome_non_equivalence": true,
+    "non_equivalence_banner_zh": "本交付视图仅提供纯只读盈利测算与准入门禁底稿（不含外部开站签约、预算划拨或流程写入），所有费率与增量 EBITDA 均由确定性十进制算子生成。",
+    "deterministic_arithmetic_only": true,
+    "indeterminate_verdict_token": "INDETERMINATE_MISSING_INPUT"
+  },
+  "indeterminate_fallback": {
+    "when_verdict_pointer": "/verdict",
+    "banner_title_zh": "渠道单店盈利表或准入门禁表必填列缺失，已触发零扣费拒答保护",
+    "missing_fields_pointer": "/missing_fields",
+    "suppress_derived_numeric_blocks": true
+  },
+  "blocks": [
+    {
+      "block_id": "verdict_summary",
+      "block_type": "verdict_banner",
+      "title_zh": "新平台准入盈利与回本周期裁决",
+      "verdict_pointer": "/verdict",
+      "headline_pointer": "/headline_zh",
+      "status_tone_pointer": "/status_tone",
+      "severity_pointer": "/severity_grade"
+    },
+    {
+      "block_id": "expansion_pnl_kpis",
+      "block_type": "kpi_strip",
+      "title_zh": "全渠道扩张核心 GMV、增量 EBITDA 与回本投入指标",
+      "items": [
+        {
+          "kpi_id": "evaluated_channel_count",
+          "label_zh": "评估候选渠道数",
+          "value_pointer": "/deterministic_outputs/kpis/evaluated_channel_count",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "rank_new_channel_entry_payback_horizon",
+          "format_kind": "integer"
+        },
+        {
+          "kpi_id": "approved_entry_channel_count",
+          "label_zh": "达标可准入渠道数",
+          "value_pointer": "/deterministic_outputs/kpis/approved_entry_channel_count",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "rank_new_channel_entry_payback_horizon",
+          "format_kind": "integer"
+        },
+        {
+          "kpi_id": "total_projected_monthly_gmv_base",
+          "label_zh": "预估月度总 GMV",
+          "value_pointer": "/deterministic_outputs/kpis/total_projected_monthly_gmv_base",
+          "currency_pointer": "/deterministic_outputs/kpis/base_currency",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "model_marketplace_commission_fulfillment_take_rate",
+          "format_kind": "currency_decimal"
+        },
+        {
+          "kpi_id": "total_channel_cm_base",
+          "label_zh": "渠道贡献毛利总额",
+          "value_pointer": "/deterministic_outputs/kpis/total_channel_cm_base",
+          "currency_pointer": "/deterministic_outputs/kpis/base_currency",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "model_marketplace_commission_fulfillment_take_rate",
+          "format_kind": "currency_decimal"
+        },
+        {
+          "kpi_id": "total_cannibalization_drag_base",
+          "label_zh": "存量渠道蚕食拖累",
+          "value_pointer": "/deterministic_outputs/kpis/total_cannibalization_drag_base",
+          "currency_pointer": "/deterministic_outputs/kpis/base_currency",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "simulate_channel_cannibalization_and_incremental_ebitda",
+          "format_kind": "currency_decimal"
+        },
+        {
+          "kpi_id": "total_fixed_opex_base",
+          "label_zh": "月度固定运营费用",
+          "value_pointer": "/deterministic_outputs/kpis/total_fixed_opex_base",
+          "currency_pointer": "/deterministic_outputs/kpis/base_currency",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "simulate_channel_cannibalization_and_incremental_ebitda",
+          "format_kind": "currency_decimal"
+        },
+        {
+          "kpi_id": "total_incremental_ebitda_base",
+          "label_zh": "增量月度 EBITDA",
+          "value_pointer": "/deterministic_outputs/kpis/total_incremental_ebitda_base",
+          "currency_pointer": "/deterministic_outputs/kpis/base_currency",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "simulate_channel_cannibalization_and_incremental_ebitda",
+          "format_kind": "currency_decimal"
+        },
+        {
+          "kpi_id": "total_launch_capex_base",
+          "label_zh": "一次性开站 CapEx",
+          "value_pointer": "/deterministic_outputs/kpis/total_launch_capex_base",
+          "currency_pointer": "/deterministic_outputs/kpis/base_currency",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "rank_new_channel_entry_payback_horizon",
+          "format_kind": "currency_decimal"
+        },
+        {
+          "kpi_id": "expansion_pnl_closure_delta",
+          "label_zh": "盈利模型闭合尾差",
+          "value_pointer": "/deterministic_outputs/kpis/expansion_pnl_closure_delta",
+          "currency_pointer": "/deterministic_outputs/kpis/base_currency",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "gross_margin_breakeven_roas",
+          "format_kind": "currency_decimal"
+        }
+      ]
+    },
+    {
+      "block_id": "expansion_ebitda_waterfall",
+      "block_type": "chart_spec",
+      "title_zh": "渠道贡献毛利至增量月度 EBITDA 瀑布桥接",
+      "chart_type": "waterfall",
+      "series_pointer": "/deterministic_outputs/waterfall_steps",
+      "x_field_pointer": "/step_label_zh",
+      "y_field_pointer": "/amount_base",
+      "kind_field_pointer": "/step_kind",
+      "currency_pointer": "/deterministic_outputs/kpis/base_currency",
+      "provenance_kind": "deterministic_op",
+      "allow_gradients": false
+    },
+    {
+      "block_id": "expansion_diff_panel",
+      "block_type": "diff_panel",
+      "title_zh": "渠道毛利、增量 EBITDA 与开站投入对照",
+      "pairs_pointer": "/deterministic_outputs/expansion_diff_pairs",
+      "label_field_pointer": "/pair_label_zh",
+      "left_label_zh": "基准毛利/开站投入",
+      "left_value_pointer": "/left_amount",
+      "right_label_zh": "增量月度 EBITDA",
+      "right_value_pointer": "/right_amount",
+      "delta_value_pointer": "/delta_amount",
+      "provenance_kind": "deterministic_op"
+    },
+    {
+      "block_id": "channel_pnl_table",
+      "block_type": "data_table",
+      "title_zh": "各候选新平台费率、蚕食拖累与回本门禁明细",
+      "rows_pointer": "/deterministic_outputs/channel_pnl_rows",
+      "empty_text_zh": "本期无候选扩张渠道记录",
+      "columns": [
+        {
+          "col_key": "channel_code",
+          "header_zh": "候选平台",
+          "cell_pointer": "/channel_code",
+          "align": "left",
+          "value_kind": "text",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "market_code",
+          "header_zh": "目标市场",
+          "cell_pointer": "/market_code",
+          "align": "center",
+          "value_kind": "badge",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "projected_monthly_gmv_base",
+          "header_zh": "月度预估 GMV",
+          "cell_pointer": "/projected_monthly_gmv_base",
+          "align": "right",
+          "value_kind": "currency_decimal",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "take_rate_pct",
+          "header_zh": "综合平台费率",
+          "cell_pointer": "/take_rate_pct",
+          "align": "right",
+          "value_kind": "percent_decimal",
+          "provenance_kind": "deterministic_op"
+        },
+        {
+          "col_key": "channel_contribution_margin_base",
+          "header_zh": "渠道贡献毛利",
+          "cell_pointer": "/channel_contribution_margin_base",
+          "align": "right",
+          "value_kind": "currency_decimal",
+          "provenance_kind": "deterministic_op"
+        },
+        {
+          "col_key": "cannibalization_margin_drag_base",
+          "header_zh": "存量蚕食拖累",
+          "cell_pointer": "/cannibalization_margin_drag_base",
+          "align": "right",
+          "value_kind": "currency_decimal",
+          "provenance_kind": "deterministic_op"
+        },
+        {
+          "col_key": "incremental_monthly_ebitda_base",
+          "header_zh": "增量月度 EBITDA",
+          "cell_pointer": "/incremental_monthly_ebitda_base",
+          "align": "right",
+          "value_kind": "currency_decimal",
+          "provenance_kind": "deterministic_op"
+        },
+        {
+          "col_key": "payback_months",
+          "header_zh": "回本周期(月)",
+          "cell_pointer": "/payback_months",
+          "align": "right",
+          "value_kind": "text",
+          "provenance_kind": "deterministic_op"
+        },
+        {
+          "col_key": "entry_decision_zh",
+          "header_zh": "准入门禁结论",
+          "cell_pointer": "/entry_decision_zh",
+          "align": "center",
+          "value_kind": "badge",
+          "provenance_kind": "rule_tag"
+        }
+      ]
+    },
+    {
+      "block_id": "advisory_actions",
+      "block_type": "action_board",
+      "title_zh": "纯只读渠道扩张与风控复核建议",
+      "actions_pointer": "/deterministic_outputs/action_items",
+      "priority_field_pointer": "/priority",
+      "summary_field_pointer": "/summary_zh",
+      "owner_role_field_pointer": "/owner_role_zh",
+      "impact_field_pointer": "/expected_impact_base",
+      "action_mode": "read_only_advisory",
+      "external_write_buttons_allowed": false
+    },
+    {
+      "block_id": "evidence_passport_card",
+      "block_type": "evidence_passport",
+      "title_zh": "全渠道扩张盈利测算证据护照",
+      "dismissible": false,
+      "sample_size_pointer": "/evidence_passport/sample_size_summary",
+      "period_window_pointer": "/evidence_passport/period_window",
+      "methodology_pointer": "/evidence_passport/methodology_zh",
+      "data_completeness_pointer": "/evidence_passport/data_completeness_zh",
+      "abstention_boundaries_pointer": "/evidence_passport/abstention_boundaries_zh",
+      "content_digest_pointer": "/evidence_passport/input_snapshot_sha256",
+      "non_equivalence_statement_zh": "本工作流产出为离线纯只读新平台盈利测算与准入门禁底稿，不自动触发平台开店签约、预算拨付或任何外部系统写入。"
+    },
+    {
+      "block_id": "deliverable_downloads",
+      "block_type": "file_downloads",
+      "title_zh": "全渠道扩张盈利底稿下载",
+      "artifacts": [
+        {
+          "artifact_id": "expansion_workbook",
+          "label_zh": "全渠道扩张费率与盈利测算底稿",
+          "deliverable_kind": "workbook",
+          "format": "xlsx",
+          "filename_pointer": "/download_files/workbook_filename"
+        },
+        {
+          "artifact_id": "expansion_report",
+          "label_zh": "全渠道新平台准入门禁评估报告",
+          "deliverable_kind": "report",
+          "format": "md",
+          "filename_pointer": "/download_files/report_filename"
+        },
+        {
+          "artifact_id": "expansion_result_json",
+          "label_zh": "结构化全渠道盈利测算结果数据",
+          "deliverable_kind": "result_json",
+          "format": "json",
+          "filename_pointer": "/download_files/result_json_filename"
+        }
+      ]
+    }
+  ]
+}

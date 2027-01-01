@@ -1,0 +1,64 @@
+{
+  "schema_version": "workflow_pack.v1",
+  "slug": "product-safety-batch-recall-gate",
+  "pinned_version": "1.0.0",
+  "capability_standard_version": "1.0.0",
+  "asset_kind": "workflow",
+  "engine_interface_version": "mcp-v1",
+  "sanbao_bucket": "工作流",
+  "permission_tier": "read_only",
+  "automation_slot": false,
+  "billing_mode": "per_run_credits",
+  "unit_price_credits": 100,
+  "price_placeholder": false,
+  "name_zh": "跨境商品安全合规、问题批次追溯与召回测算",
+  "name_en": "Cross-Border Product Safety Compliance, Lot Traceability & Recall Cost Gate",
+  "summary_zh": "纯只读安全合规评估与召回成本测算（不含外部审批提交与状态写入）：追溯跨渠道问题生产批次库存流向与待核对件数，判定 CPSC、EU GPSR 与 UKCA 强制通报等级，并核算逆向物流、库存核销及销毁补偿总成本。",
+  "summary_en": "Read-only product safety compliance assessment and recall cost estimation without external approval submission or status writes: traces affected lot units across channels, classifies CPSC/EU GPSR/UKCA mandatory filing tiers, and quantifies reverse logistics, inventory write-off, and remediation costs.",
+  "biz_domain_id": 7,
+  "problem_family": "跨境商品安全合规、问题批次追溯与召回测算",
+  "channels": [
+    "Amazon US",
+    "Amazon EU",
+    "Amazon UK",
+    "Shopify DTC",
+    "Walmart Marketplace"
+  ],
+  "markets": [
+    "US",
+    "DE",
+    "GB",
+    "*"
+  ],
+  "delivery": {
+    "delivery_mode": "remote_managed_run",
+    "signature_alg": "none_remote_ref",
+    "requires_host_restart": false,
+    "seat_id": "AGT-044",
+    "reviewer_seat_id": "AGT-027",
+    "duty_slot_ids": [],
+    "required_calculators": [
+      "listing_compliance_threshold"
+    ],
+    "knowledge_evidence_tier": "official_platform_policy",
+    "half_life_days": 90
+  },
+  "_internal_trace_meta": {
+    "store_id": "ST-927",
+    "ssl_id": "SSL-927",
+    "wp_id": "WP-ST-927",
+    "soul_capability_ids": [
+      "D02-07",
+      "D07-05",
+      "D09-07"
+    ],
+    "batch": "wf_batch5_risk_omni",
+    "source_l2_name": "商品安全事件与召回工作流"
+  },
+  "file_sha256": {
+    "workflow_ir.json": "df3aa56f154e92f3adadb07e40aba1e5dac88a6e02562c09df49381454d841e2",
+    "input.schema.json": "7d9345a8d8738b20b65d36c813a4c3a3b7cb86a31964f7c84bc079d4a95ac4d0",
+    "output.schema.json": "6a7308c0112054fd114d70e8586db40a5165ebf11dab8f43c53a605163ead162",
+    "view_template.json": "98ec8398d60b8eac1b6b04683ec91dcd95eefad7f8ecc570ea8bc77abdf5784e"
+  }
+}

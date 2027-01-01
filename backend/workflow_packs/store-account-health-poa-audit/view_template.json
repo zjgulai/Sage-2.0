@@ -1,0 +1,376 @@
+{
+  "schema_version": "sage.deliverable_view.v1",
+  "workflow_slug": "store-account-health-poa-audit",
+  "title_zh": "跨境店铺账号健康度评分与违规申诉证据核验交付视图",
+  "title_en": "Store Account Health Scoring & Policy Violation POA Evidence Audit View",
+  "action_ceiling": "WR-L0",
+  "external_write_authorized": false,
+  "auto_create_matter_allowed": false,
+  "constitutional_notices": {
+    "matter_outcome_non_equivalence": true,
+    "non_equivalence_banner_zh": "本交付视图仅提供基于确定性十进制算子的纯只读风险评分与申诉证据核验（不含平台侧写操作），不自动提交平台申诉单、不触碰店铺后台状态亦不执行任何外部变更。",
+    "deterministic_arithmetic_only": true,
+    "indeterminate_verdict_token": "INDETERMINATE_MISSING_INPUT"
+  },
+  "indeterminate_fallback": {
+    "when_verdict_pointer": "/verdict",
+    "banner_title_zh": "店铺绩效指标表或违规申诉证据表必填列缺失，已触发零扣费拒答保护",
+    "missing_fields_pointer": "/missing_fields",
+    "suppress_derived_numeric_blocks": true
+  },
+  "blocks": [
+    {
+      "block_id": "verdict_summary",
+      "block_type": "verdict_banner",
+      "title_zh": "账号健康度停用风险与申诉证据核验裁决",
+      "verdict_pointer": "/verdict",
+      "headline_pointer": "/headline_zh",
+      "status_tone_pointer": "/status_tone",
+      "severity_pointer": "/severity_grade"
+    },
+    {
+      "block_id": "account_health_kpis",
+      "block_type": "kpi_strip",
+      "title_zh": "核心店铺健康指标、违规扣分与申诉证据完备率",
+      "items": [
+        {
+          "kpi_id": "evaluated_store_count",
+          "label_zh": "评估店铺数",
+          "value_pointer": "/deterministic_outputs/kpis/evaluated_store_count",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "compute_odr_lsr_vtr_account_health_buffer",
+          "format_kind": "integer"
+        },
+        {
+          "kpi_id": "deactivation_risk_store_count",
+          "label_zh": "停用风险店铺数",
+          "value_pointer": "/deterministic_outputs/kpis/deactivation_risk_store_count",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "score_policy_violation_deactivation_risk",
+          "format_kind": "integer"
+        },
+        {
+          "kpi_id": "total_orders_evaluated",
+          "label_zh": "核验总订单数",
+          "value_pointer": "/deterministic_outputs/kpis/total_orders_evaluated",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "compute_odr_lsr_vtr_account_health_buffer",
+          "format_kind": "integer"
+        },
+        {
+          "kpi_id": "blended_odr_pct",
+          "label_zh": "加权订单缺陷率",
+          "value_pointer": "/deterministic_outputs/kpis/blended_odr_pct",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "compute_odr_lsr_vtr_account_health_buffer",
+          "format_kind": "percent_decimal"
+        },
+        {
+          "kpi_id": "blended_lsr_pct",
+          "label_zh": "加权迟发率",
+          "value_pointer": "/deterministic_outputs/kpis/blended_lsr_pct",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "compute_odr_lsr_vtr_account_health_buffer",
+          "format_kind": "percent_decimal"
+        },
+        {
+          "kpi_id": "blended_vtr_pct",
+          "label_zh": "加权有效追踪率",
+          "value_pointer": "/deterministic_outputs/kpis/blended_vtr_pct",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "compute_odr_lsr_vtr_account_health_buffer",
+          "format_kind": "percent_decimal"
+        },
+        {
+          "kpi_id": "total_violation_points",
+          "label_zh": "累计违规严重分值",
+          "value_pointer": "/deterministic_outputs/kpis/total_violation_points",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "score_policy_violation_deactivation_risk",
+          "format_kind": "integer"
+        },
+        {
+          "kpi_id": "total_at_risk_funds_base",
+          "label_zh": "潜在受限资金敞口",
+          "value_pointer": "/deterministic_outputs/kpis/total_at_risk_funds_base",
+          "currency_pointer": "/deterministic_outputs/kpis/base_currency",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "score_policy_violation_deactivation_risk",
+          "format_kind": "currency_decimal"
+        },
+        {
+          "kpi_id": "poa_ready_count",
+          "label_zh": "证据齐备违规单数",
+          "value_pointer": "/deterministic_outputs/kpis/poa_ready_count",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "verify_poa_evidence_completeness_checklist",
+          "format_kind": "integer"
+        },
+        {
+          "kpi_id": "poa_incomplete_count",
+          "label_zh": "待补证据违规单数",
+          "value_pointer": "/deterministic_outputs/kpis/poa_incomplete_count",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "verify_poa_evidence_completeness_checklist",
+          "format_kind": "integer"
+        },
+        {
+          "kpi_id": "overall_poa_completeness_pct",
+          "label_zh": "整体申诉证据完备率",
+          "value_pointer": "/deterministic_outputs/kpis/overall_poa_completeness_pct",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "verify_poa_evidence_completeness_checklist",
+          "format_kind": "percent_decimal"
+        },
+        {
+          "kpi_id": "account_health_closure_delta",
+          "label_zh": "健康度核验闭合尾差",
+          "value_pointer": "/deterministic_outputs/kpis/account_health_closure_delta",
+          "currency_pointer": "/deterministic_outputs/kpis/base_currency",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "listing_compliance_threshold",
+          "format_kind": "currency_decimal"
+        }
+      ]
+    },
+    {
+      "block_id": "store_odr_bar_chart",
+      "block_type": "chart_spec",
+      "title_zh": "各跨境店铺订单缺陷率对比（%）",
+      "chart_type": "bar",
+      "series_pointer": "/deterministic_outputs/account_health_rows",
+      "x_field_pointer": "/store_code",
+      "y_field_pointer": "/odr_pct",
+      "provenance_kind": "deterministic_op",
+      "allow_gradients": false
+    },
+    {
+      "block_id": "health_threshold_diff_panel",
+      "block_type": "diff_panel",
+      "title_zh": "加权健康表现与平台红线阈值对照",
+      "pairs_pointer": "/deterministic_outputs/health_diff_pairs",
+      "label_field_pointer": "/pair_label_zh",
+      "left_label_zh": "实测加权值",
+      "left_value_pointer": "/left_amount",
+      "right_label_zh": "平台红线/目标",
+      "right_value_pointer": "/right_amount",
+      "delta_value_pointer": "/delta_amount",
+      "provenance_kind": "deterministic_op"
+    },
+    {
+      "block_id": "account_health_table",
+      "block_type": "data_table",
+      "title_zh": "跨境店铺 ODR / LSR / VTR 与 AHR 安全缓冲核验明细",
+      "rows_pointer": "/deterministic_outputs/account_health_rows",
+      "empty_text_zh": "本期无店铺健康度记录",
+      "columns": [
+        {
+          "col_key": "store_code",
+          "header_zh": "店铺编码",
+          "cell_pointer": "/store_code",
+          "align": "left",
+          "value_kind": "text",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "marketplace",
+          "header_zh": "销售站点",
+          "cell_pointer": "/marketplace",
+          "align": "center",
+          "value_kind": "badge",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "total_orders",
+          "header_zh": "订单量",
+          "cell_pointer": "/total_orders",
+          "align": "right",
+          "value_kind": "integer",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "odr_pct",
+          "header_zh": "ODR(%)",
+          "cell_pointer": "/odr_pct",
+          "align": "right",
+          "value_kind": "percent_decimal",
+          "provenance_kind": "deterministic_op"
+        },
+        {
+          "col_key": "odr_buffer_pct",
+          "header_zh": "ODR缓冲(%)",
+          "cell_pointer": "/odr_buffer_pct",
+          "align": "right",
+          "value_kind": "percent_decimal",
+          "provenance_kind": "deterministic_op"
+        },
+        {
+          "col_key": "lsr_pct",
+          "header_zh": "LSR(%)",
+          "cell_pointer": "/lsr_pct",
+          "align": "right",
+          "value_kind": "percent_decimal",
+          "provenance_kind": "deterministic_op"
+        },
+        {
+          "col_key": "vtr_pct",
+          "header_zh": "VTR(%)",
+          "cell_pointer": "/vtr_pct",
+          "align": "right",
+          "value_kind": "percent_decimal",
+          "provenance_kind": "deterministic_op"
+        },
+        {
+          "col_key": "ahr_buffer_points",
+          "header_zh": "AHR缓冲分",
+          "cell_pointer": "/ahr_buffer_points",
+          "align": "right",
+          "value_kind": "integer",
+          "provenance_kind": "deterministic_op"
+        },
+        {
+          "col_key": "health_tier_zh",
+          "header_zh": "风险判定",
+          "cell_pointer": "/health_tier_zh",
+          "align": "center",
+          "value_kind": "badge",
+          "provenance_kind": "rule_tag"
+        }
+      ]
+    },
+    {
+      "block_id": "violation_poa_table",
+      "block_type": "data_table",
+      "title_zh": "政策违规扣分与申诉证据包（POA）完备度核查明细",
+      "rows_pointer": "/deterministic_outputs/violation_poa_rows",
+      "empty_text_zh": "本期无政策违规申诉记录",
+      "columns": [
+        {
+          "col_key": "violation_id",
+          "header_zh": "违规编号",
+          "cell_pointer": "/violation_id",
+          "align": "left",
+          "value_kind": "text",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "store_code",
+          "header_zh": "店铺编码",
+          "cell_pointer": "/store_code",
+          "align": "left",
+          "value_kind": "text",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "policy_category",
+          "header_zh": "违规类别",
+          "cell_pointer": "/policy_category",
+          "align": "left",
+          "value_kind": "text",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "severity_points",
+          "header_zh": "严重分值",
+          "cell_pointer": "/severity_points",
+          "align": "right",
+          "value_kind": "integer",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "at_risk_funds_base",
+          "header_zh": "风险资金敞口",
+          "cell_pointer": "/at_risk_funds_base",
+          "align": "right",
+          "value_kind": "currency_decimal",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "verified_evidence_items",
+          "header_zh": "已核证据数",
+          "cell_pointer": "/verified_evidence_items",
+          "align": "right",
+          "value_kind": "integer",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "required_evidence_items",
+          "header_zh": "必备证据数",
+          "cell_pointer": "/required_evidence_items",
+          "align": "right",
+          "value_kind": "integer",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "poa_completeness_pct",
+          "header_zh": "证据完备率(%)",
+          "cell_pointer": "/poa_completeness_pct",
+          "align": "right",
+          "value_kind": "percent_decimal",
+          "provenance_kind": "deterministic_op"
+        },
+        {
+          "col_key": "poa_status_zh",
+          "header_zh": "备证状态",
+          "cell_pointer": "/poa_status_zh",
+          "align": "center",
+          "value_kind": "badge",
+          "provenance_kind": "rule_tag"
+        }
+      ]
+    },
+    {
+      "block_id": "advisory_actions",
+      "block_type": "action_board",
+      "title_zh": "纯只读风险评分与申诉证据补齐建议",
+      "actions_pointer": "/deterministic_outputs/action_items",
+      "priority_field_pointer": "/priority",
+      "summary_field_pointer": "/summary_zh",
+      "owner_role_field_pointer": "/owner_role_zh",
+      "impact_field_pointer": "/expected_impact_base",
+      "action_mode": "read_only_advisory",
+      "external_write_buttons_allowed": false
+    },
+    {
+      "block_id": "evidence_passport_card",
+      "block_type": "evidence_passport",
+      "title_zh": "店铺健康度与申诉证据审计护照",
+      "dismissible": false,
+      "sample_size_pointer": "/evidence_passport/sample_size_summary",
+      "period_window_pointer": "/evidence_passport/period_window",
+      "methodology_pointer": "/evidence_passport/methodology_zh",
+      "data_completeness_pointer": "/evidence_passport/data_completeness_zh",
+      "abstention_boundaries_pointer": "/evidence_passport/abstention_boundaries_zh",
+      "content_digest_pointer": "/evidence_passport/input_snapshot_sha256",
+      "non_equivalence_statement_zh": "本工作流产出为离线纯只读风险评分与申诉证据核验底稿（不含平台侧写操作），不直接提交平台申诉、不修改店铺权限亦不触发外部资金处理。"
+    },
+    {
+      "block_id": "deliverable_downloads",
+      "block_type": "file_downloads",
+      "title_zh": "健康度核验与申诉证据底稿下载",
+      "artifacts": [
+        {
+          "artifact_id": "health_poa_workbook",
+          "label_zh": "店铺健康度与申诉证据核验底稿",
+          "deliverable_kind": "workbook",
+          "format": "xlsx",
+          "filename_pointer": "/download_files/workbook_filename"
+        },
+        {
+          "artifact_id": "health_poa_report",
+          "label_zh": "账号健康风险评分与申诉清单报告",
+          "deliverable_kind": "report",
+          "format": "md",
+          "filename_pointer": "/download_files/report_filename"
+        },
+        {
+          "artifact_id": "health_poa_result_json",
+          "label_zh": "结构化健康度核验结果数据",
+          "deliverable_kind": "result_json",
+          "format": "json",
+          "filename_pointer": "/download_files/result_json_filename"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,367 @@
+{
+  "schema_version": "sage.deliverable_view.v1",
+  "workflow_slug": "integrated-campaign-budget-iroas",
+  "title_zh": "全渠道品牌传播预算分配与内容增量 ROI 复盘交付视图",
+  "title_en": "Integrated Brand Campaign Budget Mix, Halo Lift & Claim Audit View",
+  "action_ceiling": "WR-L0",
+  "external_write_authorized": false,
+  "auto_create_matter_allowed": false,
+  "constitutional_notices": {
+    "matter_outcome_non_equivalence": true,
+    "non_equivalence_banner_zh": "本交付视图严格限定为只读全渠道品牌传播预算分配、光环增量 ROI 复盘与口径核验底稿，不自动修改媒体预算、不发布素材亦不发起外部审批。",
+    "deterministic_arithmetic_only": true,
+    "indeterminate_verdict_token": "INDETERMINATE_MISSING_INPUT"
+  },
+  "indeterminate_fallback": {
+    "when_verdict_pointer": "/verdict",
+    "banner_title_zh": "渠道预算增量表或传播口径核验表必填列缺失，已触发零扣费拒答保护",
+    "missing_fields_pointer": "/missing_fields",
+    "suppress_derived_numeric_blocks": true
+  },
+  "blocks": [
+    {
+      "block_id": "verdict_summary",
+      "block_type": "verdict_banner",
+      "title_zh": "全渠道整合传播净增量盈利与口径一致性裁决",
+      "verdict_pointer": "/verdict",
+      "headline_pointer": "/headline_zh",
+      "status_tone_pointer": "/status_tone",
+      "severity_pointer": "/severity_grade"
+    },
+    {
+      "block_id": "campaign_iroas_kpis",
+      "block_type": "kpi_strip",
+      "title_zh": "传播总预算、光环拉动 GMV、净增量利润与口径通过率指标",
+      "items": [
+        {
+          "kpi_id": "channel_count",
+          "label_zh": "参与复盘渠道数",
+          "value_pointer": "/deterministic_outputs/kpis/channel_count",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "allocate_brand_and_content_channel_budget_mix",
+          "format_kind": "integer"
+        },
+        {
+          "kpi_id": "total_allocated_budget_base",
+          "label_zh": "全渠道传播总预算",
+          "value_pointer": "/deterministic_outputs/kpis/total_allocated_budget_base",
+          "currency_pointer": "/deterministic_outputs/kpis/base_currency",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "allocate_brand_and_content_channel_budget_mix",
+          "format_kind": "currency_decimal"
+        },
+        {
+          "kpi_id": "total_direct_gmv_base",
+          "label_zh": "直接增量 GMV",
+          "value_pointer": "/deterministic_outputs/kpis/total_direct_gmv_base",
+          "currency_pointer": "/deterministic_outputs/kpis/base_currency",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "decompose_halo_lift_and_incremental_contribution",
+          "format_kind": "currency_decimal"
+        },
+        {
+          "kpi_id": "total_halo_lift_gmv_base",
+          "label_zh": "光环拉动 GMV",
+          "value_pointer": "/deterministic_outputs/kpis/total_halo_lift_gmv_base",
+          "currency_pointer": "/deterministic_outputs/kpis/base_currency",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "decompose_halo_lift_and_incremental_contribution",
+          "format_kind": "currency_decimal"
+        },
+        {
+          "kpi_id": "total_incremental_gmv_base",
+          "label_zh": "全渠道总增量 GMV",
+          "value_pointer": "/deterministic_outputs/kpis/total_incremental_gmv_base",
+          "currency_pointer": "/deterministic_outputs/kpis/base_currency",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "decompose_halo_lift_and_incremental_contribution",
+          "format_kind": "currency_decimal"
+        },
+        {
+          "kpi_id": "total_incremental_contribution_base",
+          "label_zh": "增量毛利贡献总额",
+          "value_pointer": "/deterministic_outputs/kpis/total_incremental_contribution_base",
+          "currency_pointer": "/deterministic_outputs/kpis/base_currency",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "gross_margin_breakeven_roas",
+          "format_kind": "currency_decimal"
+        },
+        {
+          "kpi_id": "total_net_campaign_profit_base",
+          "label_zh": "整合传播净增量利润",
+          "value_pointer": "/deterministic_outputs/kpis/total_net_campaign_profit_base",
+          "currency_pointer": "/deterministic_outputs/kpis/base_currency",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "decompose_halo_lift_and_incremental_contribution",
+          "format_kind": "currency_decimal"
+        },
+        {
+          "kpi_id": "blended_campaign_iroas",
+          "label_zh": "混合整合传播 iROAS",
+          "value_pointer": "/deterministic_outputs/kpis/blended_campaign_iroas",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "gross_margin_breakeven_roas",
+          "format_kind": "ratio_decimal"
+        },
+        {
+          "kpi_id": "audited_claim_count",
+          "label_zh": "核验传播素材数",
+          "value_pointer": "/deterministic_outputs/kpis/audited_claim_count",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "verify_cross_channel_messaging_claim_consistency",
+          "format_kind": "integer"
+        },
+        {
+          "kpi_id": "claim_consistency_pass_count",
+          "label_zh": "口径合规素材数",
+          "value_pointer": "/deterministic_outputs/kpis/claim_consistency_pass_count",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "verify_cross_channel_messaging_claim_consistency",
+          "format_kind": "integer"
+        },
+        {
+          "kpi_id": "claim_consistency_pass_rate_pct",
+          "label_zh": "跨渠道口径通过率",
+          "value_pointer": "/deterministic_outputs/kpis/claim_consistency_pass_rate_pct",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "verify_cross_channel_messaging_claim_consistency",
+          "format_kind": "percent_decimal"
+        },
+        {
+          "kpi_id": "campaign_halo_closure_delta",
+          "label_zh": "传播复盘闭合尾差",
+          "value_pointer": "/deterministic_outputs/kpis/campaign_halo_closure_delta",
+          "currency_pointer": "/deterministic_outputs/kpis/base_currency",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "decompose_halo_lift_and_incremental_contribution",
+          "format_kind": "currency_decimal"
+        }
+      ]
+    },
+    {
+      "block_id": "campaign_profit_waterfall_chart",
+      "block_type": "chart_spec",
+      "title_zh": "全渠道增量毛利贡献至净增量利润瀑布",
+      "chart_type": "waterfall",
+      "series_pointer": "/deterministic_outputs/waterfall_steps",
+      "x_field_pointer": "/step_label_zh",
+      "y_field_pointer": "/amount_base",
+      "kind_field_pointer": "/step_kind",
+      "currency_pointer": "/deterministic_outputs/kpis/base_currency",
+      "provenance_kind": "deterministic_op",
+      "allow_gradients": false
+    },
+    {
+      "block_id": "campaign_diff_panel",
+      "block_type": "diff_panel",
+      "title_zh": "直接增量 vs 光环拉动及增量毛利 vs 传播预算对照",
+      "pairs_pointer": "/deterministic_outputs/campaign_diff_pairs",
+      "label_field_pointer": "/pair_label_zh",
+      "left_label_zh": "直接/增量毛利口径",
+      "left_value_pointer": "/left_amount",
+      "right_label_zh": "光环/预算投入口径",
+      "right_value_pointer": "/right_amount",
+      "delta_value_pointer": "/delta_amount",
+      "provenance_kind": "deterministic_op"
+    },
+    {
+      "block_id": "campaign_channel_table_view",
+      "block_type": "data_table",
+      "title_zh": "全渠道传播预算占比与光环增量 ROI 复盘明细",
+      "rows_pointer": "/deterministic_outputs/campaign_channel_rows",
+      "empty_text_zh": "本期无渠道预算复盘记录",
+      "columns": [
+        {
+          "col_key": "channel_id",
+          "header_zh": "传播渠道",
+          "cell_pointer": "/channel_id",
+          "align": "left",
+          "value_kind": "text",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "campaign_wave",
+          "header_zh": "营销波次",
+          "cell_pointer": "/campaign_wave",
+          "align": "center",
+          "value_kind": "badge",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "allocated_budget_base",
+          "header_zh": "分配预算",
+          "cell_pointer": "/allocated_budget_base",
+          "align": "right",
+          "value_kind": "currency_decimal",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "budget_share_pct",
+          "header_zh": "预算占比",
+          "cell_pointer": "/budget_share_pct",
+          "align": "right",
+          "value_kind": "percent_decimal",
+          "provenance_kind": "deterministic_op"
+        },
+        {
+          "col_key": "total_incremental_gmv_base",
+          "header_zh": "总增量 GMV",
+          "cell_pointer": "/total_incremental_gmv_base",
+          "align": "right",
+          "value_kind": "currency_decimal",
+          "provenance_kind": "deterministic_op"
+        },
+        {
+          "col_key": "incremental_contribution_base",
+          "header_zh": "增量毛利贡献",
+          "cell_pointer": "/incremental_contribution_base",
+          "align": "right",
+          "value_kind": "currency_decimal",
+          "provenance_kind": "deterministic_op"
+        },
+        {
+          "col_key": "net_campaign_profit_base",
+          "header_zh": "渠道净增量利润",
+          "cell_pointer": "/net_campaign_profit_base",
+          "align": "right",
+          "value_kind": "currency_decimal",
+          "provenance_kind": "deterministic_op"
+        },
+        {
+          "col_key": "channel_iroas",
+          "header_zh": "渠道 iROAS",
+          "cell_pointer": "/channel_iroas",
+          "align": "right",
+          "value_kind": "text",
+          "provenance_kind": "deterministic_op"
+        },
+        {
+          "col_key": "channel_profit_roi",
+          "header_zh": "渠道毛利 ROI",
+          "cell_pointer": "/channel_profit_roi",
+          "align": "right",
+          "value_kind": "text",
+          "provenance_kind": "deterministic_op"
+        },
+        {
+          "col_key": "efficiency_tag_zh",
+          "header_zh": "效益分层",
+          "cell_pointer": "/efficiency_tag_zh",
+          "align": "center",
+          "value_kind": "badge",
+          "provenance_kind": "rule_tag"
+        }
+      ]
+    },
+    {
+      "block_id": "claim_audit_table_view",
+      "block_type": "data_table",
+      "title_zh": "跨渠道核心卖点口径与实证附件一致性核验表",
+      "rows_pointer": "/deterministic_outputs/claim_audit_rows",
+      "empty_text_zh": "本期无素材口径核验记录",
+      "columns": [
+        {
+          "col_key": "asset_id",
+          "header_zh": "素材编号",
+          "cell_pointer": "/asset_id",
+          "align": "left",
+          "value_kind": "text",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "channel_id",
+          "header_zh": "传播渠道",
+          "cell_pointer": "/channel_id",
+          "align": "left",
+          "value_kind": "text",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "market_code",
+          "header_zh": "投放市场",
+          "cell_pointer": "/market_code",
+          "align": "center",
+          "value_kind": "badge",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "alignment_label_zh",
+          "header_zh": "核心卖点一致",
+          "cell_pointer": "/alignment_label_zh",
+          "align": "center",
+          "value_kind": "badge",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "substantiation_label_zh",
+          "header_zh": "实证附件完备",
+          "cell_pointer": "/substantiation_label_zh",
+          "align": "center",
+          "value_kind": "badge",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "audit_status_zh",
+          "header_zh": "门禁结论",
+          "cell_pointer": "/audit_status_zh",
+          "align": "center",
+          "value_kind": "badge",
+          "provenance_kind": "rule_tag"
+        }
+      ]
+    },
+    {
+      "block_id": "advisory_actions",
+      "block_type": "action_board",
+      "title_zh": "只读传播预算再分配与口径补证建议",
+      "actions_pointer": "/deterministic_outputs/action_items",
+      "priority_field_pointer": "/priority",
+      "summary_field_pointer": "/summary_zh",
+      "owner_role_field_pointer": "/owner_role_zh",
+      "impact_field_pointer": "/expected_impact_base",
+      "action_mode": "read_only_advisory",
+      "external_write_buttons_allowed": false
+    },
+    {
+      "block_id": "evidence_passport_card",
+      "block_type": "evidence_passport",
+      "title_zh": "全渠道品牌传播复盘与口径审计证据护照",
+      "dismissible": false,
+      "sample_size_pointer": "/evidence_passport/sample_size_summary",
+      "period_window_pointer": "/evidence_passport/period_window",
+      "methodology_pointer": "/evidence_passport/methodology_zh",
+      "data_completeness_pointer": "/evidence_passport/data_completeness_zh",
+      "abstention_boundaries_pointer": "/evidence_passport/abstention_boundaries_zh",
+      "content_digest_pointer": "/evidence_passport/input_snapshot_sha256",
+      "non_equivalence_statement_zh": "本工作流产出为离线只读全渠道品牌传播预算复盘与卖点口径核验报告，不直接调整外部投放预算、不下发媒体采购单亦不发布对外传播稿件。"
+    },
+    {
+      "block_id": "deliverable_downloads",
+      "block_type": "file_downloads",
+      "title_zh": "全渠道传播预算与口径审计底稿下载",
+      "artifacts": [
+        {
+          "artifact_id": "campaign_iroas_workbook",
+          "label_zh": "全渠道预算分配与光环增量底稿",
+          "deliverable_kind": "workbook",
+          "format": "xlsx",
+          "filename_pointer": "/download_files/workbook_filename"
+        },
+        {
+          "artifact_id": "campaign_iroas_report",
+          "label_zh": "整合营销传播 ROI 与口径一致性复盘报告",
+          "deliverable_kind": "report",
+          "format": "md",
+          "filename_pointer": "/download_files/report_filename"
+        },
+        {
+          "artifact_id": "campaign_iroas_result_json",
+          "label_zh": "结构化传播增量复盘结果数据",
+          "deliverable_kind": "result_json",
+          "format": "json",
+          "filename_pointer": "/download_files/result_json_filename"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,441 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://sage.store/schemas/workflows/omnichannel-expansion-pnl-model.output.v1.schema.json",
+  "title": "Omnichannel New-Marketplace Entry Take-Rate & Incremental P&L Output",
+  "description": "Deterministic omnichannel expansion P&L waterfall, cannibalization drag, incremental EBITDA, payback horizon gating, and zero-residual closure.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "verdict",
+    "headline_zh",
+    "status_tone",
+    "severity_grade",
+    "missing_fields",
+    "settlement_accounting",
+    "deterministic_outputs",
+    "evidence_passport",
+    "download_files"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "omnichannel_expansion_pnl_model.output.v1"
+    },
+    "verdict": {
+      "type": "string",
+      "enum": [
+        "EXPANSION_GO_SELECTIVE",
+        "EXPANSION_MIXED_GATED",
+        "EXPANSION_HOLD_NEGATIVE_EBITDA",
+        "INDETERMINATE_MISSING_INPUT"
+      ]
+    },
+    "headline_zh": {
+      "type": "string",
+      "minLength": 4,
+      "maxLength": 240
+    },
+    "status_tone": {
+      "type": "string",
+      "enum": [
+        "positive",
+        "warning",
+        "neutral"
+      ]
+    },
+    "severity_grade": {
+      "type": "string",
+      "enum": [
+        "NONE",
+        "MINOR",
+        "MODERATE",
+        "MAJOR",
+        "ABSTAINED"
+      ]
+    },
+    "missing_fields": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 120
+      },
+      "uniqueItems": true
+    },
+    "settlement_accounting": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "run_stop_state",
+        "quota_settlement_state",
+        "billable"
+      ],
+      "properties": {
+        "run_stop_state": {
+          "type": "string",
+          "enum": [
+            "completed",
+            "completed_abstained",
+            "unknown_timeout",
+            "failed"
+          ]
+        },
+        "quota_settlement_state": {
+          "type": "string",
+          "enum": [
+            "captured",
+            "released_zero_credit",
+            "released_low_sample_zero_credit",
+            "held_pending_reconcile"
+          ]
+        },
+        "billable": {
+          "type": "boolean"
+        }
+      }
+    },
+    "deterministic_outputs": {
+      "anyOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kpis",
+            "waterfall_steps",
+            "expansion_diff_pairs",
+            "channel_pnl_rows",
+            "action_items"
+          ],
+          "properties": {
+            "kpis": {
+              "$ref": "#/$defs/ExpansionPnlKpis"
+            },
+            "waterfall_steps": {
+              "type": "array",
+              "minItems": 2,
+              "items": {
+                "$ref": "#/$defs/WaterfallStep"
+              }
+            },
+            "expansion_diff_pairs": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "$ref": "#/$defs/DiffPair"
+              }
+            },
+            "channel_pnl_rows": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "$ref": "#/$defs/ChannelPnlRow"
+              }
+            },
+            "action_items": {
+              "type": "array",
+              "minItems": 0,
+              "items": {
+                "$ref": "#/$defs/ActionItem"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "evidence_passport": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "sample_size_summary",
+        "period_window",
+        "methodology_zh",
+        "data_completeness_zh",
+        "abstention_boundaries_zh",
+        "input_snapshot_sha256"
+      ],
+      "properties": {
+        "sample_size_summary": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 240
+        },
+        "period_window": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 80
+        },
+        "methodology_zh": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 500
+        },
+        "data_completeness_zh": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 300
+        },
+        "abstention_boundaries_zh": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 400
+        },
+        "input_snapshot_sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        }
+      }
+    },
+    "download_files": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "workbook_filename",
+        "report_filename",
+        "result_json_filename"
+      ],
+      "properties": {
+        "workbook_filename": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 160
+        },
+        "report_filename": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 160
+        },
+        "result_json_filename": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 160
+        }
+      }
+    }
+  },
+  "$defs": {
+    "DecimalString": {
+      "type": "string",
+      "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d{2,6})?$"
+    },
+    "DiffPair": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "pair_label_zh",
+        "left_amount",
+        "right_amount",
+        "delta_amount"
+      ],
+      "properties": {
+        "pair_label_zh": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "left_amount": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "right_amount": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "delta_amount": {
+          "$ref": "#/$defs/DecimalString"
+        }
+      }
+    },
+    "ActionItem": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "priority",
+        "summary_zh",
+        "owner_role_zh",
+        "expected_impact_base"
+      ],
+      "properties": {
+        "priority": {
+          "type": "string",
+          "enum": [
+            "P0",
+            "P1",
+            "P2"
+          ]
+        },
+        "summary_zh": {
+          "type": "string",
+          "minLength": 6,
+          "maxLength": 240
+        },
+        "owner_role_zh": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 60
+        },
+        "expected_impact_base": {
+          "$ref": "#/$defs/DecimalString"
+        }
+      }
+    },
+    "WaterfallStep": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "step_label_zh",
+        "amount_base",
+        "step_kind"
+      ],
+      "properties": {
+        "step_label_zh": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "amount_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "step_kind": {
+          "type": "string",
+          "enum": [
+            "inflow",
+            "deduction",
+            "subtotal"
+          ]
+        }
+      }
+    },
+    "ExpansionPnlKpis": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "base_currency",
+        "evaluated_channel_count",
+        "approved_entry_channel_count",
+        "total_projected_monthly_gmv_base",
+        "total_channel_cm_base",
+        "total_cannibalization_drag_base",
+        "total_fixed_opex_base",
+        "total_incremental_ebitda_base",
+        "total_launch_capex_base",
+        "expansion_pnl_closure_delta"
+      ],
+      "properties": {
+        "base_currency": {
+          "type": "string",
+          "enum": [
+            "USD",
+            "EUR",
+            "GBP",
+            "SGD",
+            "JPY"
+          ]
+        },
+        "evaluated_channel_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "approved_entry_channel_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "total_projected_monthly_gmv_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "total_channel_cm_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "total_cannibalization_drag_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "total_fixed_opex_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "total_incremental_ebitda_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "total_launch_capex_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "expansion_pnl_closure_delta": {
+          "$ref": "#/$defs/DecimalString"
+        }
+      }
+    },
+    "ChannelPnlRow": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "channel_code",
+        "market_code",
+        "projected_monthly_gmv_base",
+        "take_rate_pct",
+        "channel_contribution_margin_base",
+        "cannibalization_margin_drag_base",
+        "fixed_monthly_opex_base",
+        "incremental_monthly_ebitda_base",
+        "one_time_launch_capex_base",
+        "payback_months",
+        "min_incremental_ebitda_base",
+        "max_payback_months",
+        "compliance_ready",
+        "entry_gate_passed",
+        "entry_decision_zh"
+      ],
+      "properties": {
+        "channel_code": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 48
+        },
+        "market_code": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 16
+        },
+        "projected_monthly_gmv_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "take_rate_pct": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "channel_contribution_margin_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "cannibalization_margin_drag_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "fixed_monthly_opex_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "incremental_monthly_ebitda_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "one_time_launch_capex_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "payback_months": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "min_incremental_ebitda_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "max_payback_months": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "compliance_ready": {
+          "type": "boolean"
+        },
+        "entry_gate_passed": {
+          "type": "boolean"
+        },
+        "entry_decision_zh": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 40
+        }
+      }
+    }
+  }
+}

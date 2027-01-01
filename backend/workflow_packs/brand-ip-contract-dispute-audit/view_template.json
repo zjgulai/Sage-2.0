@@ -1,0 +1,334 @@
+{
+  "schema_version": "sage.deliverable_view.v1",
+  "workflow_slug": "brand-ip-contract-dispute-audit",
+  "title_zh": "跨境品牌侵权争议与商业合同条款风险核查交付视图",
+  "title_en": "Brand IP Dispute Exposure & Commercial Contract Redline Audit View",
+  "action_ceiling": "WR-L0",
+  "external_write_authorized": false,
+  "auto_create_matter_allowed": false,
+  "constitutional_notices": {
+    "matter_outcome_non_equivalence": true,
+    "non_equivalence_banner_zh": "本交付视图仅提供基于确定性十进制算子的纯只读商业合同红线比对与品牌侵权争议敞口测算底稿，不自动签发法律函件、修改合同文本或发起外部和解付款。",
+    "deterministic_arithmetic_only": true,
+    "indeterminate_verdict_token": "INDETERMINATE_MISSING_INPUT"
+  },
+  "indeterminate_fallback": {
+    "when_verdict_pointer": "/verdict",
+    "banner_title_zh": "商业合同红线表或品牌侵权争议敞口表必填列缺失，已触发零扣费拒答保护",
+    "missing_fields_pointer": "/missing_fields",
+    "suppress_derived_numeric_blocks": true
+  },
+  "blocks": [
+    {
+      "block_id": "verdict_summary",
+      "block_type": "verdict_banner",
+      "title_zh": "合同红线越界与品牌侵权净敞口核查裁决",
+      "verdict_pointer": "/verdict",
+      "headline_pointer": "/headline_zh",
+      "status_tone_pointer": "/status_tone",
+      "severity_pointer": "/severity_grade"
+    },
+    {
+      "block_id": "contract_ip_kpis",
+      "block_type": "kpi_strip",
+      "title_zh": "合同条款红线越界、管辖合规与侵权净敞口核心指标",
+      "items": [
+        {
+          "kpi_id": "audited_clause_count",
+          "label_zh": "核查合同条款数",
+          "value_pointer": "/deterministic_outputs/kpis/audited_clause_count",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "diff_contract_redline_liability_caps",
+          "format_kind": "integer"
+        },
+        {
+          "kpi_id": "redline_breach_count",
+          "label_zh": "红线越界条款数",
+          "value_pointer": "/deterministic_outputs/kpis/redline_breach_count",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "diff_contract_redline_liability_caps",
+          "format_kind": "integer"
+        },
+        {
+          "kpi_id": "authority_venue_fail_count",
+          "label_zh": "授权/管辖不合计数",
+          "value_pointer": "/deterministic_outputs/kpis/authority_venue_fail_count",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "verify_signatory_authority_and_jurisdiction_matrix",
+          "format_kind": "integer"
+        },
+        {
+          "kpi_id": "total_liability_cap_delta_base",
+          "label_zh": "责任上限净偏差额",
+          "value_pointer": "/deterministic_outputs/kpis/total_liability_cap_delta_base",
+          "currency_pointer": "/deterministic_outputs/kpis/base_currency",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "diff_contract_redline_liability_caps",
+          "format_kind": "currency_decimal"
+        },
+        {
+          "kpi_id": "total_frozen_escrow_base",
+          "label_zh": "托管冻结资金总额",
+          "value_pointer": "/deterministic_outputs/kpis/total_frozen_escrow_base",
+          "currency_pointer": "/deterministic_outputs/kpis/base_currency",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "quantify_ip_dispute_exposure_and_escrow_hold",
+          "format_kind": "currency_decimal"
+        },
+        {
+          "kpi_id": "total_gross_ip_exposure_base",
+          "label_zh": "侵权争议毛敞口总额",
+          "value_pointer": "/deterministic_outputs/kpis/total_gross_ip_exposure_base",
+          "currency_pointer": "/deterministic_outputs/kpis/base_currency",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "quantify_ip_dispute_exposure_and_escrow_hold",
+          "format_kind": "currency_decimal"
+        },
+        {
+          "kpi_id": "total_insurance_recovery_base",
+          "label_zh": "保险预计追偿抵扣",
+          "value_pointer": "/deterministic_outputs/kpis/total_insurance_recovery_base",
+          "currency_pointer": "/deterministic_outputs/kpis/base_currency",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "quantify_ip_dispute_exposure_and_escrow_hold",
+          "format_kind": "currency_decimal"
+        },
+        {
+          "kpi_id": "total_net_ip_exposure_base",
+          "label_zh": "品牌侵权净敞口总额",
+          "value_pointer": "/deterministic_outputs/kpis/total_net_ip_exposure_base",
+          "currency_pointer": "/deterministic_outputs/kpis/base_currency",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "quantify_ip_dispute_exposure_and_escrow_hold",
+          "format_kind": "currency_decimal"
+        },
+        {
+          "kpi_id": "contract_exposure_closure_delta",
+          "label_zh": "合同与侵权闭合尾差",
+          "value_pointer": "/deterministic_outputs/kpis/contract_exposure_closure_delta",
+          "currency_pointer": "/deterministic_outputs/kpis/base_currency",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "listing_compliance_threshold",
+          "format_kind": "currency_decimal"
+        }
+      ]
+    },
+    {
+      "block_id": "ip_exposure_waterfall_chart",
+      "block_type": "chart_spec",
+      "title_zh": "品牌侵权毛敞口经保险追偿抵扣至净敞口瀑布",
+      "chart_type": "waterfall",
+      "series_pointer": "/deterministic_outputs/waterfall_steps",
+      "x_field_pointer": "/step_label_zh",
+      "y_field_pointer": "/amount_base",
+      "kind_field_pointer": "/step_kind",
+      "currency_pointer": "/deterministic_outputs/kpis/base_currency",
+      "provenance_kind": "deterministic_op",
+      "allow_gradients": false
+    },
+    {
+      "block_id": "exposure_diff_panel",
+      "block_type": "diff_panel",
+      "title_zh": "合同责任上限与侵权毛净敞口对照",
+      "pairs_pointer": "/deterministic_outputs/exposure_diff_pairs",
+      "label_field_pointer": "/pair_label_zh",
+      "left_label_zh": "毛敞口/相对方上限",
+      "left_value_pointer": "/left_amount",
+      "right_label_zh": "净敞口/标准上限",
+      "right_value_pointer": "/right_amount",
+      "delta_value_pointer": "/delta_amount",
+      "provenance_kind": "deterministic_op"
+    },
+    {
+      "block_id": "contract_redline_table",
+      "block_type": "data_table",
+      "title_zh": "商业合同责任上限红线与授权管辖核验明细",
+      "rows_pointer": "/deterministic_outputs/contract_redline_rows",
+      "empty_text_zh": "本期无合同红线核查记录",
+      "columns": [
+        {
+          "col_key": "clause_id",
+          "header_zh": "条款编号",
+          "cell_pointer": "/clause_id",
+          "align": "left",
+          "value_kind": "text",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "counterparty_code",
+          "header_zh": "相对方编码",
+          "cell_pointer": "/counterparty_code",
+          "align": "left",
+          "value_kind": "text",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "clause_topic",
+          "header_zh": "条款主题",
+          "cell_pointer": "/clause_topic",
+          "align": "left",
+          "value_kind": "text",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "counterparty_liability_cap_base",
+          "header_zh": "相对方上限",
+          "cell_pointer": "/counterparty_liability_cap_base",
+          "align": "right",
+          "value_kind": "currency_decimal",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "standard_liability_cap_base",
+          "header_zh": "企业标准上限",
+          "cell_pointer": "/standard_liability_cap_base",
+          "align": "right",
+          "value_kind": "currency_decimal",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "liability_cap_delta_base",
+          "header_zh": "上限偏差额",
+          "cell_pointer": "/liability_cap_delta_base",
+          "align": "right",
+          "value_kind": "currency_decimal",
+          "provenance_kind": "deterministic_op"
+        },
+        {
+          "col_key": "clause_verdict_zh",
+          "header_zh": "核查判定",
+          "cell_pointer": "/clause_verdict_zh",
+          "align": "center",
+          "value_kind": "badge",
+          "provenance_kind": "rule_tag"
+        }
+      ]
+    },
+    {
+      "block_id": "ip_exposure_table",
+      "block_type": "data_table",
+      "title_zh": "品牌侵权争议资金冻结与净敞口核算明细",
+      "rows_pointer": "/deterministic_outputs/ip_exposure_rows",
+      "empty_text_zh": "本期无品牌侵权争议记录",
+      "columns": [
+        {
+          "col_key": "dispute_id",
+          "header_zh": "争议编号",
+          "cell_pointer": "/dispute_id",
+          "align": "left",
+          "value_kind": "text",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "sku_code",
+          "header_zh": "商品编码",
+          "cell_pointer": "/sku_code",
+          "align": "left",
+          "value_kind": "text",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "ip_right_type",
+          "header_zh": "权利类型",
+          "cell_pointer": "/ip_right_type",
+          "align": "center",
+          "value_kind": "badge",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "frozen_escrow_base",
+          "header_zh": "托管冻结额",
+          "cell_pointer": "/frozen_escrow_base",
+          "align": "right",
+          "value_kind": "currency_decimal",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "gross_dispute_exposure_base",
+          "header_zh": "争议毛敞口",
+          "cell_pointer": "/gross_dispute_exposure_base",
+          "align": "right",
+          "value_kind": "currency_decimal",
+          "provenance_kind": "deterministic_op"
+        },
+        {
+          "col_key": "insurance_recovery_base",
+          "header_zh": "保险抵扣额",
+          "cell_pointer": "/insurance_recovery_base",
+          "align": "right",
+          "value_kind": "currency_decimal",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "net_dispute_exposure_base",
+          "header_zh": "争议净敞口",
+          "cell_pointer": "/net_dispute_exposure_base",
+          "align": "right",
+          "value_kind": "currency_decimal",
+          "provenance_kind": "deterministic_op"
+        },
+        {
+          "col_key": "exposure_tier_zh",
+          "header_zh": "敞口分级",
+          "cell_pointer": "/exposure_tier_zh",
+          "align": "center",
+          "value_kind": "badge",
+          "provenance_kind": "rule_tag"
+        }
+      ]
+    },
+    {
+      "block_id": "advisory_actions",
+      "block_type": "action_board",
+      "title_zh": "只读合同修订红线与品牌侵权应诉建议",
+      "actions_pointer": "/deterministic_outputs/action_items",
+      "priority_field_pointer": "/priority",
+      "summary_field_pointer": "/summary_zh",
+      "owner_role_field_pointer": "/owner_role_zh",
+      "impact_field_pointer": "/expected_impact_base",
+      "action_mode": "read_only_advisory",
+      "external_write_buttons_allowed": false
+    },
+    {
+      "block_id": "evidence_passport_card",
+      "block_type": "evidence_passport",
+      "title_zh": "品牌侵权争议与合同条款核查证据护照",
+      "dismissible": false,
+      "sample_size_pointer": "/evidence_passport/sample_size_summary",
+      "period_window_pointer": "/evidence_passport/period_window",
+      "methodology_pointer": "/evidence_passport/methodology_zh",
+      "data_completeness_pointer": "/evidence_passport/data_completeness_zh",
+      "abstention_boundaries_pointer": "/evidence_passport/abstention_boundaries_zh",
+      "content_digest_pointer": "/evidence_passport/input_snapshot_sha256",
+      "non_equivalence_statement_zh": "本工作流产出为离线只读商业合同红线比对与品牌侵权争议敞口测算底稿，不替代执业律师法律意见，亦不自动签发法律函件或发起资金支付。"
+    },
+    {
+      "block_id": "deliverable_downloads",
+      "block_type": "file_downloads",
+      "title_zh": "合同红线与侵权敞口底稿下载",
+      "artifacts": [
+        {
+          "artifact_id": "contract_ip_workbook",
+          "label_zh": "合同条款红线与侵权敞口核验底稿",
+          "deliverable_kind": "workbook",
+          "format": "xlsx",
+          "filename_pointer": "/download_files/workbook_filename"
+        },
+        {
+          "artifact_id": "contract_ip_report",
+          "label_zh": "跨境品牌侵权与商业合同风险核查报告",
+          "deliverable_kind": "report",
+          "format": "md",
+          "filename_pointer": "/download_files/report_filename"
+        },
+        {
+          "artifact_id": "contract_ip_result_json",
+          "label_zh": "结构化合同与侵权核查结果数据",
+          "deliverable_kind": "result_json",
+          "format": "json",
+          "filename_pointer": "/download_files/result_json_filename"
+        }
+      ]
+    }
+  ]
+}

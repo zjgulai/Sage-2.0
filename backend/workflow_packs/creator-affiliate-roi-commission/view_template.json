@@ -1,0 +1,376 @@
+{
+  "schema_version": "sage.deliverable_view.v1",
+  "workflow_slug": "creator-affiliate-roi-commission",
+  "title_zh": "海外达人筛选、寄样损耗与联盟佣金保本 ROI 测算交付视图",
+  "title_en": "Overseas Creator Vetting, Seeding Loss & Affiliate Breakeven ROI View",
+  "action_ceiling": "WR-L0",
+  "external_write_authorized": false,
+  "auto_create_matter_allowed": false,
+  "constitutional_notices": {
+    "matter_outcome_non_equivalence": true,
+    "non_equivalence_banner_zh": "本交付视图严格限定为纯只读达人筛选与佣金保本测算（不含外部合作审批提交），不自动向联盟平台发送邀约、不触发寄样发单亦不生成外部付款指令。",
+    "deterministic_arithmetic_only": true,
+    "indeterminate_verdict_token": "INDETERMINATE_MISSING_INPUT"
+  },
+  "indeterminate_fallback": {
+    "when_verdict_pointer": "/verdict",
+    "banner_title_zh": "达人筛选门禁表或达人佣金经济测算表必填列缺失，已触发零扣费拒答保护",
+    "missing_fields_pointer": "/missing_fields",
+    "suppress_derived_numeric_blocks": true
+  },
+  "blocks": [
+    {
+      "block_id": "verdict_summary",
+      "block_type": "verdict_banner",
+      "title_zh": "海外达人组合保本与净增量 ROI 分层裁决",
+      "verdict_pointer": "/verdict",
+      "headline_pointer": "/headline_zh",
+      "status_tone_pointer": "/status_tone",
+      "severity_pointer": "/severity_grade"
+    },
+    {
+      "block_id": "creator_roi_kpis",
+      "block_type": "kpi_strip",
+      "title_zh": "达人筛选通过数、寄样损耗、佣金总成本与组合净 iROAS 指标",
+      "items": [
+        {
+          "kpi_id": "vetted_creator_count",
+          "label_zh": "核验达人总数",
+          "value_pointer": "/deterministic_outputs/kpis/vetted_creator_count",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "score_creator_audience_fit_and_engagement_authenticity",
+          "format_kind": "integer"
+        },
+        {
+          "kpi_id": "authentic_creator_count",
+          "label_zh": "真实性通过达人数",
+          "value_pointer": "/deterministic_outputs/kpis/authentic_creator_count",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "score_creator_audience_fit_and_engagement_authenticity",
+          "format_kind": "integer"
+        },
+        {
+          "kpi_id": "total_seeding_cost_base",
+          "label_zh": "寄样总成本",
+          "value_pointer": "/deterministic_outputs/kpis/total_seeding_cost_base",
+          "currency_pointer": "/deterministic_outputs/kpis/base_currency",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "compute_seeding_flatfee_commission_breakeven_gmv",
+          "format_kind": "currency_decimal"
+        },
+        {
+          "kpi_id": "total_unposted_seeding_loss_base",
+          "label_zh": "未发帖寄样损耗",
+          "value_pointer": "/deterministic_outputs/kpis/total_unposted_seeding_loss_base",
+          "currency_pointer": "/deterministic_outputs/kpis/base_currency",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "compute_seeding_flatfee_commission_breakeven_gmv",
+          "format_kind": "currency_decimal"
+        },
+        {
+          "kpi_id": "total_flat_fee_base",
+          "label_zh": "固定坑位费总额",
+          "value_pointer": "/deterministic_outputs/kpis/total_flat_fee_base",
+          "currency_pointer": "/deterministic_outputs/kpis/base_currency",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "compute_seeding_flatfee_commission_breakeven_gmv",
+          "format_kind": "currency_decimal"
+        },
+        {
+          "kpi_id": "total_commission_cost_base",
+          "label_zh": "预期联盟佣金总额",
+          "value_pointer": "/deterministic_outputs/kpis/total_commission_cost_base",
+          "currency_pointer": "/deterministic_outputs/kpis/base_currency",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "compute_seeding_flatfee_commission_breakeven_gmv",
+          "format_kind": "currency_decimal"
+        },
+        {
+          "kpi_id": "total_creator_cost_base",
+          "label_zh": "达人综合投入总成本",
+          "value_pointer": "/deterministic_outputs/kpis/total_creator_cost_base",
+          "currency_pointer": "/deterministic_outputs/kpis/base_currency",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "compute_seeding_flatfee_commission_breakeven_gmv",
+          "format_kind": "currency_decimal"
+        },
+        {
+          "kpi_id": "total_expected_gmv_base",
+          "label_zh": "预期归因总 GMV",
+          "value_pointer": "/deterministic_outputs/kpis/total_expected_gmv_base",
+          "currency_pointer": "/deterministic_outputs/kpis/base_currency",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "gross_margin_breakeven_roas",
+          "format_kind": "currency_decimal"
+        },
+        {
+          "kpi_id": "total_expected_contribution_base",
+          "label_zh": "预期毛利贡献总额",
+          "value_pointer": "/deterministic_outputs/kpis/total_expected_contribution_base",
+          "currency_pointer": "/deterministic_outputs/kpis/base_currency",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "gross_margin_breakeven_roas",
+          "format_kind": "currency_decimal"
+        },
+        {
+          "kpi_id": "total_expected_net_profit_base",
+          "label_zh": "预期达人净增量利润",
+          "value_pointer": "/deterministic_outputs/kpis/total_expected_net_profit_base",
+          "currency_pointer": "/deterministic_outputs/kpis/base_currency",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "tier_creator_portfolio_expected_net_iroas",
+          "format_kind": "currency_decimal"
+        },
+        {
+          "kpi_id": "portfolio_net_iroas",
+          "label_zh": "组合预期净 iROAS",
+          "value_pointer": "/deterministic_outputs/kpis/portfolio_net_iroas",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "tier_creator_portfolio_expected_net_iroas",
+          "format_kind": "ratio_decimal"
+        },
+        {
+          "kpi_id": "creator_roi_closure_delta",
+          "label_zh": "达人收益测算闭合尾差",
+          "value_pointer": "/deterministic_outputs/kpis/creator_roi_closure_delta",
+          "currency_pointer": "/deterministic_outputs/kpis/base_currency",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "tier_creator_portfolio_expected_net_iroas",
+          "format_kind": "currency_decimal"
+        }
+      ]
+    },
+    {
+      "block_id": "creator_net_profit_chart",
+      "block_type": "chart_spec",
+      "title_zh": "各达人预期净增量利润柱状对比",
+      "chart_type": "bar",
+      "series_pointer": "/deterministic_outputs/creator_roi_rows",
+      "x_field_pointer": "/creator_handle",
+      "y_field_pointer": "/expected_net_profit_base",
+      "currency_pointer": "/deterministic_outputs/kpis/base_currency",
+      "provenance_kind": "deterministic_op",
+      "allow_gradients": false
+    },
+    {
+      "block_id": "creator_economics_diff_panel",
+      "block_type": "diff_panel",
+      "title_zh": "预期毛利贡献 vs 达人投入成本及寄样损耗对照",
+      "pairs_pointer": "/deterministic_outputs/creator_economics_diff_pairs",
+      "label_field_pointer": "/pair_label_zh",
+      "left_label_zh": "收益/寄样总额",
+      "left_value_pointer": "/left_amount",
+      "right_label_zh": "投入/损耗口径",
+      "right_value_pointer": "/right_amount",
+      "delta_value_pointer": "/delta_amount",
+      "provenance_kind": "deterministic_op"
+    },
+    {
+      "block_id": "creator_vetting_table_view",
+      "block_type": "data_table",
+      "title_zh": "海外达人受众匹配度与互动真实性门禁核验表",
+      "rows_pointer": "/deterministic_outputs/creator_vetting_rows",
+      "empty_text_zh": "本期无待核验达人记录",
+      "columns": [
+        {
+          "col_key": "creator_handle",
+          "header_zh": "达人账号",
+          "cell_pointer": "/creator_handle",
+          "align": "left",
+          "value_kind": "text",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "platform",
+          "header_zh": "内容平台",
+          "cell_pointer": "/platform",
+          "align": "center",
+          "value_kind": "badge",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "audience_fit_score",
+          "header_zh": "受众匹配分",
+          "cell_pointer": "/audience_fit_score",
+          "align": "right",
+          "value_kind": "text",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "real_engagement_rate_pct",
+          "header_zh": "真实互动率",
+          "cell_pointer": "/real_engagement_rate_pct",
+          "align": "right",
+          "value_kind": "percent_decimal",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "suspicious_follower_pct",
+          "header_zh": "疑似异常粉占比",
+          "cell_pointer": "/suspicious_follower_pct",
+          "align": "right",
+          "value_kind": "percent_decimal",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "max_suspicious_pct",
+          "header_zh": "异常粉红线",
+          "cell_pointer": "/max_suspicious_pct",
+          "align": "right",
+          "value_kind": "percent_decimal",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "vetting_status_zh",
+          "header_zh": "门禁判定",
+          "cell_pointer": "/vetting_status_zh",
+          "align": "center",
+          "value_kind": "badge",
+          "provenance_kind": "rule_tag"
+        }
+      ]
+    },
+    {
+      "block_id": "creator_roi_table_view",
+      "block_type": "data_table",
+      "title_zh": "寄样损耗、佣金保本 GMV 与达人分层测算明细",
+      "rows_pointer": "/deterministic_outputs/creator_roi_rows",
+      "empty_text_zh": "本期无达人佣金测算明细",
+      "columns": [
+        {
+          "col_key": "creator_handle",
+          "header_zh": "达人账号",
+          "cell_pointer": "/creator_handle",
+          "align": "left",
+          "value_kind": "text",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "seeding_cost_base",
+          "header_zh": "寄样成本",
+          "cell_pointer": "/seeding_cost_base",
+          "align": "right",
+          "value_kind": "currency_decimal",
+          "provenance_kind": "deterministic_op"
+        },
+        {
+          "col_key": "unposted_seeding_loss_base",
+          "header_zh": "未发帖损耗",
+          "cell_pointer": "/unposted_seeding_loss_base",
+          "align": "right",
+          "value_kind": "currency_decimal",
+          "provenance_kind": "deterministic_op"
+        },
+        {
+          "col_key": "flat_fee_base",
+          "header_zh": "固定坑位费",
+          "cell_pointer": "/flat_fee_base",
+          "align": "right",
+          "value_kind": "currency_decimal",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "expected_commission_cost_base",
+          "header_zh": "预期佣金",
+          "cell_pointer": "/expected_commission_cost_base",
+          "align": "right",
+          "value_kind": "currency_decimal",
+          "provenance_kind": "deterministic_op"
+        },
+        {
+          "col_key": "total_creator_cost_base",
+          "header_zh": "综合投入",
+          "cell_pointer": "/total_creator_cost_base",
+          "align": "right",
+          "value_kind": "currency_decimal",
+          "provenance_kind": "deterministic_op"
+        },
+        {
+          "col_key": "breakeven_gmv_base",
+          "header_zh": "保本 GMV",
+          "cell_pointer": "/breakeven_gmv_base",
+          "align": "right",
+          "value_kind": "currency_decimal",
+          "provenance_kind": "deterministic_op"
+        },
+        {
+          "col_key": "expected_net_profit_base",
+          "header_zh": "预期净利",
+          "cell_pointer": "/expected_net_profit_base",
+          "align": "right",
+          "value_kind": "currency_decimal",
+          "provenance_kind": "deterministic_op"
+        },
+        {
+          "col_key": "expected_net_iroas",
+          "header_zh": "预期净 iROAS",
+          "cell_pointer": "/expected_net_iroas",
+          "align": "right",
+          "value_kind": "text",
+          "provenance_kind": "deterministic_op"
+        },
+        {
+          "col_key": "tier_label_zh",
+          "header_zh": "分层标签",
+          "cell_pointer": "/tier_label_zh",
+          "align": "center",
+          "value_kind": "badge",
+          "provenance_kind": "rule_tag"
+        }
+      ]
+    },
+    {
+      "block_id": "advisory_actions",
+      "block_type": "action_board",
+      "title_zh": "只读达人分层排期与佣金结构优化建议",
+      "actions_pointer": "/deterministic_outputs/action_items",
+      "priority_field_pointer": "/priority",
+      "summary_field_pointer": "/summary_zh",
+      "owner_role_field_pointer": "/owner_role_zh",
+      "impact_field_pointer": "/expected_impact_base",
+      "action_mode": "read_only_advisory",
+      "external_write_buttons_allowed": false
+    },
+    {
+      "block_id": "evidence_passport_card",
+      "block_type": "evidence_passport",
+      "title_zh": "达人筛选与佣金保本测算证据护照",
+      "dismissible": false,
+      "sample_size_pointer": "/evidence_passport/sample_size_summary",
+      "period_window_pointer": "/evidence_passport/period_window",
+      "methodology_pointer": "/evidence_passport/methodology_zh",
+      "data_completeness_pointer": "/evidence_passport/data_completeness_zh",
+      "abstention_boundaries_pointer": "/evidence_passport/abstention_boundaries_zh",
+      "content_digest_pointer": "/evidence_passport/input_snapshot_sha256",
+      "non_equivalence_statement_zh": "本工作流产出为纯只读达人筛选与佣金保本测算底稿（不含外部合作审批提交），不自动发出平台邀约、不触发样品出库亦不执行佣金结算写入。"
+    },
+    {
+      "block_id": "deliverable_downloads",
+      "block_type": "file_downloads",
+      "title_zh": "达人筛选与佣金保本底稿下载",
+      "artifacts": [
+        {
+          "artifact_id": "creator_roi_workbook",
+          "label_zh": "达人筛选与佣金保本测算底稿",
+          "deliverable_kind": "workbook",
+          "format": "xlsx",
+          "filename_pointer": "/download_files/workbook_filename"
+        },
+        {
+          "artifact_id": "creator_roi_report",
+          "label_zh": "海外达人寄样损耗与净 iROAS 复盘报告",
+          "deliverable_kind": "report",
+          "format": "md",
+          "filename_pointer": "/download_files/report_filename"
+        },
+        {
+          "artifact_id": "creator_roi_result_json",
+          "label_zh": "结构化达人佣金测算结果数据",
+          "deliverable_kind": "result_json",
+          "format": "json",
+          "filename_pointer": "/download_files/result_json_filename"
+        }
+      ]
+    }
+  ]
+}

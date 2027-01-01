@@ -1,0 +1,380 @@
+{
+  "schema_version": "sage.deliverable_view.v1",
+  "workflow_slug": "product-safety-batch-recall-gate",
+  "title_zh": "跨境商品安全合规、问题批次追溯与召回测算交付视图",
+  "title_en": "Cross-Border Product Safety Compliance, Lot Traceability & Recall Cost View",
+  "action_ceiling": "WR-L0",
+  "external_write_authorized": false,
+  "auto_create_matter_allowed": false,
+  "constitutional_notices": {
+    "matter_outcome_non_equivalence": true,
+    "non_equivalence_banner_zh": "本交付视图为纯只读安全合规评估与召回成本测算底稿（不含外部审批提交与状态写入），不自动向监管机构申报、不改动商城商品上架状态亦不直接冻结仓库库存。",
+    "deterministic_arithmetic_only": true,
+    "indeterminate_verdict_token": "INDETERMINATE_MISSING_INPUT"
+  },
+  "indeterminate_fallback": {
+    "when_verdict_pointer": "/verdict",
+    "banner_title_zh": "批次库存追溯表或安全事件严重度表必填列缺失，已触发零扣费拒答保护",
+    "missing_fields_pointer": "/missing_fields",
+    "suppress_derived_numeric_blocks": true
+  },
+  "blocks": [
+    {
+      "block_id": "verdict_summary",
+      "block_type": "verdict_banner",
+      "title_zh": "跨境商品安全合规分级与召回成本评估裁决",
+      "verdict_pointer": "/verdict",
+      "headline_pointer": "/headline_zh",
+      "status_tone_pointer": "/status_tone",
+      "severity_pointer": "/severity_grade"
+    },
+    {
+      "block_id": "recall_kpis",
+      "block_type": "kpi_strip",
+      "title_zh": "问题批次库存追溯、强制通报计数与召回总成本指标",
+      "items": [
+        {
+          "kpi_id": "traced_lot_count",
+          "label_zh": "纳入追溯批次数",
+          "value_pointer": "/deterministic_outputs/kpis/traced_lot_count",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "trace_affected_lot_inventory_across_channels",
+          "format_kind": "integer"
+        },
+        {
+          "kpi_id": "total_produced_units",
+          "label_zh": "批次总生产件数",
+          "value_pointer": "/deterministic_outputs/kpis/total_produced_units",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "trace_affected_lot_inventory_across_channels",
+          "format_kind": "integer"
+        },
+        {
+          "kpi_id": "total_shipped_buyer_units",
+          "label_zh": "已发往买家件数",
+          "value_pointer": "/deterministic_outputs/kpis/total_shipped_buyer_units",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "trace_affected_lot_inventory_across_channels",
+          "format_kind": "integer"
+        },
+        {
+          "kpi_id": "total_warehouse_hold_units",
+          "label_zh": "仓内隔离暂扣件数",
+          "value_pointer": "/deterministic_outputs/kpis/total_warehouse_hold_units",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "trace_affected_lot_inventory_across_channels",
+          "format_kind": "integer"
+        },
+        {
+          "kpi_id": "total_unaccounted_units",
+          "label_zh": "去向待核对件数",
+          "value_pointer": "/deterministic_outputs/kpis/total_unaccounted_units",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "trace_affected_lot_inventory_across_channels",
+          "format_kind": "integer"
+        },
+        {
+          "kpi_id": "mandatory_filing_incident_count",
+          "label_zh": "触发强制通报事件数",
+          "value_pointer": "/deterministic_outputs/kpis/mandatory_filing_incident_count",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "score_regulatory_safety_severity_tier",
+          "format_kind": "integer"
+        },
+        {
+          "kpi_id": "total_reverse_logistics_cost_base",
+          "label_zh": "逆向回收物流总成本",
+          "value_pointer": "/deterministic_outputs/kpis/total_reverse_logistics_cost_base",
+          "currency_pointer": "/deterministic_outputs/kpis/base_currency",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "estimate_recall_reverse_logistics_and_writeoff_cost",
+          "format_kind": "currency_decimal"
+        },
+        {
+          "kpi_id": "total_inventory_writeoff_base",
+          "label_zh": "受影响库存核销总额",
+          "value_pointer": "/deterministic_outputs/kpis/total_inventory_writeoff_base",
+          "currency_pointer": "/deterministic_outputs/kpis/base_currency",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "estimate_recall_reverse_logistics_and_writeoff_cost",
+          "format_kind": "currency_decimal"
+        },
+        {
+          "kpi_id": "total_disposal_remediation_base",
+          "label_zh": "销毁与买家补偿总额",
+          "value_pointer": "/deterministic_outputs/kpis/total_disposal_remediation_base",
+          "currency_pointer": "/deterministic_outputs/kpis/base_currency",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "estimate_recall_reverse_logistics_and_writeoff_cost",
+          "format_kind": "currency_decimal"
+        },
+        {
+          "kpi_id": "total_recall_cost_base",
+          "label_zh": "预估召回总成本",
+          "value_pointer": "/deterministic_outputs/kpis/total_recall_cost_base",
+          "currency_pointer": "/deterministic_outputs/kpis/base_currency",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "listing_compliance_threshold",
+          "format_kind": "currency_decimal"
+        },
+        {
+          "kpi_id": "recall_cost_closure_delta",
+          "label_zh": "召回成本闭合尾差",
+          "value_pointer": "/deterministic_outputs/kpis/recall_cost_closure_delta",
+          "currency_pointer": "/deterministic_outputs/kpis/base_currency",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "estimate_recall_reverse_logistics_and_writeoff_cost",
+          "format_kind": "currency_decimal"
+        }
+      ]
+    },
+    {
+      "block_id": "lot_recall_cost_chart",
+      "block_type": "chart_spec",
+      "title_zh": "各问题生产批次预估召回总成本对比",
+      "chart_type": "bar",
+      "series_pointer": "/deterministic_outputs/lot_recall_rows",
+      "x_field_pointer": "/lot_id",
+      "y_field_pointer": "/lot_total_recall_cost_base",
+      "currency_pointer": "/deterministic_outputs/kpis/base_currency",
+      "provenance_kind": "deterministic_op",
+      "allow_gradients": false
+    },
+    {
+      "block_id": "recall_cost_diff_panel",
+      "block_type": "diff_panel",
+      "title_zh": "召回分项成本结构对照",
+      "pairs_pointer": "/deterministic_outputs/recall_diff_pairs",
+      "label_field_pointer": "/pair_label_zh",
+      "left_label_zh": "基准项金额",
+      "left_value_pointer": "/left_amount",
+      "right_label_zh": "对照项金额",
+      "right_value_pointer": "/right_amount",
+      "delta_value_pointer": "/delta_amount",
+      "provenance_kind": "deterministic_op"
+    },
+    {
+      "block_id": "lot_recall_table",
+      "block_type": "data_table",
+      "title_zh": "问题生产批次库存流向与召回分项成本明细",
+      "rows_pointer": "/deterministic_outputs/lot_recall_rows",
+      "empty_text_zh": "本期无受影响批次记录",
+      "columns": [
+        {
+          "col_key": "lot_id",
+          "header_zh": "批次号",
+          "cell_pointer": "/lot_id",
+          "align": "left",
+          "value_kind": "text",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "sku_code",
+          "header_zh": "商品编码",
+          "cell_pointer": "/sku_code",
+          "align": "left",
+          "value_kind": "text",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "channel_node",
+          "header_zh": "渠道节点",
+          "cell_pointer": "/channel_node",
+          "align": "center",
+          "value_kind": "badge",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "produced_units",
+          "header_zh": "生产件数",
+          "cell_pointer": "/produced_units",
+          "align": "right",
+          "value_kind": "integer",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "shipped_to_buyer_units",
+          "header_zh": "已售发件",
+          "cell_pointer": "/shipped_to_buyer_units",
+          "align": "right",
+          "value_kind": "integer",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "warehouse_hold_units",
+          "header_zh": "在仓暂扣",
+          "cell_pointer": "/warehouse_hold_units",
+          "align": "right",
+          "value_kind": "integer",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "unaccounted_units",
+          "header_zh": "待核对件数",
+          "cell_pointer": "/unaccounted_units",
+          "align": "right",
+          "value_kind": "integer",
+          "provenance_kind": "deterministic_op"
+        },
+        {
+          "col_key": "reverse_logistics_cost_base",
+          "header_zh": "逆向物流成本",
+          "cell_pointer": "/reverse_logistics_cost_base",
+          "align": "right",
+          "value_kind": "currency_decimal",
+          "provenance_kind": "deterministic_op"
+        },
+        {
+          "col_key": "inventory_writeoff_cost_base",
+          "header_zh": "库存核销成本",
+          "cell_pointer": "/inventory_writeoff_cost_base",
+          "align": "right",
+          "value_kind": "currency_decimal",
+          "provenance_kind": "deterministic_op"
+        },
+        {
+          "col_key": "disposal_and_remediation_cost_base",
+          "header_zh": "销毁补偿成本",
+          "cell_pointer": "/disposal_and_remediation_cost_base",
+          "align": "right",
+          "value_kind": "currency_decimal",
+          "provenance_kind": "deterministic_op"
+        },
+        {
+          "col_key": "lot_total_recall_cost_base",
+          "header_zh": "批次总成本",
+          "cell_pointer": "/lot_total_recall_cost_base",
+          "align": "right",
+          "value_kind": "currency_decimal",
+          "provenance_kind": "deterministic_op"
+        },
+        {
+          "col_key": "lot_disposition_zh",
+          "header_zh": "建议处置级别",
+          "cell_pointer": "/lot_disposition_zh",
+          "align": "center",
+          "value_kind": "badge",
+          "provenance_kind": "rule_tag"
+        }
+      ]
+    },
+    {
+      "block_id": "incident_severity_table",
+      "block_type": "data_table",
+      "title_zh": "跨辖区安全事件严重度与强制通报阈值判定明细",
+      "rows_pointer": "/deterministic_outputs/incident_severity_rows",
+      "empty_text_zh": "本期无安全事件记录",
+      "columns": [
+        {
+          "col_key": "incident_id",
+          "header_zh": "事件编号",
+          "cell_pointer": "/incident_id",
+          "align": "left",
+          "value_kind": "text",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "lot_id",
+          "header_zh": "关联批次",
+          "cell_pointer": "/lot_id",
+          "align": "left",
+          "value_kind": "text",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "regulatory_regime",
+          "header_zh": "适用法规框架",
+          "cell_pointer": "/regulatory_regime",
+          "align": "center",
+          "value_kind": "badge",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "reported_incidents",
+          "header_zh": "已报事件数",
+          "cell_pointer": "/reported_incidents",
+          "align": "right",
+          "value_kind": "integer",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "mandatory_report_threshold",
+          "header_zh": "强制通报阈值",
+          "cell_pointer": "/mandatory_report_threshold",
+          "align": "right",
+          "value_kind": "integer",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "severity_tier",
+          "header_zh": "严重度分级",
+          "cell_pointer": "/severity_tier",
+          "align": "center",
+          "value_kind": "badge",
+          "provenance_kind": "deterministic_op"
+        },
+        {
+          "col_key": "filing_status_zh",
+          "header_zh": "通报触发状态",
+          "cell_pointer": "/filing_status_zh",
+          "align": "center",
+          "value_kind": "badge",
+          "provenance_kind": "rule_tag"
+        }
+      ]
+    },
+    {
+      "block_id": "advisory_actions",
+      "block_type": "action_board",
+      "title_zh": "纯只读安全合规备证与人工复核建议",
+      "actions_pointer": "/deterministic_outputs/action_items",
+      "priority_field_pointer": "/priority",
+      "summary_field_pointer": "/summary_zh",
+      "owner_role_field_pointer": "/owner_role_zh",
+      "impact_field_pointer": "/expected_impact_base",
+      "action_mode": "read_only_advisory",
+      "external_write_buttons_allowed": false
+    },
+    {
+      "block_id": "evidence_passport_card",
+      "block_type": "evidence_passport",
+      "title_zh": "商品安全合规与召回测算证据护照",
+      "dismissible": false,
+      "sample_size_pointer": "/evidence_passport/sample_size_summary",
+      "period_window_pointer": "/evidence_passport/period_window",
+      "methodology_pointer": "/evidence_passport/methodology_zh",
+      "data_completeness_pointer": "/evidence_passport/data_completeness_zh",
+      "abstention_boundaries_pointer": "/evidence_passport/abstention_boundaries_zh",
+      "content_digest_pointer": "/evidence_passport/input_snapshot_sha256",
+      "non_equivalence_statement_zh": "本工作流产出为纯只读安全合规评估与召回成本测算底稿（不含外部审批提交与状态写入），所有法规通报与库存隔离动作均需法务合规团队线下复核决策。"
+    },
+    {
+      "block_id": "deliverable_downloads",
+      "block_type": "file_downloads",
+      "title_zh": "批次追溯与召回测算底稿下载",
+      "artifacts": [
+        {
+          "artifact_id": "recall_workbook",
+          "label_zh": "问题批次追溯与召回成本测算表",
+          "deliverable_kind": "workbook",
+          "format": "xlsx",
+          "filename_pointer": "/download_files/workbook_filename"
+        },
+        {
+          "artifact_id": "recall_report",
+          "label_zh": "跨辖区安全合规分级评估报告",
+          "deliverable_kind": "report",
+          "format": "md",
+          "filename_pointer": "/download_files/report_filename"
+        },
+        {
+          "artifact_id": "recall_result_json",
+          "label_zh": "结构化召回测算结果数据",
+          "deliverable_kind": "result_json",
+          "format": "json",
+          "filename_pointer": "/download_files/result_json_filename"
+        }
+      ]
+    }
+  ]
+}

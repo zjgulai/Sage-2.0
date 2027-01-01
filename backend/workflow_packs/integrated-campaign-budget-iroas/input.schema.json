@@ -1,0 +1,120 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://sage.store/schemas/workflows/integrated-campaign-budget-iroas.input.v1.schema.json",
+  "title": "Integrated Brand Campaign Budget Mix, Halo Lift & Claim Consistency Audit Input",
+  "description": "Read-only offline input contract for omnichannel brand campaign budget allocation, direct plus halo-lift incremental contribution decomposition, and cross-channel claim consistency auditing.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "base_currency",
+    "analysis_period",
+    "campaign_channel_budget_table",
+    "claim_consistency_table"
+  ],
+  "properties": {
+    "base_currency": {
+      "type": "string",
+      "enum": [
+        "USD",
+        "EUR",
+        "GBP",
+        "JPY"
+      ]
+    },
+    "analysis_period": {
+      "type": "string",
+      "pattern": "^20\\d{2}-(0[1-9]|1[0-2])$"
+    },
+    "brand_alias": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 80
+    },
+    "campaign_theme": {
+      "type": "string",
+      "minLength": 2,
+      "maxLength": 80
+    },
+    "campaign_channel_budget_table": {
+      "$ref": "#/$defs/TabularUploadSlot",
+      "description": "Omnichannel brand and content campaign budgets with direct incremental GMV, halo-lift GMV, and blended contribution margin rates.",
+      "x-required-columns": [
+        "channel_id",
+        "campaign_wave",
+        "allocated_budget_base",
+        "direct_incremental_gmv_base",
+        "halo_lift_gmv_base",
+        "blended_cm_rate"
+      ],
+      "x-missing-column-policy": "INDETERMINATE_MISSING_INPUT"
+    },
+    "claim_consistency_table": {
+      "$ref": "#/$defs/TabularUploadSlot",
+      "description": "Cross-channel creative and PR asset claim alignment checklist verifying core messaging alignment and substantiation attachment.",
+      "x-required-columns": [
+        "asset_id",
+        "channel_id",
+        "market_code",
+        "core_claim_aligned",
+        "substantiation_attached"
+      ],
+      "x-missing-column-policy": "INDETERMINATE_MISSING_INPUT"
+    }
+  },
+  "$defs": {
+    "DecimalString": {
+      "type": "string",
+      "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d{1,6})?$"
+    },
+    "TabularUploadSlot": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "columns",
+        "rows"
+      ],
+      "properties": {
+        "file_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "format": {
+          "type": "string",
+          "enum": [
+            "csv",
+            "xlsx"
+          ]
+        },
+        "filename": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 180
+        },
+        "columns": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "uniqueItems": true
+        },
+        "rows": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": {
+              "type": [
+                "string",
+                "number",
+                "boolean",
+                "null"
+              ]
+            }
+          }
+        }
+      }
+    }
+  }
+}

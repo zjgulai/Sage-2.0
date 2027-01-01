@@ -1,0 +1,368 @@
+{
+  "schema_version": "sage.deliverable_view.v1",
+  "workflow_slug": "b2b-ka-retail-rebate-quote-desk",
+  "title_zh": "海外大 B 商超 KA 阶梯报价、返利与账期核算交付视图",
+  "title_en": "Overseas B2B KA Retail Tiered Rebate, Credit & Pocket Margin View",
+  "action_ceiling": "WR-L0",
+  "external_write_authorized": false,
+  "auto_create_matter_allowed": false,
+  "constitutional_notices": {
+    "matter_outcome_non_equivalence": true,
+    "non_equivalence_banner_zh": "本交付视图仅提供纯只读阶梯报价核算与底价守门底稿（不含外部报价发送、签约或信用授信写入），所有返利、账期资金成本与口袋毛利均由确定性十进制算子生成。",
+    "deterministic_arithmetic_only": true,
+    "indeterminate_verdict_token": "INDETERMINATE_MISSING_INPUT"
+  },
+  "indeterminate_fallback": {
+    "when_verdict_pointer": "/verdict",
+    "banner_title_zh": "商超 KA 阶梯报价表或客户授信门禁表必填列缺失，已触发零扣费拒答保护",
+    "missing_fields_pointer": "/missing_fields",
+    "suppress_derived_numeric_blocks": true
+  },
+  "blocks": [
+    {
+      "block_id": "verdict_summary",
+      "block_type": "verdict_banner",
+      "title_zh": "大 B 商超 KA 报价底价与授信守门裁决",
+      "verdict_pointer": "/verdict",
+      "headline_pointer": "/headline_zh",
+      "status_tone_pointer": "/status_tone",
+      "severity_pointer": "/severity_grade"
+    },
+    {
+      "block_id": "ka_quote_kpis",
+      "block_type": "kpi_strip",
+      "title_zh": "KA 批发毛开票、返利账期扣减与口袋毛利核心指标",
+      "items": [
+        {
+          "kpi_id": "quote_line_count",
+          "label_zh": "核算报价行数",
+          "value_pointer": "/deterministic_outputs/kpis/quote_line_count",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "compute_ka_wholesale_tiered_rebate_pocket_margin",
+          "format_kind": "integer"
+        },
+        {
+          "kpi_id": "price_floor_pass_count",
+          "label_zh": "底价达标行数",
+          "value_pointer": "/deterministic_outputs/kpis/price_floor_pass_count",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "audit_mdf_chargeback_and_price_floor_guardrails",
+          "format_kind": "integer"
+        },
+        {
+          "kpi_id": "credit_gate_pass_count",
+          "label_zh": "授信达标客户数",
+          "value_pointer": "/deterministic_outputs/kpis/credit_gate_pass_count",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "discount_net30_60_90_ar_carrying_cost",
+          "format_kind": "integer"
+        },
+        {
+          "kpi_id": "total_gross_invoice_base",
+          "label_zh": "批发毛开票总额",
+          "value_pointer": "/deterministic_outputs/kpis/total_gross_invoice_base",
+          "currency_pointer": "/deterministic_outputs/kpis/base_currency",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "compute_ka_wholesale_tiered_rebate_pocket_margin",
+          "format_kind": "currency_decimal"
+        },
+        {
+          "kpi_id": "total_rebate_deduction_base",
+          "label_zh": "阶梯返利扣减额",
+          "value_pointer": "/deterministic_outputs/kpis/total_rebate_deduction_base",
+          "currency_pointer": "/deterministic_outputs/kpis/base_currency",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "compute_ka_wholesale_tiered_rebate_pocket_margin",
+          "format_kind": "currency_decimal"
+        },
+        {
+          "kpi_id": "total_mdf_cb_deduction_base",
+          "label_zh": "MDF与扣款预提",
+          "value_pointer": "/deterministic_outputs/kpis/total_mdf_cb_deduction_base",
+          "currency_pointer": "/deterministic_outputs/kpis/base_currency",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "audit_mdf_chargeback_and_price_floor_guardrails",
+          "format_kind": "currency_decimal"
+        },
+        {
+          "kpi_id": "total_ar_carrying_cost_base",
+          "label_zh": "账期资金占用成本",
+          "value_pointer": "/deterministic_outputs/kpis/total_ar_carrying_cost_base",
+          "currency_pointer": "/deterministic_outputs/kpis/base_currency",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "discount_net30_60_90_ar_carrying_cost",
+          "format_kind": "currency_decimal"
+        },
+        {
+          "kpi_id": "total_net_pocket_revenue_base",
+          "label_zh": "口袋净收入总额",
+          "value_pointer": "/deterministic_outputs/kpis/total_net_pocket_revenue_base",
+          "currency_pointer": "/deterministic_outputs/kpis/base_currency",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "compute_ka_wholesale_tiered_rebate_pocket_margin",
+          "format_kind": "currency_decimal"
+        },
+        {
+          "kpi_id": "total_cogs_base",
+          "label_zh": "大货销售成本合计",
+          "value_pointer": "/deterministic_outputs/kpis/total_cogs_base",
+          "currency_pointer": "/deterministic_outputs/kpis/base_currency",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "gross_margin_breakeven_roas",
+          "format_kind": "currency_decimal"
+        },
+        {
+          "kpi_id": "total_pocket_margin_base",
+          "label_zh": "净口袋毛利总额",
+          "value_pointer": "/deterministic_outputs/kpis/total_pocket_margin_base",
+          "currency_pointer": "/deterministic_outputs/kpis/base_currency",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "compute_ka_wholesale_tiered_rebate_pocket_margin",
+          "format_kind": "currency_decimal"
+        },
+        {
+          "kpi_id": "blended_pocket_margin_pct",
+          "label_zh": "综合口袋毛利率",
+          "value_pointer": "/deterministic_outputs/kpis/blended_pocket_margin_pct",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "audit_mdf_chargeback_and_price_floor_guardrails",
+          "format_kind": "percent_decimal"
+        },
+        {
+          "kpi_id": "ka_pocket_margin_closure_delta",
+          "label_zh": "口袋毛利闭合尾差",
+          "value_pointer": "/deterministic_outputs/kpis/ka_pocket_margin_closure_delta",
+          "currency_pointer": "/deterministic_outputs/kpis/base_currency",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "gross_margin_breakeven_roas",
+          "format_kind": "currency_decimal"
+        }
+      ]
+    },
+    {
+      "block_id": "ka_pocket_margin_waterfall",
+      "block_type": "chart_spec",
+      "title_zh": "批发账面毛开票额至净口袋毛利瀑布桥接",
+      "chart_type": "waterfall",
+      "series_pointer": "/deterministic_outputs/waterfall_steps",
+      "x_field_pointer": "/step_label_zh",
+      "y_field_pointer": "/amount_base",
+      "kind_field_pointer": "/step_kind",
+      "currency_pointer": "/deterministic_outputs/kpis/base_currency",
+      "provenance_kind": "deterministic_op",
+      "allow_gradients": false
+    },
+    {
+      "block_id": "quote_diff_panel",
+      "block_type": "diff_panel",
+      "title_zh": "账面毛开票、口袋净收入与净口袋毛利对照",
+      "pairs_pointer": "/deterministic_outputs/quote_diff_pairs",
+      "label_field_pointer": "/pair_label_zh",
+      "left_label_zh": "账面/净收入基准",
+      "left_value_pointer": "/left_amount",
+      "right_label_zh": "口袋净收入/毛利",
+      "right_value_pointer": "/right_amount",
+      "delta_value_pointer": "/delta_amount",
+      "provenance_kind": "deterministic_op"
+    },
+    {
+      "block_id": "ka_pocket_margin_table",
+      "block_type": "data_table",
+      "title_zh": "商超 KA 阶梯报价返利、账期成本与底价核验明细",
+      "rows_pointer": "/deterministic_outputs/ka_pocket_margin_rows",
+      "empty_text_zh": "本期无商超 KA 报价行记录",
+      "columns": [
+        {
+          "col_key": "quote_line_id",
+          "header_zh": "报价行号",
+          "cell_pointer": "/quote_line_id",
+          "align": "left",
+          "value_kind": "text",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "ka_account_code",
+          "header_zh": "客户代码",
+          "cell_pointer": "/ka_account_code",
+          "align": "center",
+          "value_kind": "badge",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "sku_code",
+          "header_zh": "商品编码",
+          "cell_pointer": "/sku_code",
+          "align": "left",
+          "value_kind": "text",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "order_units",
+          "header_zh": "订购件数",
+          "cell_pointer": "/order_units",
+          "align": "right",
+          "value_kind": "integer",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "gross_invoice_base",
+          "header_zh": "毛开票额",
+          "cell_pointer": "/gross_invoice_base",
+          "align": "right",
+          "value_kind": "currency_decimal",
+          "provenance_kind": "deterministic_op"
+        },
+        {
+          "col_key": "rebate_deduction_base",
+          "header_zh": "阶梯返利",
+          "cell_pointer": "/rebate_deduction_base",
+          "align": "right",
+          "value_kind": "currency_decimal",
+          "provenance_kind": "deterministic_op"
+        },
+        {
+          "col_key": "mdf_and_cb_deduction_base",
+          "header_zh": "MDF及扣款",
+          "cell_pointer": "/mdf_and_cb_deduction_base",
+          "align": "right",
+          "value_kind": "currency_decimal",
+          "provenance_kind": "deterministic_op"
+        },
+        {
+          "col_key": "ar_carrying_cost_base",
+          "header_zh": "账期资金成本",
+          "cell_pointer": "/ar_carrying_cost_base",
+          "align": "right",
+          "value_kind": "currency_decimal",
+          "provenance_kind": "deterministic_op"
+        },
+        {
+          "col_key": "pocket_margin_base",
+          "header_zh": "口袋毛利额",
+          "cell_pointer": "/pocket_margin_base",
+          "align": "right",
+          "value_kind": "currency_decimal",
+          "provenance_kind": "deterministic_op"
+        },
+        {
+          "col_key": "pocket_margin_pct",
+          "header_zh": "口袋毛利率",
+          "cell_pointer": "/pocket_margin_pct",
+          "align": "right",
+          "value_kind": "percent_decimal",
+          "provenance_kind": "deterministic_op"
+        },
+        {
+          "col_key": "floor_status_zh",
+          "header_zh": "底价守门",
+          "cell_pointer": "/floor_status_zh",
+          "align": "center",
+          "value_kind": "badge",
+          "provenance_kind": "rule_tag"
+        }
+      ]
+    },
+    {
+      "block_id": "ka_credit_table",
+      "block_type": "data_table",
+      "title_zh": "大 B 客户授信剩余空间与信用险门禁核验明细",
+      "rows_pointer": "/deterministic_outputs/ka_credit_rows",
+      "empty_text_zh": "本期无客户授信记录",
+      "columns": [
+        {
+          "col_key": "ka_account_code",
+          "header_zh": "客户代码",
+          "cell_pointer": "/ka_account_code",
+          "align": "left",
+          "value_kind": "text",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "credit_limit_base",
+          "header_zh": "授信总额度",
+          "cell_pointer": "/credit_limit_base",
+          "align": "right",
+          "value_kind": "currency_decimal",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "existing_ar_base",
+          "header_zh": "在途应收余额",
+          "cell_pointer": "/existing_ar_base",
+          "align": "right",
+          "value_kind": "currency_decimal",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "credit_headroom_base",
+          "header_zh": "剩余可用额度",
+          "cell_pointer": "/credit_headroom_base",
+          "align": "right",
+          "value_kind": "currency_decimal",
+          "provenance_kind": "deterministic_op"
+        },
+        {
+          "col_key": "credit_status_zh",
+          "header_zh": "授信门禁状态",
+          "cell_pointer": "/credit_status_zh",
+          "align": "center",
+          "value_kind": "badge",
+          "provenance_kind": "rule_tag"
+        }
+      ]
+    },
+    {
+      "block_id": "advisory_actions",
+      "block_type": "action_board",
+      "title_zh": "纯只读 KA 谈判让利与信用风险复核建议",
+      "actions_pointer": "/deterministic_outputs/action_items",
+      "priority_field_pointer": "/priority",
+      "summary_field_pointer": "/summary_zh",
+      "owner_role_field_pointer": "/owner_role_zh",
+      "impact_field_pointer": "/expected_impact_base",
+      "action_mode": "read_only_advisory",
+      "external_write_buttons_allowed": false
+    },
+    {
+      "block_id": "evidence_passport_card",
+      "block_type": "evidence_passport",
+      "title_zh": "商超 KA 阶梯报价与授信核验证据护照",
+      "dismissible": false,
+      "sample_size_pointer": "/evidence_passport/sample_size_summary",
+      "period_window_pointer": "/evidence_passport/period_window",
+      "methodology_pointer": "/evidence_passport/methodology_zh",
+      "data_completeness_pointer": "/evidence_passport/data_completeness_zh",
+      "abstention_boundaries_pointer": "/evidence_passport/abstention_boundaries_zh",
+      "content_digest_pointer": "/evidence_passport/input_snapshot_sha256",
+      "non_equivalence_statement_zh": "本工作流产出为离线纯只读大客户阶梯报价与信用额度核验底稿，不自动对外发函报价、签约放货或修改财务应收授信配置。"
+    },
+    {
+      "block_id": "deliverable_downloads",
+      "block_type": "file_downloads",
+      "title_zh": "KA 阶梯报价与口袋毛利底稿下载",
+      "artifacts": [
+        {
+          "artifact_id": "ka_quote_workbook",
+          "label_zh": "商超 KA 返利账期与口袋毛利底稿",
+          "deliverable_kind": "workbook",
+          "format": "xlsx",
+          "filename_pointer": "/download_files/workbook_filename"
+        },
+        {
+          "artifact_id": "ka_quote_report",
+          "label_zh": "大 B 商超报价底价与授信守门报告",
+          "deliverable_kind": "report",
+          "format": "md",
+          "filename_pointer": "/download_files/report_filename"
+        },
+        {
+          "artifact_id": "ka_quote_result_json",
+          "label_zh": "结构化 KA 报价核算结果数据",
+          "deliverable_kind": "result_json",
+          "format": "json",
+          "filename_pointer": "/download_files/result_json_filename"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,127 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://sage.store/schemas/workflows/order-chargeback-fraud-risk-gate.input.v1.schema.json",
+  "title": "DTC & Cross-Border Order Anti-Fraud Scoring & Chargeback Risk Gate Input",
+  "description": "Offline read-only input contract for DTC card checkout anti-fraud signal scoring, expected chargeback vs. margin valuation, and profit-optimal cutoff frontier evaluation without external review submission or transaction status writes.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "base_currency",
+    "analysis_period",
+    "order_risk_signal_table",
+    "cutoff_threshold_table"
+  ],
+  "properties": {
+    "base_currency": {
+      "type": "string",
+      "enum": [
+        "USD",
+        "EUR",
+        "GBP",
+        "JPY"
+      ]
+    },
+    "analysis_period": {
+      "type": "string",
+      "pattern": "^20\\d{2}-(0[1-9]|1[0-2])$"
+    },
+    "brand_alias": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 80
+    },
+    "checkout_scope": {
+      "type": "string",
+      "minLength": 2,
+      "maxLength": 60
+    },
+    "order_risk_signal_table": {
+      "$ref": "#/$defs/TabularUploadSlot",
+      "description": "Order-level checkout verification signals (AVS, CVV, issuing-country/IP drift, 24h velocity), margin rate, fraud probability, and chargeback fee.",
+      "x-required-columns": [
+        "order_ref",
+        "channel",
+        "order_amount_base",
+        "unit_margin_rate",
+        "avs_mismatch",
+        "cvv_mismatch",
+        "bin_ip_country_mismatch",
+        "velocity_24h_count",
+        "fraud_prob_rate",
+        "chargeback_fee_base"
+      ],
+      "x-missing-column-policy": "INDETERMINATE_MISSING_INPUT"
+    },
+    "cutoff_threshold_table": {
+      "$ref": "#/$defs/TabularUploadSlot",
+      "description": "Candidate fraud score cutoff frontier comparing false-decline margin loss against escaped fraud loss and chargeback fees.",
+      "x-required-columns": [
+        "cutoff_score",
+        "blocked_fraud_orders",
+        "blocked_fraud_gmv_base",
+        "false_decline_orders",
+        "false_decline_margin_loss_base",
+        "escaped_fraud_orders",
+        "escaped_fraud_loss_base",
+        "escaped_cb_fees_base"
+      ],
+      "x-missing-column-policy": "INDETERMINATE_MISSING_INPUT"
+    }
+  },
+  "$defs": {
+    "DecimalString": {
+      "type": "string",
+      "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d{1,6})?$"
+    },
+    "TabularUploadSlot": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "columns",
+        "rows"
+      ],
+      "properties": {
+        "file_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "format": {
+          "type": "string",
+          "enum": [
+            "csv",
+            "xlsx"
+          ]
+        },
+        "filename": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 180
+        },
+        "columns": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "uniqueItems": true
+        },
+        "rows": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": {
+              "type": [
+                "string",
+                "number",
+                "boolean",
+                "null"
+              ]
+            }
+          }
+        }
+      }
+    }
+  }
+}

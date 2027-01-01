@@ -1,0 +1,125 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://sage.store/schemas/workflows/product-safety-batch-recall-gate.input.v1.schema.json",
+  "title": "Cross-Border Product Safety Compliance, Lot Traceability & Recall Cost Gate Input",
+  "description": "Offline read-only input contract for cross-channel lot inventory traceability, CPSC/EU GPSR/UKCA safety incident severity classification, and recall cost estimation without external approval submission or status writes.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "base_currency",
+    "analysis_period",
+    "lot_trace_inventory_table",
+    "safety_incident_severity_table"
+  ],
+  "properties": {
+    "base_currency": {
+      "type": "string",
+      "enum": [
+        "USD",
+        "EUR",
+        "GBP",
+        "JPY"
+      ]
+    },
+    "analysis_period": {
+      "type": "string",
+      "pattern": "^20\\d{2}-(0[1-9]|1[0-2])$"
+    },
+    "brand_alias": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 80
+    },
+    "regulatory_scope": {
+      "type": "string",
+      "minLength": 2,
+      "maxLength": 60
+    },
+    "lot_trace_inventory_table": {
+      "$ref": "#/$defs/TabularUploadSlot",
+      "description": "Affected production lot inventory ledger by SKU and channel node with unit COGS, reverse logistics, disposal, and buyer remediation cost rates.",
+      "x-required-columns": [
+        "lot_id",
+        "sku_code",
+        "channel_node",
+        "produced_units",
+        "shipped_to_buyer_units",
+        "warehouse_hold_units",
+        "unit_cogs_base",
+        "reverse_logistics_unit_base",
+        "disposal_unit_base",
+        "remediation_credit_unit_base"
+      ],
+      "x-missing-column-policy": "INDETERMINATE_MISSING_INPUT"
+    },
+    "safety_incident_severity_table": {
+      "$ref": "#/$defs/TabularUploadSlot",
+      "description": "Safety incident counts by lot and regulatory regime with thermal/injury indicator and mandatory filing threshold.",
+      "x-required-columns": [
+        "incident_id",
+        "lot_id",
+        "regulatory_regime",
+        "reported_incidents",
+        "injury_or_thermal_flag",
+        "mandatory_report_threshold"
+      ],
+      "x-missing-column-policy": "INDETERMINATE_MISSING_INPUT"
+    }
+  },
+  "$defs": {
+    "DecimalString": {
+      "type": "string",
+      "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d{1,6})?$"
+    },
+    "TabularUploadSlot": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "columns",
+        "rows"
+      ],
+      "properties": {
+        "file_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "format": {
+          "type": "string",
+          "enum": [
+            "csv",
+            "xlsx"
+          ]
+        },
+        "filename": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 180
+        },
+        "columns": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "uniqueItems": true
+        },
+        "rows": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": {
+              "type": [
+                "string",
+                "number",
+                "boolean",
+                "null"
+              ]
+            }
+          }
+        }
+      }
+    }
+  }
+}

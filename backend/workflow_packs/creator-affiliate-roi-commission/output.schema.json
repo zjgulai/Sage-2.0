@@ -1,0 +1,491 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://sage.store/schemas/workflows/creator-affiliate-roi-commission.output.v1.schema.json",
+  "title": "Overseas Creator Vetting, Seeding Loss & Affiliate Commission Breakeven ROI Output",
+  "description": "Deterministic creator authenticity vetting, seeding and commission breakeven GMV economics, portfolio net iROAS tiering, and zero-residual closure.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "verdict",
+    "headline_zh",
+    "status_tone",
+    "severity_grade",
+    "missing_fields",
+    "settlement_accounting",
+    "deterministic_outputs",
+    "evidence_passport",
+    "download_files"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "creator_affiliate_roi_commission.output.v1"
+    },
+    "verdict": {
+      "type": "string",
+      "enum": [
+        "CREATOR_PORTFOLIO_SCALE_READY",
+        "MIXED_TIER_SEEDING_OPTIMIZE",
+        "HIGH_SEEDING_LOSS_PAUSE_REVIEW",
+        "INDETERMINATE_MISSING_INPUT"
+      ]
+    },
+    "headline_zh": {
+      "type": "string",
+      "minLength": 4,
+      "maxLength": 240
+    },
+    "status_tone": {
+      "type": "string",
+      "enum": [
+        "positive",
+        "warning",
+        "neutral"
+      ]
+    },
+    "severity_grade": {
+      "type": "string",
+      "enum": [
+        "NONE",
+        "MINOR",
+        "MODERATE",
+        "MAJOR",
+        "ABSTAINED"
+      ]
+    },
+    "missing_fields": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 120
+      },
+      "uniqueItems": true
+    },
+    "settlement_accounting": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "run_stop_state",
+        "quota_settlement_state",
+        "billable"
+      ],
+      "properties": {
+        "run_stop_state": {
+          "type": "string",
+          "enum": [
+            "completed",
+            "completed_abstained",
+            "unknown_timeout",
+            "failed"
+          ]
+        },
+        "quota_settlement_state": {
+          "type": "string",
+          "enum": [
+            "captured",
+            "released_zero_credit",
+            "released_low_sample_zero_credit",
+            "held_pending_reconcile"
+          ]
+        },
+        "billable": {
+          "type": "boolean"
+        }
+      }
+    },
+    "deterministic_outputs": {
+      "anyOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kpis",
+            "creator_economics_diff_pairs",
+            "creator_vetting_rows",
+            "creator_roi_rows",
+            "action_items"
+          ],
+          "properties": {
+            "kpis": {
+              "$ref": "#/$defs/CreatorRoiKpis"
+            },
+            "creator_economics_diff_pairs": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "$ref": "#/$defs/DiffPair"
+              }
+            },
+            "creator_vetting_rows": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "$ref": "#/$defs/CreatorVettingRow"
+              }
+            },
+            "creator_roi_rows": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "$ref": "#/$defs/CreatorRoiRow"
+              }
+            },
+            "action_items": {
+              "type": "array",
+              "minItems": 0,
+              "items": {
+                "$ref": "#/$defs/ActionItem"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "evidence_passport": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "sample_size_summary",
+        "period_window",
+        "methodology_zh",
+        "data_completeness_zh",
+        "abstention_boundaries_zh",
+        "input_snapshot_sha256"
+      ],
+      "properties": {
+        "sample_size_summary": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 240
+        },
+        "period_window": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 80
+        },
+        "methodology_zh": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 500
+        },
+        "data_completeness_zh": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 300
+        },
+        "abstention_boundaries_zh": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 400
+        },
+        "input_snapshot_sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        }
+      }
+    },
+    "download_files": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "workbook_filename",
+        "report_filename",
+        "result_json_filename"
+      ],
+      "properties": {
+        "workbook_filename": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 160
+        },
+        "report_filename": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 160
+        },
+        "result_json_filename": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 160
+        }
+      }
+    }
+  },
+  "$defs": {
+    "DecimalString": {
+      "type": "string",
+      "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d{2,6})?$"
+    },
+    "DiffPair": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "pair_label_zh",
+        "left_amount",
+        "right_amount",
+        "delta_amount"
+      ],
+      "properties": {
+        "pair_label_zh": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "left_amount": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "right_amount": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "delta_amount": {
+          "$ref": "#/$defs/DecimalString"
+        }
+      }
+    },
+    "ActionItem": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "priority",
+        "summary_zh",
+        "owner_role_zh",
+        "expected_impact_base"
+      ],
+      "properties": {
+        "priority": {
+          "type": "string",
+          "enum": [
+            "P0",
+            "P1",
+            "P2"
+          ]
+        },
+        "summary_zh": {
+          "type": "string",
+          "minLength": 6,
+          "maxLength": 240
+        },
+        "owner_role_zh": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 60
+        },
+        "expected_impact_base": {
+          "$ref": "#/$defs/DecimalString"
+        }
+      }
+    },
+    "CreatorRoiKpis": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "base_currency",
+        "vetted_creator_count",
+        "authentic_creator_count",
+        "total_seeding_cost_base",
+        "total_unposted_seeding_loss_base",
+        "total_flat_fee_base",
+        "total_commission_cost_base",
+        "total_creator_cost_base",
+        "total_expected_gmv_base",
+        "total_expected_contribution_base",
+        "total_expected_net_profit_base",
+        "portfolio_net_iroas",
+        "creator_roi_closure_delta"
+      ],
+      "properties": {
+        "base_currency": {
+          "type": "string",
+          "enum": [
+            "USD",
+            "EUR",
+            "GBP",
+            "JPY"
+          ]
+        },
+        "vetted_creator_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "authentic_creator_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "total_seeding_cost_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "total_unposted_seeding_loss_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "total_flat_fee_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "total_commission_cost_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "total_creator_cost_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "total_expected_gmv_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "total_expected_contribution_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "total_expected_net_profit_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "portfolio_net_iroas": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "creator_roi_closure_delta": {
+          "$ref": "#/$defs/DecimalString"
+        }
+      }
+    },
+    "CreatorVettingRow": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "creator_handle",
+        "platform",
+        "audience_fit_score",
+        "real_engagement_rate_pct",
+        "suspicious_follower_pct",
+        "min_fit_score",
+        "max_suspicious_pct",
+        "authenticity_gate_passed",
+        "vetting_status_zh"
+      ],
+      "properties": {
+        "creator_handle": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 64
+        },
+        "platform": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 48
+        },
+        "audience_fit_score": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "real_engagement_rate_pct": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "suspicious_follower_pct": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "min_fit_score": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "max_suspicious_pct": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "authenticity_gate_passed": {
+          "type": "boolean"
+        },
+        "vetting_status_zh": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 40
+        }
+      }
+    },
+    "CreatorRoiRow": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "creator_handle",
+        "samples_sent_units",
+        "sample_unit_cost_base",
+        "post_completion_rate",
+        "flat_fee_base",
+        "commission_rate",
+        "product_cm_rate",
+        "expected_attributed_gmv_base",
+        "seeding_cost_base",
+        "unposted_seeding_loss_base",
+        "expected_commission_cost_base",
+        "total_creator_cost_base",
+        "breakeven_gmv_base",
+        "expected_gross_contribution_base",
+        "expected_net_profit_base",
+        "expected_net_iroas",
+        "portfolio_tier",
+        "tier_label_zh"
+      ],
+      "properties": {
+        "creator_handle": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 64
+        },
+        "samples_sent_units": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "sample_unit_cost_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "post_completion_rate": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "flat_fee_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "commission_rate": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "product_cm_rate": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "expected_attributed_gmv_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "seeding_cost_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "unposted_seeding_loss_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "expected_commission_cost_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "total_creator_cost_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "breakeven_gmv_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "expected_gross_contribution_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "expected_net_profit_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "expected_net_iroas": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "portfolio_tier": {
+          "type": "string",
+          "enum": [
+            "TIER_S_SCALE",
+            "TIER_A_KEEP",
+            "TIER_C_PAUSE"
+          ]
+        },
+        "tier_label_zh": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 32
+        }
+      }
+    }
+  }
+}

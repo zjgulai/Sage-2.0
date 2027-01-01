@@ -1,0 +1,63 @@
+{
+  "schema_version": "workflow_pack.v1",
+  "slug": "b2b-ka-retail-rebate-quote-desk",
+  "pinned_version": "1.0.0",
+  "capability_standard_version": "1.0.0",
+  "asset_kind": "workflow",
+  "engine_interface_version": "mcp-v1",
+  "sanbao_bucket": "工作流",
+  "permission_tier": "read_only",
+  "automation_slot": false,
+  "billing_mode": "per_run_credits",
+  "unit_price_credits": 120,
+  "price_placeholder": false,
+  "name_zh": "海外大 B 商超 KA 阶梯报价、返利与账期核算",
+  "name_en": "Overseas B2B Key-Account Retail Tiered Rebate, Credit & Pocket Margin Desk",
+  "summary_zh": "逐行核算海外商超 KA 批发开票额、阶梯返利、MDF 联营与扣款预提、Net30/60/90 应收账期资金占用成本及口袋毛利率，同步校验客户授信空间与信用险状态，纯只读阶梯报价核算与底价守门（不含外部签约与外部写入）。",
+  "summary_en": "Deterministically computes overseas big-box retail KA wholesale invoice totals, tiered rebates, MDF/chargeback allowances, Net30/60/90 AR carrying cost, pocket margin floor checks, and insured credit headroom in strict read-only advisory mode.",
+  "biz_domain_id": 4,
+  "problem_family": "海外大 B 商超 KA 阶梯报价与口袋毛利守门",
+  "channels": [
+    "Walmart Retail B2B",
+    "Target Retail B2B",
+    "Best Buy Retail B2B",
+    "EU Big-Box Wholesale"
+  ],
+  "markets": [
+    "US",
+    "DE",
+    "GB",
+    "*"
+  ],
+  "delivery": {
+    "delivery_mode": "remote_managed_run",
+    "signature_alg": "none_remote_ref",
+    "requires_host_restart": false,
+    "seat_id": "AGT-025",
+    "reviewer_seat_id": "AGT-041",
+    "duty_slot_ids": [],
+    "required_calculators": [
+      "gross_margin_breakeven_roas"
+    ],
+    "knowledge_evidence_tier": "accounting_standard",
+    "half_life_days": 90
+  },
+  "_internal_trace_meta": {
+    "store_id": "ST-930",
+    "ssl_id": "SSL-930",
+    "wp_id": "WP-ST-930",
+    "soul_capability_ids": [
+      "D04-10",
+      "D09-03",
+      "D09-06"
+    ],
+    "batch": "wf_batch5_risk_omni",
+    "source_l2_name": "关键客户销售工作流"
+  },
+  "file_sha256": {
+    "workflow_ir.json": "73bdf9e9c36fc3289fe28f2cf9a196c43a4b253be37b1150df4515f310f066ea",
+    "input.schema.json": "49345ee3953df3259f11e7b0f5f19b3b823b004328ce037e1f714e120695dd8a",
+    "output.schema.json": "6ea04b13a9706c72d4312a2eb16718f21774652e20ddc0ba69525635ba0cb342",
+    "view_template.json": "18bc2a3bc7b7e17afc85b2454b23888e9512d5fb43ce71ef816cc206f4f0967e"
+  }
+}

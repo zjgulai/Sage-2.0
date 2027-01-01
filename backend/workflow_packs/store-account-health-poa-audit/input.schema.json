@@ -1,0 +1,127 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://sage.store/schemas/workflows/store-account-health-poa-audit.input.v1.schema.json",
+  "title": "Store Account Health Scoring & Policy Violation POA Audit Input",
+  "description": "Offline read-only input contract for cross-border storefront ODR/LSR/VTR/AHR safety buffer evaluation and policy violation POA evidence completeness audit.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "base_currency",
+    "analysis_period",
+    "account_metrics_table",
+    "policy_violation_poa_table"
+  ],
+  "properties": {
+    "base_currency": {
+      "type": "string",
+      "enum": [
+        "USD",
+        "EUR",
+        "GBP",
+        "JPY"
+      ]
+    },
+    "analysis_period": {
+      "type": "string",
+      "pattern": "^20\\d{2}-(0[1-9]|1[0-2])$"
+    },
+    "brand_alias": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 80
+    },
+    "account_group_scope": {
+      "type": "string",
+      "minLength": 2,
+      "maxLength": 40
+    },
+    "account_metrics_table": {
+      "$ref": "#/$defs/TabularUploadSlot",
+      "description": "Storefront order performance metrics (ODR, LSR, VTR) and Account Health Rating floor thresholds.",
+      "x-required-columns": [
+        "store_code",
+        "marketplace",
+        "total_orders",
+        "defect_orders",
+        "late_ship_orders",
+        "valid_tracking_orders",
+        "odr_limit_pct",
+        "lsr_limit_pct",
+        "vtr_min_pct",
+        "ahr_score",
+        "ahr_deactivation_floor"
+      ],
+      "x-missing-column-policy": "INDETERMINATE_MISSING_INPUT"
+    },
+    "policy_violation_poa_table": {
+      "$ref": "#/$defs/TabularUploadSlot",
+      "description": "Policy violation notices with severity points, at-risk funds exposure, and POA evidence verification counts.",
+      "x-required-columns": [
+        "violation_id",
+        "store_code",
+        "policy_category",
+        "severity_points",
+        "at_risk_funds_base",
+        "required_evidence_items",
+        "verified_evidence_items"
+      ],
+      "x-missing-column-policy": "INDETERMINATE_MISSING_INPUT"
+    }
+  },
+  "$defs": {
+    "DecimalString": {
+      "type": "string",
+      "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d{1,6})?$"
+    },
+    "TabularUploadSlot": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "columns",
+        "rows"
+      ],
+      "properties": {
+        "file_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "format": {
+          "type": "string",
+          "enum": [
+            "csv",
+            "xlsx"
+          ]
+        },
+        "filename": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 180
+        },
+        "columns": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "uniqueItems": true
+        },
+        "rows": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": {
+              "type": [
+                "string",
+                "number",
+                "boolean",
+                "null"
+              ]
+            }
+          }
+        }
+      }
+    }
+  }
+}

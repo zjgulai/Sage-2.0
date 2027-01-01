@@ -1,0 +1,65 @@
+{
+  "schema_version": "workflow_pack.v1",
+  "slug": "omnichannel-expansion-pnl-model",
+  "pinned_version": "1.0.0",
+  "capability_standard_version": "1.0.0",
+  "asset_kind": "workflow",
+  "engine_interface_version": "mcp-v1",
+  "sanbao_bucket": "工作流",
+  "permission_tier": "read_only",
+  "automation_slot": false,
+  "billing_mode": "per_run_credits",
+  "unit_price_credits": 120,
+  "price_placeholder": false,
+  "name_zh": "全渠道新平台扩张准入费率与盈利模型测算",
+  "name_en": "Omnichannel New-Marketplace Entry Take-Rate & Incremental P&L Model",
+  "summary_zh": "测算候选跨境新平台的佣金履约与广告综合费率、渠道贡献毛利、存量渠道蚕食拖累及增量月度 EBITDA，校验一次性开站投入回本周期与合规门禁，纯只读盈利测算与准入门禁（不含外部开站签约与外部写入）。",
+  "summary_en": "Models candidate cross-border marketplace take-rates, channel contribution margin, existing-channel cannibalization drag, incremental monthly EBITDA, and launch capex payback guardrails in strict read-only advisory mode.",
+  "biz_domain_id": 4,
+  "problem_family": "全渠道新平台扩张盈利测算与准入门禁",
+  "channels": [
+    "TikTok Shop US",
+    "Walmart Marketplace",
+    "Temu Cross-Border",
+    "Shopee SEA",
+    "Amazon EU"
+  ],
+  "markets": [
+    "US",
+    "DE",
+    "GB",
+    "SG",
+    "*"
+  ],
+  "delivery": {
+    "delivery_mode": "remote_managed_run",
+    "signature_alg": "none_remote_ref",
+    "requires_host_restart": false,
+    "seat_id": "AGT-024",
+    "reviewer_seat_id": "AGT-041",
+    "duty_slot_ids": [],
+    "required_calculators": [
+      "gross_margin_breakeven_roas"
+    ],
+    "knowledge_evidence_tier": "public_market_benchmark",
+    "half_life_days": 90
+  },
+  "_internal_trace_meta": {
+    "store_id": "ST-929",
+    "ssl_id": "SSL-929",
+    "wp_id": "WP-ST-929",
+    "soul_capability_ids": [
+      "D04-08",
+      "D04-13",
+      "D09-03"
+    ],
+    "batch": "wf_batch5_risk_omni",
+    "source_l2_name": "渠道战略与拓展工作流"
+  },
+  "file_sha256": {
+    "workflow_ir.json": "4a7664717af6d4d59d8d4839470ca2df152364b3fb6b565ad7e8727bf3994300",
+    "input.schema.json": "479f9aa6fe141e5baa91e6928ab08fa06b4fcc725300ec5856ec290d4b418207",
+    "output.schema.json": "6c453abf34126c20408aeed23e8cb3d15c06785d9f528f49f3d5425dd86d0c93",
+    "view_template.json": "84d01527a0920721ccf9e3bfae5af94c532e971da920696b119c4a17f55b0b93"
+  }
+}

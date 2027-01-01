@@ -1,0 +1,124 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://sage.store/schemas/workflows/creator-affiliate-roi-commission.input.v1.schema.json",
+  "title": "Overseas Creator Vetting, Seeding Loss & Affiliate Commission Breakeven ROI Input",
+  "description": "Read-only offline input contract for creator audience-fit authenticity vetting, seeding loss and flat-fee plus affiliate commission breakeven GMV modeling, and portfolio net iROAS tiering.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "base_currency",
+    "analysis_period",
+    "creator_vetting_table",
+    "creator_economics_table"
+  ],
+  "properties": {
+    "base_currency": {
+      "type": "string",
+      "enum": [
+        "USD",
+        "EUR",
+        "GBP",
+        "JPY"
+      ]
+    },
+    "analysis_period": {
+      "type": "string",
+      "pattern": "^20\\d{2}-(0[1-9]|1[0-2])$"
+    },
+    "brand_alias": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 80
+    },
+    "campaign_wave_label": {
+      "type": "string",
+      "minLength": 2,
+      "maxLength": 60
+    },
+    "creator_vetting_table": {
+      "$ref": "#/$defs/TabularUploadSlot",
+      "description": "Creator candidate list with audience fit score, verified engagement rate, suspicious follower percentage, and gate thresholds.",
+      "x-required-columns": [
+        "creator_handle",
+        "platform",
+        "audience_fit_score",
+        "real_engagement_rate_pct",
+        "suspicious_follower_pct",
+        "min_fit_score",
+        "max_suspicious_pct"
+      ],
+      "x-missing-column-policy": "INDETERMINATE_MISSING_INPUT"
+    },
+    "creator_economics_table": {
+      "$ref": "#/$defs/TabularUploadSlot",
+      "description": "Creator sample seeding units, unit cost, post completion rate, flat fee, affiliate commission rate, product contribution margin rate, and expected attributed GMV.",
+      "x-required-columns": [
+        "creator_handle",
+        "samples_sent_units",
+        "sample_unit_cost_base",
+        "post_completion_rate",
+        "flat_fee_base",
+        "commission_rate",
+        "product_cm_rate",
+        "expected_attributed_gmv_base"
+      ],
+      "x-missing-column-policy": "INDETERMINATE_MISSING_INPUT"
+    }
+  },
+  "$defs": {
+    "DecimalString": {
+      "type": "string",
+      "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d{1,6})?$"
+    },
+    "TabularUploadSlot": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "columns",
+        "rows"
+      ],
+      "properties": {
+        "file_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "format": {
+          "type": "string",
+          "enum": [
+            "csv",
+            "xlsx"
+          ]
+        },
+        "filename": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 180
+        },
+        "columns": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "uniqueItems": true
+        },
+        "rows": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": {
+              "type": [
+                "string",
+                "number",
+                "boolean",
+                "null"
+              ]
+            }
+          }
+        }
+      }
+    }
+  }
+}

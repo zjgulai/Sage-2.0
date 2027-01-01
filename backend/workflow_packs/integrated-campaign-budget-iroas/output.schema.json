@@ -1,0 +1,509 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://sage.store/schemas/workflows/integrated-campaign-budget-iroas.output.v1.schema.json",
+  "title": "Integrated Brand Campaign Budget Mix, Halo Lift & Claim Consistency Audit Output",
+  "description": "Deterministic omnichannel campaign budget share, direct plus halo-lift incremental contribution waterfall, claim consistency audit, and zero-residual closure.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "verdict",
+    "headline_zh",
+    "status_tone",
+    "severity_grade",
+    "missing_fields",
+    "settlement_accounting",
+    "deterministic_outputs",
+    "evidence_passport",
+    "download_files"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "integrated_campaign_budget_iroas.output.v1"
+    },
+    "verdict": {
+      "type": "string",
+      "enum": [
+        "CAMPAIGN_HALO_PROFITABLE_ALIGNED",
+        "MIXED_CHANNEL_HALO_CLAIM_GAPS",
+        "NEGATIVE_CAMPAIGN_ROI_REALLOCATE",
+        "INDETERMINATE_MISSING_INPUT"
+      ]
+    },
+    "headline_zh": {
+      "type": "string",
+      "minLength": 4,
+      "maxLength": 240
+    },
+    "status_tone": {
+      "type": "string",
+      "enum": [
+        "positive",
+        "warning",
+        "neutral"
+      ]
+    },
+    "severity_grade": {
+      "type": "string",
+      "enum": [
+        "NONE",
+        "MINOR",
+        "MODERATE",
+        "MAJOR",
+        "ABSTAINED"
+      ]
+    },
+    "missing_fields": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 120
+      },
+      "uniqueItems": true
+    },
+    "settlement_accounting": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "run_stop_state",
+        "quota_settlement_state",
+        "billable"
+      ],
+      "properties": {
+        "run_stop_state": {
+          "type": "string",
+          "enum": [
+            "completed",
+            "completed_abstained",
+            "unknown_timeout",
+            "failed"
+          ]
+        },
+        "quota_settlement_state": {
+          "type": "string",
+          "enum": [
+            "captured",
+            "released_zero_credit",
+            "released_low_sample_zero_credit",
+            "held_pending_reconcile"
+          ]
+        },
+        "billable": {
+          "type": "boolean"
+        }
+      }
+    },
+    "deterministic_outputs": {
+      "anyOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kpis",
+            "waterfall_steps",
+            "campaign_diff_pairs",
+            "campaign_channel_rows",
+            "claim_audit_rows",
+            "action_items"
+          ],
+          "properties": {
+            "kpis": {
+              "$ref": "#/$defs/CampaignIroasKpis"
+            },
+            "waterfall_steps": {
+              "type": "array",
+              "minItems": 2,
+              "items": {
+                "$ref": "#/$defs/WaterfallStep"
+              }
+            },
+            "campaign_diff_pairs": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "$ref": "#/$defs/DiffPair"
+              }
+            },
+            "campaign_channel_rows": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "$ref": "#/$defs/CampaignChannelRow"
+              }
+            },
+            "claim_audit_rows": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "$ref": "#/$defs/ClaimAuditRow"
+              }
+            },
+            "action_items": {
+              "type": "array",
+              "minItems": 0,
+              "items": {
+                "$ref": "#/$defs/ActionItem"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "evidence_passport": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "sample_size_summary",
+        "period_window",
+        "methodology_zh",
+        "data_completeness_zh",
+        "abstention_boundaries_zh",
+        "input_snapshot_sha256"
+      ],
+      "properties": {
+        "sample_size_summary": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 240
+        },
+        "period_window": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 80
+        },
+        "methodology_zh": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 500
+        },
+        "data_completeness_zh": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 300
+        },
+        "abstention_boundaries_zh": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 400
+        },
+        "input_snapshot_sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        }
+      }
+    },
+    "download_files": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "workbook_filename",
+        "report_filename",
+        "result_json_filename"
+      ],
+      "properties": {
+        "workbook_filename": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 160
+        },
+        "report_filename": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 160
+        },
+        "result_json_filename": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 160
+        }
+      }
+    }
+  },
+  "$defs": {
+    "DecimalString": {
+      "type": "string",
+      "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d{2,6})?$"
+    },
+    "WaterfallStep": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "step_label_zh",
+        "amount_base",
+        "step_kind"
+      ],
+      "properties": {
+        "step_label_zh": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "amount_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "step_kind": {
+          "type": "string",
+          "enum": [
+            "inflow",
+            "deduction",
+            "subtotal"
+          ]
+        }
+      }
+    },
+    "DiffPair": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "pair_label_zh",
+        "left_amount",
+        "right_amount",
+        "delta_amount"
+      ],
+      "properties": {
+        "pair_label_zh": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "left_amount": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "right_amount": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "delta_amount": {
+          "$ref": "#/$defs/DecimalString"
+        }
+      }
+    },
+    "ActionItem": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "priority",
+        "summary_zh",
+        "owner_role_zh",
+        "expected_impact_base"
+      ],
+      "properties": {
+        "priority": {
+          "type": "string",
+          "enum": [
+            "P0",
+            "P1",
+            "P2"
+          ]
+        },
+        "summary_zh": {
+          "type": "string",
+          "minLength": 6,
+          "maxLength": 240
+        },
+        "owner_role_zh": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 60
+        },
+        "expected_impact_base": {
+          "$ref": "#/$defs/DecimalString"
+        }
+      }
+    },
+    "CampaignIroasKpis": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "base_currency",
+        "channel_count",
+        "total_allocated_budget_base",
+        "total_direct_gmv_base",
+        "total_halo_lift_gmv_base",
+        "total_incremental_gmv_base",
+        "total_incremental_contribution_base",
+        "total_net_campaign_profit_base",
+        "blended_campaign_iroas",
+        "audited_claim_count",
+        "claim_consistency_pass_count",
+        "claim_consistency_pass_rate_pct",
+        "campaign_halo_closure_delta"
+      ],
+      "properties": {
+        "base_currency": {
+          "type": "string",
+          "enum": [
+            "USD",
+            "EUR",
+            "GBP",
+            "JPY"
+          ]
+        },
+        "channel_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "total_allocated_budget_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "total_direct_gmv_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "total_halo_lift_gmv_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "total_incremental_gmv_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "total_incremental_contribution_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "total_net_campaign_profit_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "blended_campaign_iroas": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "audited_claim_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "claim_consistency_pass_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "claim_consistency_pass_rate_pct": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "campaign_halo_closure_delta": {
+          "$ref": "#/$defs/DecimalString"
+        }
+      }
+    },
+    "CampaignChannelRow": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "channel_id",
+        "campaign_wave",
+        "allocated_budget_base",
+        "direct_incremental_gmv_base",
+        "halo_lift_gmv_base",
+        "blended_cm_rate",
+        "total_incremental_gmv_base",
+        "incremental_contribution_base",
+        "net_campaign_profit_base",
+        "channel_iroas",
+        "channel_profit_roi",
+        "budget_share_pct",
+        "efficiency_tag_zh"
+      ],
+      "properties": {
+        "channel_id": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 64
+        },
+        "campaign_wave": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 48
+        },
+        "allocated_budget_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "direct_incremental_gmv_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "halo_lift_gmv_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "blended_cm_rate": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "total_incremental_gmv_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "incremental_contribution_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "net_campaign_profit_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "channel_iroas": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "channel_profit_roi": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "budget_share_pct": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "efficiency_tag_zh": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 32
+        }
+      }
+    },
+    "ClaimAuditRow": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "asset_id",
+        "channel_id",
+        "market_code",
+        "core_claim_aligned",
+        "substantiation_attached",
+        "claim_gate_passed",
+        "alignment_label_zh",
+        "substantiation_label_zh",
+        "audit_status_zh"
+      ],
+      "properties": {
+        "asset_id": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 48
+        },
+        "channel_id": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 64
+        },
+        "market_code": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 8
+        },
+        "core_claim_aligned": {
+          "type": "boolean"
+        },
+        "substantiation_attached": {
+          "type": "boolean"
+        },
+        "claim_gate_passed": {
+          "type": "boolean"
+        },
+        "alignment_label_zh": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 24
+        },
+        "substantiation_label_zh": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 24
+        },
+        "audit_status_zh": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 32
+        }
+      }
+    }
+  }
+}
