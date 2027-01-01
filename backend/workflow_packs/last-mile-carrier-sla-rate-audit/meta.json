@@ -1,0 +1,63 @@
+{
+  "schema_version": "workflow_pack.v1",
+  "slug": "last-mile-carrier-sla-rate-audit",
+  "pinned_version": "1.0.0",
+  "capability_standard_version": "1.0.0",
+  "asset_kind": "workflow",
+  "engine_interface_version": "mcp-v1",
+  "sanbao_bucket": "工作流",
+  "permission_tier": "read_only",
+  "automation_slot": false,
+  "billing_mode": "per_run_credits",
+  "unit_price_credits": 120,
+  "price_placeholder": false,
+  "name_zh": "尾程承运商准时率、附加费核对与比价考评",
+  "name_en": "Last-Mile Carrier SLA, Surcharge Audit & Rate Card Ranking",
+  "summary_zh": "核算海外尾程承运商分线路准时率与破损率，逐票复算材积计费重、燃油及住宅派送附加费并核对账单多收差异，输出零尾差对账与价卡评级底稿。",
+  "summary_en": "Audits last-mile carrier lane OTD and damage rates, recalculates parcel DIM weight plus fuel and residential surcharges against contract rate cards, and flags invoice overbilling.",
+  "biz_domain_id": 3,
+  "problem_family": "尾程承运商准时率考评与账单附加费核对",
+  "channels": [
+    "Amazon US",
+    "Amazon EU",
+    "Shopify DTC",
+    "TikTok Shop US"
+  ],
+  "markets": [
+    "US",
+    "DE",
+    "GB",
+    "*"
+  ],
+  "delivery": {
+    "delivery_mode": "remote_managed_run",
+    "signature_alg": "none_remote_ref",
+    "requires_host_restart": false,
+    "seat_id": "AGT-019",
+    "reviewer_seat_id": "AGT-040",
+    "duty_slot_ids": [],
+    "required_calculators": [
+      "first_leg_dimensional_freight"
+    ],
+    "knowledge_evidence_tier": "verified_enterprise_sop",
+    "half_life_days": 90
+  },
+  "_internal_trace_meta": {
+    "store_id": "ST-922",
+    "ssl_id": "SSL-922",
+    "wp_id": "WP-ST-922",
+    "soul_capability_ids": [
+      "D04-11",
+      "D09-01",
+      "D09-03"
+    ],
+    "batch": "wf_batch4_src_3pl",
+    "source_l2_name": "承运商管理工作流"
+  },
+  "file_sha256": {
+    "workflow_ir.json": "147ca3073e813d8371dd33fda857081f49a9a57a31cd11273e81f2f9408e7e6d",
+    "input.schema.json": "d1a4d334332e594541e76b2f62a76b7d25f777c46e6f1b0da7b258677026169f",
+    "output.schema.json": "57ab313a5b47d97e8220f3012b5da4067906ac3a11fd560f0ca235e1a474aad1",
+    "view_template.json": "864932048b22127c61ce6f7730dabb0178e58c1c288e45dafa72e538e5ef0793"
+  }
+}

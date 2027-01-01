@@ -1,0 +1,368 @@
+{
+  "schema_version": "sage.deliverable_view.v1",
+  "workflow_slug": "oem-should-cost-tco-negotiation",
+  "title_zh": "OEM 采购核价、总拥有成本与账期测算交付视图",
+  "title_en": "OEM Should-Cost, TCO & Payment Term NPV View",
+  "action_ceiling": "WR-L0",
+  "external_write_authorized": false,
+  "auto_create_matter_allowed": false,
+  "constitutional_notices": {
+    "matter_outcome_non_equivalence": true,
+    "non_equivalence_banner_zh": "本交付视图已硬剥离提交采购合同审批等外部写操作，仅提供基于确定性十进制算子的 BOM 核价瀑布、TCO 与账期净现值测算及只读条款差异审计底稿。",
+    "deterministic_arithmetic_only": true,
+    "indeterminate_verdict_token": "INDETERMINATE_MISSING_INPUT"
+  },
+  "indeterminate_fallback": {
+    "when_verdict_pointer": "/verdict",
+    "banner_title_zh": "BOM 核价表、账期方案表或条款审计表必填列缺失，已触发零扣费拒答保护",
+    "missing_fields_pointer": "/missing_fields",
+    "suppress_derived_numeric_blocks": true
+  },
+  "blocks": [
+    {
+      "block_id": "verdict_summary",
+      "block_type": "verdict_banner",
+      "title_zh": "OEM 核价议价空间与条款红线裁决",
+      "verdict_pointer": "/verdict",
+      "headline_pointer": "/headline_zh",
+      "status_tone_pointer": "/status_tone",
+      "severity_pointer": "/severity_grade"
+    },
+    {
+      "block_id": "should_cost_tco_kpis",
+      "block_type": "kpi_strip",
+      "title_zh": "核心核价、TCO 净现值与条款红线指标",
+      "items": [
+        {
+          "kpi_id": "total_annual_quoted_base",
+          "label_zh": "年度报价总额",
+          "value_pointer": "/deterministic_outputs/kpis/total_annual_quoted_base",
+          "currency_pointer": "/deterministic_outputs/kpis/base_currency",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "decompose_bom_should_cost_waterfall",
+          "format_kind": "currency_decimal"
+        },
+        {
+          "kpi_id": "total_annual_should_cost_base",
+          "label_zh": "年度核价基准额",
+          "value_pointer": "/deterministic_outputs/kpis/total_annual_should_cost_base",
+          "currency_pointer": "/deterministic_outputs/kpis/base_currency",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "decompose_bom_should_cost_waterfall",
+          "format_kind": "currency_decimal"
+        },
+        {
+          "kpi_id": "total_negotiation_savings_base",
+          "label_zh": "目标议价降本额",
+          "value_pointer": "/deterministic_outputs/kpis/total_negotiation_savings_base",
+          "currency_pointer": "/deterministic_outputs/kpis/base_currency",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "tiered_1688_procurement_quote",
+          "format_kind": "currency_decimal"
+        },
+        {
+          "kpi_id": "total_gross_tco_base",
+          "label_zh": "毛总拥有成本",
+          "value_pointer": "/deterministic_outputs/kpis/total_gross_tco_base",
+          "currency_pointer": "/deterministic_outputs/kpis/base_currency",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "compute_procurement_tco_and_payment_npv",
+          "format_kind": "currency_decimal"
+        },
+        {
+          "kpi_id": "total_payment_npv_benefit_base",
+          "label_zh": "账期资金净现值收益",
+          "value_pointer": "/deterministic_outputs/kpis/total_payment_npv_benefit_base",
+          "currency_pointer": "/deterministic_outputs/kpis/base_currency",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "compute_procurement_tco_and_payment_npv",
+          "format_kind": "currency_decimal"
+        },
+        {
+          "kpi_id": "total_net_tco_base",
+          "label_zh": "折现后净 TCO",
+          "value_pointer": "/deterministic_outputs/kpis/total_net_tco_base",
+          "currency_pointer": "/deterministic_outputs/kpis/base_currency",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "compute_procurement_tco_and_payment_npv",
+          "format_kind": "currency_decimal"
+        },
+        {
+          "kpi_id": "redline_breach_clause_count",
+          "label_zh": "条款红线触发数",
+          "value_pointer": "/deterministic_outputs/kpis/redline_breach_clause_count",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "audit_commercial_contract_clause_deltas",
+          "format_kind": "integer"
+        },
+        {
+          "kpi_id": "should_cost_tco_closure_delta",
+          "label_zh": "核价 TCO 闭合尾差",
+          "value_pointer": "/deterministic_outputs/kpis/should_cost_tco_closure_delta",
+          "currency_pointer": "/deterministic_outputs/kpis/base_currency",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "decompose_bom_should_cost_waterfall",
+          "format_kind": "currency_decimal"
+        }
+      ]
+    },
+    {
+      "block_id": "bom_waterfall_chart",
+      "block_type": "chart_spec",
+      "title_zh": "年度报价至 BOM 核价基准瀑布",
+      "chart_type": "waterfall",
+      "series_pointer": "/deterministic_outputs/waterfall_steps",
+      "x_field_pointer": "/step_label_zh",
+      "y_field_pointer": "/amount_base",
+      "kind_field_pointer": "/step_kind",
+      "currency_pointer": "/deterministic_outputs/kpis/base_currency",
+      "provenance_kind": "deterministic_op",
+      "allow_gradients": false
+    },
+    {
+      "block_id": "tco_diff_panel",
+      "block_type": "diff_panel",
+      "title_zh": "BOM 核价与 TCO 账期折现对照",
+      "pairs_pointer": "/deterministic_outputs/tco_diff_pairs",
+      "label_field_pointer": "/pair_label_zh",
+      "left_label_zh": "报价/毛成本",
+      "left_value_pointer": "/left_amount",
+      "right_label_zh": "核价/净成本",
+      "right_value_pointer": "/right_amount",
+      "delta_value_pointer": "/delta_amount",
+      "provenance_kind": "deterministic_op"
+    },
+    {
+      "block_id": "bom_variance_table",
+      "block_type": "data_table",
+      "title_zh": "BOM 零件核价与年度议价空间明细",
+      "rows_pointer": "/deterministic_outputs/bom_variance_rows",
+      "empty_text_zh": "本期无 BOM 核价记录",
+      "columns": [
+        {
+          "col_key": "bom_item_id",
+          "header_zh": "物料号",
+          "cell_pointer": "/bom_item_id",
+          "align": "left",
+          "value_kind": "text",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "component_name",
+          "header_zh": "组件名称",
+          "cell_pointer": "/component_name",
+          "align": "left",
+          "value_kind": "text",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "annual_volume_units",
+          "header_zh": "年采购量",
+          "cell_pointer": "/annual_volume_units",
+          "align": "right",
+          "value_kind": "integer",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "supplier_quoted_unit_base",
+          "header_zh": "供应商单价",
+          "cell_pointer": "/supplier_quoted_unit_base",
+          "align": "right",
+          "value_kind": "currency_decimal",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "should_cost_unit_base",
+          "header_zh": "核价基准单价",
+          "cell_pointer": "/should_cost_unit_base",
+          "align": "right",
+          "value_kind": "currency_decimal",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "unit_overquote_delta_base",
+          "header_zh": "单件溢价差",
+          "cell_pointer": "/unit_overquote_delta_base",
+          "align": "right",
+          "value_kind": "currency_decimal",
+          "provenance_kind": "deterministic_op"
+        },
+        {
+          "col_key": "annual_negotiation_target_base",
+          "header_zh": "年度议价目标",
+          "cell_pointer": "/annual_negotiation_target_base",
+          "align": "right",
+          "value_kind": "currency_decimal",
+          "provenance_kind": "deterministic_op"
+        }
+      ]
+    },
+    {
+      "block_id": "tco_npv_table",
+      "block_type": "data_table",
+      "title_zh": "多账期方案总拥有成本与资金净现值明细",
+      "rows_pointer": "/deterministic_outputs/tco_npv_rows",
+      "empty_text_zh": "本期无账期方案记录",
+      "columns": [
+        {
+          "col_key": "option_id",
+          "header_zh": "方案编号",
+          "cell_pointer": "/option_id",
+          "align": "left",
+          "value_kind": "text",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "payment_term_label",
+          "header_zh": "账期条件",
+          "cell_pointer": "/payment_term_label",
+          "align": "left",
+          "value_kind": "text",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "gross_tco_base",
+          "header_zh": "毛 TCO",
+          "cell_pointer": "/gross_tco_base",
+          "align": "right",
+          "value_kind": "currency_decimal",
+          "provenance_kind": "deterministic_op"
+        },
+        {
+          "col_key": "term_delta_days",
+          "header_zh": "账期变动(天)",
+          "cell_pointer": "/term_delta_days",
+          "align": "right",
+          "value_kind": "integer",
+          "provenance_kind": "deterministic_op"
+        },
+        {
+          "col_key": "working_capital_npv_benefit_base",
+          "header_zh": "资金净现值收益",
+          "cell_pointer": "/working_capital_npv_benefit_base",
+          "align": "right",
+          "value_kind": "currency_decimal",
+          "provenance_kind": "deterministic_op"
+        },
+        {
+          "col_key": "net_tco_after_npv_base",
+          "header_zh": "折现后净 TCO",
+          "cell_pointer": "/net_tco_after_npv_base",
+          "align": "right",
+          "value_kind": "currency_decimal",
+          "provenance_kind": "deterministic_op"
+        }
+      ]
+    },
+    {
+      "block_id": "clause_audit_table",
+      "block_type": "data_table",
+      "title_zh": "只读商务合同条款上限差异核验",
+      "rows_pointer": "/deterministic_outputs/clause_delta_rows",
+      "empty_text_zh": "本期无合同条款差异记录",
+      "columns": [
+        {
+          "col_key": "clause_id",
+          "header_zh": "条款号",
+          "cell_pointer": "/clause_id",
+          "align": "left",
+          "value_kind": "text",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "clause_topic_zh",
+          "header_zh": "条款主题",
+          "cell_pointer": "/clause_topic_zh",
+          "align": "left",
+          "value_kind": "text",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "quoted_cap_value_base",
+          "header_zh": "报价约定额",
+          "cell_pointer": "/quoted_cap_value_base",
+          "align": "right",
+          "value_kind": "currency_decimal",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "benchmark_cap_value_base",
+          "header_zh": "公司基准额",
+          "cell_pointer": "/benchmark_cap_value_base",
+          "align": "right",
+          "value_kind": "currency_decimal",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "clause_gap_base",
+          "header_zh": "条款差异额",
+          "cell_pointer": "/clause_gap_base",
+          "align": "right",
+          "value_kind": "currency_decimal",
+          "provenance_kind": "deterministic_op"
+        },
+        {
+          "col_key": "clause_status_zh",
+          "header_zh": "红线判定",
+          "cell_pointer": "/clause_status_zh",
+          "align": "center",
+          "value_kind": "badge",
+          "provenance_kind": "rule_tag"
+        }
+      ]
+    },
+    {
+      "block_id": "advisory_actions",
+      "block_type": "action_board",
+      "title_zh": "只读谈判议价与条款修订建议（不提交合同审批）",
+      "actions_pointer": "/deterministic_outputs/action_items",
+      "priority_field_pointer": "/priority",
+      "summary_field_pointer": "/summary_zh",
+      "owner_role_field_pointer": "/owner_role_zh",
+      "impact_field_pointer": "/expected_impact_base",
+      "action_mode": "read_only_advisory",
+      "external_write_buttons_allowed": false
+    },
+    {
+      "block_id": "evidence_passport_card",
+      "block_type": "evidence_passport",
+      "title_zh": "核价与 TCO 证据护照及只读边界声明",
+      "dismissible": false,
+      "sample_size_pointer": "/evidence_passport/sample_size_summary",
+      "period_window_pointer": "/evidence_passport/period_window",
+      "methodology_pointer": "/evidence_passport/methodology_zh",
+      "data_completeness_pointer": "/evidence_passport/data_completeness_zh",
+      "abstention_boundaries_pointer": "/evidence_passport/abstention_boundaries_zh",
+      "content_digest_pointer": "/evidence_passport/input_snapshot_sha256",
+      "non_equivalence_statement_zh": "本工作流已剥离采购合同审批提交等写操作，所有 BOM 核价、账期 NPV 折现及条款差异均来自确定性十进制算子，仅作内部谈判复核参考。"
+    },
+    {
+      "block_id": "deliverable_downloads",
+      "block_type": "file_downloads",
+      "title_zh": "核价与 TCO 底稿下载",
+      "artifacts": [
+        {
+          "artifact_id": "tco_workbook",
+          "label_zh": "BOM 核价与账期 NPV 底稿",
+          "deliverable_kind": "workbook",
+          "format": "xlsx",
+          "filename_pointer": "/download_files/workbook_filename"
+        },
+        {
+          "artifact_id": "tco_report",
+          "label_zh": "采购谈判议价与条款差异报告",
+          "deliverable_kind": "report",
+          "format": "md",
+          "filename_pointer": "/download_files/report_filename"
+        },
+        {
+          "artifact_id": "tco_result_json",
+          "label_zh": "结构化核价 TCO 结果",
+          "deliverable_kind": "result_json",
+          "format": "json",
+          "filename_pointer": "/download_files/result_json_filename"
+        }
+      ]
+    }
+  ]
+}

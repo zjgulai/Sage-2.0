@@ -1,0 +1,522 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://sage.store/schemas/workflows/fba-3pl-shrinkage-claim-recovery.output.v1.schema.json",
+  "title": "FBA & 3PL Shrinkage Claim Recovery & Returnless Refund Audit Output",
+  "description": "Deterministic shrinkage claim valuation waterfall, claim window eligibility audit, refund-without-return leakage ledger, and zero-residual closure.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "verdict",
+    "headline_zh",
+    "status_tone",
+    "severity_grade",
+    "missing_fields",
+    "settlement_accounting",
+    "deterministic_outputs",
+    "evidence_passport",
+    "download_files"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "fba_3pl_shrinkage_claim_recovery.output.v1"
+    },
+    "verdict": {
+      "type": "string",
+      "enum": [
+        "CLAIMS_AND_LEAKAGE_ACTIONABLE",
+        "WINDOW_EXPIRY_MIXED_RECOVERY",
+        "LOW_SHRINKAGE_MONITOR_ONLY",
+        "INDETERMINATE_MISSING_INPUT"
+      ]
+    },
+    "headline_zh": {
+      "type": "string",
+      "minLength": 4,
+      "maxLength": 240
+    },
+    "status_tone": {
+      "type": "string",
+      "enum": [
+        "positive",
+        "warning",
+        "neutral"
+      ]
+    },
+    "severity_grade": {
+      "type": "string",
+      "enum": [
+        "NONE",
+        "MINOR",
+        "MODERATE",
+        "MAJOR",
+        "ABSTAINED"
+      ]
+    },
+    "missing_fields": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 120
+      },
+      "uniqueItems": true
+    },
+    "settlement_accounting": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "run_stop_state",
+        "quota_settlement_state",
+        "billable"
+      ],
+      "properties": {
+        "run_stop_state": {
+          "type": "string",
+          "enum": [
+            "completed",
+            "completed_abstained",
+            "unknown_timeout",
+            "failed"
+          ]
+        },
+        "quota_settlement_state": {
+          "type": "string",
+          "enum": [
+            "captured",
+            "released_zero_credit",
+            "released_low_sample_zero_credit",
+            "held_pending_reconcile"
+          ]
+        },
+        "billable": {
+          "type": "boolean"
+        }
+      }
+    },
+    "deterministic_outputs": {
+      "anyOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kpis",
+            "waterfall_steps",
+            "recovery_diff_pairs",
+            "shrinkage_claim_rows",
+            "refund_leakage_rows",
+            "action_items"
+          ],
+          "properties": {
+            "kpis": {
+              "$ref": "#/$defs/ShrinkageRecoveryKpis"
+            },
+            "waterfall_steps": {
+              "type": "array",
+              "minItems": 2,
+              "items": {
+                "$ref": "#/$defs/WaterfallStep"
+              }
+            },
+            "recovery_diff_pairs": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "$ref": "#/$defs/DiffPair"
+              }
+            },
+            "shrinkage_claim_rows": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "$ref": "#/$defs/ShrinkageClaimRow"
+              }
+            },
+            "refund_leakage_rows": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "$ref": "#/$defs/RefundLeakageRow"
+              }
+            },
+            "action_items": {
+              "type": "array",
+              "minItems": 0,
+              "items": {
+                "$ref": "#/$defs/ActionItem"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "evidence_passport": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "sample_size_summary",
+        "period_window",
+        "methodology_zh",
+        "data_completeness_zh",
+        "abstention_boundaries_zh",
+        "input_snapshot_sha256"
+      ],
+      "properties": {
+        "sample_size_summary": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 240
+        },
+        "period_window": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 80
+        },
+        "methodology_zh": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 500
+        },
+        "data_completeness_zh": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 300
+        },
+        "abstention_boundaries_zh": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 400
+        },
+        "input_snapshot_sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        }
+      }
+    },
+    "download_files": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "workbook_filename",
+        "report_filename",
+        "result_json_filename"
+      ],
+      "properties": {
+        "workbook_filename": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 160
+        },
+        "report_filename": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 160
+        },
+        "result_json_filename": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 160
+        }
+      }
+    }
+  },
+  "$defs": {
+    "DecimalString": {
+      "type": "string",
+      "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d{2,6})?$"
+    },
+    "DiffPair": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "pair_label_zh",
+        "left_amount",
+        "right_amount",
+        "delta_amount"
+      ],
+      "properties": {
+        "pair_label_zh": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "left_amount": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "right_amount": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "delta_amount": {
+          "$ref": "#/$defs/DecimalString"
+        }
+      }
+    },
+    "ActionItem": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "priority",
+        "summary_zh",
+        "owner_role_zh",
+        "expected_impact_base"
+      ],
+      "properties": {
+        "priority": {
+          "type": "string",
+          "enum": [
+            "P0",
+            "P1",
+            "P2"
+          ]
+        },
+        "summary_zh": {
+          "type": "string",
+          "minLength": 6,
+          "maxLength": 240
+        },
+        "owner_role_zh": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 60
+        },
+        "expected_impact_base": {
+          "$ref": "#/$defs/DecimalString"
+        }
+      }
+    },
+    "ShrinkageRecoveryKpis": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "base_currency",
+        "total_shrinkage_units",
+        "gross_shrinkage_claim_total_base",
+        "already_reimbursed_total_base",
+        "net_recoverable_claim_total_base",
+        "open_claim_count",
+        "refund_leakage_order_count",
+        "refund_leakage_total_base",
+        "total_recovery_opportunity_base",
+        "shrinkage_claim_closure_delta"
+      ],
+      "properties": {
+        "base_currency": {
+          "type": "string",
+          "enum": [
+            "USD",
+            "EUR",
+            "GBP",
+            "JPY"
+          ]
+        },
+        "total_shrinkage_units": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "gross_shrinkage_claim_total_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "already_reimbursed_total_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "net_recoverable_claim_total_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "open_claim_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "refund_leakage_order_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "refund_leakage_total_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "total_recovery_opportunity_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "shrinkage_claim_closure_delta": {
+          "$ref": "#/$defs/DecimalString"
+        }
+      }
+    },
+    "WaterfallStep": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "step_label_zh",
+        "amount_base",
+        "step_kind"
+      ],
+      "properties": {
+        "step_label_zh": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "amount_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "step_kind": {
+          "type": "string",
+          "enum": [
+            "inflow",
+            "deduction",
+            "subtotal"
+          ]
+        }
+      }
+    },
+    "ShrinkageClaimRow": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "event_id",
+        "warehouse_node",
+        "sku_code",
+        "event_type",
+        "shipped_or_book_units",
+        "received_or_counted_units",
+        "shrinkage_units",
+        "unit_reimbursement_value_base",
+        "gross_claim_value_base",
+        "days_since_event",
+        "claim_window_limit_days",
+        "claim_window_open",
+        "already_reimbursed_base",
+        "net_recoverable_claim_base",
+        "claim_status_zh"
+      ],
+      "properties": {
+        "event_id": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 48
+        },
+        "warehouse_node": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 48
+        },
+        "sku_code": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 64
+        },
+        "event_type": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 48
+        },
+        "shipped_or_book_units": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "received_or_counted_units": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "shrinkage_units": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "unit_reimbursement_value_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "gross_claim_value_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "days_since_event": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "claim_window_limit_days": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "claim_window_open": {
+          "type": "boolean"
+        },
+        "already_reimbursed_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "net_recoverable_claim_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "claim_status_zh": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 40
+        }
+      }
+    },
+    "RefundLeakageRow": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "order_ref",
+        "channel",
+        "sku_code",
+        "buyer_cluster_tag",
+        "refunded_amount_base",
+        "return_received",
+        "days_past_return_due",
+        "return_due_grace_days",
+        "is_unreturned_leakage",
+        "leakage_exposure_base",
+        "leakage_tag_zh"
+      ],
+      "properties": {
+        "order_ref": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 48
+        },
+        "channel": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 48
+        },
+        "sku_code": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 64
+        },
+        "buyer_cluster_tag": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 48
+        },
+        "refunded_amount_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "return_received": {
+          "type": "boolean"
+        },
+        "days_past_return_due": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "return_due_grace_days": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "is_unreturned_leakage": {
+          "type": "boolean"
+        },
+        "leakage_exposure_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "leakage_tag_zh": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 40
+        }
+      }
+    }
+  }
+}

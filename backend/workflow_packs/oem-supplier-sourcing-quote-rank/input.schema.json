@@ -1,0 +1,123 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://sage.store/schemas/workflows/oem-supplier-sourcing-quote-rank.input.v1.schema.json",
+  "title": "OEM Supplier Sourcing Scorecard & MOQ Tiered Quote Ranking Input",
+  "description": "Structured input for export factory qualification gating, weighted capability scoring, and MOQ tiered EXW/FOB/DDP unit landed cost comparison.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "base_currency",
+    "sourcing_period",
+    "supplier_capability_table",
+    "moq_tiered_quote_table"
+  ],
+  "properties": {
+    "base_currency": {
+      "type": "string",
+      "enum": [
+        "USD",
+        "EUR",
+        "GBP",
+        "JPY"
+      ]
+    },
+    "sourcing_period": {
+      "type": "string",
+      "pattern": "^20\\d{2}-(0[1-9]|1[0-2])$"
+    },
+    "category_alias": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 80
+    },
+    "supplier_capability_table": {
+      "$ref": "#/$defs/TabularUploadSlot",
+      "description": "Candidate export OEM factories with weighted capability scores and ISO 9001 / destination-market compliance flags.",
+      "x-required-columns": [
+        "supplier_id",
+        "supplier_name",
+        "origin_country",
+        "quality_score",
+        "delivery_score",
+        "cost_score",
+        "compliance_score",
+        "quality_weight",
+        "delivery_weight",
+        "cost_weight",
+        "compliance_weight",
+        "cert_iso9001_valid",
+        "export_cert_valid"
+      ],
+      "x-missing-column-policy": "INDETERMINATE_MISSING_INPUT"
+    },
+    "moq_tiered_quote_table": {
+      "$ref": "#/$defs/TabularUploadSlot",
+      "description": "MOQ tiered EXW/FOB/DDP quotes including inland export freight, duty/tariff, and tooling amortization.",
+      "x-required-columns": [
+        "quote_id",
+        "supplier_id",
+        "sku_code",
+        "incoterm",
+        "tier_moq_units",
+        "order_qty_units",
+        "exw_unit_price_base",
+        "inland_export_freight_unit_base",
+        "duty_tariff_unit_base",
+        "tooling_amort_unit_base"
+      ],
+      "x-missing-column-policy": "INDETERMINATE_MISSING_INPUT"
+    }
+  },
+  "$defs": {
+    "TabularUploadSlot": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "columns",
+        "rows"
+      ],
+      "properties": {
+        "file_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "format": {
+          "type": "string",
+          "enum": [
+            "csv",
+            "xlsx"
+          ]
+        },
+        "filename": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 180
+        },
+        "columns": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "uniqueItems": true
+        },
+        "rows": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": {
+              "type": [
+                "string",
+                "number",
+                "boolean",
+                "null"
+              ]
+            }
+          }
+        }
+      }
+    }
+  }
+}

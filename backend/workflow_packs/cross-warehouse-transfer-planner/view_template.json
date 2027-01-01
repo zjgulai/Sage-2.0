@@ -1,0 +1,347 @@
+{
+  "schema_version": "sage.deliverable_view.v1",
+  "workflow_slug": "cross-warehouse-transfer-planner",
+  "title_zh": "海外仓与平台仓跨仓调拨及渠道配额测算交付视图",
+  "title_en": "Overseas 3PL & Platform Warehouse Transfer & ATP Allocation View",
+  "action_ceiling": "WR-L0",
+  "external_write_authorized": false,
+  "auto_create_matter_allowed": false,
+  "constitutional_notices": {
+    "matter_outcome_non_equivalence": true,
+    "non_equivalence_banner_zh": "本交付视图严格限定为只读可承诺库存配额与跨仓调拨净收益测算，不包含任何调拨单下发、外部仓网写入或自动流程发起能力。",
+    "deterministic_arithmetic_only": true,
+    "indeterminate_verdict_token": "INDETERMINATE_MISSING_INPUT"
+  },
+  "indeterminate_fallback": {
+    "when_verdict_pointer": "/verdict",
+    "banner_title_zh": "库存配额表或跨仓候选批次表必填列缺失，已触发零扣费拒答保护",
+    "missing_fields_pointer": "/missing_fields",
+    "suppress_derived_numeric_blocks": true
+  },
+  "blocks": [
+    {
+      "block_id": "verdict_summary",
+      "block_type": "verdict_banner",
+      "title_zh": "多渠道可承诺库存与跨仓移库净收益裁决",
+      "verdict_pointer": "/verdict",
+      "headline_pointer": "/headline_zh",
+      "status_tone_pointer": "/status_tone",
+      "severity_pointer": "/severity_grade"
+    },
+    {
+      "block_id": "transfer_kpis",
+      "block_type": "kpi_strip",
+      "title_zh": "核心可承诺库存、防断货毛利与移库净收益指标",
+      "items": [
+        {
+          "kpi_id": "total_on_hand_units",
+          "label_zh": "在库总件数",
+          "value_pointer": "/deterministic_outputs/kpis/total_on_hand_units",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "allocate_multichannel_available_to_promise",
+          "format_kind": "integer"
+        },
+        {
+          "kpi_id": "total_reserved_units",
+          "label_zh": "已预占件数",
+          "value_pointer": "/deterministic_outputs/kpis/total_reserved_units",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "allocate_multichannel_available_to_promise",
+          "format_kind": "integer"
+        },
+        {
+          "kpi_id": "total_inbound_available_units",
+          "label_zh": "在途可售件数",
+          "value_pointer": "/deterministic_outputs/kpis/total_inbound_available_units",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "allocate_multichannel_available_to_promise",
+          "format_kind": "integer"
+        },
+        {
+          "kpi_id": "total_atp_units",
+          "label_zh": "净可承诺库存",
+          "value_pointer": "/deterministic_outputs/kpis/total_atp_units",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "allocate_multichannel_available_to_promise",
+          "format_kind": "integer"
+        },
+        {
+          "kpi_id": "recommended_transfer_count",
+          "label_zh": "建议移库批次数",
+          "value_pointer": "/deterministic_outputs/kpis/recommended_transfer_count",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "prioritize_stockout_avoidance_transfer_plan",
+          "format_kind": "integer"
+        },
+        {
+          "kpi_id": "total_avoided_margin_base",
+          "label_zh": "防断货毛利总额",
+          "value_pointer": "/deterministic_outputs/kpis/total_avoided_margin_base",
+          "currency_pointer": "/deterministic_outputs/kpis/base_currency",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "evaluate_interwarehouse_transfer_net_benefit",
+          "format_kind": "currency_decimal"
+        },
+        {
+          "kpi_id": "total_transfer_cost_base",
+          "label_zh": "移库总成本",
+          "value_pointer": "/deterministic_outputs/kpis/total_transfer_cost_base",
+          "currency_pointer": "/deterministic_outputs/kpis/base_currency",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "evaluate_interwarehouse_transfer_net_benefit",
+          "format_kind": "currency_decimal"
+        },
+        {
+          "kpi_id": "total_transfer_net_benefit_base",
+          "label_zh": "移库净收益总额",
+          "value_pointer": "/deterministic_outputs/kpis/total_transfer_net_benefit_base",
+          "currency_pointer": "/deterministic_outputs/kpis/base_currency",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "evaluate_interwarehouse_transfer_net_benefit",
+          "format_kind": "currency_decimal"
+        },
+        {
+          "kpi_id": "transfer_plan_closure_delta",
+          "label_zh": "调拨收益闭合尾差",
+          "value_pointer": "/deterministic_outputs/kpis/transfer_plan_closure_delta",
+          "currency_pointer": "/deterministic_outputs/kpis/base_currency",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "prioritize_stockout_avoidance_transfer_plan",
+          "format_kind": "currency_decimal"
+        }
+      ]
+    },
+    {
+      "block_id": "transfer_benefit_diff",
+      "block_type": "diff_panel",
+      "title_zh": "防断货毛利增益 vs 移库运费及入库配置成本对照",
+      "pairs_pointer": "/deterministic_outputs/transfer_benefit_diff_pairs",
+      "label_field_pointer": "/pair_label_zh",
+      "left_label_zh": "收益口径",
+      "left_value_pointer": "/left_amount",
+      "right_label_zh": "成本口径",
+      "right_value_pointer": "/right_amount",
+      "delta_value_pointer": "/delta_amount",
+      "provenance_kind": "deterministic_op"
+    },
+    {
+      "block_id": "transfer_benefit_chart",
+      "block_type": "chart_spec",
+      "title_zh": "各候选跨仓批次净收益对比",
+      "chart_type": "bar",
+      "series_pointer": "/deterministic_outputs/transfer_net_benefit_series",
+      "x_field_pointer": "/transfer_id",
+      "y_field_pointer": "/transfer_net_benefit_base",
+      "currency_pointer": "/deterministic_outputs/kpis/base_currency",
+      "provenance_kind": "deterministic_op",
+      "allow_gradients": false
+    },
+    {
+      "block_id": "atp_allocation_table",
+      "block_type": "data_table",
+      "title_zh": "海外仓与平台仓多渠道可承诺库存配额表",
+      "rows_pointer": "/deterministic_outputs/atp_allocation_rows",
+      "empty_text_zh": "本期无多渠道库存配额记录",
+      "columns": [
+        {
+          "col_key": "warehouse_node",
+          "header_zh": "仓库节点",
+          "cell_pointer": "/warehouse_node",
+          "align": "left",
+          "value_kind": "text",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "channel_pool",
+          "header_zh": "渠道配额池",
+          "cell_pointer": "/channel_pool",
+          "align": "left",
+          "value_kind": "badge",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "sku_code",
+          "header_zh": "商品编码",
+          "cell_pointer": "/sku_code",
+          "align": "left",
+          "value_kind": "text",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "on_hand_units",
+          "header_zh": "在库件数",
+          "cell_pointer": "/on_hand_units",
+          "align": "right",
+          "value_kind": "integer",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "reserved_units",
+          "header_zh": "预占件数",
+          "cell_pointer": "/reserved_units",
+          "align": "right",
+          "value_kind": "integer",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "inbound_available_units",
+          "header_zh": "在途可售",
+          "cell_pointer": "/inbound_available_units",
+          "align": "right",
+          "value_kind": "integer",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "available_to_promise_units",
+          "header_zh": "可承诺库存",
+          "cell_pointer": "/available_to_promise_units",
+          "align": "right",
+          "value_kind": "integer",
+          "provenance_kind": "deterministic_op"
+        },
+        {
+          "col_key": "pool_status_zh",
+          "header_zh": "配额状态",
+          "cell_pointer": "/pool_status_zh",
+          "align": "center",
+          "value_kind": "badge",
+          "provenance_kind": "rule_tag"
+        }
+      ]
+    },
+    {
+      "block_id": "transfer_plan_table",
+      "block_type": "data_table",
+      "title_zh": "跨仓移库候选批次净收益测算明细",
+      "rows_pointer": "/deterministic_outputs/transfer_plan_rows",
+      "empty_text_zh": "本期无跨仓移库候选批次",
+      "columns": [
+        {
+          "col_key": "transfer_id",
+          "header_zh": "候选批次",
+          "cell_pointer": "/transfer_id",
+          "align": "left",
+          "value_kind": "text",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "sku_code",
+          "header_zh": "商品编码",
+          "cell_pointer": "/sku_code",
+          "align": "left",
+          "value_kind": "text",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "origin_warehouse",
+          "header_zh": "调出仓",
+          "cell_pointer": "/origin_warehouse",
+          "align": "center",
+          "value_kind": "text",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "target_warehouse",
+          "header_zh": "调入仓",
+          "cell_pointer": "/target_warehouse",
+          "align": "center",
+          "value_kind": "text",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "transfer_units",
+          "header_zh": "测算件数",
+          "cell_pointer": "/transfer_units",
+          "align": "right",
+          "value_kind": "integer",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "avoided_stockout_gross_margin_base",
+          "header_zh": "防断货毛利",
+          "cell_pointer": "/avoided_stockout_gross_margin_base",
+          "align": "right",
+          "value_kind": "currency_decimal",
+          "provenance_kind": "deterministic_op"
+        },
+        {
+          "col_key": "total_transfer_cost_base",
+          "header_zh": "移库总成本",
+          "cell_pointer": "/total_transfer_cost_base",
+          "align": "right",
+          "value_kind": "currency_decimal",
+          "provenance_kind": "deterministic_op"
+        },
+        {
+          "col_key": "transfer_net_benefit_base",
+          "header_zh": "移库净收益",
+          "cell_pointer": "/transfer_net_benefit_base",
+          "align": "right",
+          "value_kind": "currency_decimal",
+          "provenance_kind": "deterministic_op"
+        },
+        {
+          "col_key": "priority_tag_zh",
+          "header_zh": "测算建议",
+          "cell_pointer": "/priority_tag_zh",
+          "align": "center",
+          "value_kind": "badge",
+          "provenance_kind": "rule_tag"
+        }
+      ]
+    },
+    {
+      "block_id": "advisory_actions",
+      "block_type": "action_board",
+      "title_zh": "只读跨仓移库优先级与配额调整建议",
+      "actions_pointer": "/deterministic_outputs/action_items",
+      "priority_field_pointer": "/priority",
+      "summary_field_pointer": "/summary_zh",
+      "owner_role_field_pointer": "/owner_role_zh",
+      "impact_field_pointer": "/expected_impact_base",
+      "action_mode": "read_only_advisory",
+      "external_write_buttons_allowed": false
+    },
+    {
+      "block_id": "evidence_passport_card",
+      "block_type": "evidence_passport",
+      "title_zh": "跨仓调拨测算证据护照与边界声明",
+      "dismissible": false,
+      "sample_size_pointer": "/evidence_passport/sample_size_summary",
+      "period_window_pointer": "/evidence_passport/period_window",
+      "methodology_pointer": "/evidence_passport/methodology_zh",
+      "data_completeness_pointer": "/evidence_passport/data_completeness_zh",
+      "abstention_boundaries_pointer": "/evidence_passport/abstention_boundaries_zh",
+      "content_digest_pointer": "/evidence_passport/input_snapshot_sha256",
+      "non_equivalence_statement_zh": "本工作流产出为纯只读多渠道配额与跨仓调拨净收益测算报告，不执行外部仓库移库建单、不写入库存系统亦不代为流转任何审批。"
+    },
+    {
+      "block_id": "deliverable_downloads",
+      "block_type": "file_downloads",
+      "title_zh": "跨仓调拨测算底稿下载",
+      "artifacts": [
+        {
+          "artifact_id": "transfer_workbook",
+          "label_zh": "多渠道配额与跨仓净收益底稿",
+          "deliverable_kind": "workbook",
+          "format": "xlsx",
+          "filename_pointer": "/download_files/workbook_filename"
+        },
+        {
+          "artifact_id": "transfer_report",
+          "label_zh": "防断货跨仓移库优先级报告",
+          "deliverable_kind": "report",
+          "format": "md",
+          "filename_pointer": "/download_files/report_filename"
+        },
+        {
+          "artifact_id": "transfer_result_json",
+          "label_zh": "结构化跨仓测算结果数据",
+          "deliverable_kind": "result_json",
+          "format": "json",
+          "filename_pointer": "/download_files/result_json_filename"
+        }
+      ]
+    }
+  ]
+}

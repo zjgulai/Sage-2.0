@@ -1,0 +1,140 @@
+{
+  "schema_version": "workflow_ir.v1",
+  "slug": "last-mile-carrier-sla-rate-audit",
+  "pipeline_version": "1.0.0",
+  "execution_mode": "declarative_6_stage_deterministic",
+  "stage_order": [
+    "input_gate",
+    "sanitization",
+    "deterministic_compute",
+    "expert_reasoning",
+    "cleanroom_honesty_gate",
+    "deliverable_packager"
+  ],
+  "stages": {
+    "input_gate": {
+      "input_schema_ref": "input.schema.json",
+      "on_missing_required_columns": "INDETERMINATE_MISSING_INPUT",
+      "tabular_uploads": [
+        {
+          "slot": "carrier_sla_lane_table",
+          "purpose": "wf_table",
+          "required": true,
+          "allowed_formats": [
+            "csv",
+            "xlsx"
+          ],
+          "max_rows": 50000,
+          "required_columns": [
+            "carrier_code",
+            "service_level",
+            "lane_zone",
+            "total_parcels",
+            "on_time_parcels",
+            "damaged_parcels"
+          ]
+        },
+        {
+          "slot": "parcel_invoice_audit_table",
+          "purpose": "wf_table",
+          "required": true,
+          "allowed_formats": [
+            "csv",
+            "xlsx"
+          ],
+          "max_rows": 50000,
+          "required_columns": [
+            "parcel_id",
+            "carrier_code",
+            "shipping_zone",
+            "actual_weight_lb",
+            "length_in",
+            "width_in",
+            "height_in",
+            "dim_divisor",
+            "contract_rate_per_lb_base",
+            "expected_fuel_surcharge_base",
+            "expected_residential_surcharge_base",
+            "billed_total_charge_base"
+          ]
+        }
+      ]
+    },
+    "sanitization": {
+      "strip_html_and_bidi": true,
+      "xlsx_formula_injection_neutralization": true,
+      "sdp01_optional_slice_profile": null
+    },
+    "deterministic_compute": {
+      "decimal_rounding": "ROUND_HALF_UP",
+      "iso4217_zero_minor_currencies": [
+        "JPY",
+        "KRW",
+        "VND"
+      ],
+      "required_calculators": [
+        "first_leg_dimensional_freight"
+      ],
+      "internal_python_ops": [
+        "compute_carrier_lane_otd_and_damage_rates",
+        "audit_dim_weight_fuel_residential_surcharges",
+        "rank_carrier_rate_cards_by_zone_weight_band"
+      ],
+      "llm_freehand_arithmetic_allowed": false,
+      "missing_input_verdict": "INDETERMINATE_MISSING_INPUT"
+    },
+    "expert_reasoning": {
+      "attached_skill_rubrics": [
+        "guard-logistics-freight-last-mile",
+        "scm-3pl-quote-surcharge-audit",
+        "fulfill-promised-order-sla-audit"
+      ],
+      "narrative_numeric_lock": "bind_deterministic_outputs_only",
+      "abstain_when_indeterminate": true
+    },
+    "cleanroom_honesty_gate": {
+      "enforce_d04_05_24_rules": true,
+      "enforce_cross_border_cleanroom_r01_r10": true,
+      "require_evidence_passport": true,
+      "action_ceiling": "WR-L0",
+      "external_write_authorized": false
+    },
+    "deliverable_packager": {
+      "output_schema_ref": "output.schema.json",
+      "view_template_ref": "view_template.json",
+      "deliverable_kinds": [
+        "workbook",
+        "report",
+        "result_json",
+        "ui_blocks"
+      ],
+      "settlement_matrix": {
+        "completed_verified": {
+          "run_stop_state": "completed",
+          "quota_settlement_state": "captured",
+          "billable": true
+        },
+        "indeterminate_missing_input": {
+          "run_stop_state": "completed_abstained",
+          "quota_settlement_state": "released_zero_credit",
+          "billable": false
+        },
+        "low_sample_abstained": {
+          "run_stop_state": "completed_abstained",
+          "quota_settlement_state": "released_low_sample_zero_credit",
+          "billable": false
+        },
+        "unknown_timeout": {
+          "run_stop_state": "unknown_timeout",
+          "quota_settlement_state": "held_pending_reconcile",
+          "billable": false
+        },
+        "failed_validation": {
+          "run_stop_state": "failed",
+          "quota_settlement_state": "released_zero_credit",
+          "billable": false
+        }
+      }
+    }
+  }
+}

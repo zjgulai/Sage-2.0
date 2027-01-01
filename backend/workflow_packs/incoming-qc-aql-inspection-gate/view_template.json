@@ -1,0 +1,318 @@
+{
+  "schema_version": "sage.deliverable_view.v1",
+  "workflow_slug": "incoming-qc-aql-inspection-gate",
+  "title_zh": "新品来料 AQL 抽检方案与质检报告核验交付视图",
+  "title_en": "Incoming QC ISO 2859-1 AQL Sampling & Lab Tolerance Gate View",
+  "action_ceiling": "WR-L0",
+  "external_write_authorized": false,
+  "auto_create_matter_allowed": false,
+  "constitutional_notices": {
+    "matter_outcome_non_equivalence": true,
+    "non_equivalence_banner_zh": "本交付视图已硬剥离发布商品质量标准等外部写操作，仅提供基于 ISO 2859-1 / ANSI Z1.4 确定性十进制算子的来料抽检允收判定与实验室公差核验底稿。",
+    "deterministic_arithmetic_only": true,
+    "indeterminate_verdict_token": "INDETERMINATE_MISSING_INPUT"
+  },
+  "indeterminate_fallback": {
+    "when_verdict_pointer": "/verdict",
+    "banner_title_zh": "AQL 抽检表或实验室公差表必填列缺失，已触发零扣费拒答保护",
+    "missing_fields_pointer": "/missing_fields",
+    "suppress_derived_numeric_blocks": true
+  },
+  "blocks": [
+    {
+      "block_id": "verdict_summary",
+      "block_type": "verdict_banner",
+      "title_zh": "来料 AQL 允收与实验室公差核验裁决",
+      "verdict_pointer": "/verdict",
+      "headline_pointer": "/headline_zh",
+      "status_tone_pointer": "/status_tone",
+      "severity_pointer": "/severity_grade"
+    },
+    {
+      "block_id": "aql_kpis",
+      "block_type": "kpi_strip",
+      "title_zh": "核心抽检批次、不良率与公差合格率指标",
+      "items": [
+        {
+          "kpi_id": "total_lot_units",
+          "label_zh": "报检批量总数",
+          "value_pointer": "/deterministic_outputs/kpis/total_lot_units",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "resolve_iso2859_aql_sampling_plan",
+          "format_kind": "integer"
+        },
+        {
+          "kpi_id": "total_sampled_units",
+          "label_zh": "实际抽检总数",
+          "value_pointer": "/deterministic_outputs/kpis/total_sampled_units",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "resolve_iso2859_aql_sampling_plan",
+          "format_kind": "integer"
+        },
+        {
+          "kpi_id": "total_defect_units",
+          "label_zh": "检出缺陷总数",
+          "value_pointer": "/deterministic_outputs/kpis/total_defect_units",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "classify_lot_defect_acceptance_verdict",
+          "format_kind": "integer"
+        },
+        {
+          "kpi_id": "blended_defect_rate_pct",
+          "label_zh": "综合抽检不良率",
+          "value_pointer": "/deterministic_outputs/kpis/blended_defect_rate_pct",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "classify_lot_defect_acceptance_verdict",
+          "format_kind": "percent_decimal"
+        },
+        {
+          "kpi_id": "accepted_lot_count",
+          "label_zh": "允收放行批次数",
+          "value_pointer": "/deterministic_outputs/kpis/accepted_lot_count",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "classify_lot_defect_acceptance_verdict",
+          "format_kind": "integer"
+        },
+        {
+          "kpi_id": "rejected_lot_count",
+          "label_zh": "拒收隔离批次数",
+          "value_pointer": "/deterministic_outputs/kpis/rejected_lot_count",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "classify_lot_defect_acceptance_verdict",
+          "format_kind": "integer"
+        },
+        {
+          "kpi_id": "weighted_tolerance_pass_rate_pct",
+          "label_zh": "加权公差合格率",
+          "value_pointer": "/deterministic_outputs/kpis/weighted_tolerance_pass_rate_pct",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "verify_lab_inspection_spec_tolerances",
+          "format_kind": "percent_decimal"
+        },
+        {
+          "kpi_id": "aql_gate_closure_delta",
+          "label_zh": "质检门禁闭合尾差",
+          "value_pointer": "/deterministic_outputs/kpis/aql_gate_closure_delta",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "listing_compliance_threshold",
+          "format_kind": "ratio_decimal"
+        }
+      ]
+    },
+    {
+      "block_id": "aql_diff_panel",
+      "block_type": "diff_panel",
+      "title_zh": "不良率与实验室加权合格率基准对照",
+      "pairs_pointer": "/deterministic_outputs/aql_diff_pairs",
+      "label_field_pointer": "/pair_label_zh",
+      "left_label_zh": "实测指标(%)",
+      "left_value_pointer": "/left_amount",
+      "right_label_zh": "目标阈值(%)",
+      "right_value_pointer": "/right_amount",
+      "delta_value_pointer": "/delta_amount",
+      "provenance_kind": "deterministic_op"
+    },
+    {
+      "block_id": "lot_defect_chart",
+      "block_type": "chart_spec",
+      "title_zh": "各报检批次抽检不良率（%）",
+      "chart_type": "bar",
+      "series_pointer": "/deterministic_outputs/lot_defect_series",
+      "x_field_pointer": "/lot_id",
+      "y_field_pointer": "/defect_rate_pct",
+      "provenance_kind": "deterministic_op",
+      "allow_gradients": false
+    },
+    {
+      "block_id": "lot_verdict_table",
+      "block_type": "data_table",
+      "title_zh": "ISO 2859-1 / ANSI Z1.4 批次抽检允收判定明细",
+      "rows_pointer": "/deterministic_outputs/lot_verdict_rows",
+      "empty_text_zh": "本期无批次抽检记录",
+      "columns": [
+        {
+          "col_key": "lot_id",
+          "header_zh": "批次号",
+          "cell_pointer": "/lot_id",
+          "align": "left",
+          "value_kind": "text",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "sku_code",
+          "header_zh": "商品编码",
+          "cell_pointer": "/sku_code",
+          "align": "left",
+          "value_kind": "text",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "lot_size_units",
+          "header_zh": "批量",
+          "cell_pointer": "/lot_size_units",
+          "align": "right",
+          "value_kind": "integer",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "sample_size_units",
+          "header_zh": "抽样数",
+          "cell_pointer": "/sample_size_units",
+          "align": "right",
+          "value_kind": "integer",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "total_defect_units",
+          "header_zh": "缺陷合计",
+          "cell_pointer": "/total_defect_units",
+          "align": "right",
+          "value_kind": "integer",
+          "provenance_kind": "deterministic_op"
+        },
+        {
+          "col_key": "defect_rate_pct",
+          "header_zh": "不良率(%)",
+          "cell_pointer": "/defect_rate_pct",
+          "align": "right",
+          "value_kind": "percent_decimal",
+          "provenance_kind": "deterministic_op"
+        },
+        {
+          "col_key": "lot_acceptance_verdict",
+          "header_zh": "允收判定",
+          "cell_pointer": "/lot_acceptance_verdict",
+          "align": "center",
+          "value_kind": "badge",
+          "provenance_kind": "deterministic_op"
+        },
+        {
+          "col_key": "verdict_reason_zh",
+          "header_zh": "判定依据",
+          "cell_pointer": "/verdict_reason_zh",
+          "align": "left",
+          "value_kind": "text",
+          "provenance_kind": "rule_tag"
+        }
+      ]
+    },
+    {
+      "block_id": "spec_tolerance_table",
+      "block_type": "data_table",
+      "title_zh": "实验室物理与安规公差核验明细",
+      "rows_pointer": "/deterministic_outputs/spec_tolerance_rows",
+      "empty_text_zh": "本期无实验室公差核验记录",
+      "columns": [
+        {
+          "col_key": "spec_id",
+          "header_zh": "指标号",
+          "cell_pointer": "/spec_id",
+          "align": "left",
+          "value_kind": "text",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "parameter_name_zh",
+          "header_zh": "检测项目",
+          "cell_pointer": "/parameter_name_zh",
+          "align": "left",
+          "value_kind": "text",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "measured_value",
+          "header_zh": "实测值",
+          "cell_pointer": "/measured_value",
+          "align": "right",
+          "value_kind": "text",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "lower_spec_limit",
+          "header_zh": "公差下限",
+          "cell_pointer": "/lower_spec_limit",
+          "align": "right",
+          "value_kind": "text",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "upper_spec_limit",
+          "header_zh": "公差上限",
+          "cell_pointer": "/upper_spec_limit",
+          "align": "right",
+          "value_kind": "text",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "weighted_pass_contribution_pct",
+          "header_zh": "加权合格分(%)",
+          "cell_pointer": "/weighted_pass_contribution_pct",
+          "align": "right",
+          "value_kind": "percent_decimal",
+          "provenance_kind": "deterministic_op"
+        },
+        {
+          "col_key": "tolerance_status_zh",
+          "header_zh": "公差判定",
+          "cell_pointer": "/tolerance_status_zh",
+          "align": "center",
+          "value_kind": "badge",
+          "provenance_kind": "rule_tag"
+        }
+      ]
+    },
+    {
+      "block_id": "advisory_actions",
+      "block_type": "action_board",
+      "title_zh": "只读出货放行、复测与返工整改建议（不发布质量标准）",
+      "actions_pointer": "/deterministic_outputs/action_items",
+      "priority_field_pointer": "/priority",
+      "summary_field_pointer": "/summary_zh",
+      "owner_role_field_pointer": "/owner_role_zh",
+      "impact_field_pointer": "/expected_impact_base",
+      "action_mode": "read_only_advisory",
+      "external_write_buttons_allowed": false
+    },
+    {
+      "block_id": "evidence_passport_card",
+      "block_type": "evidence_passport",
+      "title_zh": "来料 AQL 验货证据护照与只读边界声明",
+      "dismissible": false,
+      "sample_size_pointer": "/evidence_passport/sample_size_summary",
+      "period_window_pointer": "/evidence_passport/period_window",
+      "methodology_pointer": "/evidence_passport/methodology_zh",
+      "data_completeness_pointer": "/evidence_passport/data_completeness_zh",
+      "abstention_boundaries_pointer": "/evidence_passport/abstention_boundaries_zh",
+      "content_digest_pointer": "/evidence_passport/input_snapshot_sha256",
+      "non_equivalence_statement_zh": "本工作流已剥离发布商品质量标准等写操作，所有抽检不良率、批次允收判定与加权公差合格率均由确定性十进制算子生成，不构成系统内标准发布或自动放行指令。"
+    },
+    {
+      "block_id": "deliverable_downloads",
+      "block_type": "file_downloads",
+      "title_zh": "来料质检底稿下载",
+      "artifacts": [
+        {
+          "artifact_id": "aql_workbook",
+          "label_zh": "AQL 抽检与公差核验底稿",
+          "deliverable_kind": "workbook",
+          "format": "xlsx",
+          "filename_pointer": "/download_files/workbook_filename"
+        },
+        {
+          "artifact_id": "aql_report",
+          "label_zh": "新品出货前验货放行报告",
+          "deliverable_kind": "report",
+          "format": "md",
+          "filename_pointer": "/download_files/report_filename"
+        },
+        {
+          "artifact_id": "aql_result_json",
+          "label_zh": "结构化 AQL 核验结果",
+          "deliverable_kind": "result_json",
+          "format": "json",
+          "filename_pointer": "/download_files/result_json_filename"
+        }
+      ]
+    }
+  ]
+}

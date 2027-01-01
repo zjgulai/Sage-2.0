@@ -1,0 +1,122 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://sage.store/schemas/workflows/overseas-3pl-zone-network-cost.input.v1.schema.json",
+  "title": "Overseas 3PL Multi-Node Split & Zone Cost Input",
+  "description": "Offline input contract for ZIP/postcode order demand clustering, multi-node 3PL storage and drayage simulation, and cost-SLA warehouse split modeling.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "base_currency",
+    "analysis_period",
+    "zip_zone_demand_table",
+    "warehouse_node_cost_table"
+  ],
+  "properties": {
+    "base_currency": {
+      "type": "string",
+      "enum": [
+        "USD",
+        "EUR",
+        "GBP",
+        "JPY"
+      ]
+    },
+    "analysis_period": {
+      "type": "string",
+      "pattern": "^20\\d{2}-(0[1-9]|1[0-2])$"
+    },
+    "brand_alias": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 80
+    },
+    "network_region": {
+      "type": "string",
+      "minLength": 2,
+      "maxLength": 40
+    },
+    "zip_zone_demand_table": {
+      "$ref": "#/$defs/TabularUploadSlot",
+      "description": "Order demand aggregated by destination ZIP/postcode cluster comparing single-hub vs multi-node last-mile zone rates and transit days.",
+      "x-required-columns": [
+        "zone_cluster_id",
+        "destination_region",
+        "assigned_warehouse_node",
+        "shipping_zone",
+        "order_count",
+        "single_node_ship_cost_per_order_base",
+        "multi_node_ship_cost_per_order_base",
+        "transit_days_multi_node"
+      ],
+      "x-missing-column-policy": "INDETERMINATE_MISSING_INPUT"
+    },
+    "warehouse_node_cost_table": {
+      "$ref": "#/$defs/TabularUploadSlot",
+      "description": "Monthly pallet storage rates and fixed inbound drayage overhead per overseas 3PL node.",
+      "x-required-columns": [
+        "warehouse_node",
+        "region_hub",
+        "pallet_slots",
+        "monthly_storage_rate_per_pallet_base",
+        "inbound_drayage_fixed_base"
+      ],
+      "x-missing-column-policy": "INDETERMINATE_MISSING_INPUT"
+    }
+  },
+  "$defs": {
+    "DecimalString": {
+      "type": "string",
+      "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d{1,6})?$"
+    },
+    "TabularUploadSlot": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "columns",
+        "rows"
+      ],
+      "properties": {
+        "file_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "format": {
+          "type": "string",
+          "enum": [
+            "csv",
+            "xlsx"
+          ]
+        },
+        "filename": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 180
+        },
+        "columns": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "uniqueItems": true
+        },
+        "rows": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": {
+              "type": [
+                "string",
+                "number",
+                "boolean",
+                "null"
+              ]
+            }
+          }
+        }
+      }
+    }
+  }
+}

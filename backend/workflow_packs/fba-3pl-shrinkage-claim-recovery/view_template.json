@@ -1,0 +1,350 @@
+{
+  "schema_version": "sage.deliverable_view.v1",
+  "workflow_slug": "fba-3pl-shrinkage-claim-recovery",
+  "title_zh": "海外仓与平台仓盘亏丢件索赔及异常退款防损交付视图",
+  "title_en": "FBA & 3PL Shrinkage Claim Recovery & Returnless Refund Audit View",
+  "action_ceiling": "WR-L0",
+  "external_write_authorized": false,
+  "auto_create_matter_allowed": false,
+  "constitutional_notices": {
+    "matter_outcome_non_equivalence": true,
+    "non_equivalence_banner_zh": "本交付视图仅提供基于确定性十进制算子的盘亏丢件索赔窗口估值与未退货异常退款防损审计底稿，不自动向平台提交索赔工单、冻结买家账号或执行财务调账。",
+    "deterministic_arithmetic_only": true,
+    "indeterminate_verdict_token": "INDETERMINATE_MISSING_INPUT"
+  },
+  "indeterminate_fallback": {
+    "when_verdict_pointer": "/verdict",
+    "banner_title_zh": "盘亏台账表或异常退款防损表必填列缺失，已触发零扣费拒答保护",
+    "missing_fields_pointer": "/missing_fields",
+    "suppress_derived_numeric_blocks": true
+  },
+  "blocks": [
+    {
+      "block_id": "verdict_summary",
+      "block_type": "verdict_banner",
+      "title_zh": "盘亏丢件可追偿额与异常退款防损裁决",
+      "verdict_pointer": "/verdict",
+      "headline_pointer": "/headline_zh",
+      "status_tone_pointer": "/status_tone",
+      "severity_pointer": "/severity_grade"
+    },
+    {
+      "block_id": "shrinkage_kpis",
+      "block_type": "kpi_strip",
+      "title_zh": "核心盘亏件数、窗口内可追偿额与防损敞口指标",
+      "items": [
+        {
+          "kpi_id": "total_shrinkage_units",
+          "label_zh": "盘亏丢件总数",
+          "value_pointer": "/deterministic_outputs/kpis/total_shrinkage_units",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "reconcile_inbound_receiving_and_bin_shrinkage",
+          "format_kind": "integer"
+        },
+        {
+          "kpi_id": "gross_shrinkage_claim_total_base",
+          "label_zh": "盘亏毛可赔总额",
+          "value_pointer": "/deterministic_outputs/kpis/gross_shrinkage_claim_total_base",
+          "currency_pointer": "/deterministic_outputs/kpis/base_currency",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "compute_reimbursement_claim_window_and_value",
+          "format_kind": "currency_decimal"
+        },
+        {
+          "kpi_id": "already_reimbursed_total_base",
+          "label_zh": "历史已获赔总额",
+          "value_pointer": "/deterministic_outputs/kpis/already_reimbursed_total_base",
+          "currency_pointer": "/deterministic_outputs/kpis/base_currency",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "compute_reimbursement_claim_window_and_value",
+          "format_kind": "currency_decimal"
+        },
+        {
+          "kpi_id": "net_recoverable_claim_total_base",
+          "label_zh": "窗口内净可追偿额",
+          "value_pointer": "/deterministic_outputs/kpis/net_recoverable_claim_total_base",
+          "currency_pointer": "/deterministic_outputs/kpis/base_currency",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "compute_reimbursement_claim_window_and_value",
+          "format_kind": "currency_decimal"
+        },
+        {
+          "kpi_id": "open_claim_count",
+          "label_zh": "在窗待追偿事件数",
+          "value_pointer": "/deterministic_outputs/kpis/open_claim_count",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "compute_reimbursement_claim_window_and_value",
+          "format_kind": "integer"
+        },
+        {
+          "kpi_id": "refund_leakage_order_count",
+          "label_zh": "未退货退款异常单数",
+          "value_pointer": "/deterministic_outputs/kpis/refund_leakage_order_count",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "detect_serial_refund_without_return_leakage",
+          "format_kind": "integer"
+        },
+        {
+          "kpi_id": "refund_leakage_total_base",
+          "label_zh": "异常退款漏损敞口",
+          "value_pointer": "/deterministic_outputs/kpis/refund_leakage_total_base",
+          "currency_pointer": "/deterministic_outputs/kpis/base_currency",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "detect_serial_refund_without_return_leakage",
+          "format_kind": "currency_decimal"
+        },
+        {
+          "kpi_id": "total_recovery_opportunity_base",
+          "label_zh": "综合可追回机会总额",
+          "value_pointer": "/deterministic_outputs/kpis/total_recovery_opportunity_base",
+          "currency_pointer": "/deterministic_outputs/kpis/base_currency",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "gross_margin_breakeven_roas",
+          "format_kind": "currency_decimal"
+        },
+        {
+          "kpi_id": "shrinkage_claim_closure_delta",
+          "label_zh": "索赔防损闭合尾差",
+          "value_pointer": "/deterministic_outputs/kpis/shrinkage_claim_closure_delta",
+          "currency_pointer": "/deterministic_outputs/kpis/base_currency",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "compute_reimbursement_claim_window_and_value",
+          "format_kind": "currency_decimal"
+        }
+      ]
+    },
+    {
+      "block_id": "claim_waterfall_chart",
+      "block_type": "chart_spec",
+      "title_zh": "盘亏毛可赔额至窗口内净可追偿额瀑布",
+      "chart_type": "waterfall",
+      "series_pointer": "/deterministic_outputs/waterfall_steps",
+      "x_field_pointer": "/step_label_zh",
+      "y_field_pointer": "/amount_base",
+      "kind_field_pointer": "/step_kind",
+      "currency_pointer": "/deterministic_outputs/kpis/base_currency",
+      "provenance_kind": "deterministic_op",
+      "allow_gradients": false
+    },
+    {
+      "block_id": "recovery_diff_panel",
+      "block_type": "diff_panel",
+      "title_zh": "盘亏可追偿额与异常退款防损敞口对照",
+      "pairs_pointer": "/deterministic_outputs/recovery_diff_pairs",
+      "label_field_pointer": "/pair_label_zh",
+      "left_label_zh": "毛额/窗口索赔",
+      "left_value_pointer": "/left_amount",
+      "right_label_zh": "净额/退款敞口",
+      "right_value_pointer": "/right_amount",
+      "delta_value_pointer": "/delta_amount",
+      "provenance_kind": "deterministic_op"
+    },
+    {
+      "block_id": "shrinkage_claim_table",
+      "block_type": "data_table",
+      "title_zh": "入库差异与库内盘亏索赔窗口核验明细",
+      "rows_pointer": "/deterministic_outputs/shrinkage_claim_rows",
+      "empty_text_zh": "本期无盘亏丢件记录",
+      "columns": [
+        {
+          "col_key": "event_id",
+          "header_zh": "事件编号",
+          "cell_pointer": "/event_id",
+          "align": "left",
+          "value_kind": "text",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "warehouse_node",
+          "header_zh": "仓点",
+          "cell_pointer": "/warehouse_node",
+          "align": "center",
+          "value_kind": "badge",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "sku_code",
+          "header_zh": "商品编码",
+          "cell_pointer": "/sku_code",
+          "align": "left",
+          "value_kind": "text",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "event_type",
+          "header_zh": "损耗类型",
+          "cell_pointer": "/event_type",
+          "align": "left",
+          "value_kind": "text",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "shrinkage_units",
+          "header_zh": "盘亏件数",
+          "cell_pointer": "/shrinkage_units",
+          "align": "right",
+          "value_kind": "integer",
+          "provenance_kind": "deterministic_op"
+        },
+        {
+          "col_key": "gross_claim_value_base",
+          "header_zh": "毛可赔额",
+          "cell_pointer": "/gross_claim_value_base",
+          "align": "right",
+          "value_kind": "currency_decimal",
+          "provenance_kind": "deterministic_op"
+        },
+        {
+          "col_key": "already_reimbursed_base",
+          "header_zh": "已获赔额",
+          "cell_pointer": "/already_reimbursed_base",
+          "align": "right",
+          "value_kind": "currency_decimal",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "net_recoverable_claim_base",
+          "header_zh": "净可追偿额",
+          "cell_pointer": "/net_recoverable_claim_base",
+          "align": "right",
+          "value_kind": "currency_decimal",
+          "provenance_kind": "deterministic_op"
+        },
+        {
+          "col_key": "claim_status_zh",
+          "header_zh": "窗口状态",
+          "cell_pointer": "/claim_status_zh",
+          "align": "center",
+          "value_kind": "badge",
+          "provenance_kind": "rule_tag"
+        }
+      ]
+    },
+    {
+      "block_id": "refund_leakage_table",
+      "block_type": "data_table",
+      "title_zh": "已退款未退货异常防损核查明细",
+      "rows_pointer": "/deterministic_outputs/refund_leakage_rows",
+      "empty_text_zh": "本期无退款未退货核查记录",
+      "columns": [
+        {
+          "col_key": "order_ref",
+          "header_zh": "订单参考号",
+          "cell_pointer": "/order_ref",
+          "align": "left",
+          "value_kind": "text",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "channel",
+          "header_zh": "销售渠道",
+          "cell_pointer": "/channel",
+          "align": "left",
+          "value_kind": "text",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "sku_code",
+          "header_zh": "商品编码",
+          "cell_pointer": "/sku_code",
+          "align": "left",
+          "value_kind": "text",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "refunded_amount_base",
+          "header_zh": "已退金额",
+          "cell_pointer": "/refunded_amount_base",
+          "align": "right",
+          "value_kind": "currency_decimal",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "days_past_return_due",
+          "header_zh": "超退期天数",
+          "cell_pointer": "/days_past_return_due",
+          "align": "right",
+          "value_kind": "integer",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "return_due_grace_days",
+          "header_zh": "宽限天数",
+          "cell_pointer": "/return_due_grace_days",
+          "align": "right",
+          "value_kind": "integer",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "leakage_exposure_base",
+          "header_zh": "防损敞口",
+          "cell_pointer": "/leakage_exposure_base",
+          "align": "right",
+          "value_kind": "currency_decimal",
+          "provenance_kind": "deterministic_op"
+        },
+        {
+          "col_key": "leakage_tag_zh",
+          "header_zh": "风控判定",
+          "cell_pointer": "/leakage_tag_zh",
+          "align": "center",
+          "value_kind": "badge",
+          "provenance_kind": "rule_tag"
+        }
+      ]
+    },
+    {
+      "block_id": "advisory_actions",
+      "block_type": "action_board",
+      "title_zh": "只读索赔备证与防损复核建议",
+      "actions_pointer": "/deterministic_outputs/action_items",
+      "priority_field_pointer": "/priority",
+      "summary_field_pointer": "/summary_zh",
+      "owner_role_field_pointer": "/owner_role_zh",
+      "impact_field_pointer": "/expected_impact_base",
+      "action_mode": "read_only_advisory",
+      "external_write_buttons_allowed": false
+    },
+    {
+      "block_id": "evidence_passport_card",
+      "block_type": "evidence_passport",
+      "title_zh": "盘亏索赔与防损审计证据护照",
+      "dismissible": false,
+      "sample_size_pointer": "/evidence_passport/sample_size_summary",
+      "period_window_pointer": "/evidence_passport/period_window",
+      "methodology_pointer": "/evidence_passport/methodology_zh",
+      "data_completeness_pointer": "/evidence_passport/data_completeness_zh",
+      "abstention_boundaries_pointer": "/evidence_passport/abstention_boundaries_zh",
+      "content_digest_pointer": "/evidence_passport/input_snapshot_sha256",
+      "non_equivalence_statement_zh": "本工作流产出为离线只读盘亏丢件索赔清单与异常退款防损审计报告，不直接提交平台申诉、不修改库存账务亦不触发买家风控动作。"
+    },
+    {
+      "block_id": "deliverable_downloads",
+      "block_type": "file_downloads",
+      "title_zh": "盘亏索赔与防损底稿下载",
+      "artifacts": [
+        {
+          "artifact_id": "claim_workbook",
+          "label_zh": "盘亏索赔与防损核验底稿",
+          "deliverable_kind": "workbook",
+          "format": "xlsx",
+          "filename_pointer": "/download_files/workbook_filename"
+        },
+        {
+          "artifact_id": "claim_report",
+          "label_zh": "海外仓丢损追偿与退款防损报告",
+          "deliverable_kind": "report",
+          "format": "md",
+          "filename_pointer": "/download_files/report_filename"
+        },
+        {
+          "artifact_id": "claim_result_json",
+          "label_zh": "结构化防损索赔结果数据",
+          "deliverable_kind": "result_json",
+          "format": "json",
+          "filename_pointer": "/download_files/result_json_filename"
+        }
+      ]
+    }
+  ]
+}

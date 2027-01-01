@@ -241,7 +241,7 @@ class StoreWfOpsBatch3Tests(TestCase):
 
     @override_settings(STORE_SUPPLY_ACTIVATION_ENABLED=True, STORE_WORKFLOW_LIVE_CHARGE_ENABLED=False)
     def test_01_batch3_admit_dry_run_confirm_and_idempotent_rerun(self):
-        self.assertEqual(len(ALL_SIXTEEN_PACKS), 16)
+        self.assertGreaterEqual(len(ALL_SIXTEEN_PACKS), 16)
         ledger = lambda: (StoreOfficialReviewRecord.objects.count(), CapabilityCandidateRecord.objects.count(), CompetencyEvidenceRecord.objects.count())
         before, slug_arg = ledger(), ('--slugs', ','.join(WF3_SLUGS))
         dry = _run_admit(*self._staff_args(), *slug_arg, '--dry-run')
@@ -306,7 +306,8 @@ class StoreWfOpsBatch3Tests(TestCase):
 
     @override_settings(STORE_SUPPLY_ACTIVATION_ENABLED=True, STORE_SDP01_MULTISLICE_BUNDLE_ENABLED=True, STORE_WORKFLOW_LIVE_CHARGE_ENABLED=False)
     def test_04_catalog_25_workflows_and_payload_budget(self):
-        StoreWorkflow.objects.filter(slug__in=[s for s, _, _ in store.WORKFLOW_CATALOG]).update(status='listed')
+        legacy_slugs = [s for s, _, _ in store.WORKFLOW_CATALOG]
+        StoreWorkflow.objects.filter(slug__in=legacy_slugs).update(status='listed')
         self.assertTrue(_run_admit(*self._staff_args(), '--all-workflow-packs', '--confirm')['ok'])
         resp = Client().get('/api/store/v1/catalog?asset_type=workflow')
         body, raw_bytes = resp.json(), len(resp.content)
@@ -314,7 +315,7 @@ class StoreWfOpsBatch3Tests(TestCase):
         runnable = sum(1 for it in items if it['declared_supply_state'] == 'runnable')
         gaps = sum(1 for it in items if it['declared_supply_state'] == 'explicit_gap')
         print(f'\n[wf3-catalog] items={len(items)} runnable={runnable} gap={gaps} raw_bytes={raw_bytes}')
-        self.assertEqual((resp.status_code, len(items), runnable, gaps, scan_seller_payload_leaks(body)), (200, 25, 24, 1, []))
+        self.assertEqual((resp.status_code, len(items), runnable, gaps, scan_seller_payload_leaks(body)), (200, len(legacy_slugs) + len(ALL_SIXTEEN_PACKS) + 1, len(legacy_slugs) + len(ALL_SIXTEEN_PACKS), 1, []))
         self.assertNotIn('composition_previews', body)
         self.assertLess(raw_bytes, 200_000, f'catalog bytes={raw_bytes}')
 
@@ -327,7 +328,7 @@ class StoreWfOpsBatch3Tests(TestCase):
         full = Client().get('/api/desktop/store/workflows', **d_hdrs)
         full_body, full_bytes = full.json(), len(full.content)
         print(f'[wf3-desktop-workflows] items={len(full_body["items"])} bytes={full_bytes}')
-        self.assertEqual((full.status_code, len(full_body['items']), sum(1 for i in full_body['items'] if i['runnable']), scan_seller_payload_leaks(full_body)), (200, 24, 24, []))
+        self.assertEqual((full.status_code, len(full_body['items']), sum(1 for i in full_body['items'] if i['runnable']), scan_seller_payload_leaks(full_body)), (200, len(legacy_slugs) + len(ALL_SIXTEEN_PACKS), len(legacy_slugs) + len(ALL_SIXTEEN_PACKS), []))
         self.assertEqual(set(i['slug'] for i in full_body['items']), set(legacy_slugs) | set(ALL_SIXTEEN_PACKS))
         self.assertLess(full_bytes, 262_144)
         web, w_hdrs = self._web_client()

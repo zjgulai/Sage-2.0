@@ -1,0 +1,127 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://sage.store/schemas/workflows/fba-3pl-shrinkage-claim-recovery.input.v1.schema.json",
+  "title": "FBA & 3PL Shrinkage Claim Recovery & Returnless Refund Audit Input",
+  "description": "Offline input contract for FBA/3PL inbound receiving discrepancy and bin shrinkage reconciliation, reimbursement claim window valuation, and refund-without-return leakage detection.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "base_currency",
+    "analysis_period",
+    "shrinkage_ledger_table",
+    "refund_without_return_table"
+  ],
+  "properties": {
+    "base_currency": {
+      "type": "string",
+      "enum": [
+        "USD",
+        "EUR",
+        "GBP",
+        "JPY"
+      ]
+    },
+    "analysis_period": {
+      "type": "string",
+      "pattern": "^20\\d{2}-(0[1-9]|1[0-2])$"
+    },
+    "brand_alias": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 80
+    },
+    "warehouse_scope": {
+      "type": "string",
+      "minLength": 2,
+      "maxLength": 40
+    },
+    "shrinkage_ledger_table": {
+      "$ref": "#/$defs/TabularUploadSlot",
+      "description": "Inbound shipment discrepancy and warehouse bin shrinkage records with claim window limits and prior reimbursements.",
+      "x-required-columns": [
+        "event_id",
+        "warehouse_node",
+        "sku_code",
+        "event_type",
+        "shipped_or_book_units",
+        "received_or_counted_units",
+        "unit_reimbursement_value_base",
+        "days_since_event",
+        "claim_window_limit_days",
+        "already_reimbursed_base"
+      ],
+      "x-missing-column-policy": "INDETERMINATE_MISSING_INPUT"
+    },
+    "refund_without_return_table": {
+      "$ref": "#/$defs/TabularUploadSlot",
+      "description": "Refunded order lines tracking physical return receipt status and days past platform return due grace period.",
+      "x-required-columns": [
+        "order_ref",
+        "channel",
+        "sku_code",
+        "buyer_cluster_tag",
+        "refunded_amount_base",
+        "return_received",
+        "days_past_return_due",
+        "return_due_grace_days"
+      ],
+      "x-missing-column-policy": "INDETERMINATE_MISSING_INPUT"
+    }
+  },
+  "$defs": {
+    "DecimalString": {
+      "type": "string",
+      "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d{1,6})?$"
+    },
+    "TabularUploadSlot": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "columns",
+        "rows"
+      ],
+      "properties": {
+        "file_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "format": {
+          "type": "string",
+          "enum": [
+            "csv",
+            "xlsx"
+          ]
+        },
+        "filename": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 180
+        },
+        "columns": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "uniqueItems": true
+        },
+        "rows": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": {
+              "type": [
+                "string",
+                "number",
+                "boolean",
+                "null"
+              ]
+            }
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,489 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://sage.store/schemas/workflows/cross-warehouse-transfer-planner.output.v1.schema.json",
+  "title": "Cross-Warehouse Transfer & Multichannel ATP Allocation Output",
+  "description": "Deterministic read-only ATP quota breakdown, inter-warehouse transfer net benefit ranking, and zero-residual closure without external write execution.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "verdict",
+    "headline_zh",
+    "status_tone",
+    "severity_grade",
+    "missing_fields",
+    "settlement_accounting",
+    "deterministic_outputs",
+    "evidence_passport",
+    "download_files"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "cross_warehouse_transfer_planner.output.v1"
+    },
+    "verdict": {
+      "type": "string",
+      "enum": [
+        "TRANSFER_PLAN_POSITIVE",
+        "SELECTIVE_TRANSFER_MIXED",
+        "HOLD_TRANSFER_UNPROFITABLE",
+        "INDETERMINATE_MISSING_INPUT"
+      ]
+    },
+    "headline_zh": {
+      "type": "string",
+      "minLength": 4,
+      "maxLength": 240
+    },
+    "status_tone": {
+      "type": "string",
+      "enum": [
+        "positive",
+        "warning",
+        "neutral"
+      ]
+    },
+    "severity_grade": {
+      "type": "string",
+      "enum": [
+        "NONE",
+        "MINOR",
+        "MODERATE",
+        "MAJOR",
+        "ABSTAINED"
+      ]
+    },
+    "missing_fields": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 120
+      },
+      "uniqueItems": true
+    },
+    "settlement_accounting": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "run_stop_state",
+        "quota_settlement_state",
+        "billable"
+      ],
+      "properties": {
+        "run_stop_state": {
+          "type": "string",
+          "enum": [
+            "completed",
+            "completed_abstained",
+            "unknown_timeout",
+            "failed"
+          ]
+        },
+        "quota_settlement_state": {
+          "type": "string",
+          "enum": [
+            "captured",
+            "released_zero_credit",
+            "released_low_sample_zero_credit",
+            "held_pending_reconcile"
+          ]
+        },
+        "billable": {
+          "type": "boolean"
+        }
+      }
+    },
+    "deterministic_outputs": {
+      "anyOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kpis",
+            "transfer_benefit_diff_pairs",
+            "transfer_net_benefit_series",
+            "atp_allocation_rows",
+            "transfer_plan_rows",
+            "action_items"
+          ],
+          "properties": {
+            "kpis": {
+              "$ref": "#/$defs/TransferPlannerKpis"
+            },
+            "transfer_benefit_diff_pairs": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "$ref": "#/$defs/DiffPair"
+              }
+            },
+            "transfer_net_benefit_series": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "$ref": "#/$defs/TransferBenefitBar"
+              }
+            },
+            "atp_allocation_rows": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "$ref": "#/$defs/AtpAllocationRow"
+              }
+            },
+            "transfer_plan_rows": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "$ref": "#/$defs/TransferPlanRow"
+              }
+            },
+            "action_items": {
+              "type": "array",
+              "minItems": 0,
+              "items": {
+                "$ref": "#/$defs/ActionItem"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "evidence_passport": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "sample_size_summary",
+        "period_window",
+        "methodology_zh",
+        "data_completeness_zh",
+        "abstention_boundaries_zh",
+        "input_snapshot_sha256"
+      ],
+      "properties": {
+        "sample_size_summary": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 240
+        },
+        "period_window": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 80
+        },
+        "methodology_zh": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 500
+        },
+        "data_completeness_zh": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 300
+        },
+        "abstention_boundaries_zh": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 400
+        },
+        "input_snapshot_sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        }
+      }
+    },
+    "download_files": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "workbook_filename",
+        "report_filename",
+        "result_json_filename"
+      ],
+      "properties": {
+        "workbook_filename": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 160
+        },
+        "report_filename": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 160
+        },
+        "result_json_filename": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 160
+        }
+      }
+    }
+  },
+  "$defs": {
+    "DecimalString": {
+      "type": "string",
+      "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d{2,6})?$"
+    },
+    "DiffPair": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "pair_label_zh",
+        "left_amount",
+        "right_amount",
+        "delta_amount"
+      ],
+      "properties": {
+        "pair_label_zh": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "left_amount": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "right_amount": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "delta_amount": {
+          "$ref": "#/$defs/DecimalString"
+        }
+      }
+    },
+    "ActionItem": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "priority",
+        "summary_zh",
+        "owner_role_zh",
+        "expected_impact_base"
+      ],
+      "properties": {
+        "priority": {
+          "type": "string",
+          "enum": [
+            "P0",
+            "P1",
+            "P2"
+          ]
+        },
+        "summary_zh": {
+          "type": "string",
+          "minLength": 6,
+          "maxLength": 240
+        },
+        "owner_role_zh": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 60
+        },
+        "expected_impact_base": {
+          "$ref": "#/$defs/DecimalString"
+        }
+      }
+    },
+    "TransferPlannerKpis": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "base_currency",
+        "total_on_hand_units",
+        "total_reserved_units",
+        "total_inbound_available_units",
+        "total_atp_units",
+        "recommended_transfer_count",
+        "total_avoided_margin_base",
+        "total_transfer_cost_base",
+        "total_transfer_net_benefit_base",
+        "transfer_plan_closure_delta"
+      ],
+      "properties": {
+        "base_currency": {
+          "type": "string",
+          "enum": [
+            "USD",
+            "EUR",
+            "GBP",
+            "JPY"
+          ]
+        },
+        "total_on_hand_units": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "total_reserved_units": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "total_inbound_available_units": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "total_atp_units": {
+          "type": "integer"
+        },
+        "recommended_transfer_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "total_avoided_margin_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "total_transfer_cost_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "total_transfer_net_benefit_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "transfer_plan_closure_delta": {
+          "$ref": "#/$defs/DecimalString"
+        }
+      }
+    },
+    "TransferBenefitBar": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "transfer_id",
+        "transfer_net_benefit_base"
+      ],
+      "properties": {
+        "transfer_id": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 48
+        },
+        "transfer_net_benefit_base": {
+          "$ref": "#/$defs/DecimalString"
+        }
+      }
+    },
+    "AtpAllocationRow": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "warehouse_node",
+        "channel_pool",
+        "sku_code",
+        "on_hand_units",
+        "reserved_units",
+        "inbound_available_units",
+        "available_to_promise_units",
+        "pool_status_zh"
+      ],
+      "properties": {
+        "warehouse_node": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 48
+        },
+        "channel_pool": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 48
+        },
+        "sku_code": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 64
+        },
+        "on_hand_units": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "reserved_units": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "inbound_available_units": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "available_to_promise_units": {
+          "type": "integer"
+        },
+        "pool_status_zh": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 40
+        }
+      }
+    },
+    "TransferPlanRow": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "transfer_id",
+        "sku_code",
+        "origin_warehouse",
+        "target_warehouse",
+        "transfer_units",
+        "unit_gross_margin_base",
+        "avoided_stockout_gross_margin_base",
+        "transfer_freight_cost_base",
+        "placement_handling_fee_base",
+        "total_transfer_cost_base",
+        "transfer_net_benefit_base",
+        "recommend_execute",
+        "priority_tag_zh"
+      ],
+      "properties": {
+        "transfer_id": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 48
+        },
+        "sku_code": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 64
+        },
+        "origin_warehouse": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 48
+        },
+        "target_warehouse": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 48
+        },
+        "transfer_units": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "unit_gross_margin_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "avoided_stockout_gross_margin_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "transfer_freight_cost_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "placement_handling_fee_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "total_transfer_cost_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "transfer_net_benefit_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "recommend_execute": {
+          "type": "boolean"
+        },
+        "priority_tag_zh": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 40
+        }
+      }
+    }
+  }
+}

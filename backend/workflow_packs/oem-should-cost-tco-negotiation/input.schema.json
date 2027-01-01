@@ -1,0 +1,126 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://sage.store/schemas/workflows/oem-should-cost-tco-negotiation.input.v1.schema.json",
+  "title": "OEM Should-Cost Decomposition, TCO & Payment Term NPV Analysis Input",
+  "description": "Read-only structured input for BOM should-cost decomposition, TCO & payment term working-capital NPV analysis, and commercial contract clause gap audit. Contract approval submission is strictly excluded.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "base_currency",
+    "negotiation_period",
+    "bom_should_cost_table",
+    "payment_tco_scenarios_table",
+    "contract_clause_audit_table"
+  ],
+  "properties": {
+    "base_currency": {
+      "type": "string",
+      "enum": [
+        "USD",
+        "EUR",
+        "GBP",
+        "JPY"
+      ]
+    },
+    "negotiation_period": {
+      "type": "string",
+      "pattern": "^20\\d{2}-(0[1-9]|1[0-2])$"
+    },
+    "program_alias": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 80
+    },
+    "bom_should_cost_table": {
+      "$ref": "#/$defs/TabularUploadSlot",
+      "description": "BOM subassembly quoted unit prices vs should-cost benchmarks and annual volumes.",
+      "x-required-columns": [
+        "bom_item_id",
+        "component_name",
+        "supplier_quoted_unit_base",
+        "should_cost_unit_base",
+        "annual_volume_units"
+      ],
+      "x-missing-column-policy": "INDETERMINATE_MISSING_INPUT"
+    },
+    "payment_tco_scenarios_table": {
+      "$ref": "#/$defs/TabularUploadSlot",
+      "description": "Procurement TCO components and Net/T-T/L-C payment term NPV scenarios.",
+      "x-required-columns": [
+        "option_id",
+        "payment_term_label",
+        "annual_po_spend_base",
+        "logistics_duty_tco_base",
+        "quality_rework_tco_base",
+        "payment_term_days",
+        "baseline_term_days",
+        "annual_wacc_rate"
+      ],
+      "x-missing-column-policy": "INDETERMINATE_MISSING_INPUT"
+    },
+    "contract_clause_audit_table": {
+      "$ref": "#/$defs/TabularUploadSlot",
+      "description": "Read-only comparison of commercial contract liability/warranty caps against company benchmarks.",
+      "x-required-columns": [
+        "clause_id",
+        "clause_topic_zh",
+        "quoted_cap_value_base",
+        "benchmark_cap_value_base",
+        "is_redline_breach"
+      ],
+      "x-missing-column-policy": "INDETERMINATE_MISSING_INPUT"
+    }
+  },
+  "$defs": {
+    "TabularUploadSlot": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "columns",
+        "rows"
+      ],
+      "properties": {
+        "file_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "format": {
+          "type": "string",
+          "enum": [
+            "csv",
+            "xlsx"
+          ]
+        },
+        "filename": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 180
+        },
+        "columns": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "uniqueItems": true
+        },
+        "rows": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": {
+              "type": [
+                "string",
+                "number",
+                "boolean",
+                "null"
+              ]
+            }
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,100 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://sage.store/schemas/workflows/supplier-otif-quality-scorecard.input.v1.schema.json",
+  "title": "Supplier OTIF, DPPM Quality Scorecard & Spend HHI Concentration Gate Input",
+  "description": "Structured input for cross-border supplier OTIF delivery rate, DPPM defect quality score, spend share HHI concentration index, and dual-source rectification tiering.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "base_currency",
+    "review_period",
+    "supplier_performance_table"
+  ],
+  "properties": {
+    "base_currency": {
+      "type": "string",
+      "enum": [
+        "USD",
+        "EUR",
+        "GBP",
+        "JPY"
+      ]
+    },
+    "review_period": {
+      "type": "string",
+      "pattern": "^20\\d{2}-(Q[1-4]|0[1-9]|1[0-2])$"
+    },
+    "portfolio_alias": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 80
+    },
+    "supplier_performance_table": {
+      "$ref": "#/$defs/TabularUploadSlot",
+      "description": "Supplier shipment OTIF counts, inspected/defect units for DPPM, and annual procurement spend.",
+      "x-required-columns": [
+        "supplier_id",
+        "supplier_name",
+        "origin_region",
+        "total_shipments",
+        "on_time_and_in_full_shipments",
+        "inspected_units",
+        "defect_units",
+        "annual_spend_base"
+      ],
+      "x-missing-column-policy": "INDETERMINATE_MISSING_INPUT"
+    }
+  },
+  "$defs": {
+    "TabularUploadSlot": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "columns",
+        "rows"
+      ],
+      "properties": {
+        "file_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "format": {
+          "type": "string",
+          "enum": [
+            "csv",
+            "xlsx"
+          ]
+        },
+        "filename": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 180
+        },
+        "columns": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "uniqueItems": true
+        },
+        "rows": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": {
+              "type": [
+                "string",
+                "number",
+                "boolean",
+                "null"
+              ]
+            }
+          }
+        }
+      }
+    }
+  }
+}

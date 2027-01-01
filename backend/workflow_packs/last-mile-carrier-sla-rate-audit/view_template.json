@@ -1,0 +1,354 @@
+{
+  "schema_version": "sage.deliverable_view.v1",
+  "workflow_slug": "last-mile-carrier-sla-rate-audit",
+  "title_zh": "尾程承运商准时率、附加费核对与比价考评交付视图",
+  "title_en": "Last-Mile Carrier SLA & Surcharge Invoice Audit View",
+  "action_ceiling": "WR-L0",
+  "external_write_authorized": false,
+  "auto_create_matter_allowed": false,
+  "constitutional_notices": {
+    "matter_outcome_non_equivalence": true,
+    "non_equivalence_banner_zh": "本交付视图仅提供基于确定性十进制算子的尾程承运商准时率、破损率及材积重与附加费账单核对底稿，不构成自动承运商账单申诉提交、拒付扣款或路由切换授权。",
+    "deterministic_arithmetic_only": true,
+    "indeterminate_verdict_token": "INDETERMINATE_MISSING_INPUT"
+  },
+  "indeterminate_fallback": {
+    "when_verdict_pointer": "/verdict",
+    "banner_title_zh": "承运商时效表或包裹账单核对表必填列缺失，已触发零扣费拒答保护",
+    "missing_fields_pointer": "/missing_fields",
+    "suppress_derived_numeric_blocks": true
+  },
+  "blocks": [
+    {
+      "block_id": "verdict_summary",
+      "block_type": "verdict_banner",
+      "title_zh": "承运商履约考评与附加费账单核验裁决",
+      "verdict_pointer": "/verdict",
+      "headline_pointer": "/headline_zh",
+      "status_tone_pointer": "/status_tone",
+      "severity_pointer": "/severity_grade"
+    },
+    {
+      "block_id": "carrier_audit_kpis",
+      "block_type": "kpi_strip",
+      "title_zh": "核心准时率、破损率与账单多收差异指标",
+      "items": [
+        {
+          "kpi_id": "total_parcels_audited",
+          "label_zh": "考评总包裹数",
+          "value_pointer": "/deterministic_outputs/kpis/total_parcels_audited",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "compute_carrier_lane_otd_and_damage_rates",
+          "format_kind": "integer"
+        },
+        {
+          "kpi_id": "blended_otd_rate_pct",
+          "label_zh": "综合准时率",
+          "value_pointer": "/deterministic_outputs/kpis/blended_otd_rate_pct",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "compute_carrier_lane_otd_and_damage_rates",
+          "format_kind": "percent_decimal"
+        },
+        {
+          "kpi_id": "blended_damage_rate_pct",
+          "label_zh": "综合破损率",
+          "value_pointer": "/deterministic_outputs/kpis/blended_damage_rate_pct",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "compute_carrier_lane_otd_and_damage_rates",
+          "format_kind": "percent_decimal"
+        },
+        {
+          "kpi_id": "total_billed_charge_base",
+          "label_zh": "账单实收总额",
+          "value_pointer": "/deterministic_outputs/kpis/total_billed_charge_base",
+          "currency_pointer": "/deterministic_outputs/kpis/base_currency",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "audit_dim_weight_fuel_residential_surcharges",
+          "format_kind": "currency_decimal"
+        },
+        {
+          "kpi_id": "total_audited_charge_base",
+          "label_zh": "核验应收总额",
+          "value_pointer": "/deterministic_outputs/kpis/total_audited_charge_base",
+          "currency_pointer": "/deterministic_outputs/kpis/base_currency",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "audit_dim_weight_fuel_residential_surcharges",
+          "format_kind": "currency_decimal"
+        },
+        {
+          "kpi_id": "total_overbilling_variance_base",
+          "label_zh": "账单多收净差额",
+          "value_pointer": "/deterministic_outputs/kpis/total_overbilling_variance_base",
+          "currency_pointer": "/deterministic_outputs/kpis/base_currency",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "audit_dim_weight_fuel_residential_surcharges",
+          "format_kind": "currency_decimal"
+        },
+        {
+          "kpi_id": "overbilled_parcel_count",
+          "label_zh": "多收异常票数",
+          "value_pointer": "/deterministic_outputs/kpis/overbilled_parcel_count",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "audit_dim_weight_fuel_residential_surcharges",
+          "format_kind": "integer"
+        },
+        {
+          "kpi_id": "carrier_audit_closure_delta",
+          "label_zh": "账单对账闭合尾差",
+          "value_pointer": "/deterministic_outputs/kpis/carrier_audit_closure_delta",
+          "currency_pointer": "/deterministic_outputs/kpis/base_currency",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "rank_carrier_rate_cards_by_zone_weight_band",
+          "format_kind": "currency_decimal"
+        }
+      ]
+    },
+    {
+      "block_id": "audit_diff_panel",
+      "block_type": "diff_panel",
+      "title_zh": "承运商实收账单 vs 合约核验金额对照",
+      "pairs_pointer": "/deterministic_outputs/audit_diff_pairs",
+      "label_field_pointer": "/pair_label_zh",
+      "left_label_zh": "账单实收",
+      "left_value_pointer": "/left_amount",
+      "right_label_zh": "合约核验",
+      "right_value_pointer": "/right_amount",
+      "delta_value_pointer": "/delta_amount",
+      "provenance_kind": "deterministic_op"
+    },
+    {
+      "block_id": "carrier_otd_chart",
+      "block_type": "chart_spec",
+      "title_zh": "各承运商线路准时率对比（%）",
+      "chart_type": "bar",
+      "series_pointer": "/deterministic_outputs/carrier_otd_series",
+      "x_field_pointer": "/lane_label",
+      "y_field_pointer": "/otd_rate_pct",
+      "provenance_kind": "deterministic_op",
+      "allow_gradients": false
+    },
+    {
+      "block_id": "carrier_sla_table",
+      "block_type": "data_table",
+      "title_zh": "尾程承运商线路准时率与破损率考评表",
+      "rows_pointer": "/deterministic_outputs/carrier_sla_rows",
+      "empty_text_zh": "本期无承运商线路记录",
+      "columns": [
+        {
+          "col_key": "carrier_code",
+          "header_zh": "承运商",
+          "cell_pointer": "/carrier_code",
+          "align": "left",
+          "value_kind": "badge",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "service_level",
+          "header_zh": "服务档位",
+          "cell_pointer": "/service_level",
+          "align": "left",
+          "value_kind": "text",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "lane_zone",
+          "header_zh": "分区线路",
+          "cell_pointer": "/lane_zone",
+          "align": "center",
+          "value_kind": "text",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "total_parcels",
+          "header_zh": "总票数",
+          "cell_pointer": "/total_parcels",
+          "align": "right",
+          "value_kind": "integer",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "on_time_parcels",
+          "header_zh": "准时票数",
+          "cell_pointer": "/on_time_parcels",
+          "align": "right",
+          "value_kind": "integer",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "damaged_parcels",
+          "header_zh": "破损票数",
+          "cell_pointer": "/damaged_parcels",
+          "align": "right",
+          "value_kind": "integer",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "otd_rate_pct",
+          "header_zh": "准时率",
+          "cell_pointer": "/otd_rate_pct",
+          "align": "right",
+          "value_kind": "percent_decimal",
+          "provenance_kind": "deterministic_op"
+        },
+        {
+          "col_key": "damage_rate_pct",
+          "header_zh": "破损率",
+          "cell_pointer": "/damage_rate_pct",
+          "align": "right",
+          "value_kind": "percent_decimal",
+          "provenance_kind": "deterministic_op"
+        },
+        {
+          "col_key": "rate_rank_tier_zh",
+          "header_zh": "考评评级",
+          "cell_pointer": "/rate_rank_tier_zh",
+          "align": "center",
+          "value_kind": "badge",
+          "provenance_kind": "rule_tag"
+        }
+      ]
+    },
+    {
+      "block_id": "invoice_audit_table",
+      "block_type": "data_table",
+      "title_zh": "包裹材积重、燃油及住宅附加费账单核对明细",
+      "rows_pointer": "/deterministic_outputs/invoice_audit_rows",
+      "empty_text_zh": "本期无包裹账单核对记录",
+      "columns": [
+        {
+          "col_key": "parcel_id",
+          "header_zh": "包裹单号",
+          "cell_pointer": "/parcel_id",
+          "align": "left",
+          "value_kind": "text",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "carrier_code",
+          "header_zh": "承运商",
+          "cell_pointer": "/carrier_code",
+          "align": "center",
+          "value_kind": "badge",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "actual_weight_lb",
+          "header_zh": "实重(lb)",
+          "cell_pointer": "/actual_weight_lb",
+          "align": "right",
+          "value_kind": "text",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "dim_weight_lb",
+          "header_zh": "材积重(lb)",
+          "cell_pointer": "/dim_weight_lb",
+          "align": "right",
+          "value_kind": "text",
+          "provenance_kind": "deterministic_op"
+        },
+        {
+          "col_key": "billable_weight_lb",
+          "header_zh": "计费重(lb)",
+          "cell_pointer": "/billable_weight_lb",
+          "align": "right",
+          "value_kind": "text",
+          "provenance_kind": "deterministic_op"
+        },
+        {
+          "col_key": "audited_base_freight_base",
+          "header_zh": "核验基础运费",
+          "cell_pointer": "/audited_base_freight_base",
+          "align": "right",
+          "value_kind": "currency_decimal",
+          "provenance_kind": "deterministic_op"
+        },
+        {
+          "col_key": "audited_total_charge_base",
+          "header_zh": "核验应收总额",
+          "cell_pointer": "/audited_total_charge_base",
+          "align": "right",
+          "value_kind": "currency_decimal",
+          "provenance_kind": "deterministic_op"
+        },
+        {
+          "col_key": "billed_total_charge_base",
+          "header_zh": "账单实收总额",
+          "cell_pointer": "/billed_total_charge_base",
+          "align": "right",
+          "value_kind": "currency_decimal",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "surcharge_audit_variance_base",
+          "header_zh": "多收差异",
+          "cell_pointer": "/surcharge_audit_variance_base",
+          "align": "right",
+          "value_kind": "currency_decimal",
+          "provenance_kind": "deterministic_op"
+        },
+        {
+          "col_key": "audit_flag_zh",
+          "header_zh": "核验标记",
+          "cell_pointer": "/audit_flag_zh",
+          "align": "center",
+          "value_kind": "badge",
+          "provenance_kind": "rule_tag"
+        }
+      ]
+    },
+    {
+      "block_id": "advisory_actions",
+      "block_type": "action_board",
+      "title_zh": "只读账单争议追偿与承运商份额调整建议",
+      "actions_pointer": "/deterministic_outputs/action_items",
+      "priority_field_pointer": "/priority",
+      "summary_field_pointer": "/summary_zh",
+      "owner_role_field_pointer": "/owner_role_zh",
+      "impact_field_pointer": "/expected_impact_base",
+      "action_mode": "read_only_advisory",
+      "external_write_buttons_allowed": false
+    },
+    {
+      "block_id": "evidence_passport_card",
+      "block_type": "evidence_passport",
+      "title_zh": "承运商考评与账单核验护照",
+      "dismissible": false,
+      "sample_size_pointer": "/evidence_passport/sample_size_summary",
+      "period_window_pointer": "/evidence_passport/period_window",
+      "methodology_pointer": "/evidence_passport/methodology_zh",
+      "data_completeness_pointer": "/evidence_passport/data_completeness_zh",
+      "abstention_boundaries_pointer": "/evidence_passport/abstention_boundaries_zh",
+      "content_digest_pointer": "/evidence_passport/input_snapshot_sha256",
+      "non_equivalence_statement_zh": "本工作流产出为离线只读尾程承运商准时率考评与账单核对底稿，不直接发起承运商争议工单、财务扣款或外部打单路由切换。"
+    },
+    {
+      "block_id": "deliverable_downloads",
+      "block_type": "file_downloads",
+      "title_zh": "承运商考评与账单核对底稿下载",
+      "artifacts": [
+        {
+          "artifact_id": "audit_workbook",
+          "label_zh": "承运商时效与附加费核对底稿",
+          "deliverable_kind": "workbook",
+          "format": "xlsx",
+          "filename_pointer": "/download_files/workbook_filename"
+        },
+        {
+          "artifact_id": "audit_report",
+          "label_zh": "尾程账单暗扣与比价考评报告",
+          "deliverable_kind": "report",
+          "format": "md",
+          "filename_pointer": "/download_files/report_filename"
+        },
+        {
+          "artifact_id": "audit_result_json",
+          "label_zh": "结构化承运商核验结果数据",
+          "deliverable_kind": "result_json",
+          "format": "json",
+          "filename_pointer": "/download_files/result_json_filename"
+        }
+      ]
+    }
+  ]
+}

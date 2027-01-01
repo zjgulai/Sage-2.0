@@ -1,0 +1,488 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://sage.store/schemas/workflows/last-mile-carrier-sla-rate-audit.output.v1.schema.json",
+  "title": "Last-Mile Carrier SLA & Surcharge Invoice Audit Output",
+  "description": "Deterministic carrier lane OTD/damage scorecard, parcel DIM weight & surcharge overbilling audit ledger, and zero-residual reconciliation.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "verdict",
+    "headline_zh",
+    "status_tone",
+    "severity_grade",
+    "missing_fields",
+    "settlement_accounting",
+    "deterministic_outputs",
+    "evidence_passport",
+    "download_files"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "last_mile_carrier_sla_rate_audit.output.v1"
+    },
+    "verdict": {
+      "type": "string",
+      "enum": [
+        "CARRIER_BILLING_CLEAN",
+        "OVERBILLING_DISPUTE_READY",
+        "SLA_AND_SURCHARGE_BREACH",
+        "INDETERMINATE_MISSING_INPUT"
+      ]
+    },
+    "headline_zh": {
+      "type": "string",
+      "minLength": 4,
+      "maxLength": 240
+    },
+    "status_tone": {
+      "type": "string",
+      "enum": [
+        "positive",
+        "warning",
+        "neutral"
+      ]
+    },
+    "severity_grade": {
+      "type": "string",
+      "enum": [
+        "NONE",
+        "MINOR",
+        "MODERATE",
+        "MAJOR",
+        "ABSTAINED"
+      ]
+    },
+    "missing_fields": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 120
+      },
+      "uniqueItems": true
+    },
+    "settlement_accounting": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "run_stop_state",
+        "quota_settlement_state",
+        "billable"
+      ],
+      "properties": {
+        "run_stop_state": {
+          "type": "string",
+          "enum": [
+            "completed",
+            "completed_abstained",
+            "unknown_timeout",
+            "failed"
+          ]
+        },
+        "quota_settlement_state": {
+          "type": "string",
+          "enum": [
+            "captured",
+            "released_zero_credit",
+            "released_low_sample_zero_credit",
+            "held_pending_reconcile"
+          ]
+        },
+        "billable": {
+          "type": "boolean"
+        }
+      }
+    },
+    "deterministic_outputs": {
+      "anyOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kpis",
+            "audit_diff_pairs",
+            "carrier_otd_series",
+            "carrier_sla_rows",
+            "invoice_audit_rows",
+            "action_items"
+          ],
+          "properties": {
+            "kpis": {
+              "$ref": "#/$defs/CarrierAuditKpis"
+            },
+            "audit_diff_pairs": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "$ref": "#/$defs/DiffPair"
+              }
+            },
+            "carrier_otd_series": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "$ref": "#/$defs/CarrierOtdBar"
+              }
+            },
+            "carrier_sla_rows": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "$ref": "#/$defs/CarrierSlaRow"
+              }
+            },
+            "invoice_audit_rows": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "$ref": "#/$defs/InvoiceAuditRow"
+              }
+            },
+            "action_items": {
+              "type": "array",
+              "minItems": 0,
+              "items": {
+                "$ref": "#/$defs/ActionItem"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "evidence_passport": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "sample_size_summary",
+        "period_window",
+        "methodology_zh",
+        "data_completeness_zh",
+        "abstention_boundaries_zh",
+        "input_snapshot_sha256"
+      ],
+      "properties": {
+        "sample_size_summary": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 240
+        },
+        "period_window": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 80
+        },
+        "methodology_zh": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 500
+        },
+        "data_completeness_zh": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 300
+        },
+        "abstention_boundaries_zh": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 400
+        },
+        "input_snapshot_sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        }
+      }
+    },
+    "download_files": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "workbook_filename",
+        "report_filename",
+        "result_json_filename"
+      ],
+      "properties": {
+        "workbook_filename": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 160
+        },
+        "report_filename": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 160
+        },
+        "result_json_filename": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 160
+        }
+      }
+    }
+  },
+  "$defs": {
+    "DecimalString": {
+      "type": "string",
+      "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d{2,6})?$"
+    },
+    "DiffPair": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "pair_label_zh",
+        "left_amount",
+        "right_amount",
+        "delta_amount"
+      ],
+      "properties": {
+        "pair_label_zh": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "left_amount": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "right_amount": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "delta_amount": {
+          "$ref": "#/$defs/DecimalString"
+        }
+      }
+    },
+    "ActionItem": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "priority",
+        "summary_zh",
+        "owner_role_zh",
+        "expected_impact_base"
+      ],
+      "properties": {
+        "priority": {
+          "type": "string",
+          "enum": [
+            "P0",
+            "P1",
+            "P2"
+          ]
+        },
+        "summary_zh": {
+          "type": "string",
+          "minLength": 6,
+          "maxLength": 240
+        },
+        "owner_role_zh": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 60
+        },
+        "expected_impact_base": {
+          "$ref": "#/$defs/DecimalString"
+        }
+      }
+    },
+    "CarrierAuditKpis": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "base_currency",
+        "total_parcels_audited",
+        "blended_otd_rate_pct",
+        "blended_damage_rate_pct",
+        "total_billed_charge_base",
+        "total_audited_charge_base",
+        "total_overbilling_variance_base",
+        "overbilled_parcel_count",
+        "carrier_audit_closure_delta"
+      ],
+      "properties": {
+        "base_currency": {
+          "type": "string",
+          "enum": [
+            "USD",
+            "EUR",
+            "GBP",
+            "JPY"
+          ]
+        },
+        "total_parcels_audited": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "blended_otd_rate_pct": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "blended_damage_rate_pct": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "total_billed_charge_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "total_audited_charge_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "total_overbilling_variance_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "overbilled_parcel_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "carrier_audit_closure_delta": {
+          "$ref": "#/$defs/DecimalString"
+        }
+      }
+    },
+    "CarrierOtdBar": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "lane_label",
+        "otd_rate_pct"
+      ],
+      "properties": {
+        "lane_label": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 64
+        },
+        "otd_rate_pct": {
+          "$ref": "#/$defs/DecimalString"
+        }
+      }
+    },
+    "CarrierSlaRow": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "carrier_code",
+        "service_level",
+        "lane_zone",
+        "total_parcels",
+        "on_time_parcels",
+        "damaged_parcels",
+        "otd_rate_pct",
+        "damage_rate_pct",
+        "rate_rank_tier_zh"
+      ],
+      "properties": {
+        "carrier_code": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 32
+        },
+        "service_level": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 48
+        },
+        "lane_zone": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 32
+        },
+        "total_parcels": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "on_time_parcels": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "damaged_parcels": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "otd_rate_pct": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "damage_rate_pct": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "rate_rank_tier_zh": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 40
+        }
+      }
+    },
+    "InvoiceAuditRow": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "parcel_id",
+        "carrier_code",
+        "shipping_zone",
+        "actual_weight_lb",
+        "dim_weight_lb",
+        "billable_weight_lb",
+        "audited_base_freight_base",
+        "expected_fuel_surcharge_base",
+        "expected_residential_surcharge_base",
+        "audited_total_charge_base",
+        "billed_total_charge_base",
+        "surcharge_audit_variance_base",
+        "is_overbilled",
+        "audit_flag_zh"
+      ],
+      "properties": {
+        "parcel_id": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 48
+        },
+        "carrier_code": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 32
+        },
+        "shipping_zone": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 24
+        },
+        "actual_weight_lb": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "dim_weight_lb": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "billable_weight_lb": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "audited_base_freight_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "expected_fuel_surcharge_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "expected_residential_surcharge_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "audited_total_charge_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "billed_total_charge_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "surcharge_audit_variance_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "is_overbilled": {
+          "type": "boolean"
+        },
+        "audit_flag_zh": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 40
+        }
+      }
+    }
+  }
+}

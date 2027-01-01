@@ -1,0 +1,504 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://sage.store/schemas/workflows/oem-should-cost-tco-negotiation.output.v1.schema.json",
+  "title": "OEM Should-Cost Decomposition, TCO & Payment Term NPV Analysis Output",
+  "description": "Read-only deterministic BOM should-cost waterfall, procurement TCO/NPV, and commercial contract clause delta audit output (no contract approval submission write tail).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "verdict",
+    "headline_zh",
+    "status_tone",
+    "severity_grade",
+    "missing_fields",
+    "settlement_accounting",
+    "deterministic_outputs",
+    "evidence_passport",
+    "download_files"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "oem_should_cost_tco_negotiation.output.v1"
+    },
+    "verdict": {
+      "type": "string",
+      "enum": [
+        "NEGOTIATION_TARGET_QUANTIFIED",
+        "PAYMENT_NPV_OPTIMIZABLE",
+        "CONTRACT_REDLINE_BREACH_ALERT",
+        "INDETERMINATE_MISSING_INPUT"
+      ]
+    },
+    "headline_zh": {
+      "type": "string",
+      "minLength": 4,
+      "maxLength": 240
+    },
+    "status_tone": {
+      "type": "string",
+      "enum": [
+        "positive",
+        "warning",
+        "neutral"
+      ]
+    },
+    "severity_grade": {
+      "type": "string",
+      "enum": [
+        "NONE",
+        "MINOR",
+        "MODERATE",
+        "MAJOR",
+        "ABSTAINED"
+      ]
+    },
+    "missing_fields": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 120
+      },
+      "uniqueItems": true
+    },
+    "settlement_accounting": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "run_stop_state",
+        "quota_settlement_state",
+        "billable"
+      ],
+      "properties": {
+        "run_stop_state": {
+          "type": "string",
+          "enum": [
+            "completed",
+            "completed_abstained",
+            "unknown_timeout",
+            "failed"
+          ]
+        },
+        "quota_settlement_state": {
+          "type": "string",
+          "enum": [
+            "captured",
+            "released_zero_credit",
+            "released_low_sample_zero_credit",
+            "held_pending_reconcile"
+          ]
+        },
+        "billable": {
+          "type": "boolean"
+        }
+      }
+    },
+    "deterministic_outputs": {
+      "anyOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kpis",
+            "waterfall_steps",
+            "tco_diff_pairs",
+            "bom_variance_rows",
+            "tco_npv_rows",
+            "clause_delta_rows",
+            "action_items"
+          ],
+          "properties": {
+            "kpis": {
+              "$ref": "#/$defs/ShouldCostTcoKpis"
+            },
+            "waterfall_steps": {
+              "type": "array",
+              "minItems": 3,
+              "items": {
+                "$ref": "#/$defs/WaterfallStep"
+              }
+            },
+            "tco_diff_pairs": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "$ref": "#/$defs/DiffPair"
+              }
+            },
+            "bom_variance_rows": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "$ref": "#/$defs/BomVarianceRow"
+              }
+            },
+            "tco_npv_rows": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "$ref": "#/$defs/TcoNpvRow"
+              }
+            },
+            "clause_delta_rows": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "$ref": "#/$defs/ClauseDeltaRow"
+              }
+            },
+            "action_items": {
+              "type": "array",
+              "minItems": 0,
+              "items": {
+                "$ref": "#/$defs/ActionItem"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "evidence_passport": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "sample_size_summary",
+        "period_window",
+        "methodology_zh",
+        "data_completeness_zh",
+        "abstention_boundaries_zh",
+        "input_snapshot_sha256"
+      ],
+      "properties": {
+        "sample_size_summary": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 240
+        },
+        "period_window": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 80
+        },
+        "methodology_zh": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 500
+        },
+        "data_completeness_zh": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 300
+        },
+        "abstention_boundaries_zh": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 400
+        },
+        "input_snapshot_sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        }
+      }
+    },
+    "download_files": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "workbook_filename",
+        "report_filename",
+        "result_json_filename"
+      ],
+      "properties": {
+        "workbook_filename": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 160
+        },
+        "report_filename": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 160
+        },
+        "result_json_filename": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 160
+        }
+      }
+    }
+  },
+  "$defs": {
+    "DecimalString": {
+      "type": "string",
+      "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d{2,6})?$"
+    },
+    "DiffPair": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "pair_label_zh",
+        "left_amount",
+        "right_amount",
+        "delta_amount"
+      ],
+      "properties": {
+        "pair_label_zh": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "left_amount": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "right_amount": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "delta_amount": {
+          "$ref": "#/$defs/DecimalString"
+        }
+      }
+    },
+    "ActionItem": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "priority",
+        "summary_zh",
+        "owner_role_zh",
+        "expected_impact_base"
+      ],
+      "properties": {
+        "priority": {
+          "type": "string",
+          "enum": [
+            "P0",
+            "P1",
+            "P2"
+          ]
+        },
+        "summary_zh": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 240
+        },
+        "owner_role_zh": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 60
+        },
+        "expected_impact_base": {
+          "$ref": "#/$defs/DecimalString"
+        }
+      }
+    },
+    "WaterfallStep": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "step_label_zh",
+        "step_kind",
+        "amount_base"
+      ],
+      "properties": {
+        "step_label_zh": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "step_kind": {
+          "type": "string",
+          "enum": [
+            "inflow",
+            "deduction",
+            "subtotal"
+          ]
+        },
+        "amount_base": {
+          "$ref": "#/$defs/DecimalString"
+        }
+      }
+    },
+    "ShouldCostTcoKpis": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "base_currency",
+        "total_annual_quoted_base",
+        "total_annual_should_cost_base",
+        "total_negotiation_savings_base",
+        "total_gross_tco_base",
+        "total_payment_npv_benefit_base",
+        "total_net_tco_base",
+        "redline_breach_clause_count",
+        "should_cost_tco_closure_delta"
+      ],
+      "properties": {
+        "base_currency": {
+          "type": "string",
+          "enum": [
+            "USD",
+            "EUR",
+            "GBP",
+            "JPY"
+          ]
+        },
+        "total_annual_quoted_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "total_annual_should_cost_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "total_negotiation_savings_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "total_gross_tco_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "total_payment_npv_benefit_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "total_net_tco_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "redline_breach_clause_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "should_cost_tco_closure_delta": {
+          "$ref": "#/$defs/DecimalString"
+        }
+      }
+    },
+    "BomVarianceRow": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "bom_item_id",
+        "component_name",
+        "annual_volume_units",
+        "supplier_quoted_unit_base",
+        "should_cost_unit_base",
+        "unit_overquote_delta_base",
+        "annual_quoted_total_base",
+        "annual_should_cost_total_base",
+        "annual_negotiation_target_base"
+      ],
+      "properties": {
+        "bom_item_id": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 40
+        },
+        "component_name": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "annual_volume_units": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "supplier_quoted_unit_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "should_cost_unit_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "unit_overquote_delta_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "annual_quoted_total_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "annual_should_cost_total_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "annual_negotiation_target_base": {
+          "$ref": "#/$defs/DecimalString"
+        }
+      }
+    },
+    "TcoNpvRow": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "option_id",
+        "payment_term_label",
+        "gross_tco_base",
+        "term_delta_days",
+        "working_capital_npv_benefit_base",
+        "net_tco_after_npv_base"
+      ],
+      "properties": {
+        "option_id": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 40
+        },
+        "payment_term_label": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "gross_tco_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "term_delta_days": {
+          "type": "integer"
+        },
+        "working_capital_npv_benefit_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "net_tco_after_npv_base": {
+          "$ref": "#/$defs/DecimalString"
+        }
+      }
+    },
+    "ClauseDeltaRow": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "clause_id",
+        "clause_topic_zh",
+        "quoted_cap_value_base",
+        "benchmark_cap_value_base",
+        "clause_gap_base",
+        "is_redline_breach",
+        "clause_status_zh"
+      ],
+      "properties": {
+        "clause_id": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 40
+        },
+        "clause_topic_zh": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "quoted_cap_value_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "benchmark_cap_value_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "clause_gap_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "is_redline_breach": {
+          "type": "boolean"
+        },
+        "clause_status_zh": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 40
+        }
+      }
+    }
+  }
+}

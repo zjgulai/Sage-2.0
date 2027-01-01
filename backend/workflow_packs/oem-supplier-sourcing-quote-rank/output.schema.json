@@ -1,0 +1,476 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://sage.store/schemas/workflows/oem-supplier-sourcing-quote-rank.output.v1.schema.json",
+  "title": "OEM Supplier Sourcing Scorecard & MOQ Tiered Quote Ranking Output",
+  "description": "Deterministic OEM supplier capability scorecard, export certification gate, and MOQ tiered landed quote ranking output contract.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "verdict",
+    "headline_zh",
+    "status_tone",
+    "severity_grade",
+    "missing_fields",
+    "settlement_accounting",
+    "deterministic_outputs",
+    "evidence_passport",
+    "download_files"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "oem_supplier_sourcing_quote_rank.output.v1"
+    },
+    "verdict": {
+      "type": "string",
+      "enum": [
+        "SHORTLIST_RANKED_OPTIMAL",
+        "QUALIFICATION_GATE_WARNING",
+        "MOQ_THRESHOLD_ALERT",
+        "INDETERMINATE_MISSING_INPUT"
+      ]
+    },
+    "headline_zh": {
+      "type": "string",
+      "minLength": 4,
+      "maxLength": 240
+    },
+    "status_tone": {
+      "type": "string",
+      "enum": [
+        "positive",
+        "warning",
+        "neutral"
+      ]
+    },
+    "severity_grade": {
+      "type": "string",
+      "enum": [
+        "NONE",
+        "MINOR",
+        "MODERATE",
+        "MAJOR",
+        "ABSTAINED"
+      ]
+    },
+    "missing_fields": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 120
+      },
+      "uniqueItems": true
+    },
+    "settlement_accounting": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "run_stop_state",
+        "quota_settlement_state",
+        "billable"
+      ],
+      "properties": {
+        "run_stop_state": {
+          "type": "string",
+          "enum": [
+            "completed",
+            "completed_abstained",
+            "unknown_timeout",
+            "failed"
+          ]
+        },
+        "quota_settlement_state": {
+          "type": "string",
+          "enum": [
+            "captured",
+            "released_zero_credit",
+            "released_low_sample_zero_credit",
+            "held_pending_reconcile"
+          ]
+        },
+        "billable": {
+          "type": "boolean"
+        }
+      }
+    },
+    "deterministic_outputs": {
+      "anyOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kpis",
+            "quote_diff_pairs",
+            "quote_cost_series",
+            "capability_score_rows",
+            "tiered_landed_quote_rows",
+            "action_items"
+          ],
+          "properties": {
+            "kpis": {
+              "$ref": "#/$defs/SourcingKpis"
+            },
+            "quote_diff_pairs": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "$ref": "#/$defs/DiffPair"
+              }
+            },
+            "quote_cost_series": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "$ref": "#/$defs/QuoteCostPoint"
+              }
+            },
+            "capability_score_rows": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "$ref": "#/$defs/CapabilityScoreRow"
+              }
+            },
+            "tiered_landed_quote_rows": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "$ref": "#/$defs/TieredLandedQuoteRow"
+              }
+            },
+            "action_items": {
+              "type": "array",
+              "minItems": 0,
+              "items": {
+                "$ref": "#/$defs/ActionItem"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "evidence_passport": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "sample_size_summary",
+        "period_window",
+        "methodology_zh",
+        "data_completeness_zh",
+        "abstention_boundaries_zh",
+        "input_snapshot_sha256"
+      ],
+      "properties": {
+        "sample_size_summary": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 240
+        },
+        "period_window": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 80
+        },
+        "methodology_zh": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 500
+        },
+        "data_completeness_zh": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 300
+        },
+        "abstention_boundaries_zh": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 400
+        },
+        "input_snapshot_sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        }
+      }
+    },
+    "download_files": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "workbook_filename",
+        "report_filename",
+        "result_json_filename"
+      ],
+      "properties": {
+        "workbook_filename": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 160
+        },
+        "report_filename": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 160
+        },
+        "result_json_filename": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 160
+        }
+      }
+    }
+  },
+  "$defs": {
+    "DecimalString": {
+      "type": "string",
+      "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d{2,6})?$"
+    },
+    "DiffPair": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "pair_label_zh",
+        "left_amount",
+        "right_amount",
+        "delta_amount"
+      ],
+      "properties": {
+        "pair_label_zh": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "left_amount": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "right_amount": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "delta_amount": {
+          "$ref": "#/$defs/DecimalString"
+        }
+      }
+    },
+    "ActionItem": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "priority",
+        "summary_zh",
+        "owner_role_zh",
+        "expected_impact_base"
+      ],
+      "properties": {
+        "priority": {
+          "type": "string",
+          "enum": [
+            "P0",
+            "P1",
+            "P2"
+          ]
+        },
+        "summary_zh": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 240
+        },
+        "owner_role_zh": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 60
+        },
+        "expected_impact_base": {
+          "$ref": "#/$defs/DecimalString"
+        }
+      }
+    },
+    "SourcingKpis": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "base_currency",
+        "evaluated_supplier_count",
+        "qualified_supplier_count",
+        "disqualified_supplier_count",
+        "evaluated_quote_tier_count",
+        "moq_compliant_quote_count",
+        "total_quoted_landed_spend_base",
+        "lowest_unit_landed_cost_base",
+        "highest_unit_landed_cost_base",
+        "unit_quote_spread_base",
+        "sourcing_rank_closure_delta"
+      ],
+      "properties": {
+        "base_currency": {
+          "type": "string",
+          "enum": [
+            "USD",
+            "EUR",
+            "GBP",
+            "JPY"
+          ]
+        },
+        "evaluated_supplier_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "qualified_supplier_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "disqualified_supplier_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "evaluated_quote_tier_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "moq_compliant_quote_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "total_quoted_landed_spend_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "lowest_unit_landed_cost_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "highest_unit_landed_cost_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "unit_quote_spread_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "sourcing_rank_closure_delta": {
+          "$ref": "#/$defs/DecimalString"
+        }
+      }
+    },
+    "QuoteCostPoint": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "quote_id",
+        "unit_landed_cost_base"
+      ],
+      "properties": {
+        "quote_id": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 40
+        },
+        "unit_landed_cost_base": {
+          "$ref": "#/$defs/DecimalString"
+        }
+      }
+    },
+    "CapabilityScoreRow": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "supplier_id",
+        "supplier_name",
+        "origin_country",
+        "weighted_capability_score",
+        "qualification_gate_passed",
+        "gate_status_zh"
+      ],
+      "properties": {
+        "supplier_id": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 40
+        },
+        "supplier_name": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "origin_country": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 20
+        },
+        "weighted_capability_score": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "qualification_gate_passed": {
+          "type": "boolean"
+        },
+        "gate_status_zh": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 40
+        }
+      }
+    },
+    "TieredLandedQuoteRow": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "quote_id",
+        "supplier_id",
+        "sku_code",
+        "incoterm",
+        "tier_moq_units",
+        "order_qty_units",
+        "unit_landed_cost_base",
+        "tier_total_landed_spend_base",
+        "moq_compliant",
+        "moq_status_zh"
+      ],
+      "properties": {
+        "quote_id": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 40
+        },
+        "supplier_id": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 40
+        },
+        "sku_code": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 40
+        },
+        "incoterm": {
+          "type": "string",
+          "enum": [
+            "EXW",
+            "FOB",
+            "CIF",
+            "DDP"
+          ]
+        },
+        "tier_moq_units": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "order_qty_units": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "unit_landed_cost_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "tier_total_landed_spend_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "moq_compliant": {
+          "type": "boolean"
+        },
+        "moq_status_zh": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 40
+        }
+      }
+    }
+  }
+}

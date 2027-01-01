@@ -44,6 +44,8 @@ _IL4_COMPAT = {'l1': frozenset({'l1', 'web_and_mcp'}), 'l2': frozenset({'l2', 'd
 _CH_COMPAT = {'shopify': frozenset({'shopify', 'shopify_dtc'}), 'shopify_dtc': frozenset({'shopify', 'shopify_dtc'}), 'meta_cross': frozenset({'meta_cross', 'meta_ads'})}
 _CAT_ALIASES = {'bulky_home_furniture': 'bulky_home', 'kids_pet_safety': 'kids_pets', 'apparel_footwear_bags': 'apparel_footwear'}
 _ALLOWED_KINDS = frozenset(ASSET_KINDS) | {'bundle', 'role_template', 'all'}
+_LIST_GATE_REASONS = {'CREATE_ACCESS_PLAN': '未挂载桌面回执', 'VERIFY_ACCESS_RECEIPT': '待桌面挂载回执', 'SIGN_IN_TO_CHECK_QUOTA': '登录后核验额度', 'PREVIEW_SYNTHETIC_SAMPLE': '引擎未就绪，仅可试跑样例', 'REGISTER_DEMAND_OR_TRIAL_SAMPLE': '前置门禁未满足，暂不计费', 'SUBMIT_GAP_FEEDBACK': '显式供给缺口', 'REGISTER_DEMAND_OR_GAP': '显式供给缺口，欢迎提报'}
+_LIST_PRICING_KEYS = ('billing_mode', 'unit_label', 'unit_price_credits', 'price_placeholder', 'display_text', 'trial_units', 'trial_available')
 
 
 def _parse_biz_domains(raw_biz: str | None, raw_dom: str | None) -> frozenset[int] | None:
@@ -179,6 +181,22 @@ def _project_compact_item(
     return dto
 
 
+def _trim_full_list_item(dto: dict[str, Any], lang: str) -> dict[str, Any]:
+    """Keep required list-mode structural keys while trimming repetitive detail prose."""
+    lk, bk, sk = ('label_en', 'badge_label_en', 'public_summary_en') if lang == 'en' else ('label_zh', 'badge_label_zh', 'public_summary_zh')
+    if isinstance(gates := dto.get('gates_7d'), list):
+        dto['gates_7d'] = [{'dimension': g['dimension'], 'order': g['order'], 'state': g['state']} if g.get('state') in ('passed', 'not_applicable') else {'dimension': g['dimension'], 'order': g['order'], 'state': g['state'], 'owner_role': g['owner_role'], 'blocker_reason': _LIST_GATE_REASONS.get(a['action_code'], g['blocker_reason']) if isinstance(a, dict) else g['blocker_reason'], 'remediation_action': {'action_code': a['action_code'], lk: a[lk], 'target_route': a['target_route']} if isinstance(a, dict) else None} for g in gates for a in (g.get('remediation_action'),)]
+    if isinstance(da := dto.get('deliverable_anatomy'), dict):
+        dto['deliverable_anatomy'] = {'synthetic': da['synthetic'], 'fixture_ref': da['fixture_ref'], 'benchmark_states': [{'verdict_state': b['verdict_state'], bk: b[bk], 'clause_code': b['clause_code']} for b in da.get('benchmark_states') or ()]}
+    if isinstance(nb := dto.get('negative_boundaries'), dict):
+        dto['negative_boundaries'] = {'not_done': nb['not_done']}
+    if isinstance(pr := dto.get('pricing'), dict):
+        dto['pricing'] = {k: pr[k] for k in _LIST_PRICING_KEYS if k in pr}
+    if isinstance(ev := dto.get('competency_evidence'), list):
+        dto['competency_evidence'] = [{'evidence_kind': e['evidence_kind'], 'verdict': e['verdict'], sk: e[sk]} for e in ev]
+    return dto
+
+
 def _matches_filters(
     entry: dict[str, Any], *, state: str, req_tier: str, layer: str, cat: str, role_slug: str | None,
     cfg: dict[str, Any], pf_set: frozenset[str] | None, ch_set: frozenset[str] | None, il4_set: frozenset[str] | None, cat_core: tuple[str, ...],
@@ -227,7 +245,7 @@ def execute_catalog_search(request: HttpRequest) -> JsonResponse:
     sliced = matched[(page - 1) * page_size : page * page_size]
     items = (
         [_project_compact_item(e, state=st, role_slug=rs, lang=cfg['lang'], include_trace=cfg['include_trace'], ctx=ctx, runnable_slugs=runnable_slugs) for e, st, rs in sliced]
-        if is_compact else [_project_catalog_item(e, lang=cfg['lang'], include_trace=cfg['include_trace'], ctx=ctx) for e, _, _ in sliced]
+        if is_compact else [_trim_full_list_item(_project_catalog_item(e, lang=cfg['lang'], include_trace=cfg['include_trace'], ctx=ctx), cfg['lang']) for e, _, _ in sliced]
     )
     payload: dict[str, Any] = {
         'authenticated': bool(getattr(request, 'user', None) and request.user.is_authenticated),

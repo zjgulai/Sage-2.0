@@ -1,0 +1,307 @@
+{
+  "schema_version": "sage.deliverable_view.v1",
+  "workflow_slug": "oem-supplier-sourcing-quote-rank",
+  "title_zh": "OEM 供应商寻源评分与阶梯比价交付视图",
+  "title_en": "OEM Supplier Sourcing Scorecard & MOQ Tiered Quote Ranking View",
+  "action_ceiling": "WR-L0",
+  "external_write_authorized": false,
+  "auto_create_matter_allowed": false,
+  "constitutional_notices": {
+    "matter_outcome_non_equivalence": true,
+    "non_equivalence_banner_zh": "本交付视图仅提供基于确定性十进制算子的出口工厂资质门禁、加权能力评分与 MOQ 阶梯到岸价对比，不构成自动建档、采购授标或外部订单下发授权。",
+    "deterministic_arithmetic_only": true,
+    "indeterminate_verdict_token": "INDETERMINATE_MISSING_INPUT"
+  },
+  "indeterminate_fallback": {
+    "when_verdict_pointer": "/verdict",
+    "banner_title_zh": "供应商资质表或阶梯报价表必填列缺失，已触发零扣费拒答保护",
+    "missing_fields_pointer": "/missing_fields",
+    "suppress_derived_numeric_blocks": true
+  },
+  "blocks": [
+    {
+      "block_id": "verdict_summary",
+      "block_type": "verdict_banner",
+      "title_zh": "寻源入围资质与阶梯比价裁决",
+      "verdict_pointer": "/verdict",
+      "headline_pointer": "/headline_zh",
+      "status_tone_pointer": "/status_tone",
+      "severity_pointer": "/severity_grade"
+    },
+    {
+      "block_id": "sourcing_kpis",
+      "block_type": "kpi_strip",
+      "title_zh": "核心寻源资质与到岸报价指标",
+      "items": [
+        {
+          "kpi_id": "evaluated_supplier_count",
+          "label_zh": "参评工厂数",
+          "value_pointer": "/deterministic_outputs/kpis/evaluated_supplier_count",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "score_supplier_capability_weighted_matrix",
+          "format_kind": "integer"
+        },
+        {
+          "kpi_id": "qualified_supplier_count",
+          "label_zh": "资质通过数",
+          "value_pointer": "/deterministic_outputs/kpis/qualified_supplier_count",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "rank_shortlist_with_qualification_gates",
+          "format_kind": "integer"
+        },
+        {
+          "kpi_id": "disqualified_supplier_count",
+          "label_zh": "资质拦截数",
+          "value_pointer": "/deterministic_outputs/kpis/disqualified_supplier_count",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "rank_shortlist_with_qualification_gates",
+          "format_kind": "integer"
+        },
+        {
+          "kpi_id": "moq_compliant_quote_count",
+          "label_zh": "达 MOQ 报价档位数",
+          "value_pointer": "/deterministic_outputs/kpis/moq_compliant_quote_count",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "compare_moq_tiered_landed_quotes",
+          "format_kind": "integer"
+        },
+        {
+          "kpi_id": "lowest_unit_landed_cost_base",
+          "label_zh": "最低单件到岸价",
+          "value_pointer": "/deterministic_outputs/kpis/lowest_unit_landed_cost_base",
+          "currency_pointer": "/deterministic_outputs/kpis/base_currency",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "tiered_1688_procurement_quote",
+          "format_kind": "currency_decimal"
+        },
+        {
+          "kpi_id": "unit_quote_spread_base",
+          "label_zh": "单件报价极差",
+          "value_pointer": "/deterministic_outputs/kpis/unit_quote_spread_base",
+          "currency_pointer": "/deterministic_outputs/kpis/base_currency",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "compare_moq_tiered_landed_quotes",
+          "format_kind": "currency_decimal"
+        },
+        {
+          "kpi_id": "total_quoted_landed_spend_base",
+          "label_zh": "参评档位总到岸额",
+          "value_pointer": "/deterministic_outputs/kpis/total_quoted_landed_spend_base",
+          "currency_pointer": "/deterministic_outputs/kpis/base_currency",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "compare_moq_tiered_landed_quotes",
+          "format_kind": "currency_decimal"
+        },
+        {
+          "kpi_id": "sourcing_rank_closure_delta",
+          "label_zh": "寻源比价闭合尾差",
+          "value_pointer": "/deterministic_outputs/kpis/sourcing_rank_closure_delta",
+          "currency_pointer": "/deterministic_outputs/kpis/base_currency",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "rank_shortlist_with_qualification_gates",
+          "format_kind": "currency_decimal"
+        }
+      ]
+    },
+    {
+      "block_id": "quote_spread_diff",
+      "block_type": "diff_panel",
+      "title_zh": "单件到岸价高低档位与资质分布对照",
+      "pairs_pointer": "/deterministic_outputs/quote_diff_pairs",
+      "label_field_pointer": "/pair_label_zh",
+      "left_label_zh": "高档/基准",
+      "left_value_pointer": "/left_amount",
+      "right_label_zh": "优选/对照",
+      "right_value_pointer": "/right_amount",
+      "delta_value_pointer": "/delta_amount",
+      "provenance_kind": "deterministic_op"
+    },
+    {
+      "block_id": "quote_cost_chart",
+      "block_type": "chart_spec",
+      "title_zh": "各阶梯报价单件到岸成本对比",
+      "chart_type": "bar",
+      "series_pointer": "/deterministic_outputs/quote_cost_series",
+      "x_field_pointer": "/quote_id",
+      "y_field_pointer": "/unit_landed_cost_base",
+      "currency_pointer": "/deterministic_outputs/kpis/base_currency",
+      "provenance_kind": "deterministic_op",
+      "allow_gradients": false
+    },
+    {
+      "block_id": "capability_score_table",
+      "block_type": "data_table",
+      "title_zh": "候选 OEM 工厂加权能力评分与出口资质门禁",
+      "rows_pointer": "/deterministic_outputs/capability_score_rows",
+      "empty_text_zh": "本期无候选工厂评分记录",
+      "columns": [
+        {
+          "col_key": "supplier_id",
+          "header_zh": "工厂编号",
+          "cell_pointer": "/supplier_id",
+          "align": "left",
+          "value_kind": "text",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "supplier_name",
+          "header_zh": "工厂名称",
+          "cell_pointer": "/supplier_name",
+          "align": "left",
+          "value_kind": "text",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "origin_country",
+          "header_zh": "产区",
+          "cell_pointer": "/origin_country",
+          "align": "center",
+          "value_kind": "badge",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "weighted_capability_score",
+          "header_zh": "加权能力分",
+          "cell_pointer": "/weighted_capability_score",
+          "align": "right",
+          "value_kind": "text",
+          "provenance_kind": "deterministic_op"
+        },
+        {
+          "col_key": "gate_status_zh",
+          "header_zh": "出口资质门禁",
+          "cell_pointer": "/gate_status_zh",
+          "align": "center",
+          "value_kind": "badge",
+          "provenance_kind": "rule_tag"
+        }
+      ]
+    },
+    {
+      "block_id": "tiered_quote_table",
+      "block_type": "data_table",
+      "title_zh": "MOQ 阶梯到岸价拆解与起订量核验明细",
+      "rows_pointer": "/deterministic_outputs/tiered_landed_quote_rows",
+      "empty_text_zh": "本期无阶梯报价记录",
+      "columns": [
+        {
+          "col_key": "quote_id",
+          "header_zh": "报价单号",
+          "cell_pointer": "/quote_id",
+          "align": "left",
+          "value_kind": "text",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "supplier_id",
+          "header_zh": "工厂编号",
+          "cell_pointer": "/supplier_id",
+          "align": "left",
+          "value_kind": "text",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "incoterm",
+          "header_zh": "贸易术语",
+          "cell_pointer": "/incoterm",
+          "align": "center",
+          "value_kind": "badge",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "tier_moq_units",
+          "header_zh": "起订量",
+          "cell_pointer": "/tier_moq_units",
+          "align": "right",
+          "value_kind": "integer",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "order_qty_units",
+          "header_zh": "计划下单量",
+          "cell_pointer": "/order_qty_units",
+          "align": "right",
+          "value_kind": "integer",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "unit_landed_cost_base",
+          "header_zh": "单件到岸价",
+          "cell_pointer": "/unit_landed_cost_base",
+          "align": "right",
+          "value_kind": "currency_decimal",
+          "provenance_kind": "deterministic_op"
+        },
+        {
+          "col_key": "tier_total_landed_spend_base",
+          "header_zh": "档位总到岸额",
+          "cell_pointer": "/tier_total_landed_spend_base",
+          "align": "right",
+          "value_kind": "currency_decimal",
+          "provenance_kind": "deterministic_op"
+        },
+        {
+          "col_key": "moq_status_zh",
+          "header_zh": "起订量判定",
+          "cell_pointer": "/moq_status_zh",
+          "align": "center",
+          "value_kind": "badge",
+          "provenance_kind": "rule_tag"
+        }
+      ]
+    },
+    {
+      "block_id": "advisory_actions",
+      "block_type": "action_board",
+      "title_zh": "只读短名单推进与打样验厂建议",
+      "actions_pointer": "/deterministic_outputs/action_items",
+      "priority_field_pointer": "/priority",
+      "summary_field_pointer": "/summary_zh",
+      "owner_role_field_pointer": "/owner_role_zh",
+      "impact_field_pointer": "/expected_impact_base",
+      "action_mode": "read_only_advisory",
+      "external_write_buttons_allowed": false
+    },
+    {
+      "block_id": "evidence_passport_card",
+      "block_type": "evidence_passport",
+      "title_zh": "寻源评分证据护照与边界声明",
+      "dismissible": false,
+      "sample_size_pointer": "/evidence_passport/sample_size_summary",
+      "period_window_pointer": "/evidence_passport/period_window",
+      "methodology_pointer": "/evidence_passport/methodology_zh",
+      "data_completeness_pointer": "/evidence_passport/data_completeness_zh",
+      "abstention_boundaries_pointer": "/evidence_passport/abstention_boundaries_zh",
+      "content_digest_pointer": "/evidence_passport/input_snapshot_sha256",
+      "non_equivalence_statement_zh": "本工作流产出为只读 OEM 供应商寻源评分与阶梯到岸比价底稿，所有加权得分与到岸总额均由确定性十进制算子生成，不构成授标或采购合同签署。"
+    },
+    {
+      "block_id": "deliverable_downloads",
+      "block_type": "file_downloads",
+      "title_zh": "寻源比价底稿下载",
+      "artifacts": [
+        {
+          "artifact_id": "sourcing_workbook",
+          "label_zh": "供应商评分与阶梯比价底稿",
+          "deliverable_kind": "workbook",
+          "format": "xlsx",
+          "filename_pointer": "/download_files/workbook_filename"
+        },
+        {
+          "artifact_id": "sourcing_report",
+          "label_zh": "出口资质核验与短名单报告",
+          "deliverable_kind": "report",
+          "format": "md",
+          "filename_pointer": "/download_files/report_filename"
+        },
+        {
+          "artifact_id": "sourcing_result_json",
+          "label_zh": "结构化寻源比价结果",
+          "deliverable_kind": "result_json",
+          "format": "json",
+          "filename_pointer": "/download_files/result_json_filename"
+        }
+      ]
+    }
+  ]
+}

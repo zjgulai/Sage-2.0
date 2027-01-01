@@ -1,0 +1,127 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://sage.store/schemas/workflows/last-mile-carrier-sla-rate-audit.input.v1.schema.json",
+  "title": "Last-Mile Carrier SLA & Surcharge Invoice Audit Input",
+  "description": "Offline input contract for last-mile carrier OTD/damage SLA evaluation, dimensional weight and fuel/residential surcharge invoice auditing, and zone/weight-band rate card ranking.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "base_currency",
+    "analysis_period",
+    "carrier_sla_lane_table",
+    "parcel_invoice_audit_table"
+  ],
+  "properties": {
+    "base_currency": {
+      "type": "string",
+      "enum": [
+        "USD",
+        "EUR",
+        "GBP",
+        "JPY"
+      ]
+    },
+    "analysis_period": {
+      "type": "string",
+      "pattern": "^20\\d{2}-(0[1-9]|1[0-2])$"
+    },
+    "brand_alias": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 80
+    },
+    "audit_region": {
+      "type": "string",
+      "minLength": 2,
+      "maxLength": 40
+    },
+    "carrier_sla_lane_table": {
+      "$ref": "#/$defs/TabularUploadSlot",
+      "description": "Lane-level carrier parcel volume, on-time deliveries, and damaged parcel counts.",
+      "x-required-columns": [
+        "carrier_code",
+        "service_level",
+        "lane_zone",
+        "total_parcels",
+        "on_time_parcels",
+        "damaged_parcels"
+      ],
+      "x-missing-column-policy": "INDETERMINATE_MISSING_INPUT"
+    },
+    "parcel_invoice_audit_table": {
+      "$ref": "#/$defs/TabularUploadSlot",
+      "description": "Parcel-level dimensions, DIM divisor, contract base rate, expected fuel/residential surcharges, and billed invoice totals.",
+      "x-required-columns": [
+        "parcel_id",
+        "carrier_code",
+        "shipping_zone",
+        "actual_weight_lb",
+        "length_in",
+        "width_in",
+        "height_in",
+        "dim_divisor",
+        "contract_rate_per_lb_base",
+        "expected_fuel_surcharge_base",
+        "expected_residential_surcharge_base",
+        "billed_total_charge_base"
+      ],
+      "x-missing-column-policy": "INDETERMINATE_MISSING_INPUT"
+    }
+  },
+  "$defs": {
+    "DecimalString": {
+      "type": "string",
+      "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d{1,6})?$"
+    },
+    "TabularUploadSlot": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "columns",
+        "rows"
+      ],
+      "properties": {
+        "file_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "format": {
+          "type": "string",
+          "enum": [
+            "csv",
+            "xlsx"
+          ]
+        },
+        "filename": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 180
+        },
+        "columns": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "uniqueItems": true
+        },
+        "rows": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": {
+              "type": [
+                "string",
+                "number",
+                "boolean",
+                "null"
+              ]
+            }
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,63 @@
+{
+  "schema_version": "workflow_pack.v1",
+  "slug": "oem-should-cost-tco-negotiation",
+  "pinned_version": "1.0.0",
+  "capability_standard_version": "1.0.0",
+  "asset_kind": "workflow",
+  "engine_interface_version": "mcp-v1",
+  "sanbao_bucket": "工作流",
+  "permission_tier": "read_only",
+  "automation_slot": false,
+  "billing_mode": "per_run_credits",
+  "unit_price_credits": 120,
+  "price_placeholder": false,
+  "name_zh": "OEM 采购核价、总拥有成本与账期测算",
+  "name_en": "OEM Should-Cost Decomposition, TCO & Payment Term NPV Analysis",
+  "summary_zh": "对跨境 OEM 采购报价执行 BOM 核价瀑布拆解、多账期方案总拥有成本与 WACC 净现值折算，并输出只读商务条款红线差异审计（已剥离提交采购合同审批写操作）。",
+  "summary_en": "Decomposes OEM BOM should-cost waterfalls, calculates procurement TCO and payment-term WACC NPV, and audits commercial clause gaps in read-only mode (contract approval submission strictly pruned).",
+  "biz_domain_id": 3,
+  "problem_family": "跨境 OEM 采购核价、总拥有成本与账期净现值测算",
+  "channels": [
+    "Amazon US",
+    "Amazon EU",
+    "Amazon UK",
+    "Shopify DTC"
+  ],
+  "markets": [
+    "US",
+    "DE",
+    "GB",
+    "*"
+  ],
+  "delivery": {
+    "delivery_mode": "remote_managed_run",
+    "signature_alg": "none_remote_ref",
+    "requires_host_restart": false,
+    "seat_id": "AGT-015",
+    "reviewer_seat_id": "AGT-041",
+    "duty_slot_ids": [],
+    "required_calculators": [
+      "tiered_1688_procurement_quote"
+    ],
+    "knowledge_evidence_tier": "accounting_standard",
+    "half_life_days": 90
+  },
+  "_internal_trace_meta": {
+    "store_id": "ST-918",
+    "ssl_id": "SSL-918",
+    "wp_id": "WP-ST-918",
+    "soul_capability_ids": [
+      "D04-11",
+      "D09-03",
+      "D09-06"
+    ],
+    "batch": "wf_batch4_src_3pl",
+    "source_l2_name": "采购谈判与合同工作流"
+  },
+  "file_sha256": {
+    "workflow_ir.json": "5830e4caea1f65b635a234a72aecd14e73c7a0af3b160e04e694ec3d89858ea4",
+    "input.schema.json": "c43aed8574e179c43fc6d39024299bd6bfaf13a8652123faf6529df27d03ee28",
+    "output.schema.json": "967f4e67e3f96688ad26313367d1d071762dcb16fa192b3b5b750501ceb037be",
+    "view_template.json": "3ca26b4daac4d661edcdea506f5bd0d75908fab2cd7d47157cd82419573f325d"
+  }
+}

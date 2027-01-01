@@ -1,0 +1,341 @@
+{
+  "schema_version": "sage.deliverable_view.v1",
+  "workflow_slug": "overseas-3pl-zone-network-cost",
+  "title_zh": "海外仓 3PL 多仓分仓与尾程分区成本测算交付视图",
+  "title_en": "Overseas 3PL Multi-Node Split & Last-Mile Zone Cost View",
+  "action_ceiling": "WR-L0",
+  "external_write_authorized": false,
+  "auto_create_matter_allowed": false,
+  "constitutional_notices": {
+    "matter_outcome_non_equivalence": true,
+    "non_equivalence_banner_zh": "本交付视图仅提供基于确定性十进制算子的海外仓多仓分仓、尾程分区运费与仓储拖车成本测算，不构成自动签约开仓、外部仓网下发或库存调度执行。",
+    "deterministic_arithmetic_only": true,
+    "indeterminate_verdict_token": "INDETERMINATE_MISSING_INPUT"
+  },
+  "indeterminate_fallback": {
+    "when_verdict_pointer": "/verdict",
+    "banner_title_zh": "订单分区表或海外仓节点成本表必填列缺失，已触发零扣费拒答保护",
+    "missing_fields_pointer": "/missing_fields",
+    "suppress_derived_numeric_blocks": true
+  },
+  "blocks": [
+    {
+      "block_id": "verdict_summary",
+      "block_type": "verdict_banner",
+      "title_zh": "多仓分仓净收益与时效帕累托裁决",
+      "verdict_pointer": "/verdict",
+      "headline_pointer": "/headline_zh",
+      "status_tone_pointer": "/status_tone",
+      "severity_pointer": "/severity_grade"
+    },
+    {
+      "block_id": "network_cost_kpis",
+      "block_type": "kpi_strip",
+      "title_zh": "核心订单量、分区运费节省与多仓净收益指标",
+      "items": [
+        {
+          "kpi_id": "total_order_count",
+          "label_zh": "测算总订单数",
+          "value_pointer": "/deterministic_outputs/kpis/total_order_count",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "cluster_order_zip_zone_demand",
+          "format_kind": "integer"
+        },
+        {
+          "kpi_id": "active_warehouse_count",
+          "label_zh": "参与海外仓节点数",
+          "value_pointer": "/deterministic_outputs/kpis/active_warehouse_count",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "simulate_multi_node_3pl_storage_and_zone_shipping",
+          "format_kind": "integer"
+        },
+        {
+          "kpi_id": "single_node_shipping_total_base",
+          "label_zh": "单仓基准尾程总运费",
+          "value_pointer": "/deterministic_outputs/kpis/single_node_shipping_total_base",
+          "currency_pointer": "/deterministic_outputs/kpis/base_currency",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "simulate_multi_node_3pl_storage_and_zone_shipping",
+          "format_kind": "currency_decimal"
+        },
+        {
+          "kpi_id": "multi_node_shipping_total_base",
+          "label_zh": "多仓分仓尾程总运费",
+          "value_pointer": "/deterministic_outputs/kpis/multi_node_shipping_total_base",
+          "currency_pointer": "/deterministic_outputs/kpis/base_currency",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "simulate_multi_node_3pl_storage_and_zone_shipping",
+          "format_kind": "currency_decimal"
+        },
+        {
+          "kpi_id": "gross_shipping_savings_base",
+          "label_zh": "尾程分区毛运费节省",
+          "value_pointer": "/deterministic_outputs/kpis/gross_shipping_savings_base",
+          "currency_pointer": "/deterministic_outputs/kpis/base_currency",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "solve_cost_sla_pareto_warehouse_split",
+          "format_kind": "currency_decimal"
+        },
+        {
+          "kpi_id": "total_storage_and_drayage_base",
+          "label_zh": "仓储与拖车固定开销",
+          "value_pointer": "/deterministic_outputs/kpis/total_storage_and_drayage_base",
+          "currency_pointer": "/deterministic_outputs/kpis/base_currency",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "simulate_multi_node_3pl_storage_and_zone_shipping",
+          "format_kind": "currency_decimal"
+        },
+        {
+          "kpi_id": "net_network_savings_base",
+          "label_zh": "多仓网络净节省额",
+          "value_pointer": "/deterministic_outputs/kpis/net_network_savings_base",
+          "currency_pointer": "/deterministic_outputs/kpis/base_currency",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "solve_cost_sla_pareto_warehouse_split",
+          "format_kind": "currency_decimal"
+        },
+        {
+          "kpi_id": "weighted_avg_transit_days",
+          "label_zh": "加权平均妥投天数",
+          "value_pointer": "/deterministic_outputs/kpis/weighted_avg_transit_days",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "cluster_order_zip_zone_demand",
+          "format_kind": "ratio_decimal"
+        },
+        {
+          "kpi_id": "network_cost_closure_delta",
+          "label_zh": "网络成本闭合尾差",
+          "value_pointer": "/deterministic_outputs/kpis/network_cost_closure_delta",
+          "currency_pointer": "/deterministic_outputs/kpis/base_currency",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "solve_cost_sla_pareto_warehouse_split",
+          "format_kind": "currency_decimal"
+        }
+      ]
+    },
+    {
+      "block_id": "network_cost_diff",
+      "block_type": "diff_panel",
+      "title_zh": "单仓基准 vs 多仓总网络成本对照",
+      "pairs_pointer": "/deterministic_outputs/network_cost_diff_pairs",
+      "label_field_pointer": "/pair_label_zh",
+      "left_label_zh": "基准口径",
+      "left_value_pointer": "/left_amount",
+      "right_label_zh": "多仓口径",
+      "right_value_pointer": "/right_amount",
+      "delta_value_pointer": "/delta_amount",
+      "provenance_kind": "deterministic_op"
+    },
+    {
+      "block_id": "zone_savings_chart",
+      "block_type": "chart_spec",
+      "title_zh": "各邮编分区聚类尾程运费节省",
+      "chart_type": "bar",
+      "series_pointer": "/deterministic_outputs/zone_savings_series",
+      "x_field_pointer": "/zone_cluster_id",
+      "y_field_pointer": "/zone_shipping_savings_base",
+      "currency_pointer": "/deterministic_outputs/kpis/base_currency",
+      "provenance_kind": "deterministic_op",
+      "allow_gradients": false
+    },
+    {
+      "block_id": "zone_allocation_table",
+      "block_type": "data_table",
+      "title_zh": "邮编分区需求与尾程运费对比明细",
+      "rows_pointer": "/deterministic_outputs/zone_allocation_rows",
+      "empty_text_zh": "本期无分区订单明细",
+      "columns": [
+        {
+          "col_key": "zone_cluster_id",
+          "header_zh": "分区聚类",
+          "cell_pointer": "/zone_cluster_id",
+          "align": "left",
+          "value_kind": "text",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "destination_region",
+          "header_zh": "目标片区",
+          "cell_pointer": "/destination_region",
+          "align": "left",
+          "value_kind": "text",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "assigned_warehouse_node",
+          "header_zh": "指派仓点",
+          "cell_pointer": "/assigned_warehouse_node",
+          "align": "center",
+          "value_kind": "badge",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "shipping_zone",
+          "header_zh": "分区档位",
+          "cell_pointer": "/shipping_zone",
+          "align": "center",
+          "value_kind": "badge",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "order_count",
+          "header_zh": "订单量",
+          "cell_pointer": "/order_count",
+          "align": "right",
+          "value_kind": "integer",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "single_node_zone_ship_total_base",
+          "header_zh": "单仓运费小计",
+          "cell_pointer": "/single_node_zone_ship_total_base",
+          "align": "right",
+          "value_kind": "currency_decimal",
+          "provenance_kind": "deterministic_op"
+        },
+        {
+          "col_key": "multi_node_zone_ship_total_base",
+          "header_zh": "多仓运费小计",
+          "cell_pointer": "/multi_node_zone_ship_total_base",
+          "align": "right",
+          "value_kind": "currency_decimal",
+          "provenance_kind": "deterministic_op"
+        },
+        {
+          "col_key": "zone_shipping_savings_base",
+          "header_zh": "分区运费节省",
+          "cell_pointer": "/zone_shipping_savings_base",
+          "align": "right",
+          "value_kind": "currency_decimal",
+          "provenance_kind": "deterministic_op"
+        },
+        {
+          "col_key": "transit_days_multi_node",
+          "header_zh": "多仓妥投(天)",
+          "cell_pointer": "/transit_days_multi_node",
+          "align": "right",
+          "value_kind": "text",
+          "provenance_kind": "input_echo"
+        }
+      ]
+    },
+    {
+      "block_id": "warehouse_cost_table",
+      "block_type": "data_table",
+      "title_zh": "海外仓节点月度托盘仓储与头程拖车成本表",
+      "rows_pointer": "/deterministic_outputs/warehouse_cost_rows",
+      "empty_text_zh": "本期无海外仓成本记录",
+      "columns": [
+        {
+          "col_key": "warehouse_node",
+          "header_zh": "海外仓节点",
+          "cell_pointer": "/warehouse_node",
+          "align": "left",
+          "value_kind": "text",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "region_hub",
+          "header_zh": "区域枢纽",
+          "cell_pointer": "/region_hub",
+          "align": "left",
+          "value_kind": "text",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "pallet_slots",
+          "header_zh": "占用托盘位",
+          "cell_pointer": "/pallet_slots",
+          "align": "right",
+          "value_kind": "integer",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "monthly_storage_rate_per_pallet_base",
+          "header_zh": "月度单托仓租",
+          "cell_pointer": "/monthly_storage_rate_per_pallet_base",
+          "align": "right",
+          "value_kind": "currency_decimal",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "monthly_storage_cost_base",
+          "header_zh": "月度仓储费",
+          "cell_pointer": "/monthly_storage_cost_base",
+          "align": "right",
+          "value_kind": "currency_decimal",
+          "provenance_kind": "deterministic_op"
+        },
+        {
+          "col_key": "inbound_drayage_fixed_base",
+          "header_zh": "固定拖车费",
+          "cell_pointer": "/inbound_drayage_fixed_base",
+          "align": "right",
+          "value_kind": "currency_decimal",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "node_fixed_and_storage_total_base",
+          "header_zh": "节点总开销",
+          "cell_pointer": "/node_fixed_and_storage_total_base",
+          "align": "right",
+          "value_kind": "currency_decimal",
+          "provenance_kind": "deterministic_op"
+        }
+      ]
+    },
+    {
+      "block_id": "advisory_actions",
+      "block_type": "action_board",
+      "title_zh": "只读海外仓分仓与帕累托优化建议",
+      "actions_pointer": "/deterministic_outputs/action_items",
+      "priority_field_pointer": "/priority",
+      "summary_field_pointer": "/summary_zh",
+      "owner_role_field_pointer": "/owner_role_zh",
+      "impact_field_pointer": "/expected_impact_base",
+      "action_mode": "read_only_advisory",
+      "external_write_buttons_allowed": false
+    },
+    {
+      "block_id": "evidence_passport_card",
+      "block_type": "evidence_passport",
+      "title_zh": "分仓成本测算证据护照与边界声明",
+      "dismissible": false,
+      "sample_size_pointer": "/evidence_passport/sample_size_summary",
+      "period_window_pointer": "/evidence_passport/period_window",
+      "methodology_pointer": "/evidence_passport/methodology_zh",
+      "data_completeness_pointer": "/evidence_passport/data_completeness_zh",
+      "abstention_boundaries_pointer": "/evidence_passport/abstention_boundaries_zh",
+      "content_digest_pointer": "/evidence_passport/input_snapshot_sha256",
+      "non_equivalence_statement_zh": "本工作流产出为离线只读海外仓分仓与尾程分区成本测算底稿，不直接执行仓库租赁签约、库存分拨下发或承运商路由修改。"
+    },
+    {
+      "block_id": "deliverable_downloads",
+      "block_type": "file_downloads",
+      "title_zh": "多仓分仓测算底稿下载",
+      "artifacts": [
+        {
+          "artifact_id": "network_workbook",
+          "label_zh": "多仓分仓与尾程分区成本底稿",
+          "deliverable_kind": "workbook",
+          "format": "xlsx",
+          "filename_pointer": "/download_files/workbook_filename"
+        },
+        {
+          "artifact_id": "network_report",
+          "label_zh": "海外仓网络帕累托分析报告",
+          "deliverable_kind": "report",
+          "format": "md",
+          "filename_pointer": "/download_files/report_filename"
+        },
+        {
+          "artifact_id": "network_result_json",
+          "label_zh": "结构化分仓测算结果数据",
+          "deliverable_kind": "result_json",
+          "format": "json",
+          "filename_pointer": "/download_files/result_json_filename"
+        }
+      ]
+    }
+  ]
+}
