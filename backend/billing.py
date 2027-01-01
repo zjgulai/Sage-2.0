@@ -20,8 +20,128 @@ else:
 ROOT = Path(__file__).resolve().parents[1]
 
 
+_DISABLED_CHANNEL_CAPS = {'one_time': False, 'monthly': False, 'annual': False, 'auto_topup': False}
+_SUBSCRIPTION_CAPS = {'term_monthly', 'term_annual', 'recurring_monthly', 'recurring_annual'}
+_DEFAULT_BLOCKERS = ['AUTH_NOT_CONNECTED', 'ENTITLEMENTS_NOT_CONFIGURED', 'CHANNEL_NOT_CONNECTED']
+
+
+def _is_approved_terms_doc(doc):
+    if not isinstance(doc, dict) or doc.get('approved') is not True:
+        return False
+    for lang in ('zh', 'en'):
+        content = doc.get(lang)
+        if (not isinstance(content, dict)
+                or not isinstance(content.get('title'), str) or not content['title'].strip()
+                or not isinstance(content.get('paragraphs'), list) or not content['paragraphs']
+                or any(not isinstance(p, str) or not p.strip() for p in content['paragraphs'])):
+            return False
+    return True
+
+
+def _ready_payment_channels(dj_settings, approved_channels):
+    env = getattr(dj_settings, 'ENVIRONMENT', 'production')
+    ready = {}
+    for code in ('alipay', 'wechat'):
+        cfg = approved_channels.get(code)
+        if (not isinstance(cfg, dict) or cfg.get('enabled') is not True
+                or cfg.get('currency') != 'CNY'
+                or not isinstance(cfg.get('merchant_entity'), str) or not cfg['merchant_entity'].strip()
+                or not isinstance(cfg.get('regions'), list) or 'CN' not in cfg['regions']
+                or not isinstance(cfg.get('capabilities'), list) or not cfg['capabilities']
+                or any(not isinstance(item, str) for item in cfg['capabilities'])):
+            continue
+        if code == 'alipay':
+            live_cfg = getattr(dj_settings, 'BILLING_ALIPAY_LIVE', None)
+            live_ok = (getattr(dj_settings, 'BILLING_ALIPAY_LIVE_ENABLED', False) is True
+                       and bool(getattr(dj_settings, 'BILLING_ALIPAY_EGRESS_PROXY', ''))
+                       and isinstance(live_cfg, dict) and bool(live_cfg.get('app_id')))
+            sandbox_cfg = getattr(dj_settings, 'BILLING_ALIPAY_SANDBOX', None)
+            sandbox_ok = isinstance(sandbox_cfg, dict) and bool(sandbox_cfg.get('app_id'))
+            creds_ok = live_ok if env == 'production' else (live_ok or sandbox_ok)
+        else:
+            native_cfg = getattr(dj_settings, 'BILLING_WECHAT_NATIVE', None)
+            native_ok = isinstance(native_cfg, dict) and bool(native_cfg)
+            live_ok = (getattr(dj_settings, 'BILLING_WECHAT_LIVE_ENABLED', False) is True
+                       and bool(getattr(dj_settings, 'BILLING_WECHAT_EGRESS_PROXY', ''))
+                       and native_ok)
+            creds_ok = live_ok if env == 'production' else native_ok
+        if creds_ok:
+            ready[code] = set(cfg['capabilities'])
+    return ready
+
+
+def _resolve_live_checkout_state(catalog):
+    """Enable catalog checkout flags only when master gate, sales config and channel creds align."""
+    try:
+        from django.conf import settings as dj_settings
+        configured = dj_settings.configured
+    except Exception:
+        configured = False
+    if not configured:
+        return
+    if getattr(dj_settings, 'SAGE_BILLING_PUBLIC_CHECKOUT_ENABLED', False) is not True:
+        return
+    approved_channels = getattr(dj_settings, 'BILLING_APPROVED_CHANNELS', None)
+    terms_docs = getattr(dj_settings, 'BILLING_TERMS_DOCUMENTS', None)
+    if (getattr(dj_settings, 'BILLING_SALES_ENABLED', False) is not True
+            or not isinstance(approved_channels, dict) or not approved_channels
+            or not isinstance(terms_docs, dict)):
+        return
+    terms_version = catalog.get('terms_version')
+    terms_ok = (_is_approved_terms_doc(terms_docs.get(terms_version))
+                if isinstance(terms_version, str) and terms_version.strip()
+                else any(_is_approved_terms_doc(doc) for doc in terms_docs.values()))
+    if not terms_ok:
+        return
+    ready_channels = _ready_payment_channels(dj_settings, approved_channels)
+    if not ready_channels:
+        return
+
+    ready_caps = set().union(*ready_channels.values())
+    published_codes = None
+    try:
+        from backend.commerce.models import ProductVersion
+        codes = set(ProductVersion.objects.filter(state='published').values_list('code', flat=True))
+        if codes:
+            published_codes = codes
+    except Exception:
+        published_codes = None
+
+    has_sub_cap = bool(_SUBSCRIPTION_CAPS & ready_caps)
+    for plan in catalog['plans']:
+        plan['purchasable'] = (
+            plan['code'] not in ('trial', 'enterprise')
+            and has_sub_cap
+            and (published_codes is None or plan['code'] in published_codes)
+        )
+    credits_open = getattr(dj_settings, 'BILLING_CREDITS_PURCHASE_ENABLED', False) is True
+    for pack in catalog.get('credit_packs', []):
+        pack['purchasable'] = (
+            credits_open
+            and 'one_time' in ready_caps
+            and (published_codes is None or pack['code'] in published_codes)
+        )
+    for channel in catalog['channels']:
+        caps = ready_channels.get(channel['code'])
+        if caps is not None:
+            channel.update(
+                enabled=True,
+                recurring=bool({'recurring_monthly', 'recurring_annual'} & caps),
+                capabilities={
+                    'one_time': 'one_time' in caps,
+                    'monthly': bool({'term_monthly', 'recurring_monthly'} & caps),
+                    'annual': bool({'term_annual', 'recurring_annual'} & caps),
+                    'auto_topup': 'automatic_topup' in caps,
+                },
+            )
+        else:
+            channel.update(enabled=False, recurring=False, capabilities=dict(_DISABLED_CHANNEL_CAPS))
+    catalog['checkout_enabled'] = True
+    catalog['blockers'] = []
+
+
 def load_catalog():
-    """Validate display data and enforce the disconnected runtime sales gate."""
+    """Validate display data and enforce the runtime sales gate (fail-closed by default)."""
     try:
         catalog = json.loads((ROOT / 'src/pages/billing-catalog.json').read_text())
     except (OSError, ValueError) as error:
@@ -56,8 +176,24 @@ def load_catalog():
                 raise ValueError('CATALOG_INVALID')
         elif plan['monthly_amount_minor'] == 0 or plan['annual_amount_minor'] == 0:
             raise ValueError('CATALOG_INVALID')
-        # Editing a catalog flag must never turn this local service into checkout.
+        # Editing a catalog flag must never turn this service into checkout.
         plan['purchasable'] = False
+    if 'credit_packs' in catalog:
+        if not isinstance(catalog['credit_packs'], list):
+            raise ValueError('CATALOG_INVALID')
+        pack_codes = set()
+        for pack in catalog['credit_packs']:
+            if not isinstance(pack, dict):
+                raise ValueError('CATALOG_INVALID')
+            code = pack.get('code')
+            if (not isinstance(code, str) or not code or code in pack_codes
+                    or pack.get('audience') not in ('personal', 'business')
+                    or type(pack.get('purchasable')) is not bool
+                    or type(pack.get('unit_amount_minor')) is not int or pack['unit_amount_minor'] <= 0
+                    or type(pack.get('credits')) is not int or pack['credits'] <= 0):
+                raise ValueError('CATALOG_INVALID')
+            pack_codes.add(code)
+            pack['purchasable'] = False
     channel_codes = set()
     for channel in catalog['channels']:
         if (not isinstance(channel, dict) or not isinstance(channel.get('code'), str)
@@ -65,11 +201,10 @@ def load_catalog():
                 or type(channel.get('enabled')) is not bool or type(channel.get('recurring')) is not bool):
             raise ValueError('CATALOG_INVALID')
         channel_codes.add(channel['code'])
-        channel.update(enabled=False, recurring=False,
-                       capabilities={'one_time': False, 'monthly': False,
-                                     'annual': False, 'auto_topup': False})
+        channel.update(enabled=False, recurring=False, capabilities=dict(_DISABLED_CHANNEL_CAPS))
     catalog['checkout_enabled'] = False
-    catalog['blockers'] = ['AUTH_NOT_CONNECTED', 'ENTITLEMENTS_NOT_CONFIGURED', 'CHANNEL_NOT_CONNECTED']
+    catalog['blockers'] = list(_DEFAULT_BLOCKERS)
+    _resolve_live_checkout_state(catalog)
     catalog['policy_version'] = billing_policy()['version']
     catalog['policy'] = billing_policy()
     return catalog

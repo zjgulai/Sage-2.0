@@ -1,9 +1,9 @@
 /* Sage Documentation Corpus v2 (EN) — 1:1 parity with SAGE_DOCS_V2,
-   calibrated to Sage 0.4.1, 12 frozen SKUs, 53 open expert seats, and live Store MCP. */
+   calibrated to Sage 0.4.2, 12 frozen SKUs, 53 open expert seats, and live Store MCP. */
 window.SAGE_DOCS_EN_V2 = [
   /* 1. Getting Started */
   ["what-is-sage", "Getting Started", "What is Sage", "Product lineup, 53 open expert seats (102-seat expansion blueprint), 10 core business scenarios, and boundaries.", [
-    ["", "Sage is an AI operations collaboration system for global commerce brands. Across 10 core business scenarios—including existing GMV growth, new products, restock, market entry, Shopify ops, and Brand building and social growth—you state goals in plain business language while one lead expert coordinates specialist roles, files, and tools under your authorization.", "Sage App (v0.4.1), Sage Store (/store/en/), and Web Workbenches share one account, metric model, and permission layer."],
+    ["", "Sage is an AI operations collaboration system for global commerce brands. Across 10 core business scenarios—including existing GMV growth, new products, restock, market entry, Shopify ops, and Brand building and social growth—you state goals in plain business language while one lead expert coordinates specialist roles, files, and tools under your authorization.", "Sage App (v0.4.2), Sage Store (/store/en/), and Web Workbenches share one account, metric model, and permission layer."],
     ["Product Lineup", {
       table: {
         headers: ["Product", "What It Is"],
@@ -52,10 +52,10 @@ window.SAGE_DOCS_EN_V2 = [
   ]],
 
   /* 2. Desktop & Connectors */
-  ["desktop-install", "Desktop & Connectors", "Desktop Install & Notarization Check", "Install Sage 0.4.1 on Apple Silicon macOS and verify SHA-256 integrity.", [
-    ["System Requirements", "Current general-availability release is Sage 0.4.1 for macOS 13+ on Apple Silicon (429.4 MB installer). Download the official package from /pages/download-en.html. Intel Macs and Windows are not supported yet."],
+  ["desktop-install", "Desktop & Connectors", "Desktop Install & Notarization Check", "Install Sage 0.4.2 on Apple Silicon macOS and verify SHA-256 integrity.", [
+    ["System Requirements", "Current general-availability release is Sage 0.4.2 for macOS 13+ on Apple Silicon (437.2 MB installer). Download the official package from /pages/download-en.html. Intel Macs and Windows are not supported yet."],
     ["Apple Notarization", "The installer is officially Apple-notarized (Developer ID: KUCMBTLGS8). If macOS displays a Gatekeeper prompt, open System Settings > Privacy & Security and choose Open Anyway."],
-    ["SHA-256 Verification", "After downloading Sage-0.4.1-arm64.dmg, run shasum -a 256 Sage-0.4.1-arm64.dmg in Terminal and compare it digit-for-digit against the official digest published on /pages/download-en.html (64febfe2...cbdbb) to confirm integrity."]
+    ["SHA-256 Verification", "After downloading Sage-0.4.2-arm64.dmg, run shasum -a 256 Sage-0.4.2-arm64.dmg in Terminal and compare it digit-for-digit against the official digest published on /pages/download-en.html (615a7700...58630) to confirm integrity."]
   ]],
   ["readonly-connectors", "Desktop & Connectors", "Read-Only Platform Connectors", "Enable read-only access and align metrics before considering write access.", [
     ["State vs. Authorization", "Sage strictly separates four connector states: Installed, Connected, Authorized, and Enabled. Completing OAuth or key setup never lets AI write back to live stores automatically."],

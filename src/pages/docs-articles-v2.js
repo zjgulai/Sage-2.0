@@ -1,9 +1,9 @@
-/* Sage Documentation Corpus v2 (ZH) — Calibrated to Sage 0.4.1, 12 frozen SKUs,
+/* Sage Documentation Corpus v2 (ZH) — Calibrated to Sage 0.4.2, 12 frozen SKUs,
    53 open expert seats / 102-seat blueprint / 10 core scenarios, and live Store MCP. */
 window.SAGE_DOCS_V2 = [
   /* 1. 快速开始 */
   ["what-is-sage", "快速开始", "什么是 Sage", "了解 Sage 的产品组成、当前开放 53 席岗位专家（102 席扩编蓝图）、10 大经营场景与使用边界。", [
-    ["", "Sage 是面向跨境电商与出海品牌的 AI 经营协作系统。围绕 10 大经营场景（包含存量 GMV 增长、新品机会与老品改良、补货采购与履约、新市场进入与上架、Shopify 运营及品牌建设与社媒增长等），你用业务语言提出目标，由一位牵头专家按授权组织其他专业岗位、资料与工具，持续呈现依据、过程、结果与待你确认的事项。", "Sage App（v0.4.1）、Sage Store（/store/）和工作台共用一套账号、数据口径与权限，买一次各端通用。"],
+    ["", "Sage 是面向跨境电商与出海品牌的 AI 经营协作系统。围绕 10 大经营场景（包含存量 GMV 增长、新品机会与老品改良、补货采购与履约、新市场进入与上架、Shopify 运营及品牌建设与社媒增长等），你用业务语言提出目标，由一位牵头专家按授权组织其他专业岗位、资料与工具，持续呈现依据、过程、结果与待你确认的事项。", "Sage App（v0.4.2）、Sage Store（/store/）和工作台共用一套账号、数据口径与权限，买一次各端通用。"],
     ["产品一览", {
       table: {
         headers: ["产品", "是什么"],
@@ -52,10 +52,10 @@ window.SAGE_DOCS_V2 = [
   ]],
 
   /* 2. 客户端与只读连接器 */
-  ["desktop-install", "客户端与连接器", "桌面客户端安装与公证校验", "安装 Sage 0.4.1（macOS Apple Silicon）并校验安装包 SHA-256 完整性。", [
-    ["系统与芯片要求", "当前正式发布版本为 Sage 0.4.1，支持 macOS 13 及以上系统、Apple Silicon（M1/M2/M3/M4），安装包大小 429.4 MB，请前往 /pages/download.html 获取官方镜像。Intel 机型和 Windows 暂不支持。"],
+  ["desktop-install", "客户端与连接器", "桌面客户端安装与公证校验", "安装 Sage 0.4.2（macOS Apple Silicon）并校验安装包 SHA-256 完整性。", [
+    ["系统与芯片要求", "当前正式发布版本为 Sage 0.4.2，支持 macOS 13 及以上系统、Apple Silicon（M1/M2/M3/M4），安装包大小 437.2 MB，请前往 /pages/download.html 获取官方镜像。Intel 机型和 Windows 暂不支持。"],
     ["Apple 公证与首次打开", "安装包已通过 Apple 官方公证（Developer ID: KUCMBTLGS8）。如系统因安全策略弹出提示，可在「系统设置 → 隐私与安全性」中选择「仍要打开」。"],
-    ["SHA-256 完整性校验", "下载 Sage-0.4.1-arm64.dmg 后，可在终端执行 shasum -a 256 Sage-0.4.1-arm64.dmg，并与 /pages/download.html 公布的完整 SHA-256 摘要（64febfe2...cbdbb）逐位比对，确认安装包未经篡改。"]
+    ["SHA-256 完整性校验", "下载 Sage-0.4.2-arm64.dmg 后，可在终端执行 shasum -a 256 Sage-0.4.2-arm64.dmg，并与 /pages/download.html 公布的完整 SHA-256 摘要（615a7700...58630）逐位比对，确认安装包未经篡改。"]
   ]],
   ["readonly-connectors", "客户端与连接器", "平台只读连接器接入", "先打通只读访问与业务口径，再按需评估受控写权限。", [
     ["连接状态与授权分离", "连接器在 Sage 中严格区分「已安装」「已连接」「已授权」「已启用」四类状态。完成平台 OAuth 或密钥接入并不等同于允许 AI 写回线上数据。"],

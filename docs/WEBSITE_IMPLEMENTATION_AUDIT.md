@@ -2,11 +2,30 @@
 title: 官网前后端实现审计与开发计划
 date: 2026-10-06
 updated: 2027-01-01
-status: Wave Web-4 已就绪（基于本提交 SHA 执行隔离 PG16 全量 22/22 零跳过门禁与生产 web 单容器滚动切流）：整合 Wave Web-1 Next.js 15 双语静态首页（web-homepage，确定性 buildId sage-web-v2）、Wave Web-2 5 对公开双语页与 Wave Web-3 8 对 Layer B 法律/账户双语页（共 26 个 v2 二级页 + 32 个 /pages/store*.html 保参跳转桥），补齐干净检出自动 ci/typecheck/build 与 CI/Dockerfile 闭环；Contract Epoch 1.6 51/51 锁定，web-store/backend/src/legal/scripts/gate.sh 零改动，STORE_WORKFLOW_LIVE_CHARGE_ENABLED=False 保持不变
+status: Wave v0.4.2-Cloud + Billing-Prep 准备就绪：桌面单一版本源升至 v0.4.2（437.2 MB、KUCMBTLGS8、Contract Epoch 1.6 51/51），同步 docs/README 与 4 份已核验交付物摘要；完成 Billing-0 P0/P1 收口（加油包 pack= 精确锁、checkout_enabled 动态消费、3s 单飞轮询与 visibilitychange 保护、v2 页 #session-retry 可达性与 authHref 保留 hash）；生产公网收银总开关保持 0（checkout_enabled: false），所有计费/实扣开关代码默认值保持 False，STORE-09 验签描述严格保留
 scope: 全官网、账户与 Sage Store V2 的商业上线演进；早期排除支付与录屏的范围仅为历史
 ---
 
 # 结论与审计边界
+
+## Wave v0.4.2-Cloud + Billing-Prep · Sanbao v0.4.2 GA 切版与 Billing-0 P0/P1 硬化台账（Contract Epoch 1.6 51/51） · 2027-01-01
+
+- **桌面版本与文档同步**：将唯一桌面版本源 `src/desktop-release.json` 切换至 `0.4.2`（`437.2 MB`、`KUCMBTLGS8`），同步更新 `src/pages/docs.html`、`src/pages/docs-articles-v2.js`、`src/pages/docs-articles-en-v2.js`、`src/v2_en_dict.py`、`src/pages/download-v2.css` 与 `README.md` 第 3/5 节。本次更新对齐 Contract Epoch `1.6`（`51/51 pinned`），涵盖 D-69.1 纯手机号/邮箱桌面首次登录自动建档 v2 与全中文商务 HTML OIDC 回调落地页、`/api/desktop/account` 单飞请求与 1500ms 聚焦节流、D-72 `desktop-token-revoked` 吊销状态透传与侧边栏重新登录入口，并延续 Atelier 3.0 `#F8FAFC` 冷白默认外观（零暖色串色）。
+- **已核验 0.4.2 交付物（4/4）**：
+  - `Sage-0.4.2-arm64.dmg`：`458444770` bytes，SHA-256 `615a77008349b2744d806f03f78e6b29e36bd2bf144c97653a26b7dcfd358630`
+  - `Sage-0.4.2-mac.zip`：`324868294` bytes，SHA-256 `5c309102d52021bcda3304dff1944539c83d10563990b8ad40c1a65050238076`
+  - `latest-mac.json`：`1007` bytes，SHA-256 `7f1532162d3695f3fcb648cf3b11bc25ec34b8e2b97cab8ac0bb1a7ca6f655cc`
+  - `sanbao-v2-crowdtest-0.4.2.tar.gz`：`3970837` bytes，SHA-256 `b3f2e11b986dda5d9fc4b097c50bddc952bb0545b604d7b3e3bfde847cfb3a4c`
+- **构建与 Apple 公证凭证**：
+  - `buildCommit`：`3d21e1ad99f4e31d0e335a9e16e771d35f01bae4`
+  - `appSubmissionId`：`768641be-14f0-43e2-9020-7e67afe4ecda`
+  - `dmgSubmissionId`：`f7f7e362-086a-4d75-a11f-4cc0d90f10cf`
+- **Billing-0 P0/P1 前端与发布开关收口**：
+  - **P0-1 加油包 `pack=` 精确锁定**：`src/pages/pricing-v2.js` 为 `findPurchaseMatch` 补充 `item.kind === "subscription"`，新增 `findPackPurchaseMatch`（独立于订阅 `purchaseBlocked`），`renderCreditPacks()` 在开放/已匹配时指向 `?pack=<code>&product=<UUID>&seats=1`，未开放时指向 `?pack=<code>#credits`（同步更新 `src/pages/pricing.html` 静态 CTA）；`src/pages/billing.js` 为 `checkout()`、`purchaseCheckout()` 与 `pricing()` 加锁，4 档加油包（`credits_pack_1k` / `credits_pack_5k` / `credits_pack_10k_biz` / `credits_pack_50k_biz`）不再回落至 `plan_code: 'pro'`，并在无 hash 且携带 `pack=` 时于 `#credits` 高亮对应包（`data-selected-pack`）。
+  - **P0-2 动态消费 `catalog.checkout_enabled`**：`src/pages/billing.js` 通过 `isCheckoutOpen()` 动态切换 `boundary`、身份行文案、参考结账页引导、`policies.subscription` 与套餐变更指引；关闭态文案保持逐字不变。生产公网收银总开关 `SAGE_BILLING_PUBLIC_CHECKOUT_ENABLED` 默认保持 `0`（`checkout_enabled: false`），所有计费/实扣开关默认 `False`。
+  - **P1 轮询与可恢复性**：`purchaseCheckout` 保留 `#purchase-option` 选择（按 `channel:buyer_region`），`visibilitychange` 隐藏暂停/恢复且不在报价前破坏用户选择，`pagehide` 清理监听与定时器；`renderPaymentStart` 与 `#orders` 详情页均改为 3s 单飞轮询，遇终态/`paid_at`/QR 过期/15 分钟超时/`hashchange`/`pagehide` 清理。
+  - **P1 `#session-retry` 与 `authHref`**：`src/pages/billing.js` 在 `sessionState === 'unavailable'` 时将 `#session-retry` 渲染至 `<main>` 内 `#session-alert`（v2 页面省略隐藏 `.billing-nav` 内重复 ID），`src/pages/homepage-v2-account.css` 补充扁平零渐变样式确保可点击；`src/pages/homepage-v2-shell.js` 的 `authHref()` 默认保留 `location.hash` 并在 `hashchange`/`popstate` 刷新未登录登录链接。
+- **质量与契约边界**：`STORE-09` 验签描述严格保留 `AccessPlan HMAC-SHA256` 与 `.sagepack Ed25519`（不含 `AccessPlan Ed25519` 或 `Ed25519-verified Store AccessPlan`）；`notes.en`、`docs-articles-en-v2.js` 保持零中文字符，`docs-articles-v2.js` 与 `docs-articles-en-v2.js` 保持 1:1 结构对齐；`homepage-v2-account.css` 保持扁平零渐变。
 
 ## Wave Web-4 · Sage 官网 v2 全站重构收官、干净检出自动构建与 CI/Dockerfile 闭环发布台账（Contract Epoch 1.6 51/51 + Ego Lite 零 Chrome 门禁） · 2027-01-01
 

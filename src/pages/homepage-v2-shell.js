@@ -75,7 +75,7 @@
   function authHref(returnTo) {
     const target = typeof returnTo === "string" && returnTo.trim()
       ? returnTo.trim()
-      : window.location.pathname + window.location.search;
+      : window.location.pathname + window.location.search + (window.location.hash || "");
     return pageHref("auth", "?return=" + encodeURIComponent(target));
   }
 
@@ -427,6 +427,20 @@
     (root || document).querySelectorAll('a[data-lang-toggle="true"]').forEach((link) => link.setAttribute("href", href));
   }
 
+  function syncAuthLinks(root) {
+    const href = authHref();
+    const scope = root || document;
+    scope.querySelectorAll("a.sage-action-login").forEach((link) => link.setAttribute("href", href));
+    const mobileAuth = document.getElementById("sage-mobile-auth-slot");
+    if (mobileAuth && (!currentSession || currentSession.authenticated !== true)) {
+      mobileAuth.querySelectorAll("a").forEach((link) => link.setAttribute("href", href));
+    }
+    const footer = document.getElementById("sage-shell-footer");
+    if (footer) {
+      footer.querySelectorAll('a[data-auth-login-link="true"]').forEach((link) => link.setAttribute("href", href));
+    }
+  }
+
   function renderHeader() {
     const header = document.getElementById("sage-shell-header");
     if (!header) return;
@@ -564,8 +578,8 @@
       link.addEventListener("pointerdown", refresh, { passive: true });
       link.addEventListener("click", refresh);
     });
-    window.addEventListener("hashchange", () => syncLangLinks(header));
-    window.addEventListener("popstate", () => syncLangLinks(header));
+    window.addEventListener("hashchange", () => { syncLangLinks(header); syncAuthLinks(header); });
+    window.addEventListener("popstate", () => { syncLangLinks(header); syncAuthLinks(header); });
 
     document.addEventListener("mousedown", (e) => {
       if (nav && !nav.contains(e.target)) setMegaOpen(false);
@@ -632,7 +646,7 @@
           "<div>" +
             '<div class="sage-footer-heading">' + text("账户", "Account") + "</div>" +
             '<ul class="sage-footer-links">' +
-              '<li><a href="' + loginUrl + '">' + text("登录", "Sign In") + "</a></li>" +
+              '<li><a data-auth-login-link="true" href="' + loginUrl + '">' + text("登录", "Sign In") + "</a></li>" +
               '<li><a href="' + pageHref("billing") + '">' + text("订阅与账单", "Billing") + "</a></li>" +
               '<li><a href="' + pageHref("trial") + '">' + text("免费体验", "Try Free") + "</a></li>" +
               '<li><a href="' + pageHref("notifications") + '">' + text("通知", "Notifications") + "</a></li>" +

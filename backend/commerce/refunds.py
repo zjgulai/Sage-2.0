@@ -338,6 +338,7 @@ def request_credit_refund(account, user, order_id, request_key):
         if item.review_state != desired:
             item.review_state = desired
             item.save(update_fields=['review_state'])
+    AuditEvent.objects.create(actor=user, account=account, action='credit_refund.requested', request_id=item.pk)
     return credit_refund_data(item)
 
 
@@ -407,6 +408,8 @@ def approve_service_refund(account, refund_id, actor, *, evidence_hash):
             not isinstance(evidence_hash, str) or not re.fullmatch(r'[a-f0-9]{64}', evidence_hash)):
         raise ValueError('FORBIDDEN')
     refund = _get(ServiceRefund.objects.select_for_update(), account=account, pk=refund_id)
+    if refund.created_by_id == actor.pk:
+        raise ValueError('SEPARATION_OF_DUTIES_VIOLATION')
     if refund.status not in ('review', 'approved'):
         raise ValueError('REFUND_STATE_CONFLICT')
     if refund.status == 'review':
@@ -414,6 +417,30 @@ def approve_service_refund(account, refund_id, actor, *, evidence_hash):
         refund.save(update_fields=['status', 'evidence_hash', 'updated_at'])
         AuditEvent.objects.create(actor=actor, account=account, action='service_refund.approved', request_id=refund.pk)
     return refund_data(refund)
+
+
+@transaction.atomic
+def approve_credit_refund(account, refund_id, actor, *, request_id=None):
+    account = _lock_account(account)
+    if not actor.is_active or not actor.is_staff or not actor.has_perm('commerce.change_creditrefund'):
+        raise ValueError('FORBIDDEN')
+    row = _get(CreditRefund.objects.select_for_update().select_related('payment__order'),
+               payment__order__account=account, pk=refund_id)
+    order = row.payment.order
+    self_evidence = hashlib.sha256(
+        f'credit-refund-20261016:{order.pk}:{actor.pk}:{row.request_key}'.encode()
+    ).hexdigest()
+    if (order.created_by_id == actor.pk or row.review_evidence_hash == self_evidence
+            or AuditEvent.objects.filter(action='credit_refund.requested', request_id=row.pk, actor_id=actor.pk).exists()):
+        raise ValueError('SEPARATION_OF_DUTIES_VIOLATION')
+    if row.state != 'reserved' or row.review_state not in ('review', 'approved'):
+        raise ValueError('REFUND_STATE_CONFLICT')
+    if row.review_state == 'review':
+        row.review_state = 'approved'
+        row.save(update_fields=['review_state'])
+        AuditEvent.objects.create(actor=actor, account=account, action='credit_refund.approved',
+                                  request_id=request_id or row.pk)
+    return credit_refund_data(row)
 
 
 @transaction.atomic

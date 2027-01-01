@@ -78,6 +78,18 @@ def _lock_account(account):
     return _get(BillingAccount.objects.select_for_update(), pk=account.pk)
 
 
+VERIFY_SMOKE_SKU_CODE = "credits_verify_1c"
+
+
+def _is_staff_actor(user):
+    return bool(
+        user
+        and getattr(user, "is_authenticated", False)
+        and getattr(user, "is_active", False)
+        and getattr(user, "is_staff", False) is True
+    )
+
+
 def _authorize_purchase(account, user):
     if not user or not user.is_authenticated or not user.is_active:
         raise ValueError("FORBIDDEN")
@@ -203,6 +215,8 @@ def create_quote(account, user, product_id, seat_quantity, expires_at, *, channe
     _authorize_purchase(account, user)
     now = timezone.now()
     product = _get(ProductVersion.objects.select_for_update(), pk=product_id)
+    if product.code == VERIFY_SMOKE_SKU_CODE and not _is_staff_actor(user):
+        raise ValueError("NOT_FOUND")
     if terms_digest is not None:
         _close_stale_unpaid(account, now)
     merchant_entity = _sale_gate(product, account, now, channel, buyer_region,
@@ -279,11 +293,17 @@ def purchase_benefits(product):
     return benefits
 
 
-def purchase_catalog(account):
+def purchase_catalog(account, user=None):
     """Approved product versions only; reference prices remain a separate catalog."""
+    viewer = user if user is not None else (
+        account.personal_owner if account.kind == 'personal' and account.personal_owner_id else None
+    )
+    allow_verify_sku = _is_staff_actor(viewer)
     now, seen, items = timezone.now(), set(), []
     for product in ProductVersion.objects.filter(audience=account.kind, state='published',
             effective_at__lte=now).order_by('code', 'billing_cycle', '-version'):
+        if product.code == VERIFY_SMOKE_SKU_CODE and not allow_verify_sku:
+            continue
         key = (product.code, product.billing_cycle)
         if key in seen:
             continue
@@ -334,9 +354,14 @@ def purchase_catalog(account):
     return {'account_id': str(account.pk), 'items': items, 'currency': 'CNY'}
 
 
-def purchase_quote_detail(account, quote_id):
+def purchase_quote_detail(account, quote_id, user=None):
     """Owned confirmation snapshot; exclude merchant routing identifiers."""
+    viewer = user if user is not None else (
+        account.personal_owner if account.kind == 'personal' and account.personal_owner_id else None
+    )
     quote = _get(Quote.objects.select_related('product'), account=account, pk=quote_id)
+    if quote.product.code == VERIFY_SMOKE_SKU_CODE and not _is_staff_actor(viewer):
+        raise ValueError("NOT_FOUND")
     order = Order.objects.filter(quote=quote).first()
     reason = 'QUOTE_ALREADY_ORDERED' if order else 'QUOTE_EXPIRED' if quote.expires_at <= timezone.now() else None
     document = None
@@ -385,6 +410,8 @@ def create_order(account, user, payload, idempotency_key):
             raise ValueError("IDEMPOTENCY_CONFLICT")
         return _order_dict(existing)
     quote = _get(Quote.objects.select_for_update().select_related("product"), account=account, pk=payload["quote_id"])
+    if quote.product.code == VERIFY_SMOKE_SKU_CODE and not _is_staff_actor(user):
+        raise ValueError("FORBIDDEN")
     if quote.snapshot.get('seat_purchase_change_id'):
         raise ValueError('INVALID_REQUEST')
     if Order.objects.filter(account=account, quote=quote).exists():

@@ -59,32 +59,35 @@ class RefundAdmin(admin.ModelAdmin):
     @admin.action(description='确认例外申请符合退款规则（尚未退款到账）', permissions=('approve',))
     def approve_requests(self, request, queryset):
         import hashlib
-        from .commerce.refunds import approve_service_refund
-        with transaction.atomic():
-            refused = sensitive_admin(request)
-            if refused:
-                return refused
-            if not self.has_approve_permission(request):
-                return HttpResponse('无权审核退款。', status=403)
-            rows = list(queryset)
-            account_ids = [row.account_id if isinstance(row, ServiceRefund) else row.payment.order.account_id for row in rows]
-            list(BillingAccount.objects.select_for_update().filter(pk__in=account_ids).order_by('pk'))
-            approved = 0
-            for row in rows:
-                if isinstance(row, ServiceRefund):
-                    if row.status != 'review':
-                        continue
-                    approve_service_refund(row.account, row.pk, request.user,
-                        evidence_hash=hashlib.sha256(f'{request.request_id}:{row.pk}'.encode()).hexdigest())
-                else:
-                    row = CreditRefund.objects.select_for_update().get(pk=row.pk)
-                    if row.state != 'reserved' or row.review_state != 'review':
-                        continue
-                    row.review_state = 'approved'
-                    row.save(update_fields=['review_state'])
-                    AuditEvent.objects.create(actor=request.user, account=row.payment.order.account,
-                        action='credit_refund.approved', request_id=request.request_id)
-                approved += 1
+        from .commerce.refunds import approve_credit_refund, approve_service_refund
+        try:
+            with transaction.atomic():
+                refused = sensitive_admin(request)
+                if refused:
+                    return refused
+                if not self.has_approve_permission(request):
+                    return HttpResponse('无权审核退款。', status=403)
+                rows = list(queryset)
+                account_ids = [row.account_id if isinstance(row, ServiceRefund) else row.payment.order.account_id for row in rows]
+                list(BillingAccount.objects.select_for_update().filter(pk__in=account_ids).order_by('pk'))
+                approved = 0
+                for row in rows:
+                    if isinstance(row, ServiceRefund):
+                        if row.status != 'review':
+                            continue
+                        approve_service_refund(row.account, row.pk, request.user,
+                            evidence_hash=hashlib.sha256(f'{request.request_id}:{row.pk}'.encode()).hexdigest())
+                    else:
+                        row = CreditRefund.objects.select_for_update().select_related('payment__order__account').get(pk=row.pk)
+                        if row.state != 'reserved' or row.review_state != 'review':
+                            continue
+                        approve_credit_refund(row.payment.order.account, row.pk, request.user,
+                            request_id=request.request_id)
+                    approved += 1
+        except ValueError as exc:
+            if str(exc) in ('SEPARATION_OF_DUTIES_VIOLATION', 'FORBIDDEN'):
+                return HttpResponse('禁止自提自审退款或无权审核退款。', status=403)
+            raise
         self.message_user(request, f'已审核{approved}笔；实际退款仍须渠道确认。', messages.SUCCESS)
 
 # A sales console must not turn into an identity/permissions editor.

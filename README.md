@@ -32,7 +32,7 @@
   - 个人固定期限订阅（6 档）：`pro:1`（月付 ¥199 / 2000 Credits）、`pro:2`（年付 ¥1990 / 单服务月 2000 Credits × 12 期）、`pro_plus:1`（月付 ¥499 / 6000 Credits）、`pro_plus:2`（年付 ¥4990 / 单服务月 6000 Credits × 12 期）、`ultra:1`（月付 ¥1990 / 26000 Credits）、`ultra:2`（年付 ¥19900 / 单服务月 26000 Credits × 12 期）
   - 企业固定期限订阅（2 档）：`teams:1`（月付 ¥699/席 / 8000 Credits/席）、`teams:2`（年付 ¥6990/席 / 单服务月 8000 Credits/席 × 12 期）
   - 一次性点数包（4 档）：`credits_pack_1k:1`（个人 ¥119 / 1000 点）、`credits_pack_5k:1`（个人 ¥549 / 5000 点）、`credits_pack_10k_biz:1`（企业 ¥990 / 10000 点）、`credits_pack_50k_biz:1`（企业 ¥4690 / 50000 点）
-- 支付与商业开关：已接入支付宝与微信支付 Native 回调（`/api/payments/webhooks/alipay`、`/api/payments/webhooks/wechat`）；`BILLING_SALES_ENABLED`、`BILLING_CREDITS_PURCHASE_ENABLED`、`BILLING_ALIPAY_LIVE_ENABLED`、`BILLING_WECHAT_LIVE_ENABLED` 在 `backend/settings.py` 中默认保持 `False`，须按环境配置与发布门禁显式控制；外部店铺高危写穿透保持关闭。
+- 支付与商业开关：已接入支付宝与微信支付 Native 回调（`/api/payments/webhooks/alipay`、`/api/payments/webhooks/wechat`）；`BILLING_SALES_ENABLED`、`BILLING_CREDITS_PURCHASE_ENABLED`、`BILLING_ALIPAY_LIVE_ENABLED`、`BILLING_WECHAT_LIVE_ENABLED` 与公网自助收银总开关 `SAGE_BILLING_PUBLIC_CHECKOUT_ENABLED` 在 `backend/settings.py` 中默认保持 `False`（`SAGE_BILLING_PUBLIC_CHECKOUT_ENABLED` 默认 `'0'`），须按环境配置与发布门禁显式控制；外部店铺高危写穿透保持关闭。
 - 账户、鉴权与运维：Django 会话 + CSRF、Logto OIDC（`/api/auth/oidc/*`）、桌面 Bearer 令牌（`/api/desktop/*`，支持即时吊销）、Store API Key（`sk-sage-...`，库内仅存 SHA-256）与 RFC 8628 设备码流；健康探针 `/health/live`、`/health/ready`；管理命令位于 `backend/management/commands/` 与 `backend/commerce/management/commands/`（如 `publish_billing_products`、`import_billing_products`、`check_billing_integrity`、`close_unpaid_orders`、`report_billing_facts`、`store_workflow_status` 等）。
 
 ### 4. `egress` 白名单出站代理
@@ -44,11 +44,11 @@
 
 ### 5. `Sage.app` macOS Apple Silicon（`arm64`）分发与自动更新源 `/releases/`
 
-- 当前版本 `0.4.1`（macOS 13 及以上，仅 Apple Silicon `arm64`，已通过 Apple 公证，Developer ID: `KUCMBTLGS8`）；下载页为 `pages/download.html` / `pages/download-en.html`（源码 `src/pages/download.html`）。
+- 当前版本 `0.4.2`（macOS 13 及以上，仅 Apple Silicon `arm64`，已通过 Apple 公证，Developer ID: `KUCMBTLGS8`）；下载页为 `pages/download.html` / `pages/download-en.html`（源码 `src/pages/download.html`）。
 - 分发与自动更新源挂载于 `/releases/`（网关配置见 `drafts/restricted-deploy/docker-nginx.conf`）：
   - `GET /releases` 返回 `302` 跳转至 `/releases/latest-mac.json`（响应头 `Cache-Control: no-cache`）；
   - `/releases/` 目录索引返回 `404`；
-  - 其余文件按静态资源提供已公证 DMG（`Sage-0.4.1-arm64.dmg`）与 ZIP（`Sage-0.4.1-mac.zip`），支持 HTTP `Range`（`206 Partial Content`）分段与断点续传，供 Squirrel.Mac 自动更新及手动下载使用。
+  - 其余文件按静态资源提供已公证 DMG（`Sage-0.4.2-arm64.dmg`）与 ZIP（`Sage-0.4.2-mac.zip`），支持 HTTP `Range`（`206 Partial Content`）分段与断点续传，供 Squirrel.Mac 自动更新及手动下载使用。
 
 ### 6. 契约对齐（Contract Epoch 1.6）
 

@@ -116,6 +116,9 @@ class WebRunBase(BenchMixin, StoreKeyBase):
         super().setUp()
         self.start_bench()
         StoreWorkflow.objects.filter(pk='content-review').update(status='listed')
+        self.appeal_staff = make_user('LL')
+        self.appeal_staff.is_staff = True
+        self.appeal_staff.save(update_fields=['is_staff'])
 
     def grant(self, quantity='100', account=None):
         grant_credits(account or self.account, 'purchased', 'fixture-' + quantity, quantity,
@@ -522,6 +525,10 @@ class AppealTests(WebRunBase):
         self.assertEqual(([item['run_id'] for item in listed['items']], listed['counts']['appeals_open']), ([run.number], 1))
 
         appeal = StoreAppeal.objects.get(run=run)
+        for bad_operator in ('ghost-operator', self.owner.username):
+            with self.assertRaisesMessage(CommandError, 'OPERATOR_NOT_STAFF'):
+                call_command('store_appeal_decide', appeal.number, '--upheld', '1', '--rejected', '2',
+                             '--reason', '第 1 张误判', '--operator', bad_operator, '--confirm', stdout=StringIO())
         out = StringIO()
         call_command('store_appeal_decide', appeal.number, '--upheld', '1', '--rejected', '2', '--reason', '第 1 张误判',
                      '--operator', 'LL', stdout=out)

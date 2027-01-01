@@ -882,7 +882,7 @@ def _api_request(request, path):
         if path == 'billing/purchase-catalog':
             if request.GET:
                 raise ValueError('INVALID_REQUEST')
-            return JsonResponse(commerce.purchase_catalog(member.account))
+            return JsonResponse(commerce.purchase_catalog(member.account, user=request.user))
         if path == 'billing/purchase-quotes':
             if request.GET:
                 raise ValueError('INVALID_REQUEST')
@@ -895,6 +895,8 @@ def _api_request(request, path):
             except OverflowError as exc:
                 raise ValueError('CONFIG_INCOMPLETE') from exc
             product = commerce._get(commerce.ProductVersion.objects.all(), pk=data['product_id'])
+            if product.code == commerce.VERIFY_SMOKE_SKU_CODE and not (request.user.is_active and request.user.is_staff):
+                raise ValueError('NOT_FOUND')
             if product.kind == 'credits' and not settings.BILLING_CREDITS_PURCHASE_ENABLED:
                 raise ValueError('CONFIG_INCOMPLETE')
             commerce.purchase_benefits(product)
@@ -902,11 +904,11 @@ def _api_request(request, path):
             result = commerce.create_quote(member.account, request.user,
                 data['product_id'], data['seat_quantity'], expires_at,
                 channel=data['channel'], buyer_region=data['buyer_region'], terms_digest=document['digest'])
-            return JsonResponse(commerce.purchase_quote_detail(member.account, result['id']), status=201)
+            return JsonResponse(commerce.purchase_quote_detail(member.account, result['id'], user=request.user), status=201)
         if path.startswith('billing/purchase-quotes/'):
             if request.GET or path.count('/') != 2:
                 raise ValueError('INVALID_REQUEST')
-            return JsonResponse(commerce.purchase_quote_detail(member.account, path.split('/')[-1]))
+            return JsonResponse(commerce.purchase_quote_detail(member.account, path.split('/')[-1], user=request.user))
         if path == 'billing/my-usage':
             if request.GET:
                 raise ValueError('INVALID_REQUEST')

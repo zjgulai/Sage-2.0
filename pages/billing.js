@@ -24,7 +24,28 @@
   let cycle = initial.get('cycle') === 'annual' ? 'annual' : 'monthly';
   let seats = /^[0-9]+$/.test(initial.get('seats') || '') ? Number(initial.get('seats')) : 1;
   if (!Number.isSafeInteger(seats) || seats < 1 || seats > 10000) seats = 1;
-  const boundary = t('订阅服务暂未开放购买。你可以查看方案；开通后将明确展示权益和费用。','Subscriptions are not yet available to purchase. Explore the plans now; full benefits and charges will be shown before purchases open.');
+  const FALLBACK_PACKS = [
+    {code:'credits_pack_1k',name:'1,000 Credits 加油包',audience:'personal',unit_amount_minor:11900,credits:1000,purchasable:false},
+    {code:'credits_pack_5k',name:'5,000 Credits 加油包',audience:'personal',unit_amount_minor:54900,credits:5000,purchasable:false},
+    {code:'credits_pack_10k_biz',name:'10,000 Credits 企业共享包',audience:'business',unit_amount_minor:99000,credits:10000,purchasable:false},
+    {code:'credits_pack_50k_biz',name:'50,000 Credits 企业共享包',audience:'business',unit_amount_minor:469000,credits:50000,purchasable:false}
+  ];
+  const catalogPacks = () => Array.isArray(catalog?.credit_packs) && catalog.credit_packs.length ? catalog.credit_packs : FALLBACK_PACKS;
+  const packDisplayName = pack => {
+    if (en) {
+      return ({
+        credits_pack_1k: '1,000 Credits Pack',
+        credits_pack_5k: '5,000 Credits Pack',
+        credits_pack_10k_biz: '10,000 Credits Business Shared Pack',
+        credits_pack_50k_biz: '50,000 Credits Business Shared Pack'
+      })[pack.code] || `${pack.credits} Credits Pack`;
+    }
+    return pack.name || `${pack.credits} Credits 加油包`;
+  };
+  const isCheckoutOpen = () => catalog?.checkout_enabled === true;
+  const CLOSED_BOUNDARY = t('订阅服务暂未开放购买。你可以查看方案；开通后将明确展示权益和费用。','Subscriptions are not yet available to purchase. Explore the plans now; full benefits and charges will be shown before purchases open.');
+  const OPEN_BOUNDARY = t('线上自助收银已开放。所有方案均为固定期限预付，无自动扣款续费；创建订单不会扣款，付款需在订单中单独确认。','Self-serve online checkout is open. All plans are prepaid for a fixed term with no automatic renewal; creating an order does not charge you, and payment is confirmed separately in the order.');
+  const getBoundary = () => isCheckoutOpen() ? OPEN_BOUNDARY : CLOSED_BOUNDARY;
   let session = null, sessionState = 'loading', sessionBusy = false, accountVersion = 0, sessionVersion = 0, pendingAccountId = null, checkoutRun = 0;
   let sessionNotice = '', logoutToken = null, logoutPending = false, logoutUserId = null;
   let purchaseRefresh = null, purchaseCatalog = null, closeMemberDialog = null;
@@ -135,12 +156,13 @@
     const label = document.querySelector('.nav-account summary span');
     label.textContent = session?.authenticated ? (session.user.display_name || session.user.masked_identifier || t('已登录','Signed in')) : t('登录','Sign in');
     label.title = label.textContent;
+    const isV2Page = document.body.hasAttribute('data-sage-v2-page');
     let identity;
     if (session?.authenticated) {
       identity = `<a href="${page('profile')}">${t('个人设置','Personal settings')}</a><button type="button" id="account-logout" ${sessionBusy?'disabled':''}>${t('退出登录','Sign out')}</button>`;
     } else {
       const stateText = sessionState === 'loading' ? t('正在检查登录状态…','Checking sign-in status…') : sessionState === 'signed-out' ? t('登录后查看你的订阅与账单。','Sign in to view your subscriptions and billing.') : accountUnavailable;
-      identity = `<p>${stateText}</p><a class="account-login" href="${escape(authURL())}">${t('登录 / 注册','Sign in / Register')}</a>${sessionState === 'unavailable' ? `<button type="button" class="text-link" id="session-retry">${t('重新连接','Reconnect')}</button>` : ''}`;
+      identity = `<p>${stateText}</p><a class="account-login" href="${escape(authURL())}">${t('登录 / 注册','Sign in / Register')}</a>${sessionState === 'unavailable' && !isV2Page ? `<button type="button" class="text-link" data-session-retry>${t('重新连接','Reconnect')}</button>` : ''}`;
     }
     document.querySelector('#billing-account-context')?.remove();
     // While a selection is pending the active id is cleared; keep showing the requested account instead of the first option.
@@ -151,22 +173,28 @@
       if(sidebar&&session.accounts.length>1){const context=document.createElement('section');context.id='billing-account-context';context.className='account-context account-switch';context.setAttribute('aria-label',t('计费账户','Billing account'));context.innerHTML=`<label for="billing-account-select">${t('当前计费账户','Current billing account')}</label><select id="billing-account-select" ${sessionBusy ? 'disabled' : ''}>${accountOptions()}</select>`;sidebar.append(context);}
     }
     menu.innerHTML = `${identity}<p class="field-error" id="session-notice" role="status">${escape(sessionNotice)}</p>${logoutPending ? `<button type="button" class="text-link" id="logout-retry" ${sessionBusy || sessionState === 'loading' ? 'disabled' : ''}>${t('重试退出登录','Retry sign-out')}</button>` : ''}`;
-    document.querySelector('#session-retry')?.addEventListener('click', loadSession);
+    document.querySelector('[data-session-retry]')?.addEventListener('click', loadSession);
     document.querySelector('#account-logout')?.addEventListener('click', logout);
     document.querySelector('#logout-retry')?.addEventListener('click', logout);
     document.querySelector('#session-alert')?.remove();
-    if (sessionNotice) {
+    if (sessionNotice || sessionState === 'unavailable') {
       const alert = document.createElement('div'); alert.id = 'session-alert'; alert.className = 'notice error'; alert.setAttribute('role', 'alert');
-      alert.textContent = sessionNotice;
+      const msg = document.createElement('span'); msg.textContent = sessionNotice || accountUnavailable;
+      alert.append(msg);
       if (logoutPending) {
         const retry = document.createElement('button'); retry.type = 'button'; retry.className = 'button'; retry.textContent = t('重试退出登录','Retry sign-out'); retry.disabled = sessionBusy || sessionState === 'loading'; retry.onclick = logout; alert.append(retry);
+      } else if (sessionState === 'unavailable') {
+        const retry = document.createElement('button'); retry.type = 'button'; retry.className = 'button'; retry.id = 'session-retry'; retry.textContent = t('重新连接','Reconnect'); retry.onclick = loadSession; alert.append(retry);
       }
       document.querySelector('main')?.prepend(alert);
     }
     const row = document.querySelector('.billing-identity .identity-row');
     // Checkout lets people with several accounts choose the paying account in place; the sidebar switcher only exists in the account area.
     const switchable = Boolean(row && session?.authenticated && session.accounts.length > 1);
-    if (row) row.innerHTML = `${icon('person')}<div>${switchable ? `<label class="identity-switch-label" for="billing-account-select">${t('切换计费账户','Switch billing account')}</label><select id="billing-account-select" ${sessionBusy ? 'disabled' : ''}>${accountOptions()}</select>` : `<strong>${escape(account ? accountName(account) : t('尚未确认计费账户','Billing account not confirmed'))}</strong>`}<p>${session?.authenticated ? t('当前账户仅用于查看方案；订阅支付尚未开放。','This account is used to review plans; subscription payment is not yet available.') : t('请先登录并确认归属，当前不接受付款。','Sign in to confirm your billing account. No payment is accepted.')}</p>${!session?.authenticated ? `<a class="text-link" href="${escape(authURL())}">${t('登录 / 注册','Sign in / Register')}</a>` : ''}</div>${icon('lock')}`;
+    const identityMsg = session?.authenticated
+      ? (isCheckoutOpen() ? t('请确认本次购买归属的计费账户；创建订单不会自动扣款。','Confirm the billing account for this purchase; creating an order does not charge you automatically.') : t('当前账户仅用于查看方案；订阅支付尚未开放。','This account is used to review plans; subscription payment is not yet available.'))
+      : (isCheckoutOpen() ? t('请先登录并确认计费账户，登录后即可获取报价并下单。','Sign in and confirm your billing account to request a quote and place an order.') : t('请先登录并确认归属，当前不接受付款。','Sign in to confirm your billing account. No payment is accepted.'));
+    if (row) row.innerHTML = `${icon('person')}<div>${switchable ? `<label class="identity-switch-label" for="billing-account-select">${t('切换计费账户','Switch billing account')}</label><select id="billing-account-select" ${sessionBusy ? 'disabled' : ''}>${accountOptions()}</select>` : `<strong>${escape(account ? accountName(account) : t('尚未确认计费账户','Billing account not confirmed'))}</strong>`}<p>${identityMsg}</p>${!session?.authenticated ? `<a class="text-link" href="${escape(authURL())}">${t('登录 / 注册','Sign in / Register')}</a>` : ''}</div>${icon('lock')}`;
     document.querySelector('#billing-account-select')?.addEventListener('change', selectAccount);
   }
   // Re-rendering replaces the switcher, so return focus to its replacement unless the person already moved on.
@@ -279,7 +307,7 @@
   }
   function pricing() {
     document.title = t('价格 · Sage','Pricing · Sage');
-    shell(`<header class="page-heading pricing-heading"><h1>${t('选择适合你的 Sage 计划','Choose your Sage plan')}</h1><p>${t('从个人到企业，选择适合你的方案。','Plans for individuals and businesses.')}</p><div class="segmented audience-control" role="group" aria-label="${t('方案类型','Plan type')}"><button data-audience="personal" aria-pressed="${audience === 'personal'}">${t('个人版','Personal')}</button><button data-audience="business" aria-pressed="${audience === 'business'}">${t('企业版','Business')}</button></div></header><div class="controls"><h2>${audience === 'personal' ? t('个人方案','Personal plans') : t('企业方案','Business plans')}</h2><div class="segmented" role="group" aria-label="${t('付费周期','Billing cycle')}"><button data-cycle="monthly" aria-pressed="${cycle === 'monthly'}">${t('月付','Monthly')}</button><button data-cycle="annual" aria-pressed="${cycle === 'annual'}">${t('年付','Annual')}</button></div></div><p class="notice">${icon('info-circle')}${boundary}</p><div id="plans" class="plan-grid ${audience === 'business' ? 'business' : ''}" aria-live="polite"></div><section class="credits-entry"><div>${icon('wallet2')}<div><h2>${t('按需加购 Sage Credits','Buy additional Sage Credits')}</h2><p>${t('每笔购买独立有效 1 个月，不改变订阅周期','Each purchase lasts 1 month and does not change your subscription term.')}</p></div></div><a class="button" href="${page('billing')}#credits">${t('了解加购','Explore add-ons')}</a></section>${faqs()}`);
+    shell(`<header class="page-heading pricing-heading"><h1>${t('选择适合你的 Sage 计划','Choose your Sage plan')}</h1><p>${t('从个人到企业，选择适合你的方案。','Plans for individuals and businesses.')}</p><div class="segmented audience-control" role="group" aria-label="${t('方案类型','Plan type')}"><button data-audience="personal" aria-pressed="${audience === 'personal'}">${t('个人版','Personal')}</button><button data-audience="business" aria-pressed="${audience === 'business'}">${t('企业版','Business')}</button></div></header><div class="controls"><h2>${audience === 'personal' ? t('个人方案','Personal plans') : t('企业方案','Business plans')}</h2><div class="segmented" role="group" aria-label="${t('付费周期','Billing cycle')}"><button data-cycle="monthly" aria-pressed="${cycle === 'monthly'}">${t('月付','Monthly')}</button><button data-cycle="annual" aria-pressed="${cycle === 'annual'}">${t('年付','Annual')}</button></div></div><p class="notice">${icon('info-circle')}${getBoundary()}</p><div id="plans" class="plan-grid ${audience === 'business' ? 'business' : ''}" aria-live="polite"></div><section class="credits-entry"><div>${icon('wallet2')}<div><h2>${t('按需加购 Sage Credits','Buy additional Sage Credits')}</h2><p>${t('每笔购买独立有效 1 个月，不改变订阅周期','Each purchase lasts 1 month and does not change your subscription term.')}</p></div></div><a class="button" href="${page('billing')}#credits">${t('了解加购','Explore add-ons')}</a></section>${faqs()}`);
     for (const button of document.querySelectorAll('[data-audience]')) button.onclick = () => { audience = button.dataset.audience; history.replaceState(null, '', selectionURL('pricing')); pricing(); document.querySelector(`[data-audience="${audience}"]`).focus(); };
     for (const button of document.querySelectorAll('[data-cycle]')) button.onclick = () => { cycle = button.dataset.cycle; history.replaceState(null, '', selectionURL('pricing')); pricing(); document.querySelector(`[data-cycle="${cycle}"]`).focus(); };
     const descriptions = {
@@ -298,7 +326,7 @@
     }).join('');
     if (purchaseCatalog && purchaseCatalog.account_id === session?.active_account_id) {
       for (const link of document.querySelectorAll('[data-plan-link]')) {
-        const product = purchaseCatalog.items.find(item=>item.code === link.dataset.planLink && item.billing_cycle === cycle && item.audience === audience && item.quote_available === true);
+        const product = purchaseCatalog.items.find(item=>item.kind === 'subscription' && item.code === link.dataset.planLink && item.billing_cycle === cycle && item.audience === audience && item.quote_available === true);
         const benefits = product?.entitlements?.benefits?.[en ? 'en' : 'zh'];
         if (!product || typeof product.unit_amount_minor !== 'string' || !/^\d+$/.test(product.unit_amount_minor) || !Array.isArray(benefits) || !benefits.length || benefits.some(text=>typeof text !== 'string')) continue;
         link.dataset.purchaseProduct = product.id;
@@ -336,8 +364,46 @@
   }
 
   async function checkout() {
-    const params = new URLSearchParams(location.search), code = params.get('plan') ?? 'pro', period = params.get('cycle') ?? 'monthly';
+    const params = new URLSearchParams(location.search);
     if (params.has('product') || params.has('quote')) return purchaseCheckout(params);
+    if (params.has('pack')) {
+      const packCode = params.get('pack');
+      const pack = catalogPacks().find(p => p && p.code === packCode);
+      if (!pack) return fail(t('加油包信息无效，请返回价格页重新选择。','Invalid credit pack details. Return to Pricing and choose again.'));
+      if (params.has('seats') && params.get('seats') !== '1') return fail(t('一次性加油包每次限购 1 份，请返回价格页重新选择。','One-time credit packs are limited to quantity 1. Return to Pricing and choose again.'));
+      audience = pack.audience; seats = 1;
+      const run = ++checkoutRun;
+      if (session?.authenticated && activeAccount()) {
+        try {
+          const data = await api('/api/billing/purchase-catalog');
+          if (run !== checkoutRun) return;
+          const product = data.account_id === session.active_account_id && Array.isArray(data.items)
+            ? data.items.find(item => item && item.kind === 'credits' && item.code === pack.code && !item.billing_cycle)
+            : null;
+          if (product && (product.quote_available === true || isCheckoutOpen())) {
+            params.set('product', product.id);
+            return purchaseCheckout(params);
+          }
+        } catch (_) { /* Keep pack preview visible without falling back to subscription plans. */ }
+        if (run !== checkoutRun) return;
+      }
+      const open = isCheckoutOpen();
+      const label = packDisplayName(pack);
+      const formattedCredits = new Intl.NumberFormat(en ? 'en-US' : 'zh-CN').format(pack.credits);
+      const audienceNote = pack.audience === 'business'
+        ? t('汇入企业共享额度池（需生效企业套餐），团队席位与企业已授权 API Key 按预算共享使用。','Credited to the company shared pool (active business plan required). Shared across team seats and business API keys within caps.')
+        : t('个人账户直购，无需生效订阅；可用于专家对话、Sage Store 单次运行与已授权 API Key。','Direct personal purchase without requiring an active subscription. Works for specialist chats, Sage Store runs and authorized API keys.');
+      document.title = t('确认加油包 · Sage','Review credit pack · Sage');
+      const statusAction = open
+        ? (!session?.authenticated
+          ? `<p class="payment-hint" id="payment-unavailable">${t('线上自助收银已开放。请先登录并确认计费账户，登录后即可获取正式报价并下单。','Self-serve online checkout is open. Sign in and confirm your billing account to request a confirmed quote and place an order.')}</p><a class="button primary wide" href="${escape(authURL())}">${t('登录并继续下单','Sign in to continue')}</a>`
+          : `<p class="payment-hint" id="payment-unavailable">${t('线上自助收银已开放。当前计费账户暂未匹配到可报价的加油包，请确认账户类型（个人/企业）与生效订阅条件后刷新重试。','Self-serve online checkout is open, but no quotable pack matched this billing account yet. Confirm account type (personal/business) and active plan eligibility, then refresh.')}</p><button type="button" class="button wide" id="pack-refresh">${t('刷新可购状态','Refresh availability')}</button>`)
+        : `<p class="payment-hint" id="payment-unavailable">${t('线上自助收银尚未开放，当前展示正式含税价目与权益口径，暂不接受付款或创建扣款订单。','Self-serve online checkout is not yet open. Confirmed tax-inclusive pricing and pack terms are shown below; no payment or order is accepted yet.')}</p><button class="button wide purchase-unavailable" disabled aria-describedby="payment-unavailable">${icon('lock')}${t('暂未开放购买','Not yet available')}</button>`;
+      shell(`<a class="back-link plan-return" href="${page('pricing')}#credit-packs">${icon('arrow-left')}${t('返回方案','Back to plans')}</a><header class="page-heading checkout-heading"><h1>${t('确认 Sage Credits 加油包','Review Sage Credits pack')}</h1><p>${open ? t('一次性按需加购，不自动续费，不会改变当前订阅周期。','One-time on-demand top-up with no automatic renewal and no change to your subscription term.') : t('核对加油包额度与有效期；线上收银尚未开放，不会扣款。','Review pack Credits and validity; online checkout is not yet open and no charge will be made.')}</p></header><div class="checkout-grid"><section class="order-summary" data-pack-preview="${escape(pack.code)}" aria-labelledby="summary-title"><p class="summary-label" id="summary-title">${t('你选择的一次性加油包','Your selected one-time pack')}</p><h2 class="selected-plan">${escape(label)}</h2><div class="total"><strong>${amountMarkup(pack.unit_amount_minor, true)}</strong><span>${t('一次性','one-time')}</span></div><p class="summary-frequency">${t('自确认付款起 1 个自然月有效 · 人民币含税价','Valid 1 calendar month from payment · CNY tax-inclusive')}</p><div class="currency-pill">${icon('wallet2')} CNY <span>${t('人民币','Chinese yuan')}</span></div><div class="order-lines"><div class="line-item"><span>${icon('wallet2')}Sage Credits</span><strong>${escape(formattedCredits)} Credits</strong></div><div class="line-item"><span>${icon('calendar3')}${t('有效期','Validity')}</span><strong>${t('付款后 1 个月，顺延至次日北京时间 00:00','1 month from payment (next midnight Beijing time)')}</strong></div><div class="line-item"><span>${icon('person')}${t('适用账户','Eligible account')}</span><strong>${pack.audience === 'business' ? t('企业账户（共享池）','Business account (shared pool)') : t('个人账户','Personal account')}</strong></div><div class="line-item"><span>${t('续费规则','Renewal')}</span><strong>${t('一次性购买，无自动续费','One-time purchase, no auto-renewal')}</strong></div></div><p class="checkout-note">${audienceNote}</p><div class="summary-assurance">${icon('shield-lock')}<p>${t('深圳主体提供服务并收款。<br>购买前将以服务端正式报价为准。','Service and payment collection by the Shenzhen company.<br>Server-confirmed quote governs before payment.')}</p></div></section><section class="checkout-payment" aria-labelledby="payment-title"><div class="billing-identity"><h2>${t('计费账户','Billing account')}</h2><div class="identity-row"></div></div><h2 id="payment-title">${t('购买状态','Availability')}</h2>${statusAction}<div class="checkout-support"><a class="text-link" href="${page('billing')}?pack=${encodeURIComponent(pack.code)}#credits">${t('在账单页查看加油包','View pack in Billing')}</a><a class="text-link" href="${page('pricing')}#credit-packs">${t('对比全部加油包','Compare all credit packs')}</a></div></section></div><p class="notice">${icon('info-circle')}${getBoundary()}</p>`);
+      document.querySelector('#pack-refresh')?.addEventListener('click', () => checkout());
+      return;
+    }
+    const code = params.get('plan') ?? 'pro', period = params.get('cycle') ?? 'monthly';
     const run = ++checkoutRun;
     if (session?.authenticated && activeAccount()) {
       try {
@@ -354,10 +420,20 @@
     const raw = params.get('seats') ?? String(plan.minimum_seats), quantity = Number(raw);
     if (!/^[0-9]+$/.test(raw) || !Number.isSafeInteger(quantity) || quantity < plan.minimum_seats || quantity > 10000 || (audience === 'personal' && quantity !== 1)) return fail(t(`席位数量无效。${plan.name} 至少 ${plan.minimum_seats} 席，个人方案限 1 席，请返回方案重新选择。`,`Invalid seat count. ${plan.name} requires at least ${plan.minimum_seats} seat(s); personal plans have exactly 1. Return to plans to choose again.`));
     seats = quantity;
+    const open = isCheckoutOpen();
     document.title = t('确认方案 · Sage','Review plan · Sage');
     const channelIcon = {alipay:'alipay',card:'credit-card',wechat:'wechat',google_pay:'google',apple_pay:'apple'};
     const channelRow = c => `<button class="channel ${escape(c.code)}" disabled aria-describedby="payment-unavailable">${c.code === 'google_pay' ? '<img class="ui-icon" src="icons/google-color.png" alt="" aria-hidden="true">' : icon(channelIcon[c.code] || 'credit-card')}<span>${escape(({alipay:t('支付宝','Alipay'),card:t('银行卡','Card'),wechat:t('微信支付','WeChat Pay')})[c.code] || c.name)}</span><small>${t('暂不可用','Unavailable')}</small></button>`;
-    shell(`<a class="back-link plan-return" href="${escape(selectionURL('pricing'))}">${icon('arrow-left')}${t('返回方案','Back to plans')}</a><header class="page-heading checkout-heading"><h1>${t('确认你的 Sage 订阅','Review your Sage subscription')}</h1><p>${t('核对方案、席位与计费周期。订阅暂未开放，不会扣款。','Review your plan, seats and billing cycle. Subscriptions are not yet available; no charge will be made.')}</p></header><div class="checkout-grid"><section class="order-summary" aria-labelledby="summary-title"><p class="summary-label" id="summary-title">${t('你选择的方案','Your selected plan')}</p><h2 class="selected-plan">Sage ${escape(plan.name)}</h2><p class="reference-label">${t('方案参考金额 · 正式价格待定','Plan reference amount · Final price pending')}</p><div class="total"><strong id="quote-amount">—</strong><span>${period === 'monthly' ? t('/ 月','/ month') : t('/ 年','/ year')}</span></div><p class="summary-frequency">${period === 'monthly' ? t('一个月期 · 到期不自动续费 · 人民币计价','One-month term · No automatic renewal · CNY') : t('一年期 · 到期不自动续费 · 人民币计价','One-year term · No automatic renewal · CNY')}</p><div class="currency-pill">${icon('wallet2')} CNY <span>${t('人民币','Chinese yuan')}</span></div><div class="order-lines"><div class="line-item"><span>${icon('calendar3')}${t('订阅周期','Billing cycle')}</span><strong>${period === 'monthly' ? t('每月','Monthly') : t('每年','Annually')}</strong></div><div class="line-item seat-line">${audience === 'business' ? `<label for="checkout-seats">${icon('person')}${t('真人席位','Human seats')}</label><input id="checkout-seats" type="number" min="${plan.minimum_seats}" max="10000" step="1" value="${seats}" inputmode="numeric" aria-describedby="checkout-seat-error">` : `<span>${icon('person')}${t('真人席位','Human seats')}</span><strong>1</strong>`}</div><p id="checkout-seat-error" class="field-error" role="status"></p><div class="line-item"><span>${icon('receipt')}${t('费用与发票','Charges & invoices')}</span><strong>${t('含税计价，按实付申请发票','Tax-inclusive; invoice based on actual payment')}</strong></div><div class="line-item"><span>${t('下一次扣款','Next charge')}</span><strong>${t('未开通，无扣款计划','Not subscribed; no charge scheduled')}</strong></div></div>${audience === 'personal' ? personalBenefits(code) : businessBenefits(plan)}<p id="quote-status" class="checkout-note" role="status" aria-live="polite"></p><button type="button" class="button quote-refresh" id="quote-refresh">${t('重新查询方案金额','Refresh plan amount')}</button><div class="summary-assurance">${icon('shield-lock')}<p>${t('深圳主体提供服务并收款。<br>开通时将明确展示签约主体、费用和续费授权。','Service and payment collection by the Shenzhen company.<br>The legal entity, charges and renewal authorization will be shown before purchase.')}</p></div></section><section class="checkout-payment" aria-labelledby="payment-title"><div class="billing-identity"><h2>${t('计费账户','Billing account')}</h2><div class="identity-row">${icon('person')}<div><strong>${t('账户服务暂未开放','Account services unavailable')}</strong><p>${t('暂无法登录或确认本次购买归属，不接受付款','Sign-in and billing-account verification are unavailable; no payment is accepted')}</p></div>${icon('lock')}</div></div><h2 id="payment-title">${t('支付方式','Payment methods')}</h2><p class="payment-hint" id="payment-unavailable">${t('支付服务尚未开放。以下方式正在评估，当前均不能付款或签约自动续费。','Payment services are not yet available. The methods below are being evaluated and cannot accept payments or renewal authorizations.')}</p><div class="express-pay">${catalog.channels.filter(c => ['apple_pay','google_pay'].includes(c.code)).map(channelRow).join('')}</div><div class="payment-divider"><span>${t('银行卡与本地支付','Cards & local payments')}</span></div><div class="channel-list">${catalog.channels.filter(c => !['apple_pay','google_pay'].includes(c.code)).sort((a,b) => a.code === 'card' ? -1 : b.code === 'card' ? 1 : 0).map(channelRow).join('')}</div><label class="consent"><input type="checkbox" disabled><span>${t('购买前需主动同意购买条款。订阅到期不自动扣款，也不会保存支付信息。','Before purchase, explicitly accept the purchase terms. Subscriptions do not charge automatically at expiry, and payment details are not stored.')}</span></label><button class="button wide purchase-unavailable" disabled aria-describedby="payment-unavailable">${icon('lock')}${t('暂未开放订阅','Subscriptions not yet available')}</button><div class="checkout-support"><a class="text-link" href="${page('billing')}#procurement">${t('企业采购说明','Enterprise purchasing')}</a><a class="text-link" href="${page('billing')}#payment-methods">${t('支付方式管理说明','Managing payment methods')}</a></div></section></div><p class="notice">${icon('info-circle')}${boundary}</p>`);
+    const checkoutIntro = open
+      ? t('核对方案、席位与计费周期。登录后可获取正式报价并创建订单，不会自动续费。','Review your plan, seats and billing cycle. Sign in to request a confirmed quote and create an order with no automatic renewal.')
+      : t('核对方案、席位与计费周期。订阅暂未开放，不会扣款。','Review your plan, seats and billing cycle. Subscriptions are not yet available; no charge will be made.');
+    const paymentSection = open && !session?.authenticated
+      ? `<p class="payment-hint" id="payment-unavailable">${t('线上自助收银已开放。请先登录并确认计费账户，登录后即可获取正式报价并选择已开放的支付方式；创建订单不会自动扣款。','Self-serve online checkout is open. Sign in and confirm your billing account to request a quote and choose an open payment method; creating an order does not charge you.')}</p><a class="button primary wide" href="${escape(authURL())}">${t('登录并继续下单','Sign in to continue')}</a>`
+      : open
+        ? `<p class="payment-hint" id="payment-unavailable">${t('线上自助收银已开放。当前计费账户暂未匹配到可报价商品，请核对账户类型或现有订阅状态后重试。','Self-serve online checkout is open, but no quotable product matched this billing account. Check your account type or active subscription status and retry.')}</p><button type="button" class="button wide" id="checkout-catalog-refresh">${t('刷新可购状态','Refresh availability')}</button>`
+        : `<p class="payment-hint" id="payment-unavailable">${t('支付服务尚未开放。以下方式正在评估，当前均不能付款或签约自动续费。','Payment services are not yet available. The methods below are being evaluated and cannot accept payments or renewal authorizations.')}</p><div class="express-pay">${catalog.channels.filter(c => ['apple_pay','google_pay'].includes(c.code)).map(channelRow).join('')}</div><div class="payment-divider"><span>${t('银行卡与本地支付','Cards & local payments')}</span></div><div class="channel-list">${catalog.channels.filter(c => !['apple_pay','google_pay'].includes(c.code)).sort((a,b) => a.code === 'card' ? -1 : b.code === 'card' ? 1 : 0).map(channelRow).join('')}</div><label class="consent"><input type="checkbox" disabled><span>${t('购买前需主动同意购买条款。订阅到期不自动扣款，也不会保存支付信息。','Before purchase, explicitly accept the purchase terms. Subscriptions do not charge automatically at expiry, and payment details are not stored.')}</span></label><button class="button wide purchase-unavailable" disabled aria-describedby="payment-unavailable">${icon('lock')}${t('暂未开放订阅','Subscriptions not yet available')}</button>`;
+    shell(`<a class="back-link plan-return" href="${escape(selectionURL('pricing'))}">${icon('arrow-left')}${t('返回方案','Back to plans')}</a><header class="page-heading checkout-heading"><h1>${t('确认你的 Sage 订阅','Review your Sage subscription')}</h1><p>${checkoutIntro}</p></header><div class="checkout-grid"><section class="order-summary" aria-labelledby="summary-title"><p class="summary-label" id="summary-title">${t('你选择的方案','Your selected plan')}</p><h2 class="selected-plan">Sage ${escape(plan.name)}</h2><p class="reference-label">${t('方案参考金额 · 正式价格待定','Plan reference amount · Final price pending')}</p><div class="total"><strong id="quote-amount">—</strong><span>${period === 'monthly' ? t('/ 月','/ month') : t('/ 年','/ year')}</span></div><p class="summary-frequency">${period === 'monthly' ? t('一个月期 · 到期不自动续费 · 人民币计价','One-month term · No automatic renewal · CNY') : t('一年期 · 到期不自动续费 · 人民币计价','One-year term · No automatic renewal · CNY')}</p><div class="currency-pill">${icon('wallet2')} CNY <span>${t('人民币','Chinese yuan')}</span></div><div class="order-lines"><div class="line-item"><span>${icon('calendar3')}${t('订阅周期','Billing cycle')}</span><strong>${period === 'monthly' ? t('每月','Monthly') : t('每年','Annually')}</strong></div><div class="line-item seat-line">${audience === 'business' ? `<label for="checkout-seats">${icon('person')}${t('真人席位','Human seats')}</label><input id="checkout-seats" type="number" min="${plan.minimum_seats}" max="10000" step="1" value="${seats}" inputmode="numeric" aria-describedby="checkout-seat-error">` : `<span>${icon('person')}${t('真人席位','Human seats')}</span><strong>1</strong>`}</div><p id="checkout-seat-error" class="field-error" role="status"></p><div class="line-item"><span>${icon('receipt')}${t('费用与发票','Charges & invoices')}</span><strong>${t('含税计价，按实付申请发票','Tax-inclusive; invoice based on actual payment')}</strong></div><div class="line-item"><span>${t('下一次扣款','Next charge')}</span><strong>${t('未开通，无扣款计划','Not subscribed; no charge scheduled')}</strong></div></div>${audience === 'personal' ? personalBenefits(code) : businessBenefits(plan)}<p id="quote-status" class="checkout-note" role="status" aria-live="polite"></p><button type="button" class="button quote-refresh" id="quote-refresh">${t('重新查询方案金额','Refresh plan amount')}</button><div class="summary-assurance">${icon('shield-lock')}<p>${t('深圳主体提供服务并收款。<br>开通时将明确展示签约主体、费用和续费授权。','Service and payment collection by the Shenzhen company.<br>The legal entity, charges and renewal authorization will be shown before purchase.')}</p></div></section><section class="checkout-payment" aria-labelledby="payment-title"><div class="billing-identity"><h2>${t('计费账户','Billing account')}</h2><div class="identity-row">${icon('person')}<div><strong>${t('账户服务暂未开放','Account services unavailable')}</strong><p>${t('暂无法登录或确认本次购买归属，不接受付款','Sign-in and billing-account verification are unavailable; no payment is accepted')}</p></div>${icon('lock')}</div></div><h2 id="payment-title">${t('支付方式','Payment methods')}</h2>${paymentSection}<div class="checkout-support"><a class="text-link" href="${page('billing')}#procurement">${t('企业采购说明','Enterprise purchasing')}</a><a class="text-link" href="${page('billing')}#payment-methods">${t('支付方式管理说明','Managing payment methods')}</a></div></section></div><p class="notice">${icon('info-circle')}${getBoundary()}</p>`);
+    document.querySelector('#checkout-catalog-refresh')?.addEventListener('click', () => checkout());
     const status = document.querySelector('#quote-status'), amount = document.querySelector('#quote-amount'), refresh = document.querySelector('#quote-refresh'), input = document.querySelector('#checkout-seats');
     let requestId = 0;
     async function refreshQuote(useNetwork = true) {
@@ -415,9 +491,11 @@
     const validId = value => typeof value === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value);
     if ((params.has('product') && !validId(params.get('product'))) || (params.has('quote') && !validId(params.get('quote')))) return fail(t('购买信息无效，请返回方案页重新选择。','Invalid purchase details. Return to the plans page.'));
     let requestVersion = 0, quoteData = null, product = null, options = [], busy = false, paymentRequested = null, quoteTimer = null, paymentVersion = 0, paymentTimer = null;
+    let paymentPollTimer = null, pollInFlight = false, resumePaymentPoll = null, selectedOptionKey = null;
     let walletVersion = 0, walletPending = null, walletCleanup = null;
+    function stopPaymentPoll() { if (paymentPollTimer !== null) { clearInterval(paymentPollTimer); paymentPollTimer = null; } }
     function clearWalletTests() {walletVersion++;walletCleanup?.();document.querySelector('#wallet-tests')?.remove();}
-    function clearPayment() { paymentVersion++;clearTimeout(paymentTimer);paymentTimer=null;document.querySelector('#purchase-payment')?.remove(); }
+    function clearPayment() { stopPaymentPoll(); resumePaymentPoll = null; paymentVersion++;clearTimeout(paymentTimer);paymentTimer=null;document.querySelector('#purchase-payment')?.remove(); }
     const orderLink = id => `${page('billing')}?${new URLSearchParams({order:id})}#orders`;
     const message = error => requestError(error, ({TERMS_UNAVAILABLE:t('购买条款尚未批准，暂不能提交订单。','Purchase terms are not approved; orders are unavailable.'),TERMS_MISMATCH:t('条款版本已变更，请重新核对，不会自动提交。','The terms have changed. Review them again; nothing is submitted automatically.'),CONFIG_INCOMPLETE:t('商品或支付准入未完成，暂不能购买。','Product or payment approval is incomplete. Purchasing is unavailable.'),NOT_FOUND:t('未找到当前账户的购买记录，请核对计费账户。','This purchase record was not found in your current billing account.'),QUOTE_EXPIRED:t('报价已过期，不能提交新订单。原订单结果仍可查询。','This quote has expired. No new order can be submitted; the original order can still be checked.')})[error.message] || t('暂时无法读取购买记录。请刷新查询，不要重复付款。','The purchase record could not be loaded. Refresh its status; do not pay again.'));
     function draw() {
@@ -503,13 +581,40 @@
       const active=()=>current() && panel.isConnected;
       const note=text=>{if(active())panel.querySelector('#purchase-payment-status').textContent=text;};
       const unconfirmed=t('付款结果未确认，请查询原交易；本页不会再次发起付款。','Payment is unconfirmed. Check the original payment; this page will not start another payment.');
+      const shouldPoll=(ord,att)=>Boolean(ord && ord.status==='pending_payment' && !ord.paid_at && att && ['pending','unknown'].includes(att.status));
+      const pollDeadline=Date.now()+15*60*1000;
+      function startPaymentPoll(attemptState){
+        stopPaymentPoll();
+        if(!shouldPoll(order,attemptState)){resumePaymentPoll=null;return;}
+        const pollTick=async()=>{
+          if(!active()){stopPaymentPoll();return;}
+          if(document.visibilityState==='hidden'){stopPaymentPoll();return;}
+          if(Date.now()>=pollDeadline){stopPaymentPoll();resumePaymentPoll=null;return;}
+          if(pollInFlight)return;
+          pollInFlight=true;
+          try{
+            const polled=await api(`/api/billing/orders/${encodeURIComponent(orderId)}`);
+            if(!active())return;
+            if(!polled?.order || polled.order.id!==orderId)return;
+            if(!shouldPoll(polled.order,polled.payment_attempt)){
+              stopPaymentPoll();resumePaymentPoll=null;
+              await renderPaymentStart(controls,orderId);
+            }
+          }catch(_){/* Keep retrying softly until terminal state or 15-min deadline. */}
+          finally{pollInFlight=false;}
+        };
+        resumePaymentPoll=()=>{if(active() && Date.now()<pollDeadline && paymentPollTimer===null && shouldPoll(order,attemptState))startPaymentPoll(attemptState);};
+        if(document.visibilityState!=='hidden')paymentPollTimer=setInterval(pollTick,3000);
+      }
+      let qrExpired=false;
       function showQR(result) {
+        qrExpired=false;
         panel.querySelector('#purchase-payment-qr')?.remove();
         clearTimeout(paymentTimer);paymentTimer=null;
         const qr=result.payment_qr, attempt=result.payment_attempt;
         if(!wechat || !active() || order.status!=='pending_payment' || order.paid_at || detail.delivery?.status!=='not_started' || detail.needs_review===true || !Array.isArray(detail.payments) || detail.payments.length || !attempt || attempt.status!=='pending' || (attempt.channel!==undefined && attempt.channel!=='wechat') || attempt.needs_reconciliation!==false || !validId(attempt.id) || !qr || !['LOCAL_TEST','LIVE'].includes(qr.environment) || (environment && qr.environment!==environment) || qr.channel!=='wechat' || qr.account_id!==accountId || qr.order_id!==orderId || qr.attempt_id!==attempt.id || qr.expires_at!==attempt.expires_at || !Number.isFinite(Date.parse(attempt.expires_at)))return;
         const expiry=Date.parse(attempt.expires_at);
-        const expired=()=>note(t('二维码已过期，请查询原交易；过期不代表付款失败，不要重新付款。','The QR has expired. Check the original payment; expiry does not mean payment failed. Do not pay again.'));
+        const expired=()=>{qrExpired=true;stopPaymentPoll();resumePaymentPoll=null;note(t('二维码已过期，请查询原交易；过期不代表付款失败，不要重新付款。','The QR has expired. Check the original payment; expiry does not mean payment failed. Do not pay again.'));};
         if(expiry<=Date.now()){expired();return;}
         // SVG stays in an image context. Accept only the QR library's inert geometry;
         // never insert provider markup into HTML or follow a payment code URL.
@@ -536,10 +641,12 @@
         else if(available)note(environment==='LOCAL_TEST'?t('服务端已允许隔离本地测试；尚未发起微信付款。','The server allows the isolated local test; WeChat payment has not been started.'):t('尚未发起微信付款。','WeChat payment has not been started.'));
         showQR(detail);
       }
+      if(!qrExpired && shouldPoll(order,detail.payment_attempt))startPaymentPoll(detail.payment_attempt);
       panel.querySelector('#purchase-payment-refresh').onclick=async()=>{
         if(!active() || querying)return;
         if(!wechat && (!detail.payment_attempt || detail.payment_attempt.status==='created') && paymentRequested!==orderId){renderPaymentStart(controls,orderId);return;}
         querying=true;operation++;paymentRequested=orderId;
+        stopPaymentPoll();resumePaymentPoll=null;
         panel.querySelector('#purchase-payment-qr')?.remove();panel.querySelector('#purchase-payment-start')?.remove();clearTimeout(paymentTimer);paymentTimer=null;
         const refresh=panel.querySelector('#purchase-payment-refresh');refresh.disabled=true;note(unconfirmed);
         try {await api(`/api/billing/orders/${encodeURIComponent(orderId)}/payment-status`,{});if(active())await renderPaymentStart(controls,orderId);}
@@ -555,8 +662,8 @@
           const result=await api(`/api/billing/orders/${encodeURIComponent(orderId)}/pay`,{});
           if(!active() || paymentOperation!==operation)return;
           if(!result.payment_attempt || !['created','pending','unknown'].includes(result.payment_attempt.status))throw new Error('PAYMENT_UNCONFIRMED');
-          if(wechat){note(unconfirmed);showQR(result);return;}
-          if(result.payment_url===undefined || result.payment_attempt.status==='unknown'){note(unconfirmed);return;}
+          if(wechat){note(unconfirmed);showQR(result);if(!qrExpired && shouldPoll(order,result.payment_attempt))startPaymentPoll(result.payment_attempt);return;}
+          if(result.payment_url===undefined || result.payment_attempt.status==='unknown'){note(unconfirmed);if(shouldPoll(order,result.payment_attempt))startPaymentPoll(result.payment_attempt);return;}
           if(typeof result.payment_url!=='string')throw new Error('INVALID_PAYMENT_URL');
           const url=new URL(result.payment_url);
           if(url.origin!==(environment==='LIVE'?'https://openapi.alipay.com':'https://openapi.alipaydev.com') || url.pathname!=='/gateway.do' || url.username || url.password || url.hash)throw new Error('INVALID_PAYMENT_URL');
@@ -675,7 +782,8 @@
         if (quoteId) {
           const data=await api(`/api/billing/purchase-quotes/${encodeURIComponent(quoteId)}`);
           if(!current())return;
-        if(!validQuote(data,accountId) || data.id!==quoteId)throw new Error('INVALID_QUOTE');
+          if(!validQuote(data,accountId) || data.id!==quoteId)throw new Error('INVALID_QUOTE');
+          if(params.has('pack') && (data.snapshot?.kind!=='credits' || data.snapshot?.code!==params.get('pack')))throw new Error('NOT_FOUND');
           quoteData=data; showQuote(data); return;
         }
         const data=await api('/api/billing/purchase-catalog');
@@ -683,6 +791,7 @@
         if(data.account_id!==accountId || !Array.isArray(data.items))throw new Error('INVALID_CATALOG');
         product=data.items.find(item=>item.id===params.get('product'));
         if(!product)throw new Error('NOT_FOUND');
+        if(params.has('pack') && (product.kind!=='credits' || product.code!==params.get('pack')))throw new Error('NOT_FOUND');
         const quantity=Number(params.get('seats') ?? product.minimum_seats);
         if(!Number.isSafeInteger(quantity) || quantity<product.minimum_seats || quantity>10000 || ((product.audience==='personal'||product.kind==='credits')&&quantity!==1))throw new Error('INVALID_SEATS');
         seats=quantity;
@@ -693,7 +802,16 @@
         if(product.quote_available!==true)throw new Error(product.unavailable_reason||'CONFIG_INCOMPLETE');
         options=product.purchase_options;
         if(!Array.isArray(options)||!options.length||options.some(item=>typeof item.channel!=='string'||typeof item.buyer_region!=='string'))throw new Error('CONFIG_INCOMPLETE');
-        document.querySelector('#purchase-controls').innerHTML=`<h2>${t('报价渠道与地区','Quote channel and region')}</h2><label for="purchase-option">${t('按实际购买地区选择','Select your actual purchasing region')}</label><select id="purchase-option">${options.map((option,index)=>`<option value="${index}">${escape(({alipay:t('支付宝','Alipay'),card:t('银行卡','Card'),wechat:t('微信支付','WeChat Pay')})[option.channel]||option.channel)} · ${escape(option.buyer_region)}</option>`).join('')}</select><button class="button primary" id="purchase-prepare">${t('获取正式报价','Get a confirmed quote')}</button>`;
+        const optionKey=option=>`${option.channel}:${option.buyer_region}`;
+        const matchedOptionIndex=selectedOptionKey?options.findIndex(option=>optionKey(option)===selectedOptionKey):-1;
+        const restoredIndex=matchedOptionIndex>=0?matchedOptionIndex:0;
+        if(!selectedOptionKey && options[restoredIndex])selectedOptionKey=optionKey(options[restoredIndex]);
+        document.querySelector('#purchase-controls').innerHTML=`<h2>${t('报价渠道与地区','Quote channel and region')}</h2><label for="purchase-option">${t('按实际购买地区选择','Select your actual purchasing region')}</label><select id="purchase-option">${options.map((option,index)=>`<option value="${index}"${index===restoredIndex?' selected':''}>${escape(({alipay:t('支付宝','Alipay'),card:t('银行卡','Card'),wechat:t('微信支付','WeChat Pay')})[option.channel]||option.channel)} · ${escape(option.buyer_region)}</option>`).join('')}</select><button class="button primary" id="purchase-prepare">${t('获取正式报价','Get a confirmed quote')}</button>`;
+        const optionSelect=document.querySelector('#purchase-option');
+        if(optionSelect){
+          optionSelect.value=String(restoredIndex);
+          optionSelect.addEventListener('change',()=>{const picked=options[Number(optionSelect.value)];if(picked)selectedOptionKey=optionKey(picked);});
+        }
         document.querySelector('#purchase-prepare').onclick=async()=>{
           if(busy||!current())return;
           const option=options[Number(document.querySelector('#purchase-option').value)];
@@ -729,8 +847,22 @@
       }catch(error){if(current()){document.querySelector('#purchase-controls').innerHTML=`<button class="button" id="purchase-recover">${t('查询原订单结果','Check original order result')}</button>`;document.querySelector('#purchase-recover').onclick=load;status(requestError(error,t('提交结果尚未确认。请先查询原订单；重试只使用同一报价和幂等键，不会自动新建或扣款。','The submission result is unconfirmed. Check the original order first. Any retry uses the same quote and idempotency key; no new order or charge is started automatically.')),true);}}
       finally{if(current())busy=false;}
     }
-    window.addEventListener('pagehide',()=>{clearInterval(quoteTimer);clearPayment();clearWalletTests();},{once:true});
-    document.addEventListener('visibilitychange',()=>{clearPayment();clearWalletTests();if(document.visibilityState==='visible')load();});
+    const onVisibilityChange = () => {
+      if (document.visibilityState === 'hidden') {
+        stopPaymentPoll();
+        clearWalletTests();
+        return;
+      }
+      if (!quoteData && document.querySelector('#purchase-option')) return;
+      if (resumePaymentPoll && document.querySelector('#purchase-payment')) {
+        resumePaymentPoll();
+        return;
+      }
+      if (quoteData?.order_id && document.querySelector('#purchase-payment')) return;
+      load();
+    };
+    window.addEventListener('pagehide',()=>{document.removeEventListener('visibilitychange',onVisibilityChange);clearInterval(quoteTimer);clearPayment();clearWalletTests();},{once:true});
+    document.addEventListener('visibilitychange',onVisibilityChange);
     purchaseRefresh=load;
     await load();
   }
@@ -744,13 +876,13 @@
     const hash = location.hash.slice(1);
     const knownHash = Object.hasOwn(sections, hash) || Object.hasOwn(hashAliases, hash);
     const requested = Object.hasOwn(sections, hash) ? hash : hashAliases[hash];
-    const selected = Object.hasOwn(sections, requested) ? requested : 'overview';
+    const selected = Object.hasOwn(sections, requested) ? requested : (!hash && initial.has('pack') ? 'credits' : 'overview');
     const sectionAnchor = knownHash && hash ? hash : selected;
     const icons = {subscription:'calendar3',credits:'wallet2',orders:'receipt',notifications:'info-circle',invoices:'building','payment-methods':'credit-card',organization:'person',procurement:'building'};
     icons['credits-ledger'] = 'receipt';
     icons['organization-history'] = 'person';
     const policies = {
-      subscription:t('取消自动续费不会退款或提前收回已付服务。Sage 先停止发起新扣款，再确认支付渠道解约；渠道确认前显示处理中。在途交易需另行核实，不代表已被撤回。新购、升级和支付方式变更尚未开放。','Cancelling automatic renewal does not refund or end paid service early. Sage stops initiating new charges, then confirms cancellation with the payment channel; the status remains processing until confirmed. In-flight transactions must be checked separately and are not automatically withdrawn. New purchases, upgrades and payment-method changes are not yet available.'),
+      subscription:t('取消自动续费不会退款或提前收回已付服务。Sage 先停止发起新扣款，再确认支付渠道解约；渠道确认前显示处理中。在途交易需另行核实，不代表已被撤回。','Cancelling automatic renewal does not refund or end paid service early. Sage stops initiating new charges, then confirms cancellation with the payment channel; the status remains processing until confirmed. In-flight transactions must be checked separately and are not automatically withdrawn. ') + (isCheckoutOpen() ? t('新购与升级按当前已开放商品及报价规则办理。','New purchases and upgrades follow the currently open products and quote rules.') : t('新购、升级和支付方式变更尚未开放。','New purchases, upgrades and payment-method changes are not yet available.')),
       credits:t('订阅额度按服务月发放、当期有效。加购点数自付款起 1 个月有效，到期日顺延到次日 0 点（北京时间）。Teams 公司任务先用本人企业套餐内含点数，再用企业共享点数，Enterprise 仅用企业共享点数；不扣员工私人点数。相同可用来源内优先使用最早到期批次。个人仅主动加购；企业自动充值默认关闭，需管理员另行授权。','Subscription Credits are granted by service month and expire at its end. Purchased Credits last 1 month from payment, ending at the following midnight (Beijing time). Teams company tasks use the member’s business plan allowance before shared business Credits; Enterprise uses shared business Credits only. Private Credits are never charged. Within each eligible source, earliest expiry comes first. Personal top-ups are manual; business auto top-up is off by default and requires separate admin authorization.'),
       orders:t('订单、支付确认与权益交付是不同状态。付款页面返回不等于支付成功，最终以服务端确认结果为准。','Orders, confirmed payments and benefit delivery have separate states. Returning from a payment page does not prove payment; server confirmation is authoritative.'),
       notifications:t('这里保留服务端确认的账务事件，不代表订单的最新状态。请进入对应订单或订阅管理核对后续结果。邮件、短信与扣款前提醒尚未接入。','This is a record of server-confirmed billing events, not an order’s latest status. Check the order or subscription for later results. Email, SMS and pre-charge reminders are not yet connected.'),
@@ -928,6 +1060,9 @@
       target.innerHTML = prefix + content;
       if (selected === 'credits') {
         const packs = document.querySelector('#credit-packs');
+        const requestedPack = initial.get('pack');
+        const matchedPack = requestedPack ? catalogPacks().find(p => p && p.code === requestedPack) : null;
+        if (packs && matchedPack) packs.dataset.selectedPack = matchedPack.code;
         const loadPacks = async () => {
           if (!current() || !packs?.isConnected) return;
           const request = Symbol(); packs.request = request;
@@ -941,7 +1076,11 @@
             if (items.some(item => typeof item.quote_available !== 'boolean')) throw new Error('INVALID_CREDIT_PACK');
             const available = items.filter(item => item.quote_available);
             for (const item of available) if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(item.id) || item.currency !== 'CNY' || typeof item.unit_amount_minor !== 'string' || !/^\d+$/.test(item.unit_amount_minor) || BigInt(item.unit_amount_minor) <= 0n || typeof item.credits_quantity !== 'string' || !/^\d+(\.\d+)?$/.test(item.credits_quantity) || !/[1-9]/.test(item.credits_quantity) || !Array.isArray(item.purchase_options) || !item.purchase_options.length) throw new Error('INVALID_CREDIT_PACK');
-            packs.innerHTML = `<h3>${t('Sage Credits 一次性加购','One-time Sage Credits purchase')}</h3><p class="checkout-note">${t('加购点数自付款起 1 个月有效，到期日顺延到次日 0 点（北京时间）。查看报价或创建订单不会立即收款，也不会开启自动充值。','Purchased Credits last 1 month from payment, ending at the following midnight (Beijing time). Viewing a quote or creating an order does not charge you or enable auto top-up.')}</p>` + (available.length ? `<ul class="record-list">${available.map(item => `<li><strong>${escape(item.credits_quantity)} Sage Credits</strong><span>${money(item.unit_amount_minor,true)}</span><a class="button" data-credit-purchase href="${page('checkout')}?${new URLSearchParams({product:item.id,seats:'1'})}">${t('查看加购报价','Review purchase quote')}</a></li>`).join('')}</ul>` : `<p data-credit-packs-empty>${items.some(item=>item.unavailable_reason==='CREDITS_SUBSCRIPTION_REQUIRED')?creditsSubscriptionRequired:t('当前账户暂无可报价的额度包。可能尚未开放加购，或当前订阅不满足购买条件；不能付款。','No credit packs can be quoted for this account. Purchases may not be enabled or your subscription may not be eligible; no payment is available.')}</p>`);
+            const highlightInList = Boolean(matchedPack && available.some(item => item.code === matchedPack.code));
+            const selectedNote = matchedPack && !highlightInList
+              ? `<p class="notice" data-selected-pack="${escape(matchedPack.code)}">${escape(packDisplayName(matchedPack))} · ${money(matchedPack.unit_amount_minor,true)} · ${isCheckoutOpen() ? t('请核对当前计费账户类型与订阅资格。','Check your active billing account type and subscription eligibility.') : t('线上自助收银尚未开放，当前仅展示已确认价目。','Self-serve online checkout is not yet open; confirmed pricing is shown for reference.')}</p>`
+              : '';
+            packs.innerHTML = `<h3>${t('Sage Credits 一次性加购','One-time Sage Credits purchase')}</h3><p class="checkout-note">${t('加购点数自付款起 1 个月有效，到期日顺延到次日 0 点（北京时间）。查看报价或创建订单不会立即收款，也不会开启自动充值。','Purchased Credits last 1 month from payment, ending at the following midnight (Beijing time). Viewing a quote or creating an order does not charge you or enable auto top-up.')}</p>${selectedNote}` + (available.length ? `<ul class="record-list">${available.map(item => `<li data-pack-code="${escape(item.code || '')}"${matchedPack && item.code === matchedPack.code ? ' data-selected-pack="true"' : ''}><strong>${escape(item.credits_quantity)} Sage Credits</strong><span>${money(item.unit_amount_minor,true)}</span><a class="button" data-credit-purchase href="${page('checkout')}?${new URLSearchParams({...(item.code ? {pack:item.code} : {}),product:item.id,seats:'1'})}">${t('查看加购报价','Review purchase quote')}</a></li>`).join('')}</ul>` : `<p data-credit-packs-empty>${items.some(item=>item.unavailable_reason==='CREDITS_SUBSCRIPTION_REQUIRED')?creditsSubscriptionRequired:t('当前账户暂无可报价的额度包。可能尚未开放加购，或当前订阅不满足购买条件；不能付款。','No credit packs can be quoted for this account. Purchases may not be enabled or your subscription may not be eligible; no payment is available.')}</p>`);
           } catch (error) {
             if (!latest()) return;
             packs.innerHTML = `<h3>Sage Credits</h3><p class="error" role="status">${requestError(error,t('额度包读取失败，可购买状态未知，不能据此判断没有额度包。','Credit packs could not be loaded. Availability is unknown; this does not mean there are no packs.'))}</p><button class="button" data-credit-packs-retry>${t('重新查询额度包','Retry credit packs')}</button>`;
@@ -1601,7 +1740,7 @@
         const choices = [lower.length ? t(`如需降至 ${lower.join(' / ')}，`,`To downgrade to ${lower.join(' / ')}, `) : '', item.billing_cycle === 'annual' ? t('如需改为连续包月，','To switch to monthly billing, ') : ''].filter(Boolean).join(t('或','or '));
         const next = uncertain === item.id ? t('先刷新确认取消结果。','first refresh to confirm the cancellation result. ') : item.cancellation_state === 'processing' ? t('当前取消仍在处理中，请等待渠道确认；不要重复提交。','cancellation is processing. Wait for channel confirmation; do not resubmit. ') : item.auto_renew ? t('先通过上方入口取消自动续费。','first cancel automatic renewal using the control above. ') : t('当前自动续费已关闭，无需重复取消。','automatic renewal is already off; no further cancellation is needed. ');
         const instruction = item.auto_renew && (!item.can_cancel || !item.capabilities.cancel) ? t('需先取消自动续费，但当前取消入口不可用，请联系支持核实；不能认为续费已停止。','automatic renewal must first be cancelled, but cancellation is currently unavailable. Contact support to verify; renewal has not been confirmed stopped. ') : next;
-        detail.textContent = choices + instruction + ' ' + paidTerm(item) + ' ' + t('已付服务全部结束后，再主动购买目标方案。不会预约自动降档或中途退差价；年转月不直接中途切换。当前新购尚未开放。','After all paid service ends, purchase your preferred plan yourself. No downgrade is scheduled and no mid-term price difference is refunded; annual plans do not switch to monthly mid-term. New purchases are not available yet.');
+        detail.textContent = choices + instruction + ' ' + paidTerm(item) + ' ' + t('已付服务全部结束后，再主动购买目标方案。不会预约自动降档或中途退差价；年转月不直接中途切换。','After all paid service ends, purchase your preferred plan yourself. No downgrade is scheduled and no mid-term price difference is refunded; annual plans do not switch to monthly mid-term. ') + (isCheckoutOpen() ? t('当前已开放新购，可在价格页选择目标方案。','New purchases are open; choose your target plan on Pricing.') : t('当前新购尚未开放。','New purchases are not available yet.'));
         guide.append(heading,detail);
         target.querySelector(`[data-subscription="${item.id}"]`).append(guide);
       }
@@ -1646,8 +1785,43 @@
     }
     await load();
   }
-  let orderRequest = 0;
+  let orderRequest = 0, orderPollTimer = null, orderPollInFlight = false, orderPollState = null;
+  function stopOrderPoll() { if (orderPollTimer !== null) { clearInterval(orderPollTimer); orderPollTimer = null; } }
+  function startOrderPoll() {
+    stopOrderPoll();
+    if (!orderPollState || document.visibilityState === 'hidden') return;
+    const state = orderPollState;
+    const tick = async () => {
+      if (orderPollState !== state || state.sequence !== orderRequest || state.version !== accountVersion || session?.active_account_id !== state.expectedAccount || !state.target.isConnected) {
+        stopOrderPoll(); orderPollState = null; return;
+      }
+      if (document.visibilityState === 'hidden') { stopOrderPoll(); return; }
+      if (Date.now() >= state.deadline) { stopOrderPoll(); orderPollState = null; return; }
+      if (orderPollInFlight) return;
+      orderPollInFlight = true;
+      try {
+        const polled = await api(`/api/billing/orders/${encodeURIComponent(state.id)}`);
+        if (orderPollState !== state || state.sequence !== orderRequest || state.version !== accountVersion || session?.active_account_id !== state.expectedAccount || !state.target.isConnected) return;
+        const nextStatus = polled?.order?.status;
+        const nextPaidAt = polled?.order?.paid_at || null;
+        const nextAttempt = polled?.payment_attempt?.status || null;
+        const nextDelivery = polled?.delivery?.status || null;
+        const stillPending = nextStatus === 'pending_payment' && !nextPaidAt && ['pending','unknown'].includes(nextAttempt);
+        if (!stillPending || nextStatus !== state.status || nextPaidAt !== state.paidAt || nextAttempt !== state.attemptStatus || nextDelivery !== state.deliveryStatus) {
+          stopOrderPoll(); orderPollState = null;
+          await loadOrder(state.id, state.expectedAccount, state.version, 0);
+        }
+      } catch (_) { /* Retry on next 3s tick until terminal state or timeout. */ }
+      finally { orderPollInFlight = false; }
+    };
+    orderPollTimer = setInterval(tick, 3000);
+  }
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') stopOrderPoll();
+    else if (orderPollState && Date.now() < orderPollState.deadline && orderPollState.target.isConnected && orderPollState.sequence === orderRequest && orderPollState.version === accountVersion && session?.active_account_id === orderPollState.expectedAccount) startOrderPoll();
+  });
   async function loadOrder(id, expectedAccount, version, polls = 0) {
+    stopOrderPoll(); orderPollState = null;
     const target = document.querySelector('#order-detail');
     if (!target || !/^[0-9a-f-]{36}$/i.test(id)) return;
     const sequence = ++orderRequest;
@@ -1685,9 +1859,11 @@
         const note = data.payment_attempt.needs_reconciliation || state === 'review' ? t('交易记录存在待核实事项，请勿再次付款。核实结果会更新在此订单中。','This transaction requires verification. Do not pay again. Its status will be updated in this order.') : ['pending','unknown'].includes(state) ? t('正在确认原交易结果，请勿重复付款。刷新只查询状态，不会再次发起扣款。','The original transaction is being checked. Do not pay again. Refresh only checks its status and never starts another charge.') : state === 'succeeded' && data.delivery?.status !== 'completed' ? t('付款已确认，权益仍在处理中。请勿重新购买。','Payment is confirmed; benefits are still processing. Do not purchase again.') : ['failed','cancelled','expired'].includes(state) ? t('此次支付已结束，系统不会自动重试扣款。','This payment has ended. No automatic charging retry will be made.') : '';
         target.insertAdjacentHTML('beforeend',`<section class="policy-block" aria-labelledby="payment-attempt-heading"><h3 id="payment-attempt-heading">${labels[state]}</h3><p role="status">${note}</p><button class="button" type="button" id="order-status-refresh">${t('刷新订单状态','Refresh order status')}</button></section>`);
         target.querySelector('#order-status-refresh').onclick = () => loadOrder(id,expectedAccount,version);
-        // After returning from the provider, re-read the order a few times while its
-        // confirmation is still on the way. Reads only; nothing is submitted.
-        if (polls > 0 && ['pending','unknown'].includes(state) && data.order.status === 'pending_payment') setTimeout(() => { if (sequence === orderRequest && version === accountVersion && session?.active_account_id === expectedAccount && target.isConnected) loadOrder(id,expectedAccount,version,polls-1); }, 3000);
+        // Poll pending/unknown orders every 3s (single-flight, paused while hidden) until terminal state or timeout.
+        if (['pending','unknown'].includes(state) && data.order.status === 'pending_payment' && !data.order.paid_at) {
+          orderPollState = {id, expectedAccount, version, sequence, target, deadline: Date.now() + 15 * 60 * 1000, status: data.order.status, paidAt: data.order.paid_at || null, attemptStatus: state, deliveryStatus: data.delivery?.status || null};
+          startOrderPoll();
+        }
       }
       if (!Array.isArray(data.refunds)) throw new Error('INVALID_REFUND_HISTORY');
       if (data.refunds.length) {
@@ -1869,8 +2045,9 @@
       } else if (view === 'checkout') await checkout(); else account();
     } catch (_) { fail(t('方案信息暂时无法加载。请重新加载，或返回首页。','Plan information could not be loaded. Retry or return to the homepage.')); }
   }
-  window.addEventListener('hashchange', () => {closeMemberDialog?.(); if (view === 'account' && catalog) { account(); const heading = document.querySelector('#account-section-title'); heading.setAttribute('tabindex', '-1'); heading.focus(); } });
+  window.addEventListener('hashchange', () => {stopOrderPoll(); orderPollState = null; closeMemberDialog?.(); if (view === 'account' && catalog) { account(); const heading = document.querySelector('#account-section-title'); heading.setAttribute('tabindex', '-1'); heading.focus(); } });
   window.addEventListener('pagehide', () => {
+    stopOrderPoll(); orderPollState = null;
     closeMemberDialog?.();
     sessionVersion++; accountVersion++; session = null; sessionBusy = false; logoutToken = null; sessionState = 'loading';
     sessionNotice = logoutPending ? t('本页账户数据已清除，但服务端退出尚未确认。','Account data is cleared from this page, but server sign-out is not confirmed.') : '';

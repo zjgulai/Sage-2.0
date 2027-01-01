@@ -327,6 +327,13 @@ BILLING_CREDITS_PURCHASE_ENABLED = False
 if ENVIRONMENT == 'production' and os.environ.get('SAGE_BILLING_SALES_CONFIG_ENABLED') == '1':
     from backend.billing_sales_config import load_billing_sales
     globals().update(load_billing_sales('/run/secrets/billing_sales.json'))
+# Explicit master gate for public self-serve checkout (/api/billing/catalog).
+# Production default is False (0); only flips to True after Wave Billing-1 live sign-off.
+SAGE_BILLING_PUBLIC_CHECKOUT_ENABLED = (
+    os.environ.get('SAGE_BILLING_PUBLIC_CHECKOUT_ENABLED', '0').strip().lower()
+    in ('1', 'true', 'yes', 'on')
+)
+BILLING_PUBLIC_CHECKOUT_ENABLED = SAGE_BILLING_PUBLIC_CHECKOUT_ENABLED
 # Calendar for new subscription periods and Credits pack expiry: one calendar
 # month (or year) after payment, carried to the next Beijing midnight.
 BILLING_TERM_CALENDAR = {'timezone': 'Asia/Shanghai', 'rule_version': 'next-midnight-v1'}

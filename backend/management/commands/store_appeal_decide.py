@@ -58,6 +58,16 @@ class Command(BaseCommand):
         operator = (options['operator'] or '').strip()
         if not operator or len(operator) > 120 or not (options['reason'] or '').strip():
             raise CommandError('INVALID_ARGUMENT: --operator and --reason are required')
+        from django.contrib.auth import get_user_model
+        from django.db.models import Q
+        matches = list(get_user_model().objects.filter(is_active=True, is_staff=True).filter(
+            Q(username__iexact=operator) | Q(email__iexact=operator)
+        )[:2])
+        if len(matches) != 1:
+            raise CommandError('OPERATOR_NOT_STAFF: --operator must match an active is_staff user')
+        staff_user = matches[0]
+        if appeal.created_by_id and appeal.created_by_id == staff_user.pk:
+            raise CommandError('SEPARATION_OF_DUTIES_VIOLATION: appeal creator cannot decide own appeal')
         if set(decisions) != set(appeal.units):
             raise CommandError('INVALID_ARGUMENT: decide exactly these units: ' + ','.join(appeal.units))
         if appeal.state != 'open':
@@ -70,7 +80,7 @@ class Command(BaseCommand):
                                           'dry_run': True}))
             return
         try:
-            appeal = store_runs.decide_appeal(appeal, decisions, options['reason'], operator)
+            appeal = store_runs.decide_appeal(appeal, decisions, options['reason'], staff_user.username)
         except store_runs.StoreError as exc:
             raise CommandError(exc.code) from None
         state = store_runs.send_appeal_notice(appeal)

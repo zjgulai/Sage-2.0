@@ -2,7 +2,7 @@
 
 Run exclusively during build.py --release; never loaded in the browser.
 Covers the five redesigned public subpages (team, enterprise, pricing, docs, download)
-with 12 frozen SKUs, Sage 0.4.1 release metadata, and canonical copy contracts.
+with 12 frozen SKUs, Sage 0.4.2 release metadata, and canonical copy contracts.
 """
 from __future__ import annotations
 
@@ -45,7 +45,7 @@ V2_TITLE_MAP: dict[str, str] = {
 }
 
 # Refined ZH -> EN dictionary for the 5 v2 public pages (UI chrome, attributes,
-# 12 frozen SKUs, v0.4.1 desktop release, and canonical verify_site_copy strings).
+# 12 frozen SKUs, v0.4.2 desktop release, and canonical verify_site_copy strings).
 V2_EXACT_MAP: dict[str, str] = {
     # Navigation, landmarks & common UI
     '跳至正文内容': 'Skip to main content',
@@ -111,7 +111,7 @@ V2_EXACT_MAP: dict[str, str] = {
     '26,000 Credits / 月': '26,000 Credits / mo',
     '8,000 Credits / 席 / 月': '8,000 Credits / seat / mo',
     '线上自助收银即将开放': 'Self-serve online checkout is opening soon',
-    # Download page (v0.4.1 GA single source of truth)
+    # Download page (v0.4.2 GA single source of truth)
     '下载 Sage 桌面客户端': 'Download Sage Desktop',
     'macOS 客户端（Apple Silicon）': 'macOS Client (Apple Silicon)',
     'Windows 客户端（64 位）': 'Windows Client (64-bit)',

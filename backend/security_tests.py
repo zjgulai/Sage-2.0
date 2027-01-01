@@ -621,9 +621,10 @@ class RefundAdminSecurityTests(AccountSecurityFixture,TestCase):
         from .commerce.models import (Quote,Order,PaymentFact,Subscription,ServiceRefund,
             CreditBatch,CreditFreeze,CreditRefund)
         product=fixture_product();now=timezone.now()
+        self.requester=get_user_model().objects.create_user(username='refund-requester',password='Fixture!82A')
         quote=Quote.objects.create(account=self.account,product=product,snapshot={},amount_minor=731,
             currency='CNY',expires_at=now+timedelta(minutes=10))
-        order=Order.objects.create(account=self.account,created_by=self.user,quote=quote,
+        order=Order.objects.create(account=self.account,created_by=self.requester,quote=quote,
             idempotency_key='refund-admin-fixture',request_hash='a'*64,snapshot={},amount_minor=731,
             currency='CNY',status='fulfilled',paid_at=now)
         payment=PaymentFact.objects.create(order=order,channel='fixture',merchant_reference='fixture',
@@ -631,7 +632,7 @@ class RefundAdminSecurityTests(AccountSecurityFixture,TestCase):
             evidence_hash='b'*64,disposition='accepted')
         subscription=Subscription.objects.create(account=self.account,initial_order=order,original_anchor=now,
             billing_timezone='Asia/Shanghai',calendar_rule_version='fixture',billing_cycle='annual',mandate={})
-        self.service=ServiceRefund.objects.create(account=self.account,subscription=subscription,created_by=self.user,
+        self.service=ServiceRefund.objects.create(account=self.account,subscription=subscription,created_by=self.requester,
             request_key='service-admin-review',request_hash='c'*64,status='review',amount_minor=500,
             allocations=[{'payment_id':str(payment.pk),'amount_minor':500}],pending_from=now)
         batch=CreditBatch.objects.create(account=self.account,source='purchased',source_key='refund-admin-fixture',
@@ -697,3 +698,44 @@ class RefundAdminSecurityTests(AccountSecurityFixture,TestCase):
         for row in (self.service,self.credit):
             self.assertEqual(self.approve(row).status_code,302)
         self.assertEqual(AuditEvent.objects.filter(action__in=('service_refund.approved','credit_refund.approved')).count(),2)
+
+    def test_self_submitted_refund_is_blocked_by_separation_of_duties(self):
+        from .commerce.models import (CreditBatch,CreditFreeze,CreditRefund,Order,PaymentFact,
+            Quote,ServiceRefund,Subscription)
+        self.permit(approve=True);self.authorize();self.bind()
+        now=timezone.now()
+        product=self.service.subscription.initial_order.quote.product
+        self_quote=Quote.objects.create(account=self.account,product=product,snapshot={},amount_minor=731,
+            currency='CNY',expires_at=now+timedelta(minutes=10))
+        self_order=Order.objects.create(account=self.account,created_by=self.user,quote=self_quote,
+            idempotency_key='refund-sod-self',request_hash='e'*64,snapshot={},amount_minor=731,
+            currency='CNY',status='fulfilled',paid_at=now)
+        self_payment=PaymentFact.objects.create(order=self_order,channel='fixture',merchant_reference='fixture',
+            transaction_reference='refund-sod-self',amount_minor=731,currency='CNY',paid_at=now,
+            evidence_hash='f'*64,disposition='accepted')
+        self_sub=Subscription.objects.create(account=self.account,initial_order=self_order,original_anchor=now,
+            billing_timezone='Asia/Shanghai',calendar_rule_version='fixture',billing_cycle='annual',mandate={},
+            auto_renew=False)
+        self_service=ServiceRefund.objects.create(account=self.account,subscription=self_sub,created_by=self.user,
+            request_key='service-sod-self',request_hash='1'*64,status='review',amount_minor=500,
+            allocations=[{'payment_id':str(self_payment.pk),'amount_minor':500}],pending_from=now)
+        self_batch=CreditBatch.objects.create(account=self.account,source='purchased',source_key='sod-self-batch',
+            initial_quantity='2',expires_at=now+timedelta(days=2))
+        self_freeze=CreditFreeze.objects.create(batch=self_batch,quantity='2',request_key='sod-self-freeze',state='frozen')
+        self_credit=CreditRefund.objects.create(payment=self_payment,freeze=self_freeze,request_key='credit-sod-self',
+            amount_minor=100,review_evidence_hash='2'*64,review_state='review',state='reserved')
+        for row in (self_service,self_credit):
+            self.assertEqual(self.approve(row).status_code,403)
+        # Mixed batch containing a peer refund and a self-submitted refund must roll back atomically.
+        mixed_service=self.client.post('/sales/commerce/servicerefund/',
+            {'action':'approve_requests','_selected_action':[str(self.service.pk),str(self_service.pk)],'index':'0'})
+        mixed_credit=self.client.post('/sales/commerce/creditrefund/',
+            {'action':'approve_requests','_selected_action':[str(self.credit.pk),str(self_credit.pk)],'index':'0'})
+        self.assertEqual(mixed_service.status_code,403)
+        self.assertEqual(mixed_credit.status_code,403)
+        self_service.refresh_from_db();self_credit.refresh_from_db()
+        self.service.refresh_from_db();self.credit.refresh_from_db()
+        self.assertEqual(self_service.status,'review')
+        self.assertEqual((self_credit.review_state,self_credit.state),('review','reserved'))
+        self.assertEqual(self.service.status,'review')
+        self.assertEqual((self.credit.review_state,self.credit.state),('review','reserved'))

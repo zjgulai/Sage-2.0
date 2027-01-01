@@ -108,7 +108,11 @@ class BillingLaunch202612Tests(TransactionTestCase):
         self.assertIn('purchase-2026-12', sales_cfg['BILLING_TERMS_DOCUMENTS'])
 
         user, personal_account = fixture_account('founder-smoke')
+        user.is_staff = True
+        user.save(update_fields=['is_staff'])
         Membership.objects.create(user=user, account=personal_account, role='owner')
+        pub_user, pub_account = fixture_account('public-buyer')
+        Membership.objects.create(user=pub_user, account=pub_account, role='owner')
         biz_account = BillingAccount.objects.create(kind='business', name='众妙之门 · 企业')
         Membership.objects.create(user=user, account=biz_account, role='owner')
 
@@ -131,9 +135,18 @@ class BillingLaunch202612Tests(TransactionTestCase):
             # Business catalog has 0 published SKUs during Step 1.
             self.assertEqual(purchase_catalog(biz_account)['items'], [])
 
-            # Execute a simulated ¥0.01 order on credits_verify_1c:1 to ensure FK preservation after retirement.
+            # Public non-staff buyer must not see or quote credits_verify_1c.
+            self.assertEqual(purchase_catalog(pub_account)['items'], [])
             terms_doc = purchase_terms('purchase-2026-12')
             smoke_pv = ProductVersion.objects.get(code='credits_verify_1c', version=1)
+            with self.assertRaisesMessage(ValueError, 'NOT_FOUND'):
+                create_quote(
+                    pub_account, pub_user, smoke_pv.pk, 1,
+                    timezone.now() + timedelta(minutes=10),
+                    channel='wechat', buyer_region='CN', terms_digest=terms_doc['digest'],
+                )
+
+            # Execute a simulated ¥0.01 order on credits_verify_1c:1 to ensure FK preservation after retirement.
             q = create_quote(
                 personal_account, user, smoke_pv.pk, 1,
                 timezone.now() + timedelta(minutes=10),

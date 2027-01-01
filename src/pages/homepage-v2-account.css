@@ -226,6 +226,8 @@ main.legal-page code {
 body[data-sage-v2-page] #billing-root > .billing-nav,
 body[data-sage-v2-page] #billing-root > .footer,
 body[data-sage-v2-page] #billing-root > .skip { display: none !important; }
+body[data-sage-v2-page] #session-alert { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; position: relative; z-index: 2; pointer-events: auto; }
+body[data-sage-v2-page] #session-retry { min-height: 40px; pointer-events: auto; }
 
 body[data-sage-v2-page="billing"], body[data-sage-v2-page="checkout"] {
   --paper: #ffffff; --ink: #0f172a; --muted: #526171; --line: rgba(15, 23, 42, 0.09);

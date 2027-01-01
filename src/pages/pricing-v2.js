@@ -35,7 +35,18 @@
     if (purchaseBlocked || !purchaseCatalog || !Array.isArray(purchaseCatalog.items)) return null;
     for (var i = 0; i < purchaseCatalog.items.length; i++) {
       var item = purchaseCatalog.items[i];
-      if (item && item.code === code && item.billing_cycle === cycle && item.audience === planAudience && item.quote_available === true) {
+      if (item && item.kind === "subscription" && item.code === code && item.billing_cycle === cycle && item.audience === planAudience && item.quote_available === true) {
+        return item;
+      }
+    }
+    return null;
+  }
+
+  function findPackPurchaseMatch(code, packAudience) {
+    if (!purchaseCatalog || !Array.isArray(purchaseCatalog.items)) return null;
+    for (var i = 0; i < purchaseCatalog.items.length; i++) {
+      var item = purchaseCatalog.items[i];
+      if (item && item.kind === "credits" && item.code === code && item.audience === packAudience && !item.billing_cycle && item.quote_available === true) {
         return item;
       }
     }
@@ -495,9 +506,22 @@
       if (creditsEl && sku.credits != null) creditsEl.textContent = formatNum(sku.credits) + " Credits";
       if (priceEl && sku.unit_amount_minor != null) priceEl.textContent = formatYuan(sku.unit_amount_minor);
       if (ctaEl) {
-        var q = "?pack=" + encodeURIComponent(code);
-        ctaEl.setAttribute("href", checkoutOpen() ? pageHref("checkout", q) : pageHref("billing", q));
-        ctaEl.textContent = checkoutOpen() ? UI.ctaBuyPack : UI.ctaPackAvailability;
+        var packAudience = sku.audience || card.getAttribute("data-pack-audience");
+        var packMatch = findPackPurchaseMatch(code, packAudience);
+        if (packMatch) {
+          ctaEl.dataset.purchaseProduct = packMatch.id;
+          ctaEl.setAttribute("href", pageHref("checkout", "?pack=" + encodeURIComponent(code) + "&product=" + encodeURIComponent(packMatch.id) + "&seats=1"));
+          ctaEl.textContent = UI.ctaBuyPack;
+        } else {
+          delete ctaEl.dataset.purchaseProduct;
+          if (checkoutOpen()) {
+            ctaEl.setAttribute("href", pageHref("checkout", "?pack=" + encodeURIComponent(code)));
+            ctaEl.textContent = UI.ctaBuyPack;
+          } else {
+            ctaEl.setAttribute("href", pageHref("billing", "?pack=" + encodeURIComponent(code) + "#credits"));
+            ctaEl.textContent = UI.ctaPackAvailability;
+          }
+        }
       }
     });
   }
@@ -901,6 +925,7 @@
         });
       }
       renderPlans();
+      renderCreditPacks();
     }).catch(function () {});
   }
 
