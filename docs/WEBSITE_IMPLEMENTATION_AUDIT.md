@@ -1,12 +1,27 @@
 ---
 title: 官网前后端实现审计与开发计划
 date: 2026-10-06
-updated: 2027-01-01
-status: Wave v0.4.2-Cloud + Billing-Prep 准备就绪：桌面单一版本源升至 v0.4.2（437.2 MB、KUCMBTLGS8、Contract Epoch 1.6 51/51），同步 docs/README 与 4 份已核验交付物摘要；完成 Billing-0 P0/P1 收口（加油包 pack= 精确锁、checkout_enabled 动态消费、3s 单飞轮询与 visibilitychange 保护、v2 页 #session-retry 可达性与 authHref 保留 hash）；生产公网收银总开关保持 0（checkout_enabled: false），所有计费/实扣开关代码默认值保持 False，STORE-09 验签描述严格保留
+updated: 2027-01-02
+status: Wave WF-8A 准备就绪：桌面单一版本源升至 v0.4.3（431.8 MB、KUCMBTLGS8、Contract Epoch 1.6 51/51），同步 pricing/download/docs/README 的 852 款全岗位 Skill + 40 条确定性云端工作流双语文案与 4 份已核验交付物摘要，纳入 reconcile_manual_refund.py 线下手工退费对账命令；生产公网收银总开关保持 0（checkout_enabled: false），所有计费/实扣开关代码默认值保持 False，STORE-09 验签描述严格保留
 scope: 全官网、账户与 Sage Store V2 的商业上线演进；早期排除支付与录屏的范围仅为历史
 ---
 
 # 结论与审计边界
+
+## Wave WF-8A · Sage v0.4.3-Cloud 双公证切流、852+40 双语文案同步与商业治理合流台账 · 2027-01-02
+
+- **桌面版本与双语文案同步**：将唯一桌面版本源 `src/desktop-release.json` 切换至 `0.4.3`（`431.8 MB`、`KUCMBTLGS8`），对齐 Contract Epoch `1.6`（`51/51 pinned`），收口 D-72 并发吊销收敛（有界 WeakMap 撤销账本、左下角账号菜单 1500ms 节流刷新与重新登录直达入口）；同步更新 `src/pages/docs.html`、`src/pages/docs-articles-v2.js`、`src/pages/docs-articles-en-v2.js`、`src/v2_en_dict.py`、`src/pages/download-v2.css`、`src/pages/download.html`、`src/pages/pricing.html` 与 `README.md`，统一 `852` 款全岗位 Skill 分级解锁（Free 24 / Pro 240 / Pro+ 540 / Ultra & Teams 852）、`40` 条八大商业引擎云端工作流与 `Sage v0.4.3` 协同口径。
+- **已核验 0.4.3 交付物（4/4）**：
+  - `Sage-0.4.3-arm64.dmg`：`452747703` bytes，SHA-256 `e67517145e874df024c2ab6c9d5248746c5b83584e12ad06ead72a2e046faf94`
+  - `Sage-0.4.3-mac.zip`：`324870806` bytes，SHA-256 `5581940bcff604bf21bd5134d0264b8ccce3d937c5efaba216c4ac5cba1908ce`
+  - `latest-mac.json`：`985` bytes，SHA-256 `80d638251f88465170b277668248c2e028a54278933e54afd5c9fa996b53fa58`
+  - `sanbao-v2-crowdtest-0.4.3.tar.gz`：`3971368` bytes，SHA-256 `57d3f8d8f0e693f549b6078f7b5d4c7e6cbd8afd1ed5446f496302c8aff7d9db`
+- **构建与 Apple 公证凭证**：
+  - `buildCommit`：`20b52a8a7903c892212d0ce7c26a1a2c51ce612f`
+  - `appSubmissionId`：`91efb758-39e3-4aab-9b73-8ec27a19ea2c`
+  - `dmgSubmissionId`：`bdff3029-581e-4a9f-84b8-e81031f761f7`
+- **商业治理合流**：并行纳入 `backend/commerce/management/commands/reconcile_manual_refund.py`（线下商户控制台人工退费幂等对账、订阅立即截断、`AuditEvent` 审计与同事务完整性/档位降级断言），与 `execute_approved_refund.py` 互补；生产公网收银总开关与全部收费/实扣开关代码默认值保持关闭。
+- **质量与契约边界**：`STORE-09` 验签描述严格保留 `Store AccessPlan HMAC-SHA256 plan verification` 与 `.sagepack Ed25519 artifact signing`（不含 `AccessPlan Ed25519` 或 `Ed25519-verified Store AccessPlan`）；`notes.en`、`docs-articles-en-v2.js` 与 `*-en.html` 保持零中文泄漏，`docs-articles-v2.js` 与 `docs-articles-en-v2.js` 保持 1:1 结构对齐；`download.html` 与 `desktop-install` 均移除「仍要打开 / Open Anyway」指引，统一为 Apple 公证双击打开及 Developer ID `KUCMBTLGS8` 核对；`pricing.html` 完整保留 12 档冻结 SKU 价目、`#credits` 包链接与中性 `<noscript>`。
 
 ## Wave v0.4.2-Cloud + Billing-Prep · Sanbao v0.4.2 GA 切版与 Billing-0 P0/P1 硬化台账（Contract Epoch 1.6 51/51） · 2027-01-01
 

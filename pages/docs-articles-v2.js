@@ -1,15 +1,15 @@
-/* Sage Documentation Corpus v2 (ZH) — Calibrated to Sage 0.4.2, 12 frozen SKUs,
-   53 open expert seats / 102-seat blueprint / 10 core scenarios, and live Store MCP. */
+/* Sage Documentation Corpus v2 (ZH) — Calibrated to Sage 0.4.3, 12 frozen SKUs,
+   852 Store Skills, 40 cloud workflows, 53 open expert seats / 102-seat blueprint / 10 core scenarios, and live Store MCP. */
 window.SAGE_DOCS_V2 = [
   /* 1. 快速开始 */
   ["what-is-sage", "快速开始", "什么是 Sage", "了解 Sage 的产品组成、当前开放 53 席岗位专家（102 席扩编蓝图）、10 大经营场景与使用边界。", [
-    ["", "Sage 是面向跨境电商与出海品牌的 AI 经营协作系统。围绕 10 大经营场景（包含存量 GMV 增长、新品机会与老品改良、补货采购与履约、新市场进入与上架、Shopify 运营及品牌建设与社媒增长等），你用业务语言提出目标，由一位牵头专家按授权组织其他专业岗位、资料与工具，持续呈现依据、过程、结果与待你确认的事项。", "Sage App（v0.4.2）、Sage Store（/store/）和工作台共用一套账号、数据口径与权限，买一次各端通用。"],
+    ["", "Sage 是面向跨境电商与出海品牌的 AI 经营协作系统。围绕 10 大经营场景（包含存量 GMV 增长、新品机会与老品改良、补货采购与履约、新市场进入与上架、Shopify 运营及品牌建设与社媒增长等），你用业务语言提出目标，由一位牵头专家按授权组织其他专业岗位、资料与工具，持续呈现依据、过程、结果与待你确认的事项。", "Sage App（v0.4.3）、Sage Store（/store/，提供 852 款全岗位 Skill 与 40 条确定性云端工作流）和工作台共用一套账号、数据口径与权限，买一次各端通用。"],
     ["产品一览", {
       table: {
         headers: ["产品", "是什么"],
         rows: [
           ["Sage App", "Mac 上的桌面协同中枢（/pages/download.html）：任务、当前开放 53 席岗位专家、本地资料与四大确定性核算器在一个窗口里。"],
-          ["Sage Store", "按结果计费的出海工作流市场（/store/）：可在网页、App 里直接使用，或按 /install/market.md 经 https://store.sagegogo.com/mcp/v1 接到外部 AI。"],
+          ["Sage Store", "按结果计费的出海能力市场（/store/）：收录 852 款全岗位 Skill 与 40 条确定性云端工作流，可在网页、App 里直接使用，或按 /install/market.md 经 https://store.sagegogo.com/mcp/v1 接到外部 AI。"],
           ["工作台", "网页端业务协同界面：VOC 洞察、广告增长、Shopify 运营、内容审核、社媒与达人运营、AIGC 视频生产。"]
         ]
       }
@@ -52,10 +52,10 @@ window.SAGE_DOCS_V2 = [
   ]],
 
   /* 2. 客户端与只读连接器 */
-  ["desktop-install", "客户端与连接器", "桌面客户端安装与公证校验", "安装 Sage 0.4.2（macOS Apple Silicon）并校验安装包 SHA-256 完整性。", [
-    ["系统与芯片要求", "当前正式发布版本为 Sage 0.4.2，支持 macOS 13 及以上系统、Apple Silicon（M1/M2/M3/M4），安装包大小 437.2 MB，请前往 /pages/download.html 获取官方镜像。Intel 机型和 Windows 暂不支持。"],
-    ["Apple 公证与首次打开", "安装包已通过 Apple 官方公证（Developer ID: KUCMBTLGS8）。如系统因安全策略弹出提示，可在「系统设置 → 隐私与安全性」中选择「仍要打开」。"],
-    ["SHA-256 完整性校验", "下载 Sage-0.4.2-arm64.dmg 后，可在终端执行 shasum -a 256 Sage-0.4.2-arm64.dmg，并与 /pages/download.html 公布的完整 SHA-256 摘要（615a7700...58630）逐位比对，确认安装包未经篡改。"]
+  ["desktop-install", "客户端与连接器", "桌面客户端安装与公证校验", "安装 Sage 0.4.3（macOS Apple Silicon）并校验安装包 SHA-256 完整性。", [
+    ["系统与芯片要求", "当前正式发布版本为 Sage 0.4.3，支持 macOS 13 及以上系统、Apple Silicon（M1/M2/M3/M4），安装包大小 431.8 MB，请前往 /pages/download.html 获取官方镜像。Intel 机型和 Windows 暂不支持。"],
+    ["Apple 公证与首次打开", "安装包已通过 Apple 官方公证（Developer ID: KUCMBTLGS8），下载挂载后可双击正常打开。仅在系统出现异常提示时，请先核对「系统设置 → 隐私与安全性」中的开发者 ID 为 KUCMBTLGS8，不要绕过来源校验。"],
+    ["SHA-256 完整性校验", "下载 Sage-0.4.3-arm64.dmg 后，可在终端执行 shasum -a 256 Sage-0.4.3-arm64.dmg，并与 /pages/download.html 公布的完整 SHA-256 摘要（e6751714...faf94）逐位比对，确认安装包未经篡改。"]
   ]],
   ["readonly-connectors", "客户端与连接器", "平台只读连接器接入", "先打通只读访问与业务口径，再按需评估受控写权限。", [
     ["连接状态与授权分离", "连接器在 Sage 中严格区分「已安装」「已连接」「已授权」「已启用」四类状态。完成平台 OAuth 或密钥接入并不等同于允许 AI 写回线上数据。"],
@@ -197,7 +197,7 @@ window.SAGE_DOCS_V2 = [
     ["规则沉淀", "经复核确认的有效做法可更新至工作区规则或常用流程，未经批准不会自动修改权限。"]
   ]],
   ["sage-store-api", "经营场景与 Store", "通过 API 和 MCP 使用 Store 能力", "连接地址、接入说明文档、五个常用工具与先报价后运行机制。", [
-    ["连接方式与接入文档", "远程 MCP 服务地址：https://store.sagegogo.com/mcp/v1；完整设备码授权与接入说明请阅读 /install/market.md，或在 /store/ 浏览已上架工作流。用 API Key 或设备码授权连接，Claude、Cursor 或自研 Agent 均可接入，无需安装 Sage App。"],
+    ["连接方式与接入文档", "远程 MCP 服务地址：https://store.sagegogo.com/mcp/v1；完整设备码授权与接入说明请阅读 /install/market.md，或在 /store/ 浏览 40 条八大商业引擎云端工作流与 852 款全岗位 Skill。用 API Key 或设备码授权连接，Claude、Cursor 或自研 Agent 均可接入，无需安装 Sage App。"],
     ["五个常用工具", {
       list: [
         "sage_search：检索已上架或筹备中的工作流能力。",
@@ -255,7 +255,7 @@ window.SAGE_DOCS_V2 = [
   ]],
 
   /* 7. 订阅与 Sage Credits */
-  ["plans", "订阅与 Sage Credits", "套餐方案与 12 档冻结定价", "统一人民币含税计价，买一期用一期不自动续费；详见 /pages/pricing.html。", [
+  ["plans", "订阅与 Sage Credits", "套餐方案与 12 档冻结定价", "统一人民币含税计价，涵盖 Free 24 / Pro 240 / Pro+ 540 / Ultra & Teams 852 款全岗位 Skill 分级解锁、40 条云端工作流与 Sage v0.4.3，买一期用一期不自动续费；详见 /pages/pricing.html。", [
     ["个人订阅方案（Pro / Pro+ / Ultra）", {
       table: {
         headers: ["方案", "按月", "按年", "每月包含 Credits"],
@@ -287,7 +287,7 @@ window.SAGE_DOCS_V2 = [
         ]
       }
     }],
-    ["全端互通与收款主体", "订阅权益在 Sage App（/pages/download.html）、Sage Store（/store/）与网页工作台间统一识别；完整方案与实时开通状态请查看 /pages/pricing.html，企业定制与私有化请预约 /pages/enterprise.html。纯人民币含税价，由深圳市众妙之门科技有限公司收款。"]
+    ["全端互通与收款主体", "全岗位 Skill 按套餐分级解锁（Free 24 款 / Pro 240 款 / Pro+ 540 款 / Ultra 与 Teams 全量 852 款），并支持按需调用 40 条八大商业引擎云端工作流；订阅权益在 Sage App v0.4.3（/pages/download.html）、Sage Store（/store/）与网页工作台间统一识别，完整方案与实时开通状态请查看 /pages/pricing.html，企业定制与私有化请预约 /pages/enterprise.html。纯人民币含税价，由深圳市众妙之门科技有限公司收款。"]
   ]],
   ["credits", "订阅与 Sage Credits", "Sage Credits 扣减、有效期与加油包", "套餐额度按月发放不结转；一次性加油包自到账起 1 个月有效，先扣最早到期部分。", [
     ["有效期与扣减顺序", "套餐内赠送 Credits 按月发放、当月有效不结转。当套餐额度用尽时，可按需购买 4 档一次性加油包（个人 1,000 Credits / ¥119、5,000 Credits / ¥549；企业共享 10,000 Credits / ¥990、50,000 Credits / ¥4,690），均自到账起 1 个月有效。扣减时系统优先消耗最早到期的批次。"],

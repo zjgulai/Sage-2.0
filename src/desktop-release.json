@@ -1,10 +1,10 @@
 {
-  "version": "0.4.2",
-  "size_mb": 437.2,
-  "sha256": "615a77008349b2744d806f03f78e6b29e36bd2bf144c97653a26b7dcfd358630",
+  "version": "0.4.3",
+  "size_mb": 431.8,
+  "sha256": "e67517145e874df024c2ab6c9d5248746c5b83584e12ad06ead72a2e046faf94",
   "developer_id": "KUCMBTLGS8",
   "notes": {
-    "zh": "0.4.2 正式版（2027-01-01）：对齐 Contract Epoch 1.6（51/51），上线 D-69.1 纯手机号/邮箱桌面首次登录无感自动建档 v2 与全中文商务 HTML OIDC 回调落地页、/api/desktop/account 单飞请求与 1500ms 聚焦节流、D-72 desktop-token-revoked 吊销状态透传与侧边栏重新登录入口，并延续 Atelier 3.0「商务 · 稳重」#F8FAFC 冷白默认外观（零暖色串色）；保留 53 位跨境专家与 94 份 SKILL.md、四大定点十进制核算器、多计费主体云端账本、Store AccessPlan HMAC-SHA256 计划验签 · .sagepack Ed25519 制品签名、六层知识权限真交集与 .xlsx 字节级回滚，并支持 SHA-256 校验自更新。",
-    "en": "0.4.2 GA (2027-01-01): aligns with Contract Epoch 1.6 (51/51), ships D-69.1 pure-mobile and email first-time desktop sign-in auto-provisioning v2 with a localized Business HTML OIDC callback landing page, single-flight /api/desktop/account polling with 1500ms focus throttle, D-72 desktop-token-revoked passthrough with a sidebar re-login CTA, and preserves the Atelier 3.0 Business #F8FAFC light default appearance (zero warm bleed); keeps 53 trade specialists and 94 built-in SKILL.md files, four fixed-decimal calculators, multi-account cloud ledgers, Store AccessPlan HMAC-SHA256 plan verification · .sagepack Ed25519 artifact signing, six-layer knowledge access intersection, byte-level .xlsx rollback, and SHA-256 verified auto-updates."
+    "zh": "0.4.3 正式版（2027-01-01）：对齐 Contract Epoch 1.6（51/51），收口 D-72 并发吊销收敛（有界 WeakMap 撤销账本、左下角账号菜单 1500ms 节流刷新与重新登录直达入口，消除并发 401 状态覆盖与重试风暴），延续 D-69.1 纯手机号/邮箱桌面首次登录无感自动建档 v2、全中文商务 HTML OIDC 回调落地页与 Atelier 3.0「商务 · 稳重」#F8FAFC 冷白默认外观（零暖色串色）；内置 53 位跨境专家、94 份 SKILL.md 与四大定点十进制核算器，支持按需一键挂载 Sage Store 852 款全岗位 Skill 与 40 条确定性云端工作流，保留多计费主体云端账本、Store AccessPlan HMAC-SHA256 计划验签 · .sagepack Ed25519 制品签名、六层知识权限真交集、.xlsx 字节级回滚与 SHA-256 校验自更新。",
+    "en": "0.4.3 GA (2027-01-01): aligns with Contract Epoch 1.6 (51/51), closes D-72 concurrent revocation convergence (bounded WeakMap revocation ledger, bottom-left account menu 1500ms throttled refresh, and direct re-login entry to eliminate concurrent 401 state overwrites and retry storms), and carries forward D-69.1 pure-mobile and email first-time desktop sign-in auto-provisioning v2, localized Business HTML OIDC callback landing page, and Atelier 3.0 Business #F8FAFC light default appearance (zero warm bleed); ships 53 trade specialists, 94 built-in SKILL.md files, and four fixed-decimal calculators, with one-click on-demand mounting of 852 Sage Store cross-role Skills and 40 deterministic cloud workflows, while keeping multi-account cloud ledgers, Store AccessPlan HMAC-SHA256 plan verification · .sagepack Ed25519 artifact signing, six-layer knowledge access intersection, byte-level .xlsx rollback, and SHA-256 verified auto-updates."
   }
 }
