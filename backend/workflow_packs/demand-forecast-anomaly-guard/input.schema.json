@@ -1,0 +1,114 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://sage.store/schemas/workflows/demand-forecast-anomaly-guard.input.v1.schema.json",
+  "title": "Cross-Border Demand Forecast Anomaly Guard Input",
+  "description": "Structured input for demand anomaly scanning, stockout backfill prioritization, promo spike stripping, and clamped forecast adjustment.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "base_currency",
+    "planning_period",
+    "demand_history_table"
+  ],
+  "properties": {
+    "base_currency": {
+      "type": "string",
+      "enum": [
+        "USD",
+        "EUR",
+        "GBP",
+        "JPY"
+      ]
+    },
+    "planning_period": {
+      "type": "string",
+      "pattern": "^20\\d{2}-(0[1-9]|1[0-2])$"
+    },
+    "brand_alias": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 80
+    },
+    "demand_history_table": {
+      "$ref": "#/$defs/TabularUploadSlot",
+      "description": "Observed sales history with stockout and promo flags.",
+      "x-required-columns": [
+        "sku_code",
+        "marketplace",
+        "period_label",
+        "observed_sales_units",
+        "in_stock_days",
+        "calendar_days",
+        "stockout_lost_units",
+        "promo_spike_units",
+        "is_cold_start"
+      ],
+      "x-missing-column-policy": "INDETERMINATE_MISSING_INPUT"
+    },
+    "forecast_override_table": {
+      "$ref": "#/$defs/TabularUploadSlot",
+      "description": "Optional manual override requests evaluated under GATE-01..GATE-04.",
+      "x-required-columns": [
+        "request_id",
+        "sku_code",
+        "marketplace",
+        "requested_adj_units",
+        "clamped_adj_units",
+        "gate_ruling"
+      ],
+      "x-missing-column-policy": "INDETERMINATE_MISSING_INPUT"
+    }
+  },
+  "$defs": {
+    "TabularUploadSlot": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "columns",
+        "rows"
+      ],
+      "properties": {
+        "file_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "format": {
+          "type": "string",
+          "enum": [
+            "csv",
+            "xlsx"
+          ]
+        },
+        "filename": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 180
+        },
+        "columns": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "uniqueItems": true
+        },
+        "rows": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": {
+              "type": [
+                "string",
+                "number",
+                "boolean",
+                "null"
+              ]
+            }
+          }
+        }
+      }
+    }
+  }
+}

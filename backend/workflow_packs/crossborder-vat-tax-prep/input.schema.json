@@ -1,0 +1,131 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://sage.store/schemas/workflows/crossborder-vat-tax-prep.input.v1.schema.json",
+  "title": "Cross-Border Sales Tax & VAT Compliance Prep Input",
+  "description": "Input contract for tax-exclusive proceeds normalization, marketplace-facilitator vs direct-remit splitting, economic nexus annualization, and tax-consistent MSRP solving.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "base_currency",
+    "filing_period",
+    "jurisdiction_sales_table",
+    "nexus_threshold_table"
+  ],
+  "properties": {
+    "base_currency": {
+      "type": "string",
+      "enum": [
+        "USD",
+        "EUR",
+        "GBP",
+        "JPY"
+      ]
+    },
+    "filing_period": {
+      "type": "string",
+      "pattern": "^20\\d{2}-(0[1-9]|1[0-2]|Q[1-4])$"
+    },
+    "brand_alias": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 80
+    },
+    "jurisdiction_sales_table": {
+      "$ref": "#/$defs/TabularUploadSlot",
+      "description": "Sales and tax ledger grouped by jurisdiction and channel.",
+      "x-required-columns": [
+        "txn_group_id",
+        "jurisdiction_code",
+        "channel_type",
+        "price_tax_mode",
+        "gross_sales_base",
+        "output_tax_base",
+        "marketplace_withheld_tax_base",
+        "refund_tax_reversal_base"
+      ],
+      "x-missing-column-policy": "INDETERMINATE_MISSING_INPUT"
+    },
+    "nexus_threshold_table": {
+      "$ref": "#/$defs/TabularUploadSlot",
+      "description": "Statutory economic and physical nexus thresholds per jurisdiction.",
+      "x-required-columns": [
+        "jurisdiction_code",
+        "sales_threshold_base",
+        "orders_threshold",
+        "observed_orders",
+        "window_days",
+        "has_physical_warehouse"
+      ],
+      "x-missing-column-policy": "INDETERMINATE_MISSING_INPUT"
+    },
+    "msrp_pricing_table": {
+      "$ref": "#/$defs/TabularUploadSlot",
+      "description": "Optional landed-cost and statutory-rate inputs for tax-consistent MSRP solving.",
+      "x-required-columns": [
+        "sku_code",
+        "jurisdiction_code",
+        "landed_cost_base",
+        "platform_fee_rate",
+        "statutory_tax_rate",
+        "target_net_margin_rate"
+      ],
+      "x-missing-column-policy": "INDETERMINATE_MISSING_INPUT"
+    }
+  },
+  "$defs": {
+    "DecimalString": {
+      "type": "string",
+      "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d{1,6})?$"
+    },
+    "TabularUploadSlot": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "columns",
+        "rows"
+      ],
+      "properties": {
+        "file_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "format": {
+          "type": "string",
+          "enum": [
+            "csv",
+            "xlsx"
+          ]
+        },
+        "filename": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 180
+        },
+        "columns": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "uniqueItems": true
+        },
+        "rows": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": {
+              "type": [
+                "string",
+                "number",
+                "boolean",
+                "null"
+              ]
+            }
+          }
+        }
+      }
+    }
+  }
+}

@@ -13,12 +13,9 @@ _D0, _D1, _D100 = Decimal('0'), Decimal('1'), Decimal('100')
 
 
 def _dec(value: Any, default: str = '0') -> Decimal:
-    if isinstance(value, Decimal):
-        return value
-    if isinstance(value, bool) or value is None:
-        return Decimal(default)
-    if isinstance(value, int):
-        return Decimal(value)
+    if isinstance(value, Decimal): return value
+    if isinstance(value, bool) or value is None: return Decimal(default)
+    if isinstance(value, int): return Decimal(value)
     text = str(value).strip().replace(',', '')
     try:
         return Decimal(text) if text else Decimal(default)
@@ -58,17 +55,21 @@ def check_required_columns(tables_by_slot: dict[str, dict[str, Any]], upload_spe
     for spec in upload_specs:
         if not (slot := str(spec.get('slot') or '').strip()):
             continue
-        tbl = tables_by_slot.get(slot)
+        tbl, req_cols = tables_by_slot.get(slot), tuple(str(c) for c in (spec.get('required_columns') or ()))
         if not isinstance(tbl, dict):
-            if spec.get('required'):
-                missing.append(slot)
+            if spec.get('required'): missing.extend([f'{slot}.{c}' for c in req_cols] or [slot])
             continue
-        raw_cols = tbl.get('columns')
+        raw_cols, raw_rows = tbl.get('columns'), tbl.get('rows')
         cols = {str(c).strip() for c in raw_cols if str(c).strip()} if isinstance(raw_cols, list) else set()
-        if not cols and isinstance(tbl.get('rows'), list) and tbl['rows'] and isinstance(tbl['rows'][0], dict):
-            cols = {str(k).strip() for k in tbl['rows'][0]}
-        missing.extend(f'{slot}.{col}' for col in (spec.get('required_columns') or ()) if str(col) not in cols)
+        if not cols and isinstance(raw_rows, list) and raw_rows and isinstance(raw_rows[0], dict):
+            cols = {str(k).strip() for k in raw_rows[0]}
+        if not spec.get('required') and not cols and not (isinstance(raw_rows, list) and raw_rows): continue
+        missing.extend(f'{slot}.{col}' for col in req_cols if col not in cols)
     return list(dict.fromkeys(missing))
+
+
+def get_registered_operator(name: str) -> Any:
+    from .wf_ops import WF_OPERATOR_REGISTRY; return WF_OPERATOR_REGISTRY.get(name)
 
 
 def indeterminate_missing_input(missing_columns: list[str], *, payload_ref: Any = None) -> dict[str, Any]:
@@ -145,8 +146,7 @@ def _norm_pool_id(raw_id: Any, index: int, used: set[str]) -> str:
     num = int(m.group(1)) if (m := _DIGITS_RE.search(str(raw_id or ''))) else index
     for step in range(100):
         if (cand := f'POOL_{(num + step) % 100:02d}') not in used:
-            used.add(cand)
-            return cand
+            used.add(cand); return cand
     return f'POOL_{index % 100:02d}'
 
 

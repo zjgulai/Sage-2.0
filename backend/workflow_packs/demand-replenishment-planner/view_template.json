@@ -1,0 +1,329 @@
+{
+  "schema_version": "sage.deliverable_view.v1",
+  "workflow_slug": "demand-replenishment-planner",
+  "title_zh": "多仓安全库存与智能补货计划交付视图",
+  "title_en": "Multi-Warehouse Safety Stock & Replenishment Planner View",
+  "action_ceiling": "WR-L0",
+  "external_write_authorized": false,
+  "auto_create_matter_allowed": false,
+  "constitutional_notices": {
+    "matter_outcome_non_equivalence": true,
+    "non_equivalence_banner_zh": "本交付视图为纯只读多仓补货计划测算底稿，已严格排除任何采购下单、外部 ERP 写入或审批流发起环节；所有建议量仅作内部计划评审参考。",
+    "deterministic_arithmetic_only": true,
+    "indeterminate_verdict_token": "INDETERMINATE_MISSING_INPUT"
+  },
+  "indeterminate_fallback": {
+    "when_verdict_pointer": "/verdict",
+    "banner_title_zh": "必填补货参数列缺失，已触发零扣费拒答保护",
+    "missing_fields_pointer": "/missing_fields",
+    "suppress_derived_numeric_blocks": true
+  },
+  "blocks": [
+    {
+      "block_id": "verdict_summary",
+      "block_type": "verdict_banner",
+      "title_zh": "多仓补货计划与约束核验裁决",
+      "verdict_pointer": "/verdict",
+      "headline_pointer": "/headline_zh",
+      "status_tone_pointer": "/status_tone",
+      "severity_pointer": "/severity_grade"
+    },
+    {
+      "block_id": "replenishment_kpis",
+      "block_type": "kpi_strip",
+      "title_zh": "核心安全库存与采购计划指标",
+      "items": [
+        {
+          "kpi_id": "total_safety_stock_units",
+          "label_zh": "安全库存合计（件）",
+          "value_pointer": "/deterministic_outputs/kpis/total_safety_stock_units",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "compute_safety_stock_and_target_level",
+          "format_kind": "integer"
+        },
+        {
+          "kpi_id": "total_target_stock_units",
+          "label_zh": "目标水位合计（件）",
+          "value_pointer": "/deterministic_outputs/kpis/total_target_stock_units",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "compute_safety_stock_and_target_level",
+          "format_kind": "integer"
+        },
+        {
+          "kpi_id": "total_raw_gap_units",
+          "label_zh": "原始缺口合计（件）",
+          "value_pointer": "/deterministic_outputs/kpis/total_raw_gap_units",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "compute_safety_stock_and_target_level",
+          "format_kind": "integer"
+        },
+        {
+          "kpi_id": "unconstrained_rounded_units",
+          "label_zh": "无约束取整量（件）",
+          "value_pointer": "/deterministic_outputs/kpis/unconstrained_rounded_units",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "round_replenishment_qty_moq_casepack",
+          "format_kind": "integer"
+        },
+        {
+          "kpi_id": "constrained_planned_order_units",
+          "label_zh": "约束后计划量（件）",
+          "value_pointer": "/deterministic_outputs/kpis/constrained_planned_order_units",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "enforce_multi_resource_constraints",
+          "format_kind": "integer"
+        },
+        {
+          "kpi_id": "blocked_line_count",
+          "label_zh": "阻断行数",
+          "value_pointer": "/deterministic_outputs/kpis/blocked_line_count",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "enforce_multi_resource_constraints",
+          "format_kind": "integer"
+        },
+        {
+          "kpi_id": "total_planned_procurement_base",
+          "label_zh": "计划采购总额",
+          "value_pointer": "/deterministic_outputs/kpis/total_planned_procurement_base",
+          "currency_pointer": "/deterministic_outputs/kpis/base_currency",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "tiered_1688_procurement_quote",
+          "format_kind": "currency_decimal"
+        },
+        {
+          "kpi_id": "replenishment_closure_delta",
+          "label_zh": "计划闭合尾差",
+          "value_pointer": "/deterministic_outputs/kpis/replenishment_closure_delta",
+          "currency_pointer": "/deterministic_outputs/kpis/base_currency",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "enforce_multi_resource_constraints",
+          "format_kind": "currency_decimal"
+        }
+      ]
+    },
+    {
+      "block_id": "replenishment_diff",
+      "block_type": "diff_panel",
+      "title_zh": "水位缺口与资源核减对照（件）",
+      "pairs_pointer": "/deterministic_outputs/replenishment_diff_pairs",
+      "label_field_pointer": "/pair_label_zh",
+      "left_label_zh": "基准数量（件）",
+      "left_value_pointer": "/left_amount",
+      "right_label_zh": "对照数量（件）",
+      "right_value_pointer": "/right_amount",
+      "delta_value_pointer": "/delta_amount",
+      "provenance_kind": "deterministic_op"
+    },
+    {
+      "block_id": "warehouse_order_chart",
+      "block_type": "chart_spec",
+      "title_zh": "各仓计划采购金额分布",
+      "chart_type": "bar",
+      "series_pointer": "/deterministic_outputs/warehouse_order_series",
+      "x_field_pointer": "/warehouse_code",
+      "y_field_pointer": "/planned_spend_base",
+      "currency_pointer": "/deterministic_outputs/kpis/base_currency",
+      "provenance_kind": "deterministic_op",
+      "allow_gradients": false
+    },
+    {
+      "block_id": "replenishment_plan_table",
+      "block_type": "data_table",
+      "title_zh": "仓品级补货计划与 MOQ/箱规核验表",
+      "rows_pointer": "/deterministic_outputs/replenishment_plan_rows",
+      "empty_text_zh": "本期无补货计划明细",
+      "columns": [
+        {
+          "col_key": "sku_code",
+          "header_zh": "商品编码",
+          "cell_pointer": "/sku_code",
+          "align": "left",
+          "value_kind": "text",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "warehouse_code",
+          "header_zh": "目标仓",
+          "cell_pointer": "/warehouse_code",
+          "align": "center",
+          "value_kind": "badge",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "supplier_code",
+          "header_zh": "供应商",
+          "cell_pointer": "/supplier_code",
+          "align": "center",
+          "value_kind": "text",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "target_stock_units",
+          "header_zh": "目标水位",
+          "cell_pointer": "/target_stock_units",
+          "align": "right",
+          "value_kind": "integer",
+          "provenance_kind": "deterministic_op"
+        },
+        {
+          "col_key": "raw_gap_units",
+          "header_zh": "原始缺口",
+          "cell_pointer": "/raw_gap_units",
+          "align": "right",
+          "value_kind": "integer",
+          "provenance_kind": "deterministic_op"
+        },
+        {
+          "col_key": "recommended_order_units",
+          "header_zh": "建议计划量",
+          "cell_pointer": "/recommended_order_units",
+          "align": "right",
+          "value_kind": "integer",
+          "provenance_kind": "deterministic_op"
+        },
+        {
+          "col_key": "tiered_unit_cost_base",
+          "header_zh": "阶梯单价",
+          "cell_pointer": "/tiered_unit_cost_base",
+          "align": "right",
+          "value_kind": "currency_decimal",
+          "provenance_kind": "deterministic_op"
+        },
+        {
+          "col_key": "planned_spend_base",
+          "header_zh": "计划金额",
+          "cell_pointer": "/planned_spend_base",
+          "align": "right",
+          "value_kind": "currency_decimal",
+          "provenance_kind": "deterministic_op"
+        },
+        {
+          "col_key": "disposition_tag",
+          "header_zh": "约束判定",
+          "cell_pointer": "/disposition_tag",
+          "align": "center",
+          "value_kind": "badge",
+          "provenance_kind": "rule_tag"
+        }
+      ]
+    },
+    {
+      "block_id": "constraint_gate_table",
+      "block_type": "data_table",
+      "title_zh": "产能、库容、预算与现金约束占用汇总",
+      "rows_pointer": "/deterministic_outputs/constraint_gate_rows",
+      "empty_text_zh": "未上传外部资源约束表",
+      "columns": [
+        {
+          "col_key": "constraint_id",
+          "header_zh": "约束编号",
+          "cell_pointer": "/constraint_id",
+          "align": "left",
+          "value_kind": "text",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "scope_label",
+          "header_zh": "约束范围",
+          "cell_pointer": "/scope_label",
+          "align": "left",
+          "value_kind": "text",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "cap_limit",
+          "header_zh": "上限额度",
+          "cell_pointer": "/cap_limit",
+          "align": "right",
+          "value_kind": "text",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "allocated_amount",
+          "header_zh": "已分配占用",
+          "cell_pointer": "/allocated_amount",
+          "align": "right",
+          "value_kind": "text",
+          "provenance_kind": "deterministic_op"
+        },
+        {
+          "col_key": "remaining_headroom",
+          "header_zh": "剩余余量",
+          "cell_pointer": "/remaining_headroom",
+          "align": "right",
+          "value_kind": "text",
+          "provenance_kind": "deterministic_op"
+        },
+        {
+          "col_key": "utilization_pct",
+          "header_zh": "占用率",
+          "cell_pointer": "/utilization_pct",
+          "align": "right",
+          "value_kind": "percent_decimal",
+          "provenance_kind": "deterministic_op"
+        },
+        {
+          "col_key": "gate_status_zh",
+          "header_zh": "闸口状态",
+          "cell_pointer": "/gate_status_zh",
+          "align": "center",
+          "value_kind": "badge",
+          "provenance_kind": "rule_tag"
+        }
+      ]
+    },
+    {
+      "block_id": "advisory_actions",
+      "block_type": "action_board",
+      "title_zh": "只读补货计划评审与备选方案建议",
+      "actions_pointer": "/deterministic_outputs/action_items",
+      "priority_field_pointer": "/priority",
+      "summary_field_pointer": "/summary_zh",
+      "owner_role_field_pointer": "/owner_role_zh",
+      "impact_field_pointer": "/expected_impact_base",
+      "action_mode": "read_only_advisory",
+      "external_write_buttons_allowed": false
+    },
+    {
+      "block_id": "evidence_passport_card",
+      "block_type": "evidence_passport",
+      "title_zh": "核算证据护照与只读边界声明",
+      "dismissible": false,
+      "sample_size_pointer": "/evidence_passport/sample_size_summary",
+      "period_window_pointer": "/evidence_passport/period_window",
+      "methodology_pointer": "/evidence_passport/methodology_zh",
+      "data_completeness_pointer": "/evidence_passport/data_completeness_zh",
+      "abstention_boundaries_pointer": "/evidence_passport/abstention_boundaries_zh",
+      "content_digest_pointer": "/evidence_passport/input_snapshot_sha256",
+      "non_equivalence_statement_zh": "本工作流为纯只读多仓补货计划底稿，已严格剔除任何采购单写入与审批流发起动作，所有建议需由业务团队离线评审后执行。"
+    },
+    {
+      "block_id": "deliverable_downloads",
+      "block_type": "file_downloads",
+      "title_zh": "补货计划底稿下载",
+      "artifacts": [
+        {
+          "artifact_id": "replen_workbook",
+          "label_zh": "多仓安全库存与补货计划表",
+          "deliverable_kind": "workbook",
+          "format": "xlsx",
+          "filename_pointer": "/download_files/workbook_filename"
+        },
+        {
+          "artifact_id": "replen_report",
+          "label_zh": "补货约束核验诊断报告",
+          "deliverable_kind": "report",
+          "format": "md",
+          "filename_pointer": "/download_files/report_filename"
+        },
+        {
+          "artifact_id": "replen_result_json",
+          "label_zh": "结构化计划结果数据",
+          "deliverable_kind": "result_json",
+          "format": "json",
+          "filename_pointer": "/download_files/result_json_filename"
+        }
+      ]
+    }
+  ]
+}

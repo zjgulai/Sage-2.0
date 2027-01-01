@@ -1,7 +1,6 @@
 """Declarative 6-stage workflow pack execution runner (`StoreQuote` -> `StoreRun`)."""
 from __future__ import annotations
 
-from decimal import Decimal
 import hashlib, json, uuid  # noqa: E401
 from pathlib import Path
 from typing import Any
@@ -13,16 +12,13 @@ from .models import StoreDeliverable, StoreFile
 from .store_sdp01_bundle_deliverables import sanitize_seller_deliverable_text
 from .store_v2_serializers import D04_05_SELLER_SANITIZATION_RULES, scan_seller_payload_leaks
 from .store_v2_workflow_packs import get_workflow_pack_spec
+from .wf_ops import WF_OPERATOR_REGISTRY, WF_PACK_RUNNERS
+from .wf_ops.view_builders import build_pack_report_md, build_pack_workbook, build_ui_blocks
 
 SKILL_PACKS_DIR = Path(__file__).resolve().parent / 'skill_packs'
-_WEB_RUN_BASE = 'https://sagegogo.com/store/run/?workflow='
+_ST901_SLUG = 'monthly-settlement-reconciliation'
+_PERIOD_KEYS = ('settlement_period', 'reconciliation_period', 'analysis_period', 'filing_period', 'planning_period', 'planning_week', 'snapshot_period', 'dispatch_period')
 _DELIV_CT = {'workbook': 'application/x-xlsx', 'report': 'text/markdown; charset=utf-8', 'result_json': 'application/json; charset=utf-8', 'ui_blocks': 'application/json; charset=utf-8'}
-_KPI_COLS = (
-    ('交易日口径应入账', 'expected_txn_basis_total'), ('结算日口径应入账', 'expected_settle_basis_total'), ('汇兑时差', 'fx_timing_diff_total'),
-    ('财务账面实入账', 'actual_booked_total'), ('对账净差异', 'net_variance_total'), ('调账闭合尾差', 'reconciliation_closure_delta'),
-    ('分摊前毛利', 'gross_profit_total'), ('分摊公共费用', 'allocated_pool_expense_total'), ('分摊后经营利润', 'operating_profit_total'),
-    ('经营利润率(%)', 'operating_margin_pct'), ('保本ROAS', 'breakeven_roas'), ('瀑布闭合尾差', 'waterfall_closure_delta'),
-)
 
 
 def _resolve_wf_file(account: Any, raw_id: Any, *, user: Any = None, key: Any = None) -> StoreFile:
@@ -107,7 +103,14 @@ def _assert_cleanroom_24(payload: Any) -> None:
             raise ValueError(f'WF_PACK_D04_05_BLOCKED:{rid}')
 
 
-def _build_actions(classified: dict[str, Any], pnl: dict[str, Any]) -> list[dict[str, str]]:
+def _resolve_period(inputs: dict[str, Any]) -> str:
+    for key in _PERIOD_KEYS:
+        if (val := str(inputs.get(key) or '').strip()):
+            return val
+    return '2026-12'
+
+
+def _build_st901_actions(classified: dict[str, Any], pnl: dict[str, Any]) -> list[dict[str, str]]:
     return ([{'priority': 'P0' if b['materiality_grade_zh'].startswith('高') else ('P1' if b['materiality_grade_zh'].startswith('中') else 'P2'),
               'owner_role_zh': '跨境财务对账专员', 'expected_impact_base': b['adjustment_base'],
               'summary_zh': f"核查批次 {b['batch_id']}（{b['marketplace']}）{b['variance_type_zh']}，建议人工复核调账 {b['adjustment_base']}。"}
@@ -117,95 +120,90 @@ def _build_actions(classified: dict[str, Any], pnl: dict[str, Any]) -> list[dict
                for r in pnl['sku_channel_pnl'] if r['health_tag_zh'] == '亏损待治理'])[:12]
 
 
-def _build_report_md(slug: str, name_zh: str, res: dict[str, Any]) -> str:
-    ev, det = res['evidence_passport'], res.get('deterministic_outputs')
-    lines = [f'# {name_zh}', '', f"- 裁决结论：{res['verdict']} · {res['headline_zh']}", f"- 核算周期：{ev['period_window']} · 样本概况：{ev['sample_size_summary']}"]
-    if det is None:
-        lines.extend(['- 计费保护：已触发零扣费拒答保护，本次 0 credit，预占额度全额释放。', f"- 缺失必填字段：{', '.join(res['missing_fields'])}"])
-    else:
-        k = det['kpis']
-        lines.extend(['', '## 核心对账与损益指标', f"- 交易日/账面实入账：{k['expected_txn_basis_total']} / {k['actual_booked_total']} {k['base_currency']}",
-                      f"- 对账净差异额：{k['net_variance_total']} {k['base_currency']}（闭合尾差 {k['reconciliation_closure_delta']}）",
-                      f"- 分摊前毛利 / 经营利润：{k['gross_profit_total']} / {k['operating_profit_total']} {k['base_currency']}",
-                      f"- 经营利润率 / 保本 ROAS：{k['operating_margin_pct']}% / {k['breakeven_roas']}x"])
-    lines.extend(['', '## 证据护照与只读边界', f"- 核算方法：{ev['methodology_zh']}", f"- 边界声明：{ev['abstention_boundaries_zh']}",
-                  f"- 输入快照校验：{ev['input_snapshot_sha256']}", f"- 在线运行入口：{_WEB_RUN_BASE}{slug}", ''])
-    return sanitize_seller_deliverable_text('\n'.join(lines))
+def _build_abstention(out_ver: str, missing: list[str], period: str, r_note: str, snap_sha: str, dl_files: dict[str, str], payload_ref: Any) -> tuple[dict[str, Any], int]:
+    abst = calc.indeterminate_missing_input(missing, payload_ref=payload_ref)
+    result_json = _sanitize_tree({
+        'schema_version': out_ver, 'verdict': abst['verdict'], 'headline_zh': '必填字段缺失或输入不可行，已触发零扣费拒答保护并全额释放预占额度',
+        'status_tone': 'neutral', 'severity_grade': 'ABSTAINED', 'missing_fields': missing, 'deterministic_outputs': None,
+        'settlement_accounting': {'run_stop_state': 'completed_abstained', 'quota_settlement_state': 'released_zero_credit', 'billable': False},
+        'evidence_passport': {'sample_size_summary': f'缺少 {len(missing)} 项必填表结构输入', 'period_window': period, 'methodology_zh': f'输入门禁检测必填列完整性，缺列即触发只读零扣费拒答{r_note}。',
+                              'data_completeness_zh': f'缺失字段：{", ".join(missing[:8])}', 'abstention_boundaries_zh': '禁止在必填字段缺失时补猜数值或强行平账，所有输出仅作只读核验。', 'input_snapshot_sha256': snap_sha},
+        'download_files': dl_files,
+    })
+    return result_json, 0
 
 
-def _build_workbook(res: dict[str, Any]) -> bytes:
-    det = res.get('deterministic_outputs')
-    if det is None:
-        return tabular.build_xlsx_workbook([('缺字段零扣费说明', ['项目', '说明'], [['裁决', res['verdict']], ['说明', res['headline_zh']], ['缺失字段', ', '.join(res['missing_fields'])]])])
-    k = det['kpis']
-    sheets: list[tuple[str, list[str], list[list[Any]]]] = [
-        ('对账汇总', ['指标', '数值'], [['基础币种', k['base_currency']], *([lbl, Decimal(k[key])] for lbl, key in _KPI_COLS)]),
-        ('批次差异调账', ['批次号', '站点', '币种', '应入账', '实入账', '差异额', '调账额', '差异归因', '评级'], [
-            [r['batch_id'], r['marketplace'], r['currency'], Decimal(r['expected_base']), Decimal(r['booked_base']),
-             Decimal(r['variance_base']), Decimal(r['adjustment_base']), r['variance_type_zh'], r['materiality_grade_zh']] for r in det['batch_variances']]),
-        ('SKU站点损益', ['商品编码', '站点', '净结算收入', '分摊前毛利', '分摊公共费用', '经营利润', '经营利润率(%)', '盈利状态'], [
-            [r['sku_code'], r['marketplace'], Decimal(r['net_revenue_base']), Decimal(r['gross_profit_base']),
-             Decimal(r['allocated_expense_base']), Decimal(r['operating_profit_base']), Decimal(r['operating_margin_pct']), r['health_tag_zh']] for r in det['sku_channel_pnl']]),
-    ]
-    if det['cost_pool_allocations']:
-        sheets.append(('费用池分摊', ['费用池', '名称', '动因', '池总额', '分摊合计', '尾差吸收单元', '尾差调整', '残差'], [
-            [p['pool_id'], p['pool_name_zh'], p['driver_name'], Decimal(p['pool_total_base']), Decimal(p['sum_cells_base']),
-             p['penny_plug_cell_id'], Decimal(p['penny_plug_delta_base']), Decimal(p['post_plug_residual_base'])] for p in det['cost_pool_allocations']]))
-    return tabular.build_xlsx_workbook(sheets)
+def _run_st901_canary(clean: dict[str, Any], out_ver: str, period: str, r_note: str, snap_sha: str, dl_files: dict[str, str]) -> tuple[dict[str, Any], int]:
+    o_rows, s_rows, p_rows = clean['orders_table']['rows'], clean['settlement_table']['rows'], (clean.get('cost_pool_table') or {}).get('rows') or []
+    b_cur, fx_b = str(clean.get('base_currency') or 'USD'), str(clean.get('fx_basis') or 'trade_date_weighted')
+    reconciled = calc.reconcile_dual_basis_revenue(o_rows, s_rows, base_currency=b_cur, fx_basis=fx_b)
+    classified = calc.classify_revenue_variances(reconciled, materiality_threshold=calc._dec(clean.get('variance_materiality_threshold'), '0.0050'))
+    pnl = calc.build_pnl_margin_waterfall(o_rows, s_rows, cost_pool_rows=p_rows, sku_channel_drivers=clean.get('sku_channel_drivers'), base_currency=b_cur, fx_basis=fx_b)
+    verdict = classified['verdict']
+    headline = ('月度多平台结算双口径对账与损益瀑布已闭合通过，尾差为零' if verdict == 'RECONCILED_PASS'
+                else f"检出 {len(reconciled['batches'])} 个结算批次存在待复核差异（净差异 {reconciled['totals']['net_variance_total']} {b_cur}），已生成零尾差调账清单")
+    result_json = _sanitize_tree({
+        'schema_version': out_ver, 'verdict': verdict, 'headline_zh': headline,
+        'status_tone': 'positive' if verdict == 'RECONCILED_PASS' else 'warning', 'severity_grade': classified['severity_grade'], 'missing_fields': [],
+        'settlement_accounting': {'run_stop_state': 'completed', 'quota_settlement_state': 'captured', 'billable': True},
+        'deterministic_outputs': {'kpis': {'base_currency': b_cur, **reconciled['totals'], **pnl['totals']}, 'dual_basis_pairs': reconciled['dual_basis_pairs'],
+                                  'waterfall_steps': pnl['waterfall_steps'], 'batch_variances': classified['batch_variances'],
+                                  'sku_channel_pnl': pnl['sku_channel_pnl'], 'cost_pool_allocations': pnl['cost_pool_allocations'],
+                                  'action_items': _build_st901_actions(classified, pnl)},
+        'evidence_passport': {'sample_size_summary': f'订单 {len(o_rows)} 条 · 结算批次 {len(s_rows)} 条 · 费用池 {len(p_rows)} 项', 'period_window': period,
+                              'methodology_zh': f'全链路采用纯十进制确定性算子执行双口径收入对账与最大单元尾差吸收分摊{r_note}。',
+                              'data_completeness_zh': '订单表与结算表全部必填字段齐套，已完成零尾差闭合校验。',
+                              'abstention_boundaries_zh': '仅提供只读经营对账与分摊诊断，不自动过账至外部财务或店铺系统。', 'input_snapshot_sha256': snap_sha},
+        'download_files': dl_files,
+    })
+    return result_json, len(o_rows) + len(s_rows)
 
 
 def execute_workflow_pack_payload(spec: dict[str, Any], hydrated_inputs: dict[str, Any]) -> dict[str, Any]:
     slug, meta, wf_ir = spec['slug'], spec['meta'], spec['workflow_ir']
+    for op_name in (wf_ir['stages']['deterministic_compute'].get('internal_python_ops') or ()):
+        if op_name not in WF_OPERATOR_REGISTRY:
+            raise ValueError(f'WF_PACK_UNKNOWN_OPERATOR:{slug}:{op_name}')
     upload_specs = wf_ir['stages']['input_gate'].get('tabular_uploads') or []
     tables = {u['slot']: hydrated_inputs[u['slot']] for u in upload_specs if isinstance(hydrated_inputs.get(u['slot']), dict)}
-    missing = list(dict.fromkeys([*calc.check_required_columns(tables, upload_specs),
-                                  *(f"{u['slot']}.rows" for u in upload_specs if u.get('required') and u['slot'] in tables and not (tables[u['slot']].get('rows') or []))]))
-    snap_sha, period = calc.compute_input_hash(hydrated_inputs), str(hydrated_inputs.get('settlement_period') or '2026-12')
+    col_missing = calc.check_required_columns(tables, upload_specs)
+    row_missing = [f"{u['slot']}.rows" for u in upload_specs if u.get('required') and u['slot'] in tables
+                   and not any(m.startswith(f"{u['slot']}.") for m in col_missing) and not (tables[u['slot']].get('rows') or [])]
+    missing = sorted(dict.fromkeys([*col_missing, *row_missing]))
+    snap_sha, period = calc.compute_input_hash(hydrated_inputs), _resolve_period(hydrated_inputs)
     out_ver = spec['output_schema']['properties']['schema_version']['const']
     filenames = {'workbook': f'{slug}-{period}.xlsx', 'report': f'{slug}-{period}.md', 'result_json': f'{slug}-{period}.json', 'ui_blocks': f'{slug}-{period}-view.json'}
     dl_files = {f'{k}_filename': filenames[k] for k in ('workbook', 'report', 'result_json')}
     rubrics = _load_rubric_titles(wf_ir['stages']['expert_reasoning'].get('attached_skill_rubrics') or [])
     r_note = f"；复核参考：{', '.join(rubrics)}" if rubrics else ''
     if missing:
-        abst = calc.indeterminate_missing_input(missing, payload_ref=hydrated_inputs)
-        result_json = _sanitize_tree({
-            'schema_version': out_ver, 'verdict': abst['verdict'], 'headline_zh': '必填对账字段缺失，已触发零扣费拒答保护并全额释放预占额度',
-            'status_tone': 'neutral', 'severity_grade': 'ABSTAINED', 'missing_fields': missing,
-            'settlement_accounting': {'run_stop_state': 'completed_abstained', 'quota_settlement_state': 'released_zero_credit', 'billable': False}, 'deterministic_outputs': None,
-            'evidence_passport': {'sample_size_summary': f'缺少 {len(missing)} 项必填表结构输入', 'period_window': period, 'methodology_zh': f'输入门禁检测必填列完整性，缺列即触发只读零扣费拒答{r_note}。',
-                                  'data_completeness_zh': f'缺失字段：{", ".join(missing[:8])}', 'abstention_boundaries_zh': '禁止在必填对账字段缺失时补猜数值或强行平账，所有输出仅作只读核验。', 'input_snapshot_sha256': snap_sha},
-            'download_files': dl_files,
-        })
-        sample_count, billable_count, res_state, stop_7x7, settle_7x7 = 0, 0, 'abstained', 'aborted_quality_gate', 'released_zero_credit'
+        result_json, sample_count = _build_abstention(out_ver, missing, period, r_note, snap_sha, dl_files, hydrated_inputs)
+    elif slug == _ST901_SLUG:
+        result_json, sample_count = _run_st901_canary(_sanitize_tree(hydrated_inputs), out_ver, period, r_note, snap_sha, dl_files)
     else:
-        clean = _sanitize_tree(hydrated_inputs)
-        o_rows, s_rows, p_rows = clean['orders_table']['rows'], clean['settlement_table']['rows'], (clean.get('cost_pool_table') or {}).get('rows') or []
-        b_cur, fx_b = str(clean.get('base_currency') or 'USD'), str(clean.get('fx_basis') or 'trade_date_weighted')
-        reconciled = calc.reconcile_dual_basis_revenue(o_rows, s_rows, base_currency=b_cur, fx_basis=fx_b)
-        classified = calc.classify_revenue_variances(reconciled, materiality_threshold=calc._dec(clean.get('variance_materiality_threshold'), '0.0050'))
-        pnl = calc.build_pnl_margin_waterfall(o_rows, s_rows, cost_pool_rows=p_rows, sku_channel_drivers=clean.get('sku_channel_drivers'), base_currency=b_cur, fx_basis=fx_b)
-        verdict = classified['verdict']
-        headline = ('月度多平台结算双口径对账与损益瀑布已闭合通过，尾差为零' if verdict == 'RECONCILED_PASS'
-                    else f"检出 {len(reconciled['batches'])} 个结算批次存在待复核差异（净差异 {reconciled['totals']['net_variance_total']} {b_cur}），已生成零尾差调账清单")
-        result_json = _sanitize_tree({
-            'schema_version': out_ver, 'verdict': verdict, 'headline_zh': headline, 'status_tone': 'positive' if verdict == 'RECONCILED_PASS' else 'warning',
-            'severity_grade': classified['severity_grade'], 'missing_fields': [],
-            'settlement_accounting': {'run_stop_state': 'completed', 'quota_settlement_state': 'captured', 'billable': True},
-            'deterministic_outputs': {'kpis': {'base_currency': b_cur, **reconciled['totals'], **pnl['totals']}, 'dual_basis_pairs': reconciled['dual_basis_pairs'],
-                                      'waterfall_steps': pnl['waterfall_steps'], 'batch_variances': classified['batch_variances'], 'sku_channel_pnl': pnl['sku_channel_pnl'],
-                                      'cost_pool_allocations': pnl['cost_pool_allocations'], 'action_items': _build_actions(classified, pnl)},
-            'evidence_passport': {'sample_size_summary': f'订单 {len(o_rows)} 条 · 结算批次 {len(s_rows)} 条 · 费用池 {len(p_rows)} 项', 'period_window': period,
-                                  'methodology_zh': f'全链路采用纯十进制确定性算子执行双口径收入对账与最大单元尾差吸收分摊{r_note}。', 'data_completeness_zh': '订单表与结算表全部必填字段齐套，已完成零尾差闭合校验。',
-                                  'abstention_boundaries_zh': '仅提供只读经营对账与分摊诊断，不自动过账至外部财务或店铺系统。', 'input_snapshot_sha256': snap_sha},
-            'download_files': dl_files,
-        })
-        sample_count, billable_count, res_state, stop_7x7, settle_7x7 = len(o_rows) + len(s_rows), 1, 'succeeded', 'completed_ok', 'settled_full'
+        if (runner := WF_PACK_RUNNERS.get(slug)) is None:
+            raise ValueError(f'WF_PACK_RUNNER_MISSING:{slug}')
+        out = runner(_sanitize_tree(hydrated_inputs))
+        if out.get('verdict') == 'INDETERMINATE_MISSING_INPUT':
+            result_json, sample_count = _build_abstention(out_ver, sorted(dict.fromkeys(out.get('missing_columns') or ['input'])), period, r_note, snap_sha, dl_files, hydrated_inputs)
+        else:
+            meth = str(out['methodology_zh']).rstrip('。')
+            result_json = _sanitize_tree({
+                'schema_version': out_ver, 'verdict': out['verdict'], 'headline_zh': out['headline_zh'], 'status_tone': out['status_tone'],
+                'severity_grade': out['severity_grade'], 'missing_fields': [], 'deterministic_outputs': out['deterministic_outputs'],
+                'settlement_accounting': {'run_stop_state': 'completed', 'quota_settlement_state': 'captured', 'billable': True},
+                'evidence_passport': {'sample_size_summary': out['sample_size_summary'], 'period_window': period, 'methodology_zh': f'{meth}{r_note}。',
+                                      'data_completeness_zh': out['data_completeness_zh'], 'abstention_boundaries_zh': out['abstention_boundaries_zh'], 'input_snapshot_sha256': snap_sha},
+                'download_files': dl_files,
+            })
+            sample_count = int(out.get('sample_count') or 0)
     _assert_cleanroom_24(result_json)
     Draft202012Validator(spec['output_schema']).validate(result_json)
-    ui_blocks = {**spec['view_template'], 'data': result_json}
-    return {'result_json': result_json, 'ui_blocks': ui_blocks, 'report_md': _build_report_md(slug, meta['name_zh'], result_json),
-            'workbook_bytes': _build_workbook(result_json), 'filenames': filenames, 'valid_sample_count': sample_count,
-            'billable_count': billable_count, 'result_state': res_state, 'run_stop_state': stop_7x7, 'quota_settlement_state': settle_7x7}
+    abstained = result_json['verdict'] == 'INDETERMINATE_MISSING_INPUT'
+    return {'result_json': result_json, 'ui_blocks': build_ui_blocks(spec, result_json), 'report_md': build_pack_report_md(slug, meta['name_zh'], spec, result_json),
+            'workbook_bytes': build_pack_workbook(spec, result_json), 'filenames': filenames, 'valid_sample_count': 0 if abstained else sample_count,
+            'billable_count': 0 if abstained else 1, 'result_state': 'abstained' if abstained else 'succeeded',
+            'run_stop_state': 'aborted_quality_gate' if abstained else 'completed_ok', 'quota_settlement_state': 'released_zero_credit' if abstained else 'settled_full'}
 
 
 def _hydrate_run_inputs(run: Any, spec: dict[str, Any]) -> dict[str, Any]:

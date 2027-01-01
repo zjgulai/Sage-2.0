@@ -242,14 +242,18 @@ def assert_seller_payload_clean(payload: Any) -> Any:
 def seller_json_response(payload: dict[str, Any], *, status: int = 200) -> JsonResponse:
     """Serialize a public/seller JSON response after enforcing D04-05 physical redaction."""
     verified_payload = assert_seller_payload_clean(payload)
-    response = JsonResponse(verified_payload, status=status)
+    response = JsonResponse(
+        verified_payload,
+        status=status,
+        json_dumps_params={'ensure_ascii': False, 'separators': (',', ':')},
+    )
     response['Cache-Control'] = 'no-store'
     return response
 
 
 def staff_trace_json_response(payload: dict[str, Any], *, status: int = 200) -> JsonResponse:
     """Serialize an authenticated is_staff trace response with private cache isolation."""
-    response = JsonResponse(payload, status=status)
+    response = JsonResponse(payload, status=status, json_dumps_params={'ensure_ascii': False})
     response['Cache-Control'] = 'private, no-store'
     response['Vary'] = 'Cookie'
     return response

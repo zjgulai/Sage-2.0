@@ -1,0 +1,505 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://sage.store/schemas/workflows/demand-replenishment-planner.output.v1.schema.json",
+  "title": "Multi-Warehouse Safety Stock & Replenishment Planner Output",
+  "description": "Pure read-only replenishment planning output contract with strict MOQ, case-pack, and constraint reconciliation.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "verdict",
+    "headline_zh",
+    "status_tone",
+    "severity_grade",
+    "missing_fields",
+    "settlement_accounting",
+    "deterministic_outputs",
+    "evidence_passport",
+    "download_files"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "demand_replenishment_planner.output.v1"
+    },
+    "verdict": {
+      "type": "string",
+      "enum": [
+        "REPLENISHMENT_PLAN_READY",
+        "CONSTRAINED_ADJUSTMENT_REQUIRED",
+        "INDETERMINATE_MISSING_INPUT"
+      ]
+    },
+    "headline_zh": {
+      "type": "string",
+      "minLength": 4,
+      "maxLength": 240
+    },
+    "status_tone": {
+      "type": "string",
+      "enum": [
+        "positive",
+        "warning",
+        "neutral"
+      ]
+    },
+    "severity_grade": {
+      "type": "string",
+      "enum": [
+        "NONE",
+        "MINOR",
+        "MODERATE",
+        "MAJOR",
+        "ABSTAINED"
+      ]
+    },
+    "missing_fields": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 120
+      },
+      "uniqueItems": true
+    },
+    "settlement_accounting": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "run_stop_state",
+        "quota_settlement_state",
+        "billable"
+      ],
+      "properties": {
+        "run_stop_state": {
+          "type": "string",
+          "enum": [
+            "completed",
+            "completed_abstained",
+            "unknown_timeout",
+            "failed"
+          ]
+        },
+        "quota_settlement_state": {
+          "type": "string",
+          "enum": [
+            "captured",
+            "released_zero_credit",
+            "released_low_sample_zero_credit",
+            "held_pending_reconcile"
+          ]
+        },
+        "billable": {
+          "type": "boolean"
+        }
+      }
+    },
+    "deterministic_outputs": {
+      "anyOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kpis",
+            "replenishment_diff_pairs",
+            "warehouse_order_series",
+            "replenishment_plan_rows",
+            "constraint_gate_rows",
+            "action_items"
+          ],
+          "properties": {
+            "kpis": {
+              "$ref": "#/$defs/ReplenishmentKpis"
+            },
+            "replenishment_diff_pairs": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "$ref": "#/$defs/DiffPair"
+              }
+            },
+            "warehouse_order_series": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "$ref": "#/$defs/WarehouseSeriesPoint"
+              }
+            },
+            "replenishment_plan_rows": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "$ref": "#/$defs/ReplenishmentPlanRow"
+              }
+            },
+            "constraint_gate_rows": {
+              "type": "array",
+              "minItems": 0,
+              "items": {
+                "$ref": "#/$defs/ConstraintGateRow"
+              }
+            },
+            "action_items": {
+              "type": "array",
+              "minItems": 0,
+              "items": {
+                "$ref": "#/$defs/ActionItem"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "evidence_passport": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "sample_size_summary",
+        "period_window",
+        "methodology_zh",
+        "data_completeness_zh",
+        "abstention_boundaries_zh",
+        "input_snapshot_sha256"
+      ],
+      "properties": {
+        "sample_size_summary": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 240
+        },
+        "period_window": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 80
+        },
+        "methodology_zh": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 500
+        },
+        "data_completeness_zh": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 300
+        },
+        "abstention_boundaries_zh": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 400
+        },
+        "input_snapshot_sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        }
+      }
+    },
+    "download_files": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "workbook_filename",
+        "report_filename",
+        "result_json_filename"
+      ],
+      "properties": {
+        "workbook_filename": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 160
+        },
+        "report_filename": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 160
+        },
+        "result_json_filename": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 160
+        }
+      }
+    }
+  },
+  "$defs": {
+    "DecimalString": {
+      "type": "string",
+      "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d{2,6})?$"
+    },
+    "DiffPair": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "pair_label_zh",
+        "left_amount",
+        "right_amount",
+        "delta_amount"
+      ],
+      "properties": {
+        "pair_label_zh": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "left_amount": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "right_amount": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "delta_amount": {
+          "$ref": "#/$defs/DecimalString"
+        }
+      }
+    },
+    "ActionItem": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "priority",
+        "summary_zh",
+        "owner_role_zh",
+        "expected_impact_base"
+      ],
+      "properties": {
+        "priority": {
+          "type": "string",
+          "enum": [
+            "P0",
+            "P1",
+            "P2"
+          ]
+        },
+        "summary_zh": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 240
+        },
+        "owner_role_zh": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 60
+        },
+        "expected_impact_base": {
+          "$ref": "#/$defs/DecimalString"
+        }
+      }
+    },
+    "ReplenishmentKpis": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "base_currency",
+        "total_safety_stock_units",
+        "total_target_stock_units",
+        "total_raw_gap_units",
+        "unconstrained_rounded_units",
+        "constrained_planned_order_units",
+        "blocked_line_count",
+        "total_planned_procurement_base",
+        "replenishment_closure_delta"
+      ],
+      "properties": {
+        "base_currency": {
+          "type": "string",
+          "enum": [
+            "USD",
+            "EUR",
+            "GBP",
+            "JPY"
+          ]
+        },
+        "total_safety_stock_units": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "total_target_stock_units": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "total_raw_gap_units": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "unconstrained_rounded_units": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "constrained_planned_order_units": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "blocked_line_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "total_planned_procurement_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "replenishment_closure_delta": {
+          "$ref": "#/$defs/DecimalString"
+        }
+      }
+    },
+    "WarehouseSeriesPoint": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "warehouse_code",
+        "planned_spend_base"
+      ],
+      "properties": {
+        "warehouse_code": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 32
+        },
+        "planned_spend_base": {
+          "$ref": "#/$defs/DecimalString"
+        }
+      }
+    },
+    "ReplenishmentPlanRow": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "sku_code",
+        "warehouse_code",
+        "supplier_code",
+        "safety_stock_units",
+        "target_stock_units",
+        "net_available_units",
+        "raw_gap_units",
+        "moq_units",
+        "case_pack_units",
+        "unconstrained_rounded_units",
+        "recommended_order_units",
+        "tiered_unit_cost_base",
+        "planned_spend_base",
+        "disposition_tag",
+        "constraint_reason_zh"
+      ],
+      "properties": {
+        "sku_code": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 64
+        },
+        "warehouse_code": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 32
+        },
+        "supplier_code": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 32
+        },
+        "safety_stock_units": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "target_stock_units": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "net_available_units": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "raw_gap_units": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "moq_units": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "case_pack_units": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "unconstrained_rounded_units": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "recommended_order_units": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "tiered_unit_cost_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "planned_spend_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "disposition_tag": {
+          "type": "string",
+          "enum": [
+            "PASS",
+            "ADJUST",
+            "BLOCK"
+          ]
+        },
+        "constraint_reason_zh": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 160
+        }
+      }
+    },
+    "ConstraintGateRow": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "constraint_id",
+        "resource_type",
+        "scope_label",
+        "cap_limit",
+        "allocated_amount",
+        "remaining_headroom",
+        "utilization_pct",
+        "gate_status_zh"
+      ],
+      "properties": {
+        "constraint_id": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 40
+        },
+        "resource_type": {
+          "type": "string",
+          "enum": [
+            "supplier_capacity_units",
+            "warehouse_cbm",
+            "category_budget_base",
+            "cash_limit_base"
+          ]
+        },
+        "scope_label": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "cap_limit": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "allocated_amount": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "remaining_headroom": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "utilization_pct": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "gate_status_zh": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 40
+        }
+      }
+    }
+  }
+}

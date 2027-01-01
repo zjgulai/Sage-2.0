@@ -1,0 +1,134 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://sage.store/schemas/workflows/sku-unit-economics-clv.input.v1.schema.json",
+  "title": "SKU Unit Economics & Cohort DCF-CLV Input",
+  "description": "Input contract for GL fixed/variable cost separation, 12-month discounted CLV payback evaluation, and constrained acquisition budget reallocation.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "base_currency",
+    "analysis_period",
+    "annual_wacc_rate",
+    "cost_ledger_table",
+    "cohort_metrics_table"
+  ],
+  "properties": {
+    "base_currency": {
+      "type": "string",
+      "enum": [
+        "USD",
+        "EUR",
+        "GBP",
+        "JPY"
+      ]
+    },
+    "analysis_period": {
+      "type": "string",
+      "pattern": "^20\\d{2}-(0[1-9]|1[0-2])$"
+    },
+    "annual_wacc_rate": {
+      "$ref": "#/$defs/DecimalString"
+    },
+    "brand_alias": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 80
+    },
+    "cost_ledger_table": {
+      "$ref": "#/$defs/TabularUploadSlot",
+      "description": "General-ledger cost lines with fixed vs variable shares.",
+      "x-required-columns": [
+        "account_code",
+        "sku_code",
+        "channel",
+        "cost_behavior",
+        "gl_amount_base",
+        "variable_share_ratio"
+      ],
+      "x-missing-column-policy": "INDETERMINATE_MISSING_INPUT"
+    },
+    "cohort_metrics_table": {
+      "$ref": "#/$defs/TabularUploadSlot",
+      "description": "Cohort acquisition, CM1, 12M DCF-CLV, and payback metrics.",
+      "x-required-columns": [
+        "cohort_id",
+        "sku_code",
+        "channel",
+        "acquired_users",
+        "cac_per_user_base",
+        "cm1_per_user_base",
+        "dcf_clv_12m_per_user_base",
+        "payback_months"
+      ],
+      "x-missing-column-policy": "INDETERMINATE_MISSING_INPUT"
+    },
+    "budget_bounds_table": {
+      "$ref": "#/$defs/TabularUploadSlot",
+      "description": "Optional constrained channel acquisition budget bounds.",
+      "x-required-columns": [
+        "channel",
+        "baseline_budget_base",
+        "min_budget_base",
+        "max_budget_base",
+        "optimized_budget_base"
+      ],
+      "x-missing-column-policy": "INDETERMINATE_MISSING_INPUT"
+    }
+  },
+  "$defs": {
+    "DecimalString": {
+      "type": "string",
+      "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d{1,6})?$"
+    },
+    "TabularUploadSlot": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "columns",
+        "rows"
+      ],
+      "properties": {
+        "file_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "format": {
+          "type": "string",
+          "enum": [
+            "csv",
+            "xlsx"
+          ]
+        },
+        "filename": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 180
+        },
+        "columns": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "uniqueItems": true
+        },
+        "rows": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": {
+              "type": [
+                "string",
+                "number",
+                "boolean",
+                "null"
+              ]
+            }
+          }
+        }
+      }
+    }
+  }
+}

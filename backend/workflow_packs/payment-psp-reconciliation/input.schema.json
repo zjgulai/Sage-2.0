@@ -1,0 +1,134 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://sage.store/schemas/workflows/payment-psp-reconciliation.input.v1.schema.json",
+  "title": "Multi-Channel PSP Payment Reconciliation Input",
+  "description": "Structured input payload for three-way cross-border PSP statement, internal order ledger, and bank receipt reconciliation.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "base_currency",
+    "reconciliation_period",
+    "materiality_threshold_base",
+    "psp_statement_table",
+    "internal_order_table",
+    "bank_receipt_table"
+  ],
+  "properties": {
+    "base_currency": {
+      "type": "string",
+      "enum": [
+        "USD",
+        "EUR",
+        "GBP",
+        "JPY"
+      ]
+    },
+    "reconciliation_period": {
+      "type": "string",
+      "pattern": "^20\\d{2}-(0[1-9]|1[0-2])$"
+    },
+    "materiality_threshold_base": {
+      "$ref": "#/$defs/DecimalString"
+    },
+    "brand_alias": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 80
+    },
+    "psp_statement_table": {
+      "$ref": "#/$defs/TabularUploadSlot",
+      "description": "PSP settlement statement lines in reporting base currency.",
+      "x-required-columns": [
+        "batch_id",
+        "txn_id",
+        "order_id",
+        "psp_channel",
+        "currency",
+        "gross_amount_base",
+        "psp_fee_base",
+        "net_settlement_base"
+      ],
+      "x-missing-column-policy": "INDETERMINATE_MISSING_INPUT"
+    },
+    "internal_order_table": {
+      "$ref": "#/$defs/TabularUploadSlot",
+      "description": "Internal order and refund expected-net ledger.",
+      "x-required-columns": [
+        "order_id",
+        "psp_channel",
+        "order_gross_base",
+        "refund_amount_base",
+        "expected_net_base"
+      ],
+      "x-missing-column-policy": "INDETERMINATE_MISSING_INPUT"
+    },
+    "bank_receipt_table": {
+      "$ref": "#/$defs/TabularUploadSlot",
+      "description": "Bank payout receipt records matched by batch.",
+      "x-required-columns": [
+        "receipt_id",
+        "batch_id",
+        "psp_channel",
+        "bank_received_base",
+        "value_date"
+      ],
+      "x-missing-column-policy": "INDETERMINATE_MISSING_INPUT"
+    }
+  },
+  "$defs": {
+    "DecimalString": {
+      "type": "string",
+      "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d{1,6})?$"
+    },
+    "TabularUploadSlot": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "columns",
+        "rows"
+      ],
+      "properties": {
+        "file_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "format": {
+          "type": "string",
+          "enum": [
+            "csv",
+            "xlsx"
+          ]
+        },
+        "filename": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 180
+        },
+        "columns": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "uniqueItems": true
+        },
+        "rows": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": {
+              "type": [
+                "string",
+                "number",
+                "boolean",
+                "null"
+              ]
+            }
+          }
+        }
+      }
+    }
+  }
+}

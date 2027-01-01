@@ -1,0 +1,476 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://sage.store/schemas/workflows/payment-psp-reconciliation.output.v1.schema.json",
+  "title": "Multi-Channel PSP Payment Reconciliation Output",
+  "description": "Deterministic three-way payment reconciliation, discrepancy breakdown, and balanced adjustment journal drafts.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "verdict",
+    "headline_zh",
+    "status_tone",
+    "severity_grade",
+    "missing_fields",
+    "settlement_accounting",
+    "deterministic_outputs",
+    "evidence_passport",
+    "download_files"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "payment_psp_reconciliation.output.v1"
+    },
+    "verdict": {
+      "type": "string",
+      "enum": [
+        "RECONCILED_PASS",
+        "VARIANCE_ACTION_REQUIRED",
+        "INDETERMINATE_MISSING_INPUT"
+      ]
+    },
+    "headline_zh": {
+      "type": "string",
+      "minLength": 4,
+      "maxLength": 240
+    },
+    "status_tone": {
+      "type": "string",
+      "enum": [
+        "positive",
+        "warning",
+        "neutral"
+      ]
+    },
+    "severity_grade": {
+      "type": "string",
+      "enum": [
+        "NONE",
+        "MINOR",
+        "MODERATE",
+        "MAJOR",
+        "ABSTAINED"
+      ]
+    },
+    "missing_fields": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 120
+      },
+      "uniqueItems": true
+    },
+    "settlement_accounting": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "run_stop_state",
+        "quota_settlement_state",
+        "billable"
+      ],
+      "properties": {
+        "run_stop_state": {
+          "type": "string",
+          "enum": [
+            "completed",
+            "completed_abstained",
+            "unknown_timeout",
+            "failed"
+          ]
+        },
+        "quota_settlement_state": {
+          "type": "string",
+          "enum": [
+            "captured",
+            "released_zero_credit",
+            "released_low_sample_zero_credit",
+            "held_pending_reconcile"
+          ]
+        },
+        "billable": {
+          "type": "boolean"
+        }
+      }
+    },
+    "deterministic_outputs": {
+      "anyOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kpis",
+            "three_way_diff_pairs",
+            "discrepancy_series",
+            "discrepancy_rows",
+            "journal_draft_rows",
+            "action_items"
+          ],
+          "properties": {
+            "kpis": {
+              "$ref": "#/$defs/PspReconKpis"
+            },
+            "three_way_diff_pairs": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "$ref": "#/$defs/DiffPair"
+              }
+            },
+            "discrepancy_series": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "$ref": "#/$defs/DiscrepancyPoint"
+              }
+            },
+            "discrepancy_rows": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "$ref": "#/$defs/DiscrepancyRow"
+              }
+            },
+            "journal_draft_rows": {
+              "type": "array",
+              "minItems": 0,
+              "items": {
+                "$ref": "#/$defs/JournalDraftRow"
+              }
+            },
+            "action_items": {
+              "type": "array",
+              "minItems": 0,
+              "items": {
+                "$ref": "#/$defs/ActionItem"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "evidence_passport": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "sample_size_summary",
+        "period_window",
+        "methodology_zh",
+        "data_completeness_zh",
+        "abstention_boundaries_zh",
+        "input_snapshot_sha256"
+      ],
+      "properties": {
+        "sample_size_summary": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 240
+        },
+        "period_window": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 80
+        },
+        "methodology_zh": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 500
+        },
+        "data_completeness_zh": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 300
+        },
+        "abstention_boundaries_zh": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 400
+        },
+        "input_snapshot_sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        }
+      }
+    },
+    "download_files": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "workbook_filename",
+        "report_filename",
+        "result_json_filename"
+      ],
+      "properties": {
+        "workbook_filename": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 160
+        },
+        "report_filename": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 160
+        },
+        "result_json_filename": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 160
+        }
+      }
+    }
+  },
+  "$defs": {
+    "DecimalString": {
+      "type": "string",
+      "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d{2,6})?$"
+    },
+    "PspReconKpis": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "base_currency",
+        "psp_gross_total_base",
+        "psp_fee_total_base",
+        "psp_net_settlement_total_base",
+        "internal_expected_net_total_base",
+        "bank_received_total_base",
+        "three_way_variance_total_base",
+        "net_adjustment_total_base",
+        "escalated_unadjustable_base",
+        "total_debit_base",
+        "total_credit_base",
+        "journal_balance_delta",
+        "reconciliation_closure_delta",
+        "effective_fee_rate_pct"
+      ],
+      "properties": {
+        "base_currency": {
+          "type": "string",
+          "enum": [
+            "USD",
+            "EUR",
+            "GBP",
+            "JPY"
+          ]
+        },
+        "psp_gross_total_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "psp_fee_total_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "psp_net_settlement_total_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "internal_expected_net_total_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "bank_received_total_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "three_way_variance_total_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "net_adjustment_total_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "escalated_unadjustable_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "total_debit_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "total_credit_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "journal_balance_delta": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "reconciliation_closure_delta": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "effective_fee_rate_pct": {
+          "$ref": "#/$defs/DecimalString"
+        }
+      }
+    },
+    "DiffPair": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "pair_label_zh",
+        "left_amount",
+        "right_amount",
+        "delta_amount"
+      ],
+      "properties": {
+        "pair_label_zh": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "left_amount": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "right_amount": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "delta_amount": {
+          "$ref": "#/$defs/DecimalString"
+        }
+      }
+    },
+    "DiscrepancyPoint": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "channel_label_zh",
+        "variance_base"
+      ],
+      "properties": {
+        "channel_label_zh": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "variance_base": {
+          "$ref": "#/$defs/DecimalString"
+        }
+      }
+    },
+    "DiscrepancyRow": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "batch_id",
+        "psp_channel",
+        "internal_expected_base",
+        "psp_net_base",
+        "bank_received_base",
+        "variance_base",
+        "adjustment_base",
+        "discrepancy_type_zh",
+        "resolution_path_zh"
+      ],
+      "properties": {
+        "batch_id": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 64
+        },
+        "psp_channel": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 64
+        },
+        "internal_expected_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "psp_net_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "bank_received_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "variance_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "adjustment_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "discrepancy_type_zh": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "resolution_path_zh": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 40
+        }
+      }
+    },
+    "JournalDraftRow": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "entry_id",
+        "account_code",
+        "account_name_zh",
+        "psp_channel",
+        "debit_base",
+        "credit_base",
+        "memo_zh"
+      ],
+      "properties": {
+        "entry_id": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 40
+        },
+        "account_code": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 24
+        },
+        "account_name_zh": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "psp_channel": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 64
+        },
+        "debit_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "credit_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "memo_zh": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 160
+        }
+      }
+    },
+    "ActionItem": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "priority",
+        "summary_zh",
+        "owner_role_zh",
+        "expected_impact_base"
+      ],
+      "properties": {
+        "priority": {
+          "type": "string",
+          "enum": [
+            "P0",
+            "P1",
+            "P2"
+          ]
+        },
+        "summary_zh": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 240
+        },
+        "owner_role_zh": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 60
+        },
+        "expected_impact_base": {
+          "$ref": "#/$defs/DecimalString"
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,64 @@
+{
+  "schema_version": "workflow_pack.v1",
+  "slug": "inventory-aging-clearance-pnl",
+  "pinned_version": "1.0.0",
+  "capability_standard_version": "1.0.0",
+  "asset_kind": "workflow",
+  "engine_interface_version": "mcp-v1",
+  "sanbao_bucket": "工作流",
+  "permission_tier": "read_only",
+  "automation_slot": false,
+  "billing_mode": "per_run_credits",
+  "unit_price_credits": 100,
+  "price_placeholder": false,
+  "name_zh": "滞销库龄体检与八路径清仓损益",
+  "name_en": "Inventory Aging Health Check & 8-Path Clearance P&L",
+  "summary_zh": "剔除残损锁定建立可售结存周转口径，按临期与 180 天+ 库龄分级执行 PATH_01..PATH_08 八路径清仓损益瀑布核算，并与被动持有折损对比。",
+  "summary_en": "Separates sellable inventory from damaged-locked stock, classifies aging/expiry batch risks, and models an 8-path clearance P&L waterfall against passive holding drag.",
+  "biz_domain_id": 3,
+  "problem_family": "跨境滞销库龄治理与清仓损益核算",
+  "channels": [
+    "Amazon US",
+    "Amazon EU",
+    "Amazon UK",
+    "Shopify DTC"
+  ],
+  "markets": [
+    "US",
+    "DE",
+    "GB",
+    "*"
+  ],
+  "delivery": {
+    "delivery_mode": "remote_managed_run",
+    "signature_alg": "none_remote_ref",
+    "requires_host_restart": false,
+    "seat_id": "AGT-017",
+    "reviewer_seat_id": "AGT-005",
+    "duty_slot_ids": [],
+    "required_calculators": [
+      "listing_compliance_threshold",
+      "first_leg_dimensional_freight"
+    ],
+    "knowledge_evidence_tier": "verified_enterprise_sop",
+    "half_life_days": 180
+  },
+  "_internal_trace_meta": {
+    "store_id": "ST-907",
+    "ssl_id": "SSL-907",
+    "wp_id": "WP-ST-907",
+    "soul_capability_ids": [
+      "D04-11",
+      "D03-10",
+      "D08-05"
+    ],
+    "batch": "wf_batch2_fin_scm",
+    "source_l2_name": "库存健康与清理工作流"
+  },
+  "file_sha256": {
+    "workflow_ir.json": "2107388fe4126ed17283d6e21837778f7de9d664fe2e9f98ffaa2257394a70ad",
+    "input.schema.json": "dc1a56bfc404a8bf4cbcb8c9d008e8ff29cbd329f6c82775f0cc4911d36e7ca8",
+    "output.schema.json": "742a7ee6930dde4cc7b02268a84e39c8e28b813a3d84902bafe2afa22677e748",
+    "view_template.json": "f1c677b1e3cc9bb6a9bcce3ad9b8f1ec73955a609af3978f5db08518ba4baa2b"
+  }
+}

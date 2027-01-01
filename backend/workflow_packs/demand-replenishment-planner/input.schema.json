@@ -1,0 +1,128 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://sage.store/schemas/workflows/demand-replenishment-planner.input.v1.schema.json",
+  "title": "Multi-Warehouse Safety Stock & Replenishment Planner Input",
+  "description": "Read-only input contract for multi-warehouse safety stock calculation, MOQ/case-pack rounding, and multi-resource constraint verification.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "base_currency",
+    "planning_week",
+    "sku_warehouse_inventory_table",
+    "supplier_moq_pack_table"
+  ],
+  "properties": {
+    "base_currency": {
+      "type": "string",
+      "enum": [
+        "USD",
+        "EUR",
+        "GBP",
+        "JPY"
+      ]
+    },
+    "planning_week": {
+      "type": "string",
+      "pattern": "^20\\d{2}-W(0[1-9]|[1-4]\\d|5[0-3])$"
+    },
+    "brand_alias": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 80
+    },
+    "sku_warehouse_inventory_table": {
+      "$ref": "#/$defs/TabularUploadSlot",
+      "description": "Warehouse inventory snapshot with mean/std demand and protection weeks.",
+      "x-required-columns": [
+        "sku_code",
+        "warehouse_code",
+        "weekly_demand_mean",
+        "weekly_demand_std",
+        "protection_weeks",
+        "safety_stock_units",
+        "target_stock_units",
+        "on_hand_units",
+        "in_transit_units"
+      ],
+      "x-missing-column-policy": "INDETERMINATE_MISSING_INPUT"
+    },
+    "supplier_moq_pack_table": {
+      "$ref": "#/$defs/TabularUploadSlot",
+      "description": "Supplier MOQ, case-pack, unit CBM, and tiered unit cost parameters.",
+      "x-required-columns": [
+        "sku_code",
+        "supplier_code",
+        "moq_units",
+        "case_pack_units",
+        "unit_cbm",
+        "tiered_unit_cost_base"
+      ],
+      "x-missing-column-policy": "INDETERMINATE_MISSING_INPUT"
+    },
+    "resource_constraints_table": {
+      "$ref": "#/$defs/TabularUploadSlot",
+      "description": "Optional capacity, warehouse CBM, budget, and cash constraint limits.",
+      "x-required-columns": [
+        "constraint_id",
+        "resource_type",
+        "scope_label",
+        "cap_limit",
+        "allocated_amount",
+        "remaining_headroom"
+      ],
+      "x-missing-column-policy": "INDETERMINATE_MISSING_INPUT"
+    }
+  },
+  "$defs": {
+    "TabularUploadSlot": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "columns",
+        "rows"
+      ],
+      "properties": {
+        "file_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "format": {
+          "type": "string",
+          "enum": [
+            "csv",
+            "xlsx"
+          ]
+        },
+        "filename": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 180
+        },
+        "columns": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "uniqueItems": true
+        },
+        "rows": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": {
+              "type": [
+                "string",
+                "number",
+                "boolean",
+                "null"
+              ]
+            }
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,453 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://sage.store/schemas/workflows/crossborder-vat-tax-prep.output.v1.schema.json",
+  "title": "Cross-Border Sales Tax & VAT Compliance Prep Output",
+  "description": "Deterministic tax-net normalization, facilitator withholding split, nexus trigger obligations, and tax-consistent MSRP solutions.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "verdict",
+    "headline_zh",
+    "status_tone",
+    "severity_grade",
+    "missing_fields",
+    "settlement_accounting",
+    "deterministic_outputs",
+    "evidence_passport",
+    "download_files"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "crossborder_vat_tax_prep.output.v1"
+    },
+    "verdict": {
+      "type": "string",
+      "enum": [
+        "COMPLIANT_PASS",
+        "FILING_ACTION_REQUIRED",
+        "INDETERMINATE_MISSING_INPUT"
+      ]
+    },
+    "headline_zh": {
+      "type": "string",
+      "minLength": 4,
+      "maxLength": 240
+    },
+    "status_tone": {
+      "type": "string",
+      "enum": [
+        "positive",
+        "warning",
+        "neutral"
+      ]
+    },
+    "severity_grade": {
+      "type": "string",
+      "enum": [
+        "NONE",
+        "MINOR",
+        "MODERATE",
+        "MAJOR",
+        "ABSTAINED"
+      ]
+    },
+    "missing_fields": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 120
+      },
+      "uniqueItems": true
+    },
+    "settlement_accounting": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "run_stop_state",
+        "quota_settlement_state",
+        "billable"
+      ],
+      "properties": {
+        "run_stop_state": {
+          "type": "string",
+          "enum": [
+            "completed",
+            "completed_abstained",
+            "unknown_timeout",
+            "failed"
+          ]
+        },
+        "quota_settlement_state": {
+          "type": "string",
+          "enum": [
+            "captured",
+            "released_zero_credit",
+            "released_low_sample_zero_credit",
+            "held_pending_reconcile"
+          ]
+        },
+        "billable": {
+          "type": "boolean"
+        }
+      }
+    },
+    "deterministic_outputs": {
+      "anyOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kpis",
+            "tax_split_diff_pairs",
+            "jurisdiction_exposure_series",
+            "nexus_obligation_rows",
+            "msrp_solution_rows",
+            "action_items"
+          ],
+          "properties": {
+            "kpis": {
+              "$ref": "#/$defs/VatTaxKpis"
+            },
+            "tax_split_diff_pairs": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "$ref": "#/$defs/DiffPair"
+              }
+            },
+            "jurisdiction_exposure_series": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "$ref": "#/$defs/ExposurePoint"
+              }
+            },
+            "nexus_obligation_rows": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "$ref": "#/$defs/NexusRow"
+              }
+            },
+            "msrp_solution_rows": {
+              "type": "array",
+              "minItems": 0,
+              "items": {
+                "$ref": "#/$defs/MsrpRow"
+              }
+            },
+            "action_items": {
+              "type": "array",
+              "minItems": 0,
+              "items": {
+                "$ref": "#/$defs/ActionItem"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "evidence_passport": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "sample_size_summary",
+        "period_window",
+        "methodology_zh",
+        "data_completeness_zh",
+        "abstention_boundaries_zh",
+        "input_snapshot_sha256"
+      ],
+      "properties": {
+        "sample_size_summary": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 240
+        },
+        "period_window": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 80
+        },
+        "methodology_zh": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 500
+        },
+        "data_completeness_zh": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 300
+        },
+        "abstention_boundaries_zh": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 400
+        },
+        "input_snapshot_sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        }
+      }
+    },
+    "download_files": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "workbook_filename",
+        "report_filename",
+        "result_json_filename"
+      ],
+      "properties": {
+        "workbook_filename": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 160
+        },
+        "report_filename": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 160
+        },
+        "result_json_filename": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 160
+        }
+      }
+    }
+  },
+  "$defs": {
+    "DecimalString": {
+      "type": "string",
+      "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d{2,6})?$"
+    },
+    "VatTaxKpis": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "base_currency",
+        "gross_consideration_total_base",
+        "tax_exclusive_net_proceeds_base",
+        "gross_output_tax_total_base",
+        "refund_tax_reversal_total_base",
+        "net_tax_liability_total_base",
+        "marketplace_withheld_total_base",
+        "seller_direct_remit_total_base",
+        "triggered_nexus_count",
+        "tax_liability_split_delta",
+        "proceeds_normalization_delta"
+      ],
+      "properties": {
+        "base_currency": {
+          "type": "string",
+          "enum": [
+            "USD",
+            "EUR",
+            "GBP",
+            "JPY"
+          ]
+        },
+        "gross_consideration_total_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "tax_exclusive_net_proceeds_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "gross_output_tax_total_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "refund_tax_reversal_total_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "net_tax_liability_total_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "marketplace_withheld_total_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "seller_direct_remit_total_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "triggered_nexus_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "tax_liability_split_delta": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "proceeds_normalization_delta": {
+          "$ref": "#/$defs/DecimalString"
+        }
+      }
+    },
+    "DiffPair": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "pair_label_zh",
+        "left_amount",
+        "right_amount",
+        "delta_amount"
+      ],
+      "properties": {
+        "pair_label_zh": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "left_amount": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "right_amount": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "delta_amount": {
+          "$ref": "#/$defs/DecimalString"
+        }
+      }
+    },
+    "ExposurePoint": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "jurisdiction_label_zh",
+        "net_tax_liability_base"
+      ],
+      "properties": {
+        "jurisdiction_label_zh": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 64
+        },
+        "net_tax_liability_base": {
+          "$ref": "#/$defs/DecimalString"
+        }
+      }
+    },
+    "NexusRow": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "jurisdiction_code",
+        "annualized_net_sales_base",
+        "sales_threshold_base",
+        "annualized_orders",
+        "orders_threshold",
+        "has_physical_warehouse",
+        "nexus_triggered",
+        "trigger_basis_zh",
+        "seller_remit_payable_base"
+      ],
+      "properties": {
+        "jurisdiction_code": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 16
+        },
+        "annualized_net_sales_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "sales_threshold_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "annualized_orders": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "orders_threshold": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "has_physical_warehouse": {
+          "type": "boolean"
+        },
+        "nexus_triggered": {
+          "type": "boolean"
+        },
+        "trigger_basis_zh": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 60
+        },
+        "seller_remit_payable_base": {
+          "$ref": "#/$defs/DecimalString"
+        }
+      }
+    },
+    "MsrpRow": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "sku_code",
+        "jurisdiction_code",
+        "tax_exclusive_price_base",
+        "tax_inclusive_msrp_base",
+        "statutory_tax_rate",
+        "target_net_margin_rate"
+      ],
+      "properties": {
+        "sku_code": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 64
+        },
+        "jurisdiction_code": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 16
+        },
+        "tax_exclusive_price_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "tax_inclusive_msrp_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "statutory_tax_rate": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "target_net_margin_rate": {
+          "$ref": "#/$defs/DecimalString"
+        }
+      }
+    },
+    "ActionItem": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "priority",
+        "summary_zh",
+        "owner_role_zh",
+        "expected_impact_base"
+      ],
+      "properties": {
+        "priority": {
+          "type": "string",
+          "enum": [
+            "P0",
+            "P1",
+            "P2"
+          ]
+        },
+        "summary_zh": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 240
+        },
+        "owner_role_zh": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 60
+        },
+        "expected_impact_base": {
+          "$ref": "#/$defs/DecimalString"
+        }
+      }
+    }
+  }
+}

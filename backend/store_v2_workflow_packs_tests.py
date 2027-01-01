@@ -336,7 +336,7 @@ class StoreV2WorkflowPacksTests(TestCase):
                           CompetencyEvidenceRecord.objects.count(), StoreWorkflow.objects.count(), AuditEvent.objects.count())
         before = counts()
         dry = _run_wf_admit(*self._staff_args(), '--all-workflow-packs', '--dry-run')
-        self.assertEqual((dry['dry_run'], dry['ok'], dry['counts']['would_publish'], counts()), (True, True, 1, before))
+        self.assertEqual((dry['dry_run'], dry['ok'], dry['counts']['would_publish'], counts()), (True, True, len(load_workflow_pack_entries()), before))
 
         pub = _run_wf_admit(*self._staff_args(), '--slugs', CANARY_SLUG, '--confirm')
         self.assertEqual((pub['ok'], pub['dry_run'], pub['counts']['published']), (True, False, 1))

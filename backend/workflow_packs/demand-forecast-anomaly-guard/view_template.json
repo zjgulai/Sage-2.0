@@ -1,0 +1,319 @@
+{
+  "schema_version": "sage.deliverable_view.v1",
+  "workflow_slug": "demand-forecast-anomaly-guard",
+  "title_zh": "跨境销量预测与断货异常纠偏交付视图",
+  "title_en": "Cross-Border Demand Forecast & Stockout Anomaly Guard View",
+  "action_ceiling": "WR-L0",
+  "external_write_authorized": false,
+  "auto_create_matter_allowed": false,
+  "constitutional_notices": {
+    "matter_outcome_non_equivalence": true,
+    "non_equivalence_banner_zh": "本交付视图仅提供基于确定性十进制算子的需求异常检测与预测截断建议，不构成自动修改 ERP 预测主数据或外部系统写入授权，最终预测锁数需人工复核确认。",
+    "deterministic_arithmetic_only": true,
+    "indeterminate_verdict_token": "INDETERMINATE_MISSING_INPUT"
+  },
+  "indeterminate_fallback": {
+    "when_verdict_pointer": "/verdict",
+    "banner_title_zh": "必填销量历史字段缺失，已触发零扣费拒答保护",
+    "missing_fields_pointer": "/missing_fields",
+    "suppress_derived_numeric_blocks": true
+  },
+  "blocks": [
+    {
+      "block_id": "verdict_summary",
+      "block_type": "verdict_banner",
+      "title_zh": "销量预测纠偏与异常裁决",
+      "verdict_pointer": "/verdict",
+      "headline_pointer": "/headline_zh",
+      "status_tone_pointer": "/status_tone",
+      "severity_pointer": "/severity_grade"
+    },
+    {
+      "block_id": "forecast_guard_kpis",
+      "block_type": "kpi_strip",
+      "title_zh": "核心需求清洗与预测指标（件）",
+      "items": [
+        {
+          "kpi_id": "raw_observed_total_units",
+          "label_zh": "原始观测总销量（件）",
+          "value_pointer": "/deterministic_outputs/kpis/raw_observed_total_units",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "scan_demand_anomalies_with_stockout_guard",
+          "format_kind": "ratio_decimal"
+        },
+        {
+          "kpi_id": "stockout_backfill_total_units",
+          "label_zh": "断货回填总量（件）",
+          "value_pointer": "/deterministic_outputs/kpis/stockout_backfill_total_units",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "scan_demand_anomalies_with_stockout_guard",
+          "format_kind": "ratio_decimal"
+        },
+        {
+          "kpi_id": "promo_stripped_total_units",
+          "label_zh": "剥离大促脉冲量（件）",
+          "value_pointer": "/deterministic_outputs/kpis/promo_stripped_total_units",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "scan_demand_anomalies_with_stockout_guard",
+          "format_kind": "ratio_decimal"
+        },
+        {
+          "kpi_id": "normalized_baseline_total_units",
+          "label_zh": "归一化基线预测（件）",
+          "value_pointer": "/deterministic_outputs/kpis/normalized_baseline_total_units",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "scan_demand_anomalies_with_stockout_guard",
+          "format_kind": "ratio_decimal"
+        },
+        {
+          "kpi_id": "net_clamped_adjustment_units",
+          "label_zh": "截断后净调整量（件）",
+          "value_pointer": "/deterministic_outputs/kpis/net_clamped_adjustment_units",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "apply_clamped_forecast_adjustments",
+          "format_kind": "ratio_decimal"
+        },
+        {
+          "kpi_id": "final_forecast_total_units",
+          "label_zh": "最终预测总量（件）",
+          "value_pointer": "/deterministic_outputs/kpis/final_forecast_total_units",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "apply_clamped_forecast_adjustments",
+          "format_kind": "ratio_decimal"
+        },
+        {
+          "kpi_id": "confirmed_anomaly_sku_count",
+          "label_zh": "确认异常 SKU 数",
+          "value_pointer": "/deterministic_outputs/kpis/confirmed_anomaly_sku_count",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "scan_demand_anomalies_with_stockout_guard",
+          "format_kind": "integer"
+        },
+        {
+          "kpi_id": "forecast_bridge_closure_delta",
+          "label_zh": "预测桥接闭合尾差（件）",
+          "value_pointer": "/deterministic_outputs/kpis/forecast_bridge_closure_delta",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "apply_clamped_forecast_adjustments",
+          "format_kind": "ratio_decimal"
+        }
+      ]
+    },
+    {
+      "block_id": "forecast_bridge_diff",
+      "block_type": "diff_panel",
+      "title_zh": "销量清洗与调整桥接对照（件）",
+      "pairs_pointer": "/deterministic_outputs/forecast_bridge_pairs",
+      "label_field_pointer": "/pair_label_zh",
+      "left_label_zh": "调整前口径（件）",
+      "left_value_pointer": "/left_amount",
+      "right_label_zh": "调整后口径（件）",
+      "right_value_pointer": "/right_amount",
+      "delta_value_pointer": "/delta_amount",
+      "provenance_kind": "deterministic_op"
+    },
+    {
+      "block_id": "sku_forecast_chart",
+      "block_type": "chart_spec",
+      "title_zh": "各 SKU 纠偏后最终预测对比",
+      "chart_type": "bar",
+      "series_pointer": "/deterministic_outputs/sku_forecast_series",
+      "x_field_pointer": "/sku_label",
+      "y_field_pointer": "/final_forecast_units",
+      "kind_field_pointer": "/series_kind",
+      "provenance_kind": "deterministic_op",
+      "allow_gradients": false
+    },
+    {
+      "block_id": "sku_forecast_table",
+      "block_type": "data_table",
+      "title_zh": "SKU 断货纠偏与截断调整明细",
+      "rows_pointer": "/deterministic_outputs/sku_forecast_rows",
+      "empty_text_zh": "本期无 SKU 预测明细",
+      "columns": [
+        {
+          "col_key": "sku_code",
+          "header_zh": "商品编码",
+          "cell_pointer": "/sku_code",
+          "align": "left",
+          "value_kind": "text",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "marketplace",
+          "header_zh": "跨境站点",
+          "cell_pointer": "/marketplace",
+          "align": "left",
+          "value_kind": "text",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "normalized_baseline_units",
+          "header_zh": "归一化基线",
+          "cell_pointer": "/normalized_baseline_units",
+          "align": "right",
+          "value_kind": "text",
+          "provenance_kind": "deterministic_op"
+        },
+        {
+          "col_key": "clamped_adj_units",
+          "header_zh": "截断调整量",
+          "cell_pointer": "/clamped_adj_units",
+          "align": "right",
+          "value_kind": "text",
+          "provenance_kind": "deterministic_op"
+        },
+        {
+          "col_key": "final_forecast_units",
+          "header_zh": "最终预测量",
+          "cell_pointer": "/final_forecast_units",
+          "align": "right",
+          "value_kind": "text",
+          "provenance_kind": "deterministic_op"
+        },
+        {
+          "col_key": "clamp_cap_pct",
+          "header_zh": "幅度上限",
+          "cell_pointer": "/clamp_cap_pct",
+          "align": "right",
+          "value_kind": "percent_decimal",
+          "provenance_kind": "rule_tag"
+        },
+        {
+          "col_key": "anomaly_status_zh",
+          "header_zh": "异常定级",
+          "cell_pointer": "/anomaly_status_zh",
+          "align": "center",
+          "value_kind": "badge",
+          "provenance_kind": "rule_tag"
+        },
+        {
+          "col_key": "gate_code",
+          "header_zh": "门禁编号",
+          "cell_pointer": "/gate_code",
+          "align": "center",
+          "value_kind": "badge",
+          "provenance_kind": "rule_tag"
+        }
+      ]
+    },
+    {
+      "block_id": "override_audit_table",
+      "block_type": "data_table",
+      "title_zh": "人工覆写受理门禁审查记录",
+      "rows_pointer": "/deterministic_outputs/override_audit_rows",
+      "empty_text_zh": "本期无人工覆写申请记录",
+      "columns": [
+        {
+          "col_key": "request_id",
+          "header_zh": "申请单号",
+          "cell_pointer": "/request_id",
+          "align": "left",
+          "value_kind": "text",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "sku_code",
+          "header_zh": "商品编码",
+          "cell_pointer": "/sku_code",
+          "align": "left",
+          "value_kind": "text",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "requested_adj_units",
+          "header_zh": "申请调整量",
+          "cell_pointer": "/requested_adj_units",
+          "align": "right",
+          "value_kind": "text",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "clamped_adj_units",
+          "header_zh": "核定生效量",
+          "cell_pointer": "/clamped_adj_units",
+          "align": "right",
+          "value_kind": "text",
+          "provenance_kind": "deterministic_op"
+        },
+        {
+          "col_key": "gate_ruling",
+          "header_zh": "审查结论",
+          "cell_pointer": "/gate_ruling",
+          "align": "center",
+          "value_kind": "badge",
+          "provenance_kind": "rule_tag"
+        },
+        {
+          "col_key": "gate_code",
+          "header_zh": "门禁编号",
+          "cell_pointer": "/gate_code",
+          "align": "center",
+          "value_kind": "badge",
+          "provenance_kind": "rule_tag"
+        },
+        {
+          "col_key": "rationale_zh",
+          "header_zh": "审查说明",
+          "cell_pointer": "/rationale_zh",
+          "align": "left",
+          "value_kind": "text",
+          "provenance_kind": "rule_tag"
+        }
+      ]
+    },
+    {
+      "block_id": "advisory_actions",
+      "block_type": "action_board",
+      "title_zh": "只读预测复核与异常处置建议",
+      "actions_pointer": "/deterministic_outputs/action_items",
+      "priority_field_pointer": "/priority",
+      "summary_field_pointer": "/summary_zh",
+      "owner_role_field_pointer": "/owner_role_zh",
+      "impact_field_pointer": "/expected_impact_base",
+      "action_mode": "read_only_advisory",
+      "external_write_buttons_allowed": false
+    },
+    {
+      "block_id": "evidence_passport_card",
+      "block_type": "evidence_passport",
+      "title_zh": "核算证据护照与边界声明",
+      "dismissible": false,
+      "sample_size_pointer": "/evidence_passport/sample_size_summary",
+      "period_window_pointer": "/evidence_passport/period_window",
+      "methodology_pointer": "/evidence_passport/methodology_zh",
+      "data_completeness_pointer": "/evidence_passport/data_completeness_zh",
+      "abstention_boundaries_pointer": "/evidence_passport/abstention_boundaries_zh",
+      "content_digest_pointer": "/evidence_passport/input_snapshot_sha256",
+      "non_equivalence_statement_zh": "本工作流产出为只读销量预测异常纠偏与调整建议报告，所有数值来自确定性十进制算子，不构成自动写回预测系统或补货指令。"
+    },
+    {
+      "block_id": "deliverable_downloads",
+      "block_type": "file_downloads",
+      "title_zh": "预测纠偏底稿下载",
+      "artifacts": [
+        {
+          "artifact_id": "forecast_workbook",
+          "label_zh": "预测异常纠偏与桥接底稿",
+          "deliverable_kind": "workbook",
+          "format": "xlsx",
+          "filename_pointer": "/download_files/workbook_filename"
+        },
+        {
+          "artifact_id": "forecast_report",
+          "label_zh": "销量预测异常诊断报告",
+          "deliverable_kind": "report",
+          "format": "md",
+          "filename_pointer": "/download_files/report_filename"
+        },
+        {
+          "artifact_id": "forecast_result_json",
+          "label_zh": "结构化预测结果数据",
+          "deliverable_kind": "result_json",
+          "format": "json",
+          "filename_pointer": "/download_files/result_json_filename"
+        }
+      ]
+    }
+  ]
+}

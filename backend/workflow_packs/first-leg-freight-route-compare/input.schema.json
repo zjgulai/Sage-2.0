@@ -1,0 +1,142 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://sage.store/schemas/workflows/first-leg-freight-route-compare.input.v1.schema.json",
+  "title": "First-Leg Freight Dim-Weight & Customs Route Comparison Input",
+  "description": "Structured input for dimensional weight calculation, battery/capacity gating, five-leg SLA monitoring, and HS/customs document auditing.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "base_currency",
+    "dispatch_period",
+    "shipment_cargo_table",
+    "corridor_tariff_sla_table"
+  ],
+  "properties": {
+    "base_currency": {
+      "type": "string",
+      "enum": [
+        "USD",
+        "EUR",
+        "GBP",
+        "JPY"
+      ]
+    },
+    "dispatch_period": {
+      "type": "string",
+      "pattern": "^20\\d{2}-(0[1-9]|1[0-2])$"
+    },
+    "brand_alias": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 80
+    },
+    "baseline_unoptimized_cost_override": {
+      "type": "string",
+      "pattern": "^(?:0|[1-9]\\d*)(?:\\.\\d{2,6})?$"
+    },
+    "shipment_cargo_table": {
+      "$ref": "#/$defs/TabularUploadSlot",
+      "description": "Shipment-level carton geometry, gross weight, battery flag, HS codes, and SLA limits.",
+      "x-required-columns": [
+        "shipment_id",
+        "sku_code",
+        "destination_market",
+        "units",
+        "carton_count",
+        "length_cm",
+        "width_cm",
+        "height_cm",
+        "carton_gross_kg",
+        "contains_battery",
+        "declared_hs_code",
+        "master_hs_code",
+        "sla_limit_days"
+      ],
+      "x-missing-column-policy": "INDETERMINATE_MISSING_INPUT"
+    },
+    "corridor_tariff_sla_table": {
+      "$ref": "#/$defs/TabularUploadSlot",
+      "description": "Corridor tariffs, dim-weight divisors, battery permissions, capacities, and 5-leg transit days.",
+      "x-required-columns": [
+        "route_code",
+        "destination_market",
+        "transport_mode",
+        "dim_divisor",
+        "rate_per_kg_base",
+        "customs_fee_base",
+        "capacity_kg_cap",
+        "allows_battery",
+        "leg1_pickup_days",
+        "leg2_export_days",
+        "leg3_linehaul_days",
+        "leg4_import_days",
+        "leg5_inbound_days"
+      ],
+      "x-missing-column-policy": "INDETERMINATE_MISSING_INPUT"
+    },
+    "customs_doc_audit_table": {
+      "$ref": "#/$defs/TabularUploadSlot",
+      "description": "Optional customs document completeness checklist per shipment.",
+      "x-required-columns": [
+        "shipment_id",
+        "invoice_ready",
+        "packing_list_ready",
+        "cert_ready",
+        "import_tax_id_ready"
+      ],
+      "x-missing-column-policy": "INDETERMINATE_MISSING_INPUT"
+    }
+  },
+  "$defs": {
+    "TabularUploadSlot": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "columns",
+        "rows"
+      ],
+      "properties": {
+        "file_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "format": {
+          "type": "string",
+          "enum": [
+            "csv",
+            "xlsx"
+          ]
+        },
+        "filename": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 180
+        },
+        "columns": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "uniqueItems": true
+        },
+        "rows": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": {
+              "type": [
+                "string",
+                "number",
+                "boolean",
+                "null"
+              ]
+            }
+          }
+        }
+      }
+    }
+  }
+}

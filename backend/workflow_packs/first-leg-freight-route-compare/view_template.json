@@ -1,0 +1,338 @@
+{
+  "schema_version": "sage.deliverable_view.v1",
+  "workflow_slug": "first-leg-freight-route-compare",
+  "title_zh": "跨境头程材积重与干线清关比选交付视图",
+  "title_en": "First-Leg Freight Dim-Weight & Customs Route Comparison View",
+  "action_ceiling": "WR-L0",
+  "external_write_authorized": false,
+  "auto_create_matter_allowed": false,
+  "constitutional_notices": {
+    "matter_outcome_non_equivalence": true,
+    "non_equivalence_banner_zh": "本交付视图仅提供基于确定性十进制算子的头程材积重核算、干线成本比选及五段时效与关务预审，不构成自动订舱、报关申报或外部承运商下单授权。",
+    "deterministic_arithmetic_only": true,
+    "indeterminate_verdict_token": "INDETERMINATE_MISSING_INPUT"
+  },
+  "indeterminate_fallback": {
+    "when_verdict_pointer": "/verdict",
+    "banner_title_zh": "必填箱规或货件字段缺失，已触发零扣费拒答保护",
+    "missing_fields_pointer": "/missing_fields",
+    "suppress_derived_numeric_blocks": true
+  },
+  "blocks": [
+    {
+      "block_id": "verdict_summary",
+      "block_type": "verdict_banner",
+      "title_zh": "头程干线比选与清关时效裁决",
+      "verdict_pointer": "/verdict",
+      "headline_pointer": "/headline_zh",
+      "status_tone_pointer": "/status_tone",
+      "severity_pointer": "/severity_grade"
+    },
+    {
+      "block_id": "freight_kpis",
+      "block_type": "kpi_strip",
+      "title_zh": "核心计费重量、到门运费与关务指标",
+      "items": [
+        {
+          "kpi_id": "total_routed_units",
+          "label_zh": "已分配件数",
+          "value_pointer": "/deterministic_outputs/kpis/total_routed_units",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "optimize_cross_border_fulfillment_routes",
+          "format_kind": "integer"
+        },
+        {
+          "kpi_id": "customs_held_units",
+          "label_zh": "关务暂扣件数",
+          "value_pointer": "/deterministic_outputs/kpis/customs_held_units",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "verify_customs_docs_and_hs_codes",
+          "format_kind": "integer"
+        },
+        {
+          "kpi_id": "total_chargeable_weight_kg",
+          "label_zh": "总计费重（kg）",
+          "value_pointer": "/deterministic_outputs/kpis/total_chargeable_weight_kg",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "first_leg_dimensional_freight",
+          "format_kind": "ratio_decimal"
+        },
+        {
+          "kpi_id": "selected_landed_freight_total_base",
+          "label_zh": "优选到门总运费",
+          "value_pointer": "/deterministic_outputs/kpis/selected_landed_freight_total_base",
+          "currency_pointer": "/deterministic_outputs/kpis/base_currency",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "optimize_cross_border_fulfillment_routes",
+          "format_kind": "currency_decimal"
+        },
+        {
+          "kpi_id": "net_freight_savings_base",
+          "label_zh": "较基准节省运费",
+          "value_pointer": "/deterministic_outputs/kpis/net_freight_savings_base",
+          "currency_pointer": "/deterministic_outputs/kpis/base_currency",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "optimize_cross_border_fulfillment_routes",
+          "format_kind": "currency_decimal"
+        },
+        {
+          "kpi_id": "hs_mismatch_count",
+          "label_zh": "HS 编码不符票数",
+          "value_pointer": "/deterministic_outputs/kpis/hs_mismatch_count",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "verify_customs_docs_and_hs_codes",
+          "format_kind": "integer"
+        },
+        {
+          "kpi_id": "five_leg_sla_closure_delta",
+          "label_zh": "五段时效闭合尾差",
+          "value_pointer": "/deterministic_outputs/kpis/five_leg_sla_closure_delta",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "audit_five_leg_logistics_sla",
+          "format_kind": "ratio_decimal"
+        },
+        {
+          "kpi_id": "freight_cost_closure_delta",
+          "label_zh": "运费成本闭合尾差",
+          "value_pointer": "/deterministic_outputs/kpis/freight_cost_closure_delta",
+          "currency_pointer": "/deterministic_outputs/kpis/base_currency",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "optimize_cross_border_fulfillment_routes",
+          "format_kind": "currency_decimal"
+        }
+      ]
+    },
+    {
+      "block_id": "route_cost_diff",
+      "block_type": "diff_panel",
+      "title_zh": "运费优化与实重/材积重对照",
+      "pairs_pointer": "/deterministic_outputs/route_cost_diff_pairs",
+      "label_field_pointer": "/pair_label_zh",
+      "left_label_zh": "基准口径",
+      "left_value_pointer": "/left_amount",
+      "right_label_zh": "对照口径",
+      "right_value_pointer": "/right_amount",
+      "delta_value_pointer": "/delta_amount",
+      "provenance_kind": "deterministic_op"
+    },
+    {
+      "block_id": "corridor_cost_chart",
+      "block_type": "chart_spec",
+      "title_zh": "各干线走廊优选运费汇总",
+      "chart_type": "bar",
+      "series_pointer": "/deterministic_outputs/corridor_cost_series",
+      "x_field_pointer": "/route_code",
+      "y_field_pointer": "/selected_cost_base",
+      "currency_pointer": "/deterministic_outputs/kpis/base_currency",
+      "provenance_kind": "deterministic_op",
+      "allow_gradients": false
+    },
+    {
+      "block_id": "route_allocation_table",
+      "block_type": "data_table",
+      "title_zh": "货件材积重计算与干线成本明细",
+      "rows_pointer": "/deterministic_outputs/route_allocation_rows",
+      "empty_text_zh": "本期无已分配干线货件",
+      "columns": [
+        {
+          "col_key": "shipment_id",
+          "header_zh": "运单号",
+          "cell_pointer": "/shipment_id",
+          "align": "left",
+          "value_kind": "text",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "route_code",
+          "header_zh": "优选走廊",
+          "cell_pointer": "/route_code",
+          "align": "center",
+          "value_kind": "badge",
+          "provenance_kind": "deterministic_op"
+        },
+        {
+          "col_key": "routed_units",
+          "header_zh": "分配件数",
+          "cell_pointer": "/routed_units",
+          "align": "right",
+          "value_kind": "integer",
+          "provenance_kind": "deterministic_op"
+        },
+        {
+          "col_key": "actual_weight_kg",
+          "header_zh": "实重(kg)",
+          "cell_pointer": "/actual_weight_kg",
+          "align": "right",
+          "value_kind": "text",
+          "provenance_kind": "deterministic_op"
+        },
+        {
+          "col_key": "volumetric_weight_kg",
+          "header_zh": "材积重(kg)",
+          "cell_pointer": "/volumetric_weight_kg",
+          "align": "right",
+          "value_kind": "text",
+          "provenance_kind": "deterministic_op"
+        },
+        {
+          "col_key": "chargeable_weight_kg",
+          "header_zh": "计费重(kg)",
+          "cell_pointer": "/chargeable_weight_kg",
+          "align": "right",
+          "value_kind": "text",
+          "provenance_kind": "deterministic_op"
+        },
+        {
+          "col_key": "linehaul_freight_base",
+          "header_zh": "干线运费",
+          "cell_pointer": "/linehaul_freight_base",
+          "align": "right",
+          "value_kind": "currency_decimal",
+          "provenance_kind": "deterministic_op"
+        },
+        {
+          "col_key": "customs_fee_base",
+          "header_zh": "清关杂费",
+          "cell_pointer": "/customs_fee_base",
+          "align": "right",
+          "value_kind": "currency_decimal",
+          "provenance_kind": "deterministic_op"
+        },
+        {
+          "col_key": "total_landed_cost_base",
+          "header_zh": "到门总费",
+          "cell_pointer": "/total_landed_cost_base",
+          "align": "right",
+          "value_kind": "currency_decimal",
+          "provenance_kind": "deterministic_op"
+        }
+      ]
+    },
+    {
+      "block_id": "five_leg_customs_table",
+      "block_type": "data_table",
+      "title_zh": "五段物流时效与关务单证/HS 编码核验",
+      "rows_pointer": "/deterministic_outputs/five_leg_customs_rows",
+      "empty_text_zh": "本期无五段时效核验记录",
+      "columns": [
+        {
+          "col_key": "shipment_id",
+          "header_zh": "运单号",
+          "cell_pointer": "/shipment_id",
+          "align": "left",
+          "value_kind": "text",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "route_code",
+          "header_zh": "对应走廊",
+          "cell_pointer": "/route_code",
+          "align": "center",
+          "value_kind": "badge",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "total_transit_days",
+          "header_zh": "五段总耗时(天)",
+          "cell_pointer": "/total_transit_days",
+          "align": "right",
+          "value_kind": "text",
+          "provenance_kind": "deterministic_op"
+        },
+        {
+          "col_key": "sla_limit_days",
+          "header_zh": "时效上限(天)",
+          "cell_pointer": "/sla_limit_days",
+          "align": "right",
+          "value_kind": "text",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "sla_status_zh",
+          "header_zh": "时效判定",
+          "cell_pointer": "/sla_status_zh",
+          "align": "center",
+          "value_kind": "badge",
+          "provenance_kind": "rule_tag"
+        },
+        {
+          "col_key": "hs_match_status_zh",
+          "header_zh": "HS 核对",
+          "cell_pointer": "/hs_match_status_zh",
+          "align": "center",
+          "value_kind": "badge",
+          "provenance_kind": "rule_tag"
+        },
+        {
+          "col_key": "customs_doc_status_zh",
+          "header_zh": "单证状态",
+          "cell_pointer": "/customs_doc_status_zh",
+          "align": "center",
+          "value_kind": "badge",
+          "provenance_kind": "rule_tag"
+        },
+        {
+          "col_key": "hold_reason_zh",
+          "header_zh": "说明/暂扣原因",
+          "cell_pointer": "/hold_reason_zh",
+          "align": "left",
+          "value_kind": "text",
+          "provenance_kind": "rule_tag"
+        }
+      ]
+    },
+    {
+      "block_id": "advisory_actions",
+      "block_type": "action_board",
+      "title_zh": "只读路线优选与关务补证建议",
+      "actions_pointer": "/deterministic_outputs/action_items",
+      "priority_field_pointer": "/priority",
+      "summary_field_pointer": "/summary_zh",
+      "owner_role_field_pointer": "/owner_role_zh",
+      "impact_field_pointer": "/expected_impact_base",
+      "action_mode": "read_only_advisory",
+      "external_write_buttons_allowed": false
+    },
+    {
+      "block_id": "evidence_passport_card",
+      "block_type": "evidence_passport",
+      "title_zh": "核算证据护照与边界声明",
+      "dismissible": false,
+      "sample_size_pointer": "/evidence_passport/sample_size_summary",
+      "period_window_pointer": "/evidence_passport/period_window",
+      "methodology_pointer": "/evidence_passport/methodology_zh",
+      "data_completeness_pointer": "/evidence_passport/data_completeness_zh",
+      "abstention_boundaries_pointer": "/evidence_passport/abstention_boundaries_zh",
+      "content_digest_pointer": "/evidence_passport/input_snapshot_sha256",
+      "non_equivalence_statement_zh": "本工作流产出为只读头程运费比选与关务预审报告，所有计费重与时效汇总均来自确定性十进制算子，不构成自动订舱或报关执行。"
+    },
+    {
+      "block_id": "deliverable_downloads",
+      "block_type": "file_downloads",
+      "title_zh": "头程比选底稿下载",
+      "artifacts": [
+        {
+          "artifact_id": "freight_workbook",
+          "label_zh": "材积重与干线清关比选底稿",
+          "deliverable_kind": "workbook",
+          "format": "xlsx",
+          "filename_pointer": "/download_files/workbook_filename"
+        },
+        {
+          "artifact_id": "freight_report",
+          "label_zh": "头程路线与时效风险报告",
+          "deliverable_kind": "report",
+          "format": "md",
+          "filename_pointer": "/download_files/report_filename"
+        },
+        {
+          "artifact_id": "freight_result_json",
+          "label_zh": "结构化路线比选数据",
+          "deliverable_kind": "result_json",
+          "format": "json",
+          "filename_pointer": "/download_files/result_json_filename"
+        }
+      ]
+    }
+  ]
+}

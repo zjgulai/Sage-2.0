@@ -1,0 +1,342 @@
+{
+  "schema_version": "sage.deliverable_view.v1",
+  "workflow_slug": "inventory-aging-clearance-pnl",
+  "title_zh": "滞销库龄体检与八路径清仓损益交付视图",
+  "title_en": "Inventory Aging Health Check & 8-Path Clearance P&L View",
+  "action_ceiling": "WR-L0",
+  "external_write_authorized": false,
+  "auto_create_matter_allowed": false,
+  "constitutional_notices": {
+    "matter_outcome_non_equivalence": true,
+    "non_equivalence_banner_zh": "本交付视图仅提供基于确定性十进制算子的滞销库龄分层与八路径清仓损益测算，不构成自动创建促销折扣、销毁指令或财务报损过账授权。",
+    "deterministic_arithmetic_only": true,
+    "indeterminate_verdict_token": "INDETERMINATE_MISSING_INPUT"
+  },
+  "indeterminate_fallback": {
+    "when_verdict_pointer": "/verdict",
+    "banner_title_zh": "必填八路径或库龄台账列缺失，已触发零扣费拒答保护",
+    "missing_fields_pointer": "/missing_fields",
+    "suppress_derived_numeric_blocks": true
+  },
+  "blocks": [
+    {
+      "block_id": "verdict_summary",
+      "block_type": "verdict_banner",
+      "title_zh": "库存健康度与清仓损益裁决",
+      "verdict_pointer": "/verdict",
+      "headline_pointer": "/headline_zh",
+      "status_tone_pointer": "/status_tone",
+      "severity_pointer": "/severity_grade"
+    },
+    {
+      "block_id": "clearance_kpis",
+      "block_type": "kpi_strip",
+      "title_zh": "核心可售存量与八路径清仓损益指标",
+      "items": [
+        {
+          "kpi_id": "total_sellable_closing_units",
+          "label_zh": "月末可售总量（件）",
+          "value_pointer": "/deterministic_outputs/kpis/total_sellable_closing_units",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "compute_sellable_inventory_turnover",
+          "format_kind": "integer"
+        },
+        {
+          "kpi_id": "total_risk_units_cleared",
+          "label_zh": "拟清理风险件数",
+          "value_pointer": "/deterministic_outputs/kpis/total_risk_units_cleared",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "run_eight_path_clearance_waterfall",
+          "format_kind": "integer"
+        },
+        {
+          "kpi_id": "gross_clearance_proceeds_base",
+          "label_zh": "清仓毛回收额",
+          "value_pointer": "/deterministic_outputs/kpis/gross_clearance_proceeds_base",
+          "currency_pointer": "/deterministic_outputs/kpis/base_currency",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "run_eight_path_clearance_waterfall",
+          "format_kind": "currency_decimal"
+        },
+        {
+          "kpi_id": "net_cash_recovery_base",
+          "label_zh": "清仓净现金回收",
+          "value_pointer": "/deterministic_outputs/kpis/net_cash_recovery_base",
+          "currency_pointer": "/deterministic_outputs/kpis/base_currency",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "run_eight_path_clearance_waterfall",
+          "format_kind": "currency_decimal"
+        },
+        {
+          "kpi_id": "net_clearance_pnl_base",
+          "label_zh": "八路径清仓净损益",
+          "value_pointer": "/deterministic_outputs/kpis/net_clearance_pnl_base",
+          "currency_pointer": "/deterministic_outputs/kpis/base_currency",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "run_eight_path_clearance_waterfall",
+          "format_kind": "currency_decimal"
+        },
+        {
+          "kpi_id": "passive_hold_net_value_base",
+          "label_zh": "被动持有净回收额",
+          "value_pointer": "/deterministic_outputs/kpis/passive_hold_net_value_base",
+          "currency_pointer": "/deterministic_outputs/kpis/base_currency",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "run_eight_path_clearance_waterfall",
+          "format_kind": "currency_decimal"
+        },
+        {
+          "kpi_id": "net_recovery_advantage_base",
+          "label_zh": "主动清仓净优势",
+          "value_pointer": "/deterministic_outputs/kpis/net_recovery_advantage_base",
+          "currency_pointer": "/deterministic_outputs/kpis/base_currency",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "run_eight_path_clearance_waterfall",
+          "format_kind": "currency_decimal"
+        },
+        {
+          "kpi_id": "clearance_waterfall_closure_delta",
+          "label_zh": "损益瀑布闭合尾差",
+          "value_pointer": "/deterministic_outputs/kpis/clearance_waterfall_closure_delta",
+          "currency_pointer": "/deterministic_outputs/kpis/base_currency",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "run_eight_path_clearance_waterfall",
+          "format_kind": "currency_decimal"
+        }
+      ]
+    },
+    {
+      "block_id": "clearance_waterfall_chart",
+      "block_type": "chart_spec",
+      "title_zh": "八路径清仓现金回收至净损益瀑布",
+      "chart_type": "waterfall",
+      "series_pointer": "/deterministic_outputs/waterfall_steps",
+      "x_field_pointer": "/step_label_zh",
+      "y_field_pointer": "/amount_base",
+      "kind_field_pointer": "/step_kind",
+      "currency_pointer": "/deterministic_outputs/kpis/base_currency",
+      "provenance_kind": "deterministic_op",
+      "allow_gradients": false
+    },
+    {
+      "block_id": "clearance_vs_hold_diff",
+      "block_type": "diff_panel",
+      "title_zh": "主动清仓与被动持有对照",
+      "pairs_pointer": "/deterministic_outputs/clearance_vs_hold_pairs",
+      "label_field_pointer": "/pair_label_zh",
+      "left_label_zh": "主动清仓/总盘",
+      "left_value_pointer": "/left_amount",
+      "right_label_zh": "被动持有/可售",
+      "right_value_pointer": "/right_amount",
+      "delta_value_pointer": "/delta_amount",
+      "provenance_kind": "deterministic_op"
+    },
+    {
+      "block_id": "batch_risk_table",
+      "block_type": "data_table",
+      "title_zh": "批次可售分离与库龄风险清单",
+      "rows_pointer": "/deterministic_outputs/batch_risk_rows",
+      "empty_text_zh": "本期无批次风险记录",
+      "columns": [
+        {
+          "col_key": "batch_id",
+          "header_zh": "批次号",
+          "cell_pointer": "/batch_id",
+          "align": "left",
+          "value_kind": "text",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "sku_code",
+          "header_zh": "商品编码",
+          "cell_pointer": "/sku_code",
+          "align": "left",
+          "value_kind": "text",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "warehouse_code",
+          "header_zh": "所在仓",
+          "cell_pointer": "/warehouse_code",
+          "align": "center",
+          "value_kind": "badge",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "sellable_closing_units",
+          "header_zh": "可售结存",
+          "cell_pointer": "/sellable_closing_units",
+          "align": "right",
+          "value_kind": "integer",
+          "provenance_kind": "deterministic_op"
+        },
+        {
+          "col_key": "age_days",
+          "header_zh": "库龄(天)",
+          "cell_pointer": "/age_days",
+          "align": "right",
+          "value_kind": "integer",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "risk_units_for_clearance",
+          "header_zh": "待清理量",
+          "cell_pointer": "/risk_units_for_clearance",
+          "align": "right",
+          "value_kind": "integer",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "risk_book_value_base",
+          "header_zh": "风险账面值",
+          "cell_pointer": "/risk_book_value_base",
+          "align": "right",
+          "value_kind": "currency_decimal",
+          "provenance_kind": "deterministic_op"
+        },
+        {
+          "col_key": "assigned_path_code",
+          "header_zh": "推荐路径",
+          "cell_pointer": "/assigned_path_code",
+          "align": "center",
+          "value_kind": "badge",
+          "provenance_kind": "rule_tag"
+        },
+        {
+          "col_key": "escalation_level_zh",
+          "header_zh": "升级等级",
+          "cell_pointer": "/escalation_level_zh",
+          "align": "center",
+          "value_kind": "badge",
+          "provenance_kind": "rule_tag"
+        }
+      ]
+    },
+    {
+      "block_id": "eight_path_table",
+      "block_type": "data_table",
+      "title_zh": "八路径清仓容量与损益分配（PATH_01..PATH_08）",
+      "rows_pointer": "/deterministic_outputs/eight_path_rows",
+      "empty_text_zh": "暂无八路径分配数据",
+      "columns": [
+        {
+          "col_key": "path_code",
+          "header_zh": "路径代码",
+          "cell_pointer": "/path_code",
+          "align": "center",
+          "value_kind": "badge",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "path_name_zh",
+          "header_zh": "清理路径名称",
+          "cell_pointer": "/path_name_zh",
+          "align": "left",
+          "value_kind": "text",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "capacity_cap_units",
+          "header_zh": "容量上限",
+          "cell_pointer": "/capacity_cap_units",
+          "align": "right",
+          "value_kind": "integer",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "allocated_units",
+          "header_zh": "分配件数",
+          "cell_pointer": "/allocated_units",
+          "align": "right",
+          "value_kind": "integer",
+          "provenance_kind": "deterministic_op"
+        },
+        {
+          "col_key": "gross_proceeds_base",
+          "header_zh": "毛回收额",
+          "cell_pointer": "/gross_proceeds_base",
+          "align": "right",
+          "value_kind": "currency_decimal",
+          "provenance_kind": "deterministic_op"
+        },
+        {
+          "col_key": "execution_cost_base",
+          "header_zh": "执行费用",
+          "cell_pointer": "/execution_cost_base",
+          "align": "right",
+          "value_kind": "currency_decimal",
+          "provenance_kind": "deterministic_op"
+        },
+        {
+          "col_key": "net_recovery_base",
+          "header_zh": "净现金回收",
+          "cell_pointer": "/net_recovery_base",
+          "align": "right",
+          "value_kind": "currency_decimal",
+          "provenance_kind": "deterministic_op"
+        },
+        {
+          "col_key": "utilization_pct",
+          "header_zh": "容量利用率",
+          "cell_pointer": "/utilization_pct",
+          "align": "right",
+          "value_kind": "percent_decimal",
+          "provenance_kind": "deterministic_op"
+        }
+      ]
+    },
+    {
+      "block_id": "advisory_actions",
+      "block_type": "action_board",
+      "title_zh": "只读库存清理与损益优化建议",
+      "actions_pointer": "/deterministic_outputs/action_items",
+      "priority_field_pointer": "/priority",
+      "summary_field_pointer": "/summary_zh",
+      "owner_role_field_pointer": "/owner_role_zh",
+      "impact_field_pointer": "/expected_impact_base",
+      "action_mode": "read_only_advisory",
+      "external_write_buttons_allowed": false
+    },
+    {
+      "block_id": "evidence_passport_card",
+      "block_type": "evidence_passport",
+      "title_zh": "核算证据护照与边界声明",
+      "dismissible": false,
+      "sample_size_pointer": "/evidence_passport/sample_size_summary",
+      "period_window_pointer": "/evidence_passport/period_window",
+      "methodology_pointer": "/evidence_passport/methodology_zh",
+      "data_completeness_pointer": "/evidence_passport/data_completeness_zh",
+      "abstention_boundaries_pointer": "/evidence_passport/abstention_boundaries_zh",
+      "content_digest_pointer": "/evidence_passport/input_snapshot_sha256",
+      "non_equivalence_statement_zh": "本工作流产出为只读库龄体检与八路径清仓损益对比报告，所有数值来自确定性十进制算子，不构成自动调价或销毁执行授权。"
+    },
+    {
+      "block_id": "deliverable_downloads",
+      "block_type": "file_downloads",
+      "title_zh": "清仓损益底稿下载",
+      "artifacts": [
+        {
+          "artifact_id": "clearance_workbook",
+          "label_zh": "库龄体检与八路径损益底稿",
+          "deliverable_kind": "workbook",
+          "format": "xlsx",
+          "filename_pointer": "/download_files/workbook_filename"
+        },
+        {
+          "artifact_id": "clearance_report",
+          "label_zh": "滞销库存清理诊断报告",
+          "deliverable_kind": "report",
+          "format": "md",
+          "filename_pointer": "/download_files/report_filename"
+        },
+        {
+          "artifact_id": "clearance_result_json",
+          "label_zh": "结构化清仓损益数据",
+          "deliverable_kind": "result_json",
+          "format": "json",
+          "filename_pointer": "/download_files/result_json_filename"
+        }
+      ]
+    }
+  ]
+}

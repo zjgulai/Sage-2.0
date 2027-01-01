@@ -1,0 +1,342 @@
+{
+  "schema_version": "sage.deliverable_view.v1",
+  "workflow_slug": "sku-unit-economics-clv",
+  "title_zh": "单品单位经济性与复购回本测算交付视图",
+  "title_en": "SKU Unit Economics & 12M Cohort DCF-CLV View",
+  "action_ceiling": "WR-L0",
+  "external_write_authorized": false,
+  "auto_create_matter_allowed": false,
+  "constitutional_notices": {
+    "matter_outcome_non_equivalence": true,
+    "non_equivalence_banner_zh": "本交付视图仅提供基于确定性核算的单位经济性拆解、复购净现值测算与预算守恒模拟方案，不等同于自动广告调价、预算划拨或外部投放平台写入授权。",
+    "deterministic_arithmetic_only": true,
+    "indeterminate_verdict_token": "INDETERMINATE_MISSING_INPUT"
+  },
+  "indeterminate_fallback": {
+    "when_verdict_pointer": "/verdict",
+    "banner_title_zh": "队列或成本必填列缺失，已触发零扣费拒答保护",
+    "missing_fields_pointer": "/missing_fields",
+    "suppress_derived_numeric_blocks": true
+  },
+  "blocks": [
+    {
+      "block_id": "verdict_summary",
+      "block_type": "verdict_banner",
+      "title_zh": "单位经济性与队列回本裁决",
+      "verdict_pointer": "/verdict",
+      "headline_pointer": "/headline_zh",
+      "status_tone_pointer": "/status_tone",
+      "severity_pointer": "/severity_grade"
+    },
+    {
+      "block_id": "core_ue_kpis",
+      "block_type": "kpi_strip",
+      "title_zh": "核心成本勾稽与队列价值指标",
+      "items": [
+        {
+          "kpi_id": "total_gl_cost_base",
+          "label_zh": "总账成本总额",
+          "value_pointer": "/deterministic_outputs/kpis/total_gl_cost_base",
+          "currency_pointer": "/deterministic_outputs/kpis/base_currency",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "separate_fixed_variable_costs",
+          "format_kind": "currency_decimal"
+        },
+        {
+          "kpi_id": "variable_cost_total_base",
+          "label_zh": "变动成本纳入额",
+          "value_pointer": "/deterministic_outputs/kpis/variable_cost_total_base",
+          "currency_pointer": "/deterministic_outputs/kpis/base_currency",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "separate_fixed_variable_costs",
+          "format_kind": "currency_decimal"
+        },
+        {
+          "kpi_id": "excluded_fixed_cost_total_base",
+          "label_zh": "已剔除固定成本",
+          "value_pointer": "/deterministic_outputs/kpis/excluded_fixed_cost_total_base",
+          "currency_pointer": "/deterministic_outputs/kpis/base_currency",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "separate_fixed_variable_costs",
+          "format_kind": "currency_decimal"
+        },
+        {
+          "kpi_id": "total_cohort_clv_12m_base",
+          "label_zh": "12个月折现CLV总额",
+          "value_pointer": "/deterministic_outputs/kpis/total_cohort_clv_12m_base",
+          "currency_pointer": "/deterministic_outputs/kpis/base_currency",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "compute_cohort_dcf_clv_payback",
+          "format_kind": "currency_decimal"
+        },
+        {
+          "kpi_id": "total_cac_spend_base",
+          "label_zh": "核定获客总支出",
+          "value_pointer": "/deterministic_outputs/kpis/total_cac_spend_base",
+          "currency_pointer": "/deterministic_outputs/kpis/base_currency",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "compute_cohort_dcf_clv_payback",
+          "format_kind": "currency_decimal"
+        },
+        {
+          "kpi_id": "net_cohort_value_12m_base",
+          "label_zh": "12个月净队列价值",
+          "value_pointer": "/deterministic_outputs/kpis/net_cohort_value_12m_base",
+          "currency_pointer": "/deterministic_outputs/kpis/base_currency",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "compute_cohort_dcf_clv_payback",
+          "format_kind": "currency_decimal"
+        },
+        {
+          "kpi_id": "portfolio_ltv_cac_ratio",
+          "label_zh": "组合 LTV/CAC 倍数",
+          "value_pointer": "/deterministic_outputs/kpis/portfolio_ltv_cac_ratio",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "compute_cohort_dcf_clv_payback",
+          "format_kind": "ratio_decimal"
+        },
+        {
+          "kpi_id": "breakeven_roas",
+          "label_zh": "盈亏平衡投放倍数",
+          "value_pointer": "/deterministic_outputs/kpis/breakeven_roas",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "gross_margin_breakeven_roas",
+          "format_kind": "ratio_decimal"
+        }
+      ]
+    },
+    {
+      "block_id": "ue_waterfall_chart",
+      "block_type": "chart_spec",
+      "title_zh": "12个月折现 CLV 至净队列价值瀑布",
+      "chart_type": "waterfall",
+      "series_pointer": "/deterministic_outputs/waterfall_steps",
+      "x_field_pointer": "/step_label_zh",
+      "y_field_pointer": "/amount_base",
+      "kind_field_pointer": "/step_kind",
+      "currency_pointer": "/deterministic_outputs/kpis/base_currency",
+      "provenance_kind": "deterministic_op",
+      "allow_gradients": false
+    },
+    {
+      "block_id": "budget_conservation_diff",
+      "block_type": "diff_panel",
+      "title_zh": "成本勾稽、队列价值与预算守恒对照",
+      "pairs_pointer": "/deterministic_outputs/budget_diff_pairs",
+      "label_field_pointer": "/pair_label_zh",
+      "left_label_zh": "基准口径金额",
+      "left_value_pointer": "/left_amount",
+      "right_label_zh": "对照口径金额",
+      "right_value_pointer": "/right_amount",
+      "delta_value_pointer": "/delta_amount",
+      "provenance_kind": "deterministic_op"
+    },
+    {
+      "block_id": "cohort_clv_table",
+      "block_type": "data_table",
+      "title_zh": "队列 12M 折现 CLV 与回本周期明细",
+      "rows_pointer": "/deterministic_outputs/cohort_clv_rows",
+      "empty_text_zh": "本期无队列测算记录",
+      "columns": [
+        {
+          "col_key": "cohort_id",
+          "header_zh": "队列编号",
+          "cell_pointer": "/cohort_id",
+          "align": "left",
+          "value_kind": "text",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "sku_code",
+          "header_zh": "商品编码",
+          "cell_pointer": "/sku_code",
+          "align": "left",
+          "value_kind": "text",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "channel",
+          "header_zh": "获客渠道",
+          "cell_pointer": "/channel",
+          "align": "left",
+          "value_kind": "text",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "acquired_users",
+          "header_zh": "获客人数",
+          "cell_pointer": "/acquired_users",
+          "align": "right",
+          "value_kind": "integer",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "cohort_clv_12m_base",
+          "header_zh": "队列折现CLV",
+          "cell_pointer": "/cohort_clv_12m_base",
+          "align": "right",
+          "value_kind": "currency_decimal",
+          "provenance_kind": "deterministic_op"
+        },
+        {
+          "col_key": "cohort_cac_base",
+          "header_zh": "队列获客成本",
+          "cell_pointer": "/cohort_cac_base",
+          "align": "right",
+          "value_kind": "currency_decimal",
+          "provenance_kind": "deterministic_op"
+        },
+        {
+          "col_key": "net_value_base",
+          "header_zh": "队列净价值",
+          "cell_pointer": "/net_value_base",
+          "align": "right",
+          "value_kind": "currency_decimal",
+          "provenance_kind": "deterministic_op"
+        },
+        {
+          "col_key": "ltv_cac_ratio",
+          "header_zh": "LTV/CAC",
+          "cell_pointer": "/ltv_cac_ratio",
+          "align": "right",
+          "value_kind": "text",
+          "provenance_kind": "deterministic_op"
+        },
+        {
+          "col_key": "payback_months",
+          "header_zh": "回本月数",
+          "cell_pointer": "/payback_months",
+          "align": "right",
+          "value_kind": "text",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "health_tag_zh",
+          "header_zh": "健康状态",
+          "cell_pointer": "/health_tag_zh",
+          "align": "center",
+          "value_kind": "badge",
+          "provenance_kind": "rule_tag"
+        }
+      ]
+    },
+    {
+      "block_id": "cost_separation_table",
+      "block_type": "data_table",
+      "title_zh": "总账固定与变动成本剥离勾稽表",
+      "rows_pointer": "/deterministic_outputs/cost_separation_rows",
+      "empty_text_zh": "本期无成本科目剥离记录",
+      "columns": [
+        {
+          "col_key": "account_code",
+          "header_zh": "科目编码",
+          "cell_pointer": "/account_code",
+          "align": "left",
+          "value_kind": "text",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "sku_code",
+          "header_zh": "商品编码",
+          "cell_pointer": "/sku_code",
+          "align": "left",
+          "value_kind": "text",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "channel",
+          "header_zh": "渠道",
+          "cell_pointer": "/channel",
+          "align": "left",
+          "value_kind": "text",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "cost_behavior",
+          "header_zh": "性态分类",
+          "cell_pointer": "/cost_behavior",
+          "align": "center",
+          "value_kind": "badge",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "gl_amount_base",
+          "header_zh": "总账原额",
+          "cell_pointer": "/gl_amount_base",
+          "align": "right",
+          "value_kind": "currency_decimal",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "variable_portion_base",
+          "header_zh": "变动纳入额",
+          "cell_pointer": "/variable_portion_base",
+          "align": "right",
+          "value_kind": "currency_decimal",
+          "provenance_kind": "deterministic_op"
+        },
+        {
+          "col_key": "fixed_excluded_base",
+          "header_zh": "剔除固定额",
+          "cell_pointer": "/fixed_excluded_base",
+          "align": "right",
+          "value_kind": "currency_decimal",
+          "provenance_kind": "deterministic_op"
+        }
+      ]
+    },
+    {
+      "block_id": "read_only_ue_actions",
+      "block_type": "action_board",
+      "title_zh": "只读渠道投放与留存优化建议",
+      "actions_pointer": "/deterministic_outputs/action_items",
+      "priority_field_pointer": "/priority",
+      "summary_field_pointer": "/summary_zh",
+      "owner_role_field_pointer": "/owner_role_zh",
+      "impact_field_pointer": "/expected_impact_base",
+      "action_mode": "read_only_advisory",
+      "external_write_buttons_allowed": false
+    },
+    {
+      "block_id": "evidence_passport_card",
+      "block_type": "evidence_passport",
+      "title_zh": "核算证据护照与边界声明",
+      "dismissible": false,
+      "sample_size_pointer": "/evidence_passport/sample_size_summary",
+      "period_window_pointer": "/evidence_passport/period_window",
+      "methodology_pointer": "/evidence_passport/methodology_zh",
+      "data_completeness_pointer": "/evidence_passport/data_completeness_zh",
+      "abstention_boundaries_pointer": "/evidence_passport/abstention_boundaries_zh",
+      "content_digest_pointer": "/evidence_passport/input_snapshot_sha256",
+      "non_equivalence_statement_zh": "本工作流产出为只读单位经济性与复购价值测算报告，不直接修改广告账户预算或触发自动出价变更。"
+    },
+    {
+      "block_id": "deliverable_downloads",
+      "block_type": "file_downloads",
+      "title_zh": "单位经济性底稿与报告下载",
+      "artifacts": [
+        {
+          "artifact_id": "ue_workbook",
+          "label_zh": "单位经济性与CLV测算底稿表",
+          "deliverable_kind": "workbook",
+          "format": "xlsx",
+          "filename_pointer": "/download_files/workbook_filename"
+        },
+        {
+          "artifact_id": "ue_report",
+          "label_zh": "复购回本与预算重配报告",
+          "deliverable_kind": "report",
+          "format": "md",
+          "filename_pointer": "/download_files/report_filename"
+        },
+        {
+          "artifact_id": "ue_result_json",
+          "label_zh": "结构化测算结果数据",
+          "deliverable_kind": "result_json",
+          "format": "json",
+          "filename_pointer": "/download_files/result_json_filename"
+        }
+      ]
+    }
+  ]
+}

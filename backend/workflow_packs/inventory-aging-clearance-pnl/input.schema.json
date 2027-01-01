@@ -1,0 +1,122 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://sage.store/schemas/workflows/inventory-aging-clearance-pnl.input.v1.schema.json",
+  "title": "Inventory Aging Clearance & 8-Path P&L Input",
+  "description": "Structured input for sellable stock separation, batch aging risk classification, and 8-path clearance vs passive holding P&L comparison.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "base_currency",
+    "snapshot_period",
+    "batch_aging_ledger_table",
+    "eight_path_rules_table"
+  ],
+  "properties": {
+    "base_currency": {
+      "type": "string",
+      "enum": [
+        "USD",
+        "EUR",
+        "GBP",
+        "JPY"
+      ]
+    },
+    "snapshot_period": {
+      "type": "string",
+      "pattern": "^20\\d{2}-(0[1-9]|1[0-2])$"
+    },
+    "brand_alias": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 80
+    },
+    "passive_hold_net_value_override": {
+      "type": "string",
+      "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d{2,6})?$"
+    },
+    "batch_aging_ledger_table": {
+      "$ref": "#/$defs/TabularUploadSlot",
+      "description": "Batch-level inventory ledger with sellable vs damaged-locked breakdown.",
+      "x-required-columns": [
+        "batch_id",
+        "sku_code",
+        "warehouse_code",
+        "opening_units",
+        "inbound_units",
+        "outbound_units",
+        "damaged_locked_units",
+        "closing_total_units",
+        "age_days",
+        "risk_units_for_clearance",
+        "unit_book_cost_base"
+      ],
+      "x-missing-column-policy": "INDETERMINATE_MISSING_INPUT"
+    },
+    "eight_path_rules_table": {
+      "$ref": "#/$defs/TabularUploadSlot",
+      "description": "Eight clearance paths (PATH_01..PATH_08) with capacities, gross proceeds, and execution costs.",
+      "x-required-columns": [
+        "path_code",
+        "path_rank",
+        "path_name_zh",
+        "capacity_cap_units",
+        "allocated_units",
+        "gross_proceeds_base",
+        "execution_cost_base"
+      ],
+      "x-missing-column-policy": "INDETERMINATE_MISSING_INPUT"
+    }
+  },
+  "$defs": {
+    "TabularUploadSlot": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "columns",
+        "rows"
+      ],
+      "properties": {
+        "file_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "format": {
+          "type": "string",
+          "enum": [
+            "csv",
+            "xlsx"
+          ]
+        },
+        "filename": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 180
+        },
+        "columns": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "uniqueItems": true
+        },
+        "rows": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": {
+              "type": [
+                "string",
+                "number",
+                "boolean",
+                "null"
+              ]
+            }
+          }
+        }
+      }
+    }
+  }
+}

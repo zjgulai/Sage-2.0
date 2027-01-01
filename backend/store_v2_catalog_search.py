@@ -7,7 +7,6 @@ queries and < 35 KB payload with zero D04-05 leakage.
 from __future__ import annotations
 
 from collections import Counter
-import json
 import math
 from typing import Any
 
@@ -94,7 +93,7 @@ def _parse_search_params(request: HttpRequest) -> tuple[dict[str, Any] | None, J
         return {
             'lang': lang, 'view': view, 'perspective': persp, 'include_trace': include_trace,
             'include_facets': _parse_bool(p.get('include_facets'), default=True),
-            'include_composition': _parse_bool(p.get('include_composition'), default=(view == 'full')),
+            'include_composition': _parse_bool(p.get('include_composition'), default=(view == 'full' and kind == 'all')),
             'kind': kind, 'biz_domains': _parse_biz_domains(p.get('biz_domain'), p.get('domain')),
             'supply': supply, 'pf': pf, 'ch': ch, 'mk': mk, 'il4': il4, 'q': q, 'tier': tier, 'layer': layer,
             'seat_role': validate_public_seat_role_param(p.get('seat_role', '')), 'cat': cat,
@@ -242,7 +241,4 @@ def execute_catalog_search(request: HttpRequest) -> JsonResponse:
         payload['composition_previews'] = _build_composition_previews(cfg['lang'])
     if cfg['include_trace']:
         return staff_trace_json_response(payload)
-    resp = seller_json_response(payload)
-    if is_compact:
-        resp.content = json.dumps(json.loads(resp.content), ensure_ascii=False, separators=(',', ':')).encode('utf-8')
-    return resp
+    return seller_json_response(payload)

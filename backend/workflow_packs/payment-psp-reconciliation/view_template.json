@@ -1,0 +1,335 @@
+{
+  "schema_version": "sage.deliverable_view.v1",
+  "workflow_slug": "payment-psp-reconciliation",
+  "title_zh": "多渠道支付对账与差错调账交付视图",
+  "title_en": "Multi-Channel PSP Payment Reconciliation & Adjustment View",
+  "action_ceiling": "WR-L0",
+  "external_write_authorized": false,
+  "auto_create_matter_allowed": false,
+  "constitutional_notices": {
+    "matter_outcome_non_equivalence": true,
+    "non_equivalence_banner_zh": "本交付视图仅提供基于确定性核算的三方支付对账诊断与调账分录草稿，不等同于自动财务过账、银行资金划转或外部系统写入授权，所有调账草稿均需财务人工复核后执行。",
+    "deterministic_arithmetic_only": true,
+    "indeterminate_verdict_token": "INDETERMINATE_MISSING_INPUT"
+  },
+  "indeterminate_fallback": {
+    "when_verdict_pointer": "/verdict",
+    "banner_title_zh": "支付账单或回单必填列缺失，已触发零扣费拒答保护",
+    "missing_fields_pointer": "/missing_fields",
+    "suppress_derived_numeric_blocks": true
+  },
+  "blocks": [
+    {
+      "block_id": "verdict_summary",
+      "block_type": "verdict_banner",
+      "title_zh": "三方支付对账与差错裁决",
+      "verdict_pointer": "/verdict",
+      "headline_pointer": "/headline_zh",
+      "status_tone_pointer": "/status_tone",
+      "severity_pointer": "/severity_grade"
+    },
+    {
+      "block_id": "core_psp_kpis",
+      "block_type": "kpi_strip",
+      "title_zh": "三方资金勾稽与分录平衡指标",
+      "items": [
+        {
+          "kpi_id": "psp_gross_total_base",
+          "label_zh": "渠道毛交易总额",
+          "value_pointer": "/deterministic_outputs/kpis/psp_gross_total_base",
+          "currency_pointer": "/deterministic_outputs/kpis/base_currency",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "verify_psp_batch_completeness",
+          "format_kind": "currency_decimal"
+        },
+        {
+          "kpi_id": "psp_fee_total_base",
+          "label_zh": "渠道手续费总额",
+          "value_pointer": "/deterministic_outputs/kpis/psp_fee_total_base",
+          "currency_pointer": "/deterministic_outputs/kpis/base_currency",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "verify_psp_batch_completeness",
+          "format_kind": "currency_decimal"
+        },
+        {
+          "kpi_id": "psp_net_settlement_total_base",
+          "label_zh": "渠道应结算净额",
+          "value_pointer": "/deterministic_outputs/kpis/psp_net_settlement_total_base",
+          "currency_pointer": "/deterministic_outputs/kpis/base_currency",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "three_way_match_payment_txns",
+          "format_kind": "currency_decimal"
+        },
+        {
+          "kpi_id": "internal_expected_net_total_base",
+          "label_zh": "内部订单应计净额",
+          "value_pointer": "/deterministic_outputs/kpis/internal_expected_net_total_base",
+          "currency_pointer": "/deterministic_outputs/kpis/base_currency",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "three_way_match_payment_txns",
+          "format_kind": "currency_decimal"
+        },
+        {
+          "kpi_id": "bank_received_total_base",
+          "label_zh": "银行实到账总额",
+          "value_pointer": "/deterministic_outputs/kpis/bank_received_total_base",
+          "currency_pointer": "/deterministic_outputs/kpis/base_currency",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "three_way_match_payment_txns",
+          "format_kind": "currency_decimal"
+        },
+        {
+          "kpi_id": "three_way_variance_total_base",
+          "label_zh": "三方对账净差异",
+          "value_pointer": "/deterministic_outputs/kpis/three_way_variance_total_base",
+          "currency_pointer": "/deterministic_outputs/kpis/base_currency",
+          "delta_pointer": "/deterministic_outputs/kpis/net_adjustment_total_base",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "three_way_match_payment_txns",
+          "format_kind": "currency_decimal"
+        },
+        {
+          "kpi_id": "effective_fee_rate_pct",
+          "label_zh": "综合实际费率",
+          "value_pointer": "/deterministic_outputs/kpis/effective_fee_rate_pct",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "gross_margin_breakeven_roas",
+          "format_kind": "percent_decimal"
+        },
+        {
+          "kpi_id": "journal_balance_delta",
+          "label_zh": "调账分录借贷尾差",
+          "value_pointer": "/deterministic_outputs/kpis/journal_balance_delta",
+          "currency_pointer": "/deterministic_outputs/kpis/base_currency",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "generate_adjustment_journal_drafts",
+          "format_kind": "currency_decimal"
+        }
+      ]
+    },
+    {
+      "block_id": "three_way_diff_panel",
+      "block_type": "diff_panel",
+      "title_zh": "支付渠道、内部订单与银行到账三方口径对比",
+      "pairs_pointer": "/deterministic_outputs/three_way_diff_pairs",
+      "label_field_pointer": "/pair_label_zh",
+      "left_label_zh": "基准口径金额",
+      "left_value_pointer": "/left_amount",
+      "right_label_zh": "核对口径金额",
+      "right_value_pointer": "/right_amount",
+      "delta_value_pointer": "/delta_amount",
+      "provenance_kind": "deterministic_op"
+    },
+    {
+      "block_id": "discrepancy_channel_chart",
+      "block_type": "chart_spec",
+      "title_zh": "各支付渠道对账差异分布",
+      "chart_type": "bar",
+      "series_pointer": "/deterministic_outputs/discrepancy_series",
+      "x_field_pointer": "/channel_label_zh",
+      "y_field_pointer": "/variance_base",
+      "currency_pointer": "/deterministic_outputs/kpis/base_currency",
+      "provenance_kind": "deterministic_op",
+      "allow_gradients": false
+    },
+    {
+      "block_id": "discrepancy_detail_table",
+      "block_type": "data_table",
+      "title_zh": "批次三方差异拆解与处置路径",
+      "rows_pointer": "/deterministic_outputs/discrepancy_rows",
+      "empty_text_zh": "本期无支付批次记录",
+      "columns": [
+        {
+          "col_key": "batch_id",
+          "header_zh": "结算批次号",
+          "cell_pointer": "/batch_id",
+          "align": "left",
+          "value_kind": "text",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "psp_channel",
+          "header_zh": "支付通道",
+          "cell_pointer": "/psp_channel",
+          "align": "left",
+          "value_kind": "text",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "internal_expected_base",
+          "header_zh": "内部应计净额",
+          "cell_pointer": "/internal_expected_base",
+          "align": "right",
+          "value_kind": "currency_decimal",
+          "provenance_kind": "deterministic_op"
+        },
+        {
+          "col_key": "psp_net_base",
+          "header_zh": "渠道结算净额",
+          "cell_pointer": "/psp_net_base",
+          "align": "right",
+          "value_kind": "currency_decimal",
+          "provenance_kind": "deterministic_op"
+        },
+        {
+          "col_key": "bank_received_base",
+          "header_zh": "银行实到账",
+          "cell_pointer": "/bank_received_base",
+          "align": "right",
+          "value_kind": "currency_decimal",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "variance_base",
+          "header_zh": "对账差异",
+          "cell_pointer": "/variance_base",
+          "align": "right",
+          "value_kind": "currency_decimal",
+          "provenance_kind": "deterministic_op"
+        },
+        {
+          "col_key": "adjustment_base",
+          "header_zh": "建议调账额",
+          "cell_pointer": "/adjustment_base",
+          "align": "right",
+          "value_kind": "currency_decimal",
+          "provenance_kind": "deterministic_op"
+        },
+        {
+          "col_key": "discrepancy_type_zh",
+          "header_zh": "差异归因",
+          "cell_pointer": "/discrepancy_type_zh",
+          "align": "left",
+          "value_kind": "text",
+          "provenance_kind": "rule_tag"
+        },
+        {
+          "col_key": "resolution_path_zh",
+          "header_zh": "处置路径",
+          "cell_pointer": "/resolution_path_zh",
+          "align": "center",
+          "value_kind": "badge",
+          "provenance_kind": "rule_tag"
+        }
+      ]
+    },
+    {
+      "block_id": "journal_draft_table",
+      "block_type": "data_table",
+      "title_zh": "只读建议调账分录草稿（借贷平衡校验）",
+      "rows_pointer": "/deterministic_outputs/journal_draft_rows",
+      "empty_text_zh": "本期零差异，无需生成调账分录草稿",
+      "columns": [
+        {
+          "col_key": "entry_id",
+          "header_zh": "凭证草稿号",
+          "cell_pointer": "/entry_id",
+          "align": "left",
+          "value_kind": "text",
+          "provenance_kind": "deterministic_op"
+        },
+        {
+          "col_key": "account_code",
+          "header_zh": "科目编码",
+          "cell_pointer": "/account_code",
+          "align": "center",
+          "value_kind": "text",
+          "provenance_kind": "rule_tag"
+        },
+        {
+          "col_key": "account_name_zh",
+          "header_zh": "会计科目",
+          "cell_pointer": "/account_name_zh",
+          "align": "left",
+          "value_kind": "text",
+          "provenance_kind": "rule_tag"
+        },
+        {
+          "col_key": "psp_channel",
+          "header_zh": "支付通道",
+          "cell_pointer": "/psp_channel",
+          "align": "left",
+          "value_kind": "text",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "debit_base",
+          "header_zh": "借方金额",
+          "cell_pointer": "/debit_base",
+          "align": "right",
+          "value_kind": "currency_decimal",
+          "provenance_kind": "deterministic_op"
+        },
+        {
+          "col_key": "credit_base",
+          "header_zh": "贷方金额",
+          "cell_pointer": "/credit_base",
+          "align": "right",
+          "value_kind": "currency_decimal",
+          "provenance_kind": "deterministic_op"
+        },
+        {
+          "col_key": "memo_zh",
+          "header_zh": "摘要说明",
+          "cell_pointer": "/memo_zh",
+          "align": "left",
+          "value_kind": "text",
+          "provenance_kind": "rule_tag"
+        }
+      ]
+    },
+    {
+      "block_id": "read_only_psp_actions",
+      "block_type": "action_board",
+      "title_zh": "只读差错关闭与拒付抗辩建议",
+      "actions_pointer": "/deterministic_outputs/action_items",
+      "priority_field_pointer": "/priority",
+      "summary_field_pointer": "/summary_zh",
+      "owner_role_field_pointer": "/owner_role_zh",
+      "impact_field_pointer": "/expected_impact_base",
+      "action_mode": "read_only_advisory",
+      "external_write_buttons_allowed": false
+    },
+    {
+      "block_id": "evidence_passport_card",
+      "block_type": "evidence_passport",
+      "title_zh": "核算证据护照与边界声明",
+      "dismissible": false,
+      "sample_size_pointer": "/evidence_passport/sample_size_summary",
+      "period_window_pointer": "/evidence_passport/period_window",
+      "methodology_pointer": "/evidence_passport/methodology_zh",
+      "data_completeness_pointer": "/evidence_passport/data_completeness_zh",
+      "abstention_boundaries_pointer": "/evidence_passport/abstention_boundaries_zh",
+      "content_digest_pointer": "/evidence_passport/input_snapshot_sha256",
+      "non_equivalence_statement_zh": "本工作流产出为只读三方支付对账报告与调账分录草稿，全部金额由确定性十进制算子计算，不构成自动入账或银行结算执行授权。"
+    },
+    {
+      "block_id": "deliverable_downloads",
+      "block_type": "file_downloads",
+      "title_zh": "对账底稿与分录草稿下载",
+      "artifacts": [
+        {
+          "artifact_id": "psp_recon_workbook",
+          "label_zh": "三方对账与调账分录底稿表",
+          "deliverable_kind": "workbook",
+          "format": "xlsx",
+          "filename_pointer": "/download_files/workbook_filename"
+        },
+        {
+          "artifact_id": "psp_recon_report",
+          "label_zh": "多渠道支付差错诊断报告",
+          "deliverable_kind": "report",
+          "format": "md",
+          "filename_pointer": "/download_files/report_filename"
+        },
+        {
+          "artifact_id": "psp_recon_result_json",
+          "label_zh": "结构化对账结果数据",
+          "deliverable_kind": "result_json",
+          "format": "json",
+          "filename_pointer": "/download_files/result_json_filename"
+        }
+      ]
+    }
+  ]
+}

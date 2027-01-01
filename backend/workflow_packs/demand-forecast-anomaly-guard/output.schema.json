@@ -1,0 +1,495 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://sage.store/schemas/workflows/demand-forecast-anomaly-guard.output.v1.schema.json",
+  "title": "Cross-Border Demand Forecast Anomaly Guard Output",
+  "description": "Deterministic forecast anomaly guarding and clamped adjustment output contract.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "verdict",
+    "headline_zh",
+    "status_tone",
+    "severity_grade",
+    "missing_fields",
+    "settlement_accounting",
+    "deterministic_outputs",
+    "evidence_passport",
+    "download_files"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "demand_forecast_anomaly_guard.output.v1"
+    },
+    "verdict": {
+      "type": "string",
+      "enum": [
+        "FORECAST_VALIDATED_PASS",
+        "ADJUSTMENT_ACTION_REQUIRED",
+        "INDETERMINATE_MISSING_INPUT"
+      ]
+    },
+    "headline_zh": {
+      "type": "string",
+      "minLength": 4,
+      "maxLength": 240
+    },
+    "status_tone": {
+      "type": "string",
+      "enum": [
+        "positive",
+        "warning",
+        "neutral"
+      ]
+    },
+    "severity_grade": {
+      "type": "string",
+      "enum": [
+        "NONE",
+        "MINOR",
+        "MODERATE",
+        "MAJOR",
+        "ABSTAINED"
+      ]
+    },
+    "missing_fields": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 120
+      },
+      "uniqueItems": true
+    },
+    "settlement_accounting": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "run_stop_state",
+        "quota_settlement_state",
+        "billable"
+      ],
+      "properties": {
+        "run_stop_state": {
+          "type": "string",
+          "enum": [
+            "completed",
+            "completed_abstained",
+            "unknown_timeout",
+            "failed"
+          ]
+        },
+        "quota_settlement_state": {
+          "type": "string",
+          "enum": [
+            "captured",
+            "released_zero_credit",
+            "released_low_sample_zero_credit",
+            "held_pending_reconcile"
+          ]
+        },
+        "billable": {
+          "type": "boolean"
+        }
+      }
+    },
+    "deterministic_outputs": {
+      "anyOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kpis",
+            "forecast_bridge_pairs",
+            "sku_forecast_series",
+            "sku_forecast_rows",
+            "override_audit_rows",
+            "action_items"
+          ],
+          "properties": {
+            "kpis": {
+              "$ref": "#/$defs/ForecastKpis"
+            },
+            "forecast_bridge_pairs": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "$ref": "#/$defs/DiffPair"
+              }
+            },
+            "sku_forecast_series": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "$ref": "#/$defs/SkuSeriesPoint"
+              }
+            },
+            "sku_forecast_rows": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "$ref": "#/$defs/SkuForecastRow"
+              }
+            },
+            "override_audit_rows": {
+              "type": "array",
+              "minItems": 0,
+              "items": {
+                "$ref": "#/$defs/OverrideAuditRow"
+              }
+            },
+            "action_items": {
+              "type": "array",
+              "minItems": 0,
+              "items": {
+                "$ref": "#/$defs/ActionItem"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "evidence_passport": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "sample_size_summary",
+        "period_window",
+        "methodology_zh",
+        "data_completeness_zh",
+        "abstention_boundaries_zh",
+        "input_snapshot_sha256"
+      ],
+      "properties": {
+        "sample_size_summary": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 240
+        },
+        "period_window": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 80
+        },
+        "methodology_zh": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 500
+        },
+        "data_completeness_zh": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 300
+        },
+        "abstention_boundaries_zh": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 400
+        },
+        "input_snapshot_sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        }
+      }
+    },
+    "download_files": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "workbook_filename",
+        "report_filename",
+        "result_json_filename"
+      ],
+      "properties": {
+        "workbook_filename": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 160
+        },
+        "report_filename": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 160
+        },
+        "result_json_filename": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 160
+        }
+      }
+    }
+  },
+  "$defs": {
+    "DecimalString": {
+      "type": "string",
+      "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d{2,6})?$"
+    },
+    "DiffPair": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "pair_label_zh",
+        "left_amount",
+        "right_amount",
+        "delta_amount"
+      ],
+      "properties": {
+        "pair_label_zh": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "left_amount": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "right_amount": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "delta_amount": {
+          "$ref": "#/$defs/DecimalString"
+        }
+      }
+    },
+    "ActionItem": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "priority",
+        "summary_zh",
+        "owner_role_zh",
+        "expected_impact_base"
+      ],
+      "properties": {
+        "priority": {
+          "type": "string",
+          "enum": [
+            "P0",
+            "P1",
+            "P2"
+          ]
+        },
+        "summary_zh": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 240
+        },
+        "owner_role_zh": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 60
+        },
+        "expected_impact_base": {
+          "$ref": "#/$defs/DecimalString"
+        }
+      }
+    },
+    "ForecastKpis": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "base_currency",
+        "raw_observed_total_units",
+        "stockout_backfill_total_units",
+        "promo_stripped_total_units",
+        "normalized_baseline_total_units",
+        "net_clamped_adjustment_units",
+        "final_forecast_total_units",
+        "confirmed_anomaly_sku_count",
+        "forecast_bridge_closure_delta"
+      ],
+      "properties": {
+        "base_currency": {
+          "type": "string",
+          "enum": [
+            "USD",
+            "EUR",
+            "GBP",
+            "JPY"
+          ]
+        },
+        "raw_observed_total_units": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "stockout_backfill_total_units": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "promo_stripped_total_units": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "normalized_baseline_total_units": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "net_clamped_adjustment_units": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "final_forecast_total_units": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "confirmed_anomaly_sku_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "forecast_bridge_closure_delta": {
+          "$ref": "#/$defs/DecimalString"
+        }
+      }
+    },
+    "SkuSeriesPoint": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "sku_label",
+        "final_forecast_units",
+        "series_kind"
+      ],
+      "properties": {
+        "sku_label": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "final_forecast_units": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "series_kind": {
+          "type": "string",
+          "enum": [
+            "cold_start",
+            "mature"
+          ]
+        }
+      }
+    },
+    "SkuForecastRow": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "sku_code",
+        "marketplace",
+        "is_cold_start",
+        "raw_observed_units",
+        "stockout_backfill_units",
+        "promo_stripped_units",
+        "normalized_baseline_units",
+        "clamped_adj_units",
+        "final_forecast_units",
+        "clamp_cap_pct",
+        "clamp_triggered",
+        "anomaly_type_zh",
+        "anomaly_status_zh",
+        "gate_code"
+      ],
+      "properties": {
+        "sku_code": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 64
+        },
+        "marketplace": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 64
+        },
+        "is_cold_start": {
+          "type": "boolean"
+        },
+        "raw_observed_units": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "stockout_backfill_units": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "promo_stripped_units": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "normalized_baseline_units": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "clamped_adj_units": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "final_forecast_units": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "clamp_cap_pct": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "clamp_triggered": {
+          "type": "boolean"
+        },
+        "anomaly_type_zh": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 60
+        },
+        "anomaly_status_zh": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 40
+        },
+        "gate_code": {
+          "type": "string",
+          "pattern": "^GATE-0[1-4]$"
+        }
+      }
+    },
+    "OverrideAuditRow": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "request_id",
+        "sku_code",
+        "marketplace",
+        "requested_adj_units",
+        "clamped_adj_units",
+        "gate_ruling",
+        "gate_code",
+        "rationale_zh"
+      ],
+      "properties": {
+        "request_id": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 64
+        },
+        "sku_code": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 64
+        },
+        "marketplace": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 64
+        },
+        "requested_adj_units": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "clamped_adj_units": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "gate_ruling": {
+          "type": "string",
+          "enum": [
+            "APPROVED",
+            "CLAMPED",
+            "REJECTED_EVIDENCE",
+            "REJECTED_TREND"
+          ]
+        },
+        "gate_code": {
+          "type": "string",
+          "pattern": "^GATE-0[1-4]$"
+        },
+        "rationale_zh": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 180
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,310 @@
+{
+  "schema_version": "sage.deliverable_view.v1",
+  "workflow_slug": "crossborder-vat-tax-prep",
+  "title_zh": "跨境销售税与 VAT 合规申报核验交付视图",
+  "title_en": "Cross-Border Sales Tax & VAT Compliance Prep View",
+  "action_ceiling": "WR-L0",
+  "external_write_authorized": false,
+  "auto_create_matter_allowed": false,
+  "constitutional_notices": {
+    "matter_outcome_non_equivalence": true,
+    "non_equivalence_banner_zh": "本交付视图仅提供基于确定性规则的跨境税额拆解、联结度门槛评估与申报底稿核验，不等同于正式税务申报提交、执业税务师法律意见或税务机关系统写入授权。",
+    "deterministic_arithmetic_only": true,
+    "indeterminate_verdict_token": "INDETERMINATE_MISSING_INPUT"
+  },
+  "indeterminate_fallback": {
+    "when_verdict_pointer": "/verdict",
+    "banner_title_zh": "管辖区销售税明细必填列缺失，已触发零扣费拒答保护",
+    "missing_fields_pointer": "/missing_fields",
+    "suppress_derived_numeric_blocks": true
+  },
+  "blocks": [
+    {
+      "block_id": "verdict_summary",
+      "block_type": "verdict_banner",
+      "title_zh": "跨境税务合规核验裁决",
+      "verdict_pointer": "/verdict",
+      "headline_pointer": "/headline_zh",
+      "status_tone_pointer": "/status_tone",
+      "severity_pointer": "/severity_grade"
+    },
+    {
+      "block_id": "core_tax_kpis",
+      "block_type": "kpi_strip",
+      "title_zh": "核心税额拆解与义务触发指标",
+      "items": [
+        {
+          "kpi_id": "gross_consideration_total_base",
+          "label_zh": "含税总交易对价",
+          "value_pointer": "/deterministic_outputs/kpis/gross_consideration_total_base",
+          "currency_pointer": "/deterministic_outputs/kpis/base_currency",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "normalize_tax_net_proceeds",
+          "format_kind": "currency_decimal"
+        },
+        {
+          "kpi_id": "tax_exclusive_net_proceeds_base",
+          "label_zh": "不含税净实收总额",
+          "value_pointer": "/deterministic_outputs/kpis/tax_exclusive_net_proceeds_base",
+          "currency_pointer": "/deterministic_outputs/kpis/base_currency",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "normalize_tax_net_proceeds",
+          "format_kind": "currency_decimal"
+        },
+        {
+          "kpi_id": "gross_output_tax_total_base",
+          "label_zh": "销项总税额",
+          "value_pointer": "/deterministic_outputs/kpis/gross_output_tax_total_base",
+          "currency_pointer": "/deterministic_outputs/kpis/base_currency",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "normalize_tax_net_proceeds",
+          "format_kind": "currency_decimal"
+        },
+        {
+          "kpi_id": "refund_tax_reversal_total_base",
+          "label_zh": "退款冲回税额",
+          "value_pointer": "/deterministic_outputs/kpis/refund_tax_reversal_total_base",
+          "currency_pointer": "/deterministic_outputs/kpis/base_currency",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "normalize_tax_net_proceeds",
+          "format_kind": "currency_decimal"
+        },
+        {
+          "kpi_id": "net_tax_liability_total_base",
+          "label_zh": "净应纳税额合计",
+          "value_pointer": "/deterministic_outputs/kpis/net_tax_liability_total_base",
+          "currency_pointer": "/deterministic_outputs/kpis/base_currency",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "normalize_tax_net_proceeds",
+          "format_kind": "currency_decimal"
+        },
+        {
+          "kpi_id": "marketplace_withheld_total_base",
+          "label_zh": "平台代扣代缴税额",
+          "value_pointer": "/deterministic_outputs/kpis/marketplace_withheld_total_base",
+          "currency_pointer": "/deterministic_outputs/kpis/base_currency",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "normalize_tax_net_proceeds",
+          "format_kind": "currency_decimal"
+        },
+        {
+          "kpi_id": "seller_direct_remit_total_base",
+          "label_zh": "卖家自行申报应缴",
+          "value_pointer": "/deterministic_outputs/kpis/seller_direct_remit_total_base",
+          "currency_pointer": "/deterministic_outputs/kpis/base_currency",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "evaluate_economic_nexus_thresholds",
+          "format_kind": "currency_decimal"
+        },
+        {
+          "kpi_id": "triggered_nexus_count",
+          "label_zh": "触发义务管辖区数",
+          "value_pointer": "/deterministic_outputs/kpis/triggered_nexus_count",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "evaluate_economic_nexus_thresholds",
+          "format_kind": "integer"
+        }
+      ]
+    },
+    {
+      "block_id": "tax_split_diff",
+      "block_type": "diff_panel",
+      "title_zh": "不含税收入折算与税负分担闭合核对",
+      "pairs_pointer": "/deterministic_outputs/tax_split_diff_pairs",
+      "label_field_pointer": "/pair_label_zh",
+      "left_label_zh": "总对价或应税总额",
+      "left_value_pointer": "/left_amount",
+      "right_label_zh": "扣减或已代扣额",
+      "right_value_pointer": "/right_amount",
+      "delta_value_pointer": "/delta_amount",
+      "provenance_kind": "deterministic_op"
+    },
+    {
+      "block_id": "jurisdiction_exposure_chart",
+      "block_type": "chart_spec",
+      "title_zh": "各税务管辖区净应纳税额分布",
+      "chart_type": "bar",
+      "series_pointer": "/deterministic_outputs/jurisdiction_exposure_series",
+      "x_field_pointer": "/jurisdiction_label_zh",
+      "y_field_pointer": "/net_tax_liability_base",
+      "currency_pointer": "/deterministic_outputs/kpis/base_currency",
+      "provenance_kind": "deterministic_op",
+      "allow_gradients": false
+    },
+    {
+      "block_id": "nexus_obligation_table",
+      "block_type": "data_table",
+      "title_zh": "管辖区经济联结度门槛与自缴义务明细",
+      "rows_pointer": "/deterministic_outputs/nexus_obligation_rows",
+      "empty_text_zh": "本期无管辖区评估记录",
+      "columns": [
+        {
+          "col_key": "jurisdiction_code",
+          "header_zh": "管辖区",
+          "cell_pointer": "/jurisdiction_code",
+          "align": "center",
+          "value_kind": "badge",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "annualized_net_sales_base",
+          "header_zh": "年化不含税净额",
+          "cell_pointer": "/annualized_net_sales_base",
+          "align": "right",
+          "value_kind": "currency_decimal",
+          "provenance_kind": "deterministic_op"
+        },
+        {
+          "col_key": "sales_threshold_base",
+          "header_zh": "销售额门槛",
+          "cell_pointer": "/sales_threshold_base",
+          "align": "right",
+          "value_kind": "currency_decimal",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "annualized_orders",
+          "header_zh": "年化单量",
+          "cell_pointer": "/annualized_orders",
+          "align": "right",
+          "value_kind": "integer",
+          "provenance_kind": "deterministic_op"
+        },
+        {
+          "col_key": "orders_threshold",
+          "header_zh": "单量门槛",
+          "cell_pointer": "/orders_threshold",
+          "align": "right",
+          "value_kind": "integer",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "trigger_basis_zh",
+          "header_zh": "触发依据",
+          "cell_pointer": "/trigger_basis_zh",
+          "align": "left",
+          "value_kind": "text",
+          "provenance_kind": "rule_tag"
+        },
+        {
+          "col_key": "seller_remit_payable_base",
+          "header_zh": "卖家自缴应付",
+          "cell_pointer": "/seller_remit_payable_base",
+          "align": "right",
+          "value_kind": "currency_decimal",
+          "provenance_kind": "deterministic_op"
+        }
+      ]
+    },
+    {
+      "block_id": "msrp_solution_table",
+      "block_type": "data_table",
+      "title_zh": "含税与税外一致化建议零售价测算表",
+      "rows_pointer": "/deterministic_outputs/msrp_solution_rows",
+      "empty_text_zh": "本次未提交定价表，跳过建议零售价求解",
+      "columns": [
+        {
+          "col_key": "sku_code",
+          "header_zh": "商品编码",
+          "cell_pointer": "/sku_code",
+          "align": "left",
+          "value_kind": "text",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "jurisdiction_code",
+          "header_zh": "管辖区",
+          "cell_pointer": "/jurisdiction_code",
+          "align": "center",
+          "value_kind": "badge",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "tax_exclusive_price_base",
+          "header_zh": "税前目标价",
+          "cell_pointer": "/tax_exclusive_price_base",
+          "align": "right",
+          "value_kind": "currency_decimal",
+          "provenance_kind": "deterministic_op"
+        },
+        {
+          "col_key": "tax_inclusive_msrp_base",
+          "header_zh": "含税建议标价",
+          "cell_pointer": "/tax_inclusive_msrp_base",
+          "align": "right",
+          "value_kind": "currency_decimal",
+          "provenance_kind": "deterministic_op"
+        },
+        {
+          "col_key": "statutory_tax_rate",
+          "header_zh": "法定税率",
+          "cell_pointer": "/statutory_tax_rate",
+          "align": "right",
+          "value_kind": "text",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "target_net_margin_rate",
+          "header_zh": "目标净利率",
+          "cell_pointer": "/target_net_margin_rate",
+          "align": "right",
+          "value_kind": "text",
+          "provenance_kind": "input_echo"
+        }
+      ]
+    },
+    {
+      "block_id": "read_only_tax_actions",
+      "block_type": "action_board",
+      "title_zh": "只读申报注册与核对留存建议",
+      "actions_pointer": "/deterministic_outputs/action_items",
+      "priority_field_pointer": "/priority",
+      "summary_field_pointer": "/summary_zh",
+      "owner_role_field_pointer": "/owner_role_zh",
+      "impact_field_pointer": "/expected_impact_base",
+      "action_mode": "read_only_advisory",
+      "external_write_buttons_allowed": false
+    },
+    {
+      "block_id": "evidence_passport_card",
+      "block_type": "evidence_passport",
+      "title_zh": "核算证据护照与边界声明",
+      "dismissible": false,
+      "sample_size_pointer": "/evidence_passport/sample_size_summary",
+      "period_window_pointer": "/evidence_passport/period_window",
+      "methodology_pointer": "/evidence_passport/methodology_zh",
+      "data_completeness_pointer": "/evidence_passport/data_completeness_zh",
+      "abstention_boundaries_pointer": "/evidence_passport/abstention_boundaries_zh",
+      "content_digest_pointer": "/evidence_passport/input_snapshot_sha256",
+      "non_equivalence_statement_zh": "本工作流产出为只读税务申报预审与税负核验底稿，不替代当地持牌税务师签核或电子税局申报动作。"
+    },
+    {
+      "block_id": "deliverable_downloads",
+      "block_type": "file_downloads",
+      "title_zh": "税务核验底稿与清单下载",
+      "artifacts": [
+        {
+          "artifact_id": "vat_prep_workbook",
+          "label_zh": "跨境销售税与VAT申报核验底稿",
+          "deliverable_kind": "workbook",
+          "format": "xlsx",
+          "filename_pointer": "/download_files/workbook_filename"
+        },
+        {
+          "artifact_id": "vat_prep_report",
+          "label_zh": "管辖区义务与税差诊断报告",
+          "deliverable_kind": "report",
+          "format": "md",
+          "filename_pointer": "/download_files/report_filename"
+        },
+        {
+          "artifact_id": "vat_prep_result_json",
+          "label_zh": "结构化税务核验结果数据",
+          "deliverable_kind": "result_json",
+          "format": "json",
+          "filename_pointer": "/download_files/result_json_filename"
+        }
+      ]
+    }
+  ]
+}

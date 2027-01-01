@@ -1,0 +1,489 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://sage.store/schemas/workflows/sku-unit-economics-clv.output.v1.schema.json",
+  "title": "SKU Unit Economics & Cohort DCF-CLV Output",
+  "description": "Deterministic GL cost separation, 12M DCF-CLV vs CAC waterfall, payback diagnostics, and conserved budget reallocation.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "verdict",
+    "headline_zh",
+    "status_tone",
+    "severity_grade",
+    "missing_fields",
+    "settlement_accounting",
+    "deterministic_outputs",
+    "evidence_passport",
+    "download_files"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "sku_unit_economics_clv.output.v1"
+    },
+    "verdict": {
+      "type": "string",
+      "enum": [
+        "UNIT_ECON_HEALTHY",
+        "OPTIMIZATION_RECOMMENDED",
+        "COHORT_LOSS_ALERT",
+        "INDETERMINATE_MISSING_INPUT"
+      ]
+    },
+    "headline_zh": {
+      "type": "string",
+      "minLength": 4,
+      "maxLength": 240
+    },
+    "status_tone": {
+      "type": "string",
+      "enum": [
+        "positive",
+        "warning",
+        "neutral"
+      ]
+    },
+    "severity_grade": {
+      "type": "string",
+      "enum": [
+        "NONE",
+        "MINOR",
+        "MODERATE",
+        "MAJOR",
+        "ABSTAINED"
+      ]
+    },
+    "missing_fields": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 120
+      },
+      "uniqueItems": true
+    },
+    "settlement_accounting": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "run_stop_state",
+        "quota_settlement_state",
+        "billable"
+      ],
+      "properties": {
+        "run_stop_state": {
+          "type": "string",
+          "enum": [
+            "completed",
+            "completed_abstained",
+            "unknown_timeout",
+            "failed"
+          ]
+        },
+        "quota_settlement_state": {
+          "type": "string",
+          "enum": [
+            "captured",
+            "released_zero_credit",
+            "released_low_sample_zero_credit",
+            "held_pending_reconcile"
+          ]
+        },
+        "billable": {
+          "type": "boolean"
+        }
+      }
+    },
+    "deterministic_outputs": {
+      "anyOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kpis",
+            "waterfall_steps",
+            "budget_diff_pairs",
+            "cohort_clv_rows",
+            "cost_separation_rows",
+            "action_items"
+          ],
+          "properties": {
+            "kpis": {
+              "$ref": "#/$defs/UnitEconKpis"
+            },
+            "waterfall_steps": {
+              "type": "array",
+              "minItems": 2,
+              "items": {
+                "$ref": "#/$defs/WaterfallStep"
+              }
+            },
+            "budget_diff_pairs": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "$ref": "#/$defs/DiffPair"
+              }
+            },
+            "cohort_clv_rows": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "$ref": "#/$defs/CohortClvRow"
+              }
+            },
+            "cost_separation_rows": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "$ref": "#/$defs/CostSepRow"
+              }
+            },
+            "action_items": {
+              "type": "array",
+              "minItems": 0,
+              "items": {
+                "$ref": "#/$defs/ActionItem"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "evidence_passport": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "sample_size_summary",
+        "period_window",
+        "methodology_zh",
+        "data_completeness_zh",
+        "abstention_boundaries_zh",
+        "input_snapshot_sha256"
+      ],
+      "properties": {
+        "sample_size_summary": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 240
+        },
+        "period_window": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 80
+        },
+        "methodology_zh": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 500
+        },
+        "data_completeness_zh": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 300
+        },
+        "abstention_boundaries_zh": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 400
+        },
+        "input_snapshot_sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        }
+      }
+    },
+    "download_files": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "workbook_filename",
+        "report_filename",
+        "result_json_filename"
+      ],
+      "properties": {
+        "workbook_filename": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 160
+        },
+        "report_filename": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 160
+        },
+        "result_json_filename": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 160
+        }
+      }
+    }
+  },
+  "$defs": {
+    "DecimalString": {
+      "type": "string",
+      "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d{2,6})?$"
+    },
+    "UnitEconKpis": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "base_currency",
+        "total_gl_cost_base",
+        "variable_cost_total_base",
+        "excluded_fixed_cost_total_base",
+        "gl_cost_tieout_delta",
+        "total_cohort_clv_12m_base",
+        "total_cac_spend_base",
+        "net_cohort_value_12m_base",
+        "portfolio_ltv_cac_ratio",
+        "breakeven_roas",
+        "baseline_budget_total_base",
+        "optimized_budget_total_base",
+        "budget_conservation_delta",
+        "ue_waterfall_closure_delta"
+      ],
+      "properties": {
+        "base_currency": {
+          "type": "string",
+          "enum": [
+            "USD",
+            "EUR",
+            "GBP",
+            "JPY"
+          ]
+        },
+        "total_gl_cost_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "variable_cost_total_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "excluded_fixed_cost_total_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "gl_cost_tieout_delta": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "total_cohort_clv_12m_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "total_cac_spend_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "net_cohort_value_12m_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "portfolio_ltv_cac_ratio": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "breakeven_roas": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "baseline_budget_total_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "optimized_budget_total_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "budget_conservation_delta": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "ue_waterfall_closure_delta": {
+          "$ref": "#/$defs/DecimalString"
+        }
+      }
+    },
+    "WaterfallStep": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "step_label_zh",
+        "amount_base",
+        "step_kind"
+      ],
+      "properties": {
+        "step_label_zh": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "amount_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "step_kind": {
+          "type": "string",
+          "enum": [
+            "inflow",
+            "deduction",
+            "subtotal"
+          ]
+        }
+      }
+    },
+    "DiffPair": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "pair_label_zh",
+        "left_amount",
+        "right_amount",
+        "delta_amount"
+      ],
+      "properties": {
+        "pair_label_zh": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "left_amount": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "right_amount": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "delta_amount": {
+          "$ref": "#/$defs/DecimalString"
+        }
+      }
+    },
+    "CohortClvRow": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "cohort_id",
+        "sku_code",
+        "channel",
+        "acquired_users",
+        "cohort_clv_12m_base",
+        "cohort_cac_base",
+        "net_value_base",
+        "ltv_cac_ratio",
+        "payback_months",
+        "health_tag_zh"
+      ],
+      "properties": {
+        "cohort_id": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 48
+        },
+        "sku_code": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 64
+        },
+        "channel": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 64
+        },
+        "acquired_users": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "cohort_clv_12m_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "cohort_cac_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "net_value_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "ltv_cac_ratio": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "payback_months": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "health_tag_zh": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 40
+        }
+      }
+    },
+    "CostSepRow": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "account_code",
+        "sku_code",
+        "channel",
+        "cost_behavior",
+        "gl_amount_base",
+        "variable_portion_base",
+        "fixed_excluded_base"
+      ],
+      "properties": {
+        "account_code": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 32
+        },
+        "sku_code": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 64
+        },
+        "channel": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 64
+        },
+        "cost_behavior": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 32
+        },
+        "gl_amount_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "variable_portion_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "fixed_excluded_base": {
+          "$ref": "#/$defs/DecimalString"
+        }
+      }
+    },
+    "ActionItem": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "priority",
+        "summary_zh",
+        "owner_role_zh",
+        "expected_impact_base"
+      ],
+      "properties": {
+        "priority": {
+          "type": "string",
+          "enum": [
+            "P0",
+            "P1",
+            "P2"
+          ]
+        },
+        "summary_zh": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 240
+        },
+        "owner_role_zh": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 60
+        },
+        "expected_impact_base": {
+          "$ref": "#/$defs/DecimalString"
+        }
+      }
+    }
+  }
+}

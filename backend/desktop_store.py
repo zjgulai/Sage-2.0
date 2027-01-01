@@ -12,6 +12,7 @@ prices, Credits holds and visibility rules are the same as on the web.
 Authentication refusals use the desktop `{'state': 'refused', 'code': ...}` shape;
 everything after that uses the web Store `{'error': {...}}` shape.
 """
+import json
 import logging
 import os
 import uuid
@@ -87,6 +88,53 @@ def accounts(request, user):
                       'role': row.role} for row in rows]})
 
 
+def _desktop_workflows(request, member):
+    from . import store_runs
+    from .desktop_governance.models import CapabilityCandidateRecord
+    from .models import StoreDemandSignup, StoreOfficialReviewRecord, StoreWorkflow
+    from .store_v2_serializers import seller_json_response
+    from .store_v2_workflow_packs import load_workflow_pack_entries
+
+    legacy_resp = store.workflows(request, member)
+    body = json.loads(legacy_resp.content)
+    legacy_slugs = {s for s, _, _ in store.WORKFLOW_CATALOG}
+    legacy_items = [item for item in body.get('items', ()) if item.get('slug') in legacy_slugs]
+    pack_entries = load_workflow_pack_entries()
+    pack_items = []
+    if pack_entries:
+        pack_slugs = [entry['slug'] for entry in pack_entries]
+        runnable = set(store_runs.effective_runnable_slugs())
+        latest_state = {}
+        for slug, state in (CapabilityCandidateRecord.objects.filter(slug__in=pack_slugs)
+                            .order_by('-recorded_at', '-id').values_list('slug', 'admission_state')):
+            latest_state.setdefault(slug, state)
+        published_reviews = set(StoreOfficialReviewRecord.objects.filter(
+            candidate_slug__in=pack_slugs, verdict='publish').values_list('candidate_slug', flat=True))
+        wf_rows = {row.slug: row for row in StoreWorkflow.objects.filter(slug__in=pack_slugs)}
+        beta = store_runs.beta_slugs(member.account) if member is not None else set()
+        signups = ({row.workflow_id: store._signup_dict(row)
+                    for row in StoreDemandSignup.objects.filter(user=request.user, workflow_id__in=pack_slugs)}
+                   if request.user.is_authenticated else {})
+        for entry in pack_entries:
+            slug = entry['slug']
+            wf = wf_rows.get(slug)
+            if (latest_state.get(slug) != 'published' or slug not in published_reviews
+                    or slug not in runnable
+                    or not ((wf is not None and wf.status == 'listed') or slug in beta)):
+                continue
+            item = {
+                'slug': slug, 'status': 'listed',
+                'name_zh': wf.name_zh if wf is not None else entry['name_zh'],
+                'name_en': wf.name_en if wf is not None else entry['name_en'],
+                'signup': signups.get(slug), 'runnable': True,
+                'unit_price': entry['unit_price_credits'],
+            }
+            if member is not None:
+                item['trial_available'] = False
+            pack_items.append(item)
+    return seller_json_response({**body, 'items': [*legacy_items, *pack_items]})
+
+
 def _route(request, user, path):
     throttled = _enforce_supply_rate_limit(request, user, path)
     if throttled is not None:
@@ -100,7 +148,7 @@ def _route(request, user, path):
         member, refused = _member(request, user, required=path == 'signups')
         if refused:
             return refused
-        return store.workflows(request, member) if path == 'workflows' else store.signup(request, member)
+        return _desktop_workflows(request, member) if path == 'workflows' else store.signup(request, member)
     member, refused = _member(request, user, required=True)
     if refused:
         return refused
