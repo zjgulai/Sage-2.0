@@ -1,0 +1,382 @@
+{
+  "schema_version": "sage.deliverable_view.v1",
+  "workflow_slug": "multichannel-ad-budget-iroas",
+  "title_zh": "跨渠道广告预算分配与增量回报复盘交付视图",
+  "title_en": "Cross-Channel Ad Budget Allocation & Geo-Holdout iROAS View",
+  "action_ceiling": "WR-L0",
+  "external_write_authorized": false,
+  "auto_create_matter_allowed": false,
+  "constitutional_notices": {
+    "matter_outcome_non_equivalence": true,
+    "non_equivalence_banner_zh": "本交付视图仅提供跨渠道预算池守恒测算、三阶段 CPA 漏斗反推及区域留白双差分增量回报复盘，不直接触发外部广告平台建单、改价或预算划拨。",
+    "deterministic_arithmetic_only": true,
+    "indeterminate_verdict_token": "INDETERMINATE_MISSING_INPUT"
+  },
+  "indeterminate_fallback": {
+    "when_verdict_pointer": "/verdict",
+    "banner_title_zh": "渠道预算表或区域留白配对表必填列缺失，已触发零扣费拒答保护",
+    "missing_fields_pointer": "/missing_fields",
+    "suppress_derived_numeric_blocks": true
+  },
+  "blocks": [
+    {
+      "block_id": "verdict_summary",
+      "block_type": "verdict_banner",
+      "title_zh": "预算分配与增量回报裁决",
+      "verdict_pointer": "/verdict",
+      "headline_pointer": "/headline_zh",
+      "status_tone_pointer": "/status_tone",
+      "severity_pointer": "/severity_grade"
+    },
+    {
+      "block_id": "core_iroas_kpis",
+      "block_type": "kpi_strip",
+      "title_zh": "核心预算守恒与 DiD 增量指标",
+      "items": [
+        {
+          "kpi_id": "total_budget_pool_base",
+          "label_zh": "预算总池",
+          "value_pointer": "/deterministic_outputs/kpis/total_budget_pool_base",
+          "currency_pointer": "/deterministic_outputs/kpis/base_currency",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "allocate_multichannel_ad_budget",
+          "format_kind": "currency_decimal"
+        },
+        {
+          "kpi_id": "active_allocated_budget_total_base",
+          "label_zh": "活跃分配预算",
+          "value_pointer": "/deterministic_outputs/kpis/active_allocated_budget_total_base",
+          "currency_pointer": "/deterministic_outputs/kpis/base_currency",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "allocate_multichannel_ad_budget",
+          "format_kind": "currency_decimal"
+        },
+        {
+          "kpi_id": "contingency_reserve_budget_base",
+          "label_zh": "机动预备预算",
+          "value_pointer": "/deterministic_outputs/kpis/contingency_reserve_budget_base",
+          "currency_pointer": "/deterministic_outputs/kpis/base_currency",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "allocate_multichannel_ad_budget",
+          "format_kind": "currency_decimal"
+        },
+        {
+          "kpi_id": "valid_geo_pair_count",
+          "label_zh": "有效留白配对数",
+          "value_pointer": "/deterministic_outputs/kpis/valid_geo_pair_count",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "evaluate_geo_holdout_did_iroas",
+          "format_kind": "integer"
+        },
+        {
+          "kpi_id": "excluded_contaminated_pair_count",
+          "label_zh": "剔除污染配对数",
+          "value_pointer": "/deterministic_outputs/kpis/excluded_contaminated_pair_count",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "evaluate_geo_holdout_did_iroas",
+          "format_kind": "integer"
+        },
+        {
+          "kpi_id": "platform_attributed_rev_total_base",
+          "label_zh": "平台归因收入",
+          "value_pointer": "/deterministic_outputs/kpis/platform_attributed_rev_total_base",
+          "currency_pointer": "/deterministic_outputs/kpis/base_currency",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "evaluate_geo_holdout_did_iroas",
+          "format_kind": "currency_decimal"
+        },
+        {
+          "kpi_id": "did_incremental_rev_total_base",
+          "label_zh": "DiD 真实增量收入",
+          "value_pointer": "/deterministic_outputs/kpis/did_incremental_rev_total_base",
+          "currency_pointer": "/deterministic_outputs/kpis/base_currency",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "evaluate_geo_holdout_did_iroas",
+          "format_kind": "currency_decimal"
+        },
+        {
+          "kpi_id": "attribution_gap_total_base",
+          "label_zh": "归因虚高差额",
+          "value_pointer": "/deterministic_outputs/kpis/attribution_gap_total_base",
+          "currency_pointer": "/deterministic_outputs/kpis/base_currency",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "evaluate_geo_holdout_did_iroas",
+          "format_kind": "currency_decimal"
+        },
+        {
+          "kpi_id": "blended_geo_iroas",
+          "label_zh": "综合增量回报倍数",
+          "value_pointer": "/deterministic_outputs/kpis/blended_geo_iroas",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "gross_margin_breakeven_roas",
+          "format_kind": "ratio_decimal"
+        }
+      ]
+    },
+    {
+      "block_id": "attribution_waterfall_chart",
+      "block_type": "chart_spec",
+      "title_zh": "平台归因收入至 DiD 真实增量收入瀑布",
+      "chart_type": "waterfall",
+      "series_pointer": "/deterministic_outputs/waterfall_steps",
+      "x_field_pointer": "/step_label_zh",
+      "y_field_pointer": "/amount_base",
+      "kind_field_pointer": "/step_kind",
+      "currency_pointer": "/deterministic_outputs/kpis/base_currency",
+      "provenance_kind": "deterministic_op",
+      "allow_gradients": false
+    },
+    {
+      "block_id": "budget_geo_diff",
+      "block_type": "diff_panel",
+      "title_zh": "预算池守恒与归因通胀差额对照",
+      "pairs_pointer": "/deterministic_outputs/budget_geo_diff_pairs",
+      "label_field_pointer": "/pair_label_zh",
+      "left_label_zh": "基准口径",
+      "left_value_pointer": "/left_amount",
+      "right_label_zh": "对照口径",
+      "right_value_pointer": "/right_amount",
+      "delta_value_pointer": "/delta_amount",
+      "provenance_kind": "deterministic_op"
+    },
+    {
+      "block_id": "channel_allocation_table",
+      "block_type": "data_table",
+      "title_zh": "跨渠道预算分配与三阶段 CPA 漏斗明细",
+      "rows_pointer": "/deterministic_outputs/channel_allocation_rows",
+      "empty_text_zh": "本期无渠道预算分配记录",
+      "columns": [
+        {
+          "col_key": "channel",
+          "header_zh": "投放渠道",
+          "cell_pointer": "/channel",
+          "align": "left",
+          "value_kind": "text",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "market_code",
+          "header_zh": "市场",
+          "cell_pointer": "/market_code",
+          "align": "center",
+          "value_kind": "text",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "stage_phase",
+          "header_zh": "阶段",
+          "cell_pointer": "/stage_phase",
+          "align": "center",
+          "value_kind": "badge",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "prior_budget_base",
+          "header_zh": "上期预算",
+          "cell_pointer": "/prior_budget_base",
+          "align": "right",
+          "value_kind": "currency_decimal",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "allocated_active_budget_base",
+          "header_zh": "本期活跃预算",
+          "cell_pointer": "/allocated_active_budget_base",
+          "align": "right",
+          "value_kind": "currency_decimal",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "channel_cap_base",
+          "header_zh": "渠道上限",
+          "cell_pointer": "/channel_cap_base",
+          "align": "right",
+          "value_kind": "currency_decimal",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "effective_stage_cpa_base",
+          "header_zh": "阶段有效 CPA",
+          "cell_pointer": "/effective_stage_cpa_base",
+          "align": "right",
+          "value_kind": "currency_decimal",
+          "provenance_kind": "deterministic_op"
+        },
+        {
+          "col_key": "projected_paid_orders",
+          "header_zh": "反推支付单量",
+          "cell_pointer": "/projected_paid_orders",
+          "align": "right",
+          "value_kind": "integer",
+          "provenance_kind": "deterministic_op"
+        },
+        {
+          "col_key": "inventory_cover_days",
+          "header_zh": "库存覆盖天数",
+          "cell_pointer": "/inventory_cover_days",
+          "align": "right",
+          "value_kind": "text",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "guardrail_tag_zh",
+          "header_zh": "护栏状态",
+          "cell_pointer": "/guardrail_tag_zh",
+          "align": "center",
+          "value_kind": "badge",
+          "provenance_kind": "rule_tag"
+        }
+      ]
+    },
+    {
+      "block_id": "geo_lift_pair_table",
+      "block_type": "data_table",
+      "title_zh": "有效区域留白双差分（DiD）iROAS 复盘表",
+      "rows_pointer": "/deterministic_outputs/geo_lift_pair_rows",
+      "empty_text_zh": "本期无有效留白配对记录",
+      "columns": [
+        {
+          "col_key": "pair_id",
+          "header_zh": "配对编号",
+          "cell_pointer": "/pair_id",
+          "align": "left",
+          "value_kind": "text",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "market_code",
+          "header_zh": "市场",
+          "cell_pointer": "/market_code",
+          "align": "center",
+          "value_kind": "text",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "channel",
+          "header_zh": "渠道",
+          "cell_pointer": "/channel",
+          "align": "left",
+          "value_kind": "text",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "treat_delta_rev_base",
+          "header_zh": "实验区净增",
+          "cell_pointer": "/treat_delta_rev_base",
+          "align": "right",
+          "value_kind": "currency_decimal",
+          "provenance_kind": "deterministic_op"
+        },
+        {
+          "col_key": "ctrl_delta_rev_base",
+          "header_zh": "对照区净增",
+          "cell_pointer": "/ctrl_delta_rev_base",
+          "align": "right",
+          "value_kind": "currency_decimal",
+          "provenance_kind": "deterministic_op"
+        },
+        {
+          "col_key": "did_incremental_rev_base",
+          "header_zh": "DiD 真实增量",
+          "cell_pointer": "/did_incremental_rev_base",
+          "align": "right",
+          "value_kind": "currency_decimal",
+          "provenance_kind": "deterministic_op"
+        },
+        {
+          "col_key": "incremental_ad_spend_base",
+          "header_zh": "增量花费",
+          "cell_pointer": "/incremental_ad_spend_base",
+          "align": "right",
+          "value_kind": "currency_decimal",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "pair_iroas",
+          "header_zh": "配对 iROAS",
+          "cell_pointer": "/pair_iroas",
+          "align": "right",
+          "value_kind": "text",
+          "provenance_kind": "deterministic_op"
+        },
+        {
+          "col_key": "platform_attributed_rev_base",
+          "header_zh": "平台归因收入",
+          "cell_pointer": "/platform_attributed_rev_base",
+          "align": "right",
+          "value_kind": "currency_decimal",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "attribution_inflation_gap_base",
+          "header_zh": "归因虚高差额",
+          "cell_pointer": "/attribution_inflation_gap_base",
+          "align": "right",
+          "value_kind": "currency_decimal",
+          "provenance_kind": "deterministic_op"
+        },
+        {
+          "col_key": "lift_tag_zh",
+          "header_zh": "增量评估",
+          "cell_pointer": "/lift_tag_zh",
+          "align": "center",
+          "value_kind": "badge",
+          "provenance_kind": "rule_tag"
+        }
+      ]
+    },
+    {
+      "block_id": "read_only_budget_actions",
+      "block_type": "action_board",
+      "title_zh": "只读跨渠道预算与实验优化建议",
+      "actions_pointer": "/deterministic_outputs/action_items",
+      "priority_field_pointer": "/priority",
+      "summary_field_pointer": "/summary_zh",
+      "owner_role_field_pointer": "/owner_role_zh",
+      "impact_field_pointer": "/expected_impact_base",
+      "action_mode": "read_only_advisory",
+      "external_write_buttons_allowed": false
+    },
+    {
+      "block_id": "evidence_passport_card",
+      "block_type": "evidence_passport",
+      "title_zh": "增量复盘证据护照与边界声明",
+      "dismissible": false,
+      "sample_size_pointer": "/evidence_passport/sample_size_summary",
+      "period_window_pointer": "/evidence_passport/period_window",
+      "methodology_pointer": "/evidence_passport/methodology_zh",
+      "data_completeness_pointer": "/evidence_passport/data_completeness_zh",
+      "abstention_boundaries_pointer": "/evidence_passport/abstention_boundaries_zh",
+      "content_digest_pointer": "/evidence_passport/input_snapshot_sha256",
+      "non_equivalence_statement_zh": "本工作流产出为跨渠道预算分配建议与区域增量回报复盘报告，不直接操作外部广告账户或下发投放变更。"
+    },
+    {
+      "block_id": "deliverable_downloads",
+      "block_type": "file_downloads",
+      "title_zh": "预算分配与增量复盘底稿下载",
+      "artifacts": [
+        {
+          "artifact_id": "iroas_workbook",
+          "label_zh": "跨渠道预算与 DiD 增量底稿表",
+          "deliverable_kind": "workbook",
+          "format": "xlsx",
+          "filename_pointer": "/download_files/workbook_filename"
+        },
+        {
+          "artifact_id": "iroas_report",
+          "label_zh": "预算分配与增量回报复盘报告",
+          "deliverable_kind": "report",
+          "format": "md",
+          "filename_pointer": "/download_files/report_filename"
+        },
+        {
+          "artifact_id": "iroas_result_json",
+          "label_zh": "结构化预算与 iROAS 结果数据",
+          "deliverable_kind": "result_json",
+          "format": "json",
+          "filename_pointer": "/download_files/result_json_filename"
+        }
+      ]
+    }
+  ]
+}

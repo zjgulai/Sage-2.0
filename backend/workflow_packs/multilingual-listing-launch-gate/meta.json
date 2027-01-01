@@ -1,0 +1,67 @@
+{
+  "schema_version": "workflow_pack.v1",
+  "slug": "multilingual-listing-launch-gate",
+  "pinned_version": "1.0.0",
+  "capability_standard_version": "1.0.0",
+  "asset_kind": "workflow",
+  "engine_interface_version": "mcp-v1",
+  "sanbao_bucket": "工作流",
+  "permission_tier": "read_only",
+  "automation_slot": false,
+  "billing_mode": "per_run_credits",
+  "unit_price_credits": 100,
+  "price_placeholder": false,
+  "name_zh": "多语种跨境上架规格与税费预检",
+  "name_en": "Multilingual Listing Spec & Landed Tax/Fee Pre-Launch Gate",
+  "summary_zh": "面向跨境离线预检环节，完成公英制商品规格换算、历史导出回归缺陷比对、目的国豁免门槛关税与进口增值税核算，以及平台佣金综合到岸成本闭环校验。",
+  "summary_en": "Offline pre-launch gate converting metric product specs to locale units, diffing historical export regressions, calculating HS duty, import VAT, de-minimis exemptions, and marketplace fees without external listing writes.",
+  "biz_domain_id": 4,
+  "problem_family": "跨境商品规格本地化换算与税费预检",
+  "channels": [
+    "Amazon US",
+    "Amazon DE",
+    "Amazon UK",
+    "Shopify DTC",
+    "Walmart Marketplace",
+    "Mercado Libre MX"
+  ],
+  "markets": [
+    "US",
+    "DE",
+    "GB",
+    "MX",
+    "*"
+  ],
+  "delivery": {
+    "delivery_mode": "remote_managed_run",
+    "signature_alg": "none_remote_ref",
+    "requires_host_restart": false,
+    "seat_id": "AGT-028",
+    "reviewer_seat_id": "AGT-044",
+    "duty_slot_ids": [],
+    "required_calculators": [
+      "listing_compliance_threshold",
+      "first_leg_dimensional_freight"
+    ],
+    "knowledge_evidence_tier": "official_platform_policy",
+    "half_life_days": 90
+  },
+  "_internal_trace_meta": {
+    "store_id": "ST-912",
+    "ssl_id": "SSL-912",
+    "wp_id": "WP-ST-912",
+    "soul_capability_ids": [
+      "D04-08",
+      "D04-13",
+      "D01-04"
+    ],
+    "batch": "wf_batch3_merch_growth",
+    "source_l2_name": "商品本地化上市工作流"
+  },
+  "file_sha256": {
+    "workflow_ir.json": "1d119f81f754af7d9822c8a80479c79bf2bbde822fbad409b20d29c6c5407b8e",
+    "input.schema.json": "68cb2213216a3802bdaafbdb605add7e4408dd94ac476dfd30f270a09cb49706",
+    "output.schema.json": "aef8e5a882fe5d5f2479bd0cd8014da8ddc1702098123389fed481ea1827a53e",
+    "view_template.json": "180af640f1afb0720591464795fd340ab9d24d5bc7c06ff3a4b9be77da17ab35"
+  }
+}

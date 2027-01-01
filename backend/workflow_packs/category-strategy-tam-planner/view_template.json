@@ -1,0 +1,431 @@
+{
+  "schema_version": "sage.deliverable_view.v1",
+  "workflow_slug": "category-strategy-tam-planner",
+  "title_zh": "品类容量测算与选品立项评分交付视图",
+  "title_en": "Category Capacity TAM/SAM/SOM & Target Rebalance View",
+  "action_ceiling": "WR-L0",
+  "external_write_authorized": false,
+  "auto_create_matter_allowed": false,
+  "constitutional_notices": {
+    "matter_outcome_non_equivalence": true,
+    "non_equivalence_banner_zh": "本交付视图仅提供基于确定性核算的品类容量漏斗、等额目标平衡与立项评分建议，不等同于正式预算批复、采购下单或外部平台开品发布授权。",
+    "deterministic_arithmetic_only": true,
+    "indeterminate_verdict_token": "INDETERMINATE_MISSING_INPUT"
+  },
+  "indeterminate_fallback": {
+    "when_verdict_pointer": "/verdict",
+    "banner_title_zh": "容量测算或目标必填列缺失，已触发零扣费拒答保护",
+    "missing_fields_pointer": "/missing_fields",
+    "suppress_derived_numeric_blocks": true
+  },
+  "blocks": [
+    {
+      "block_id": "verdict_summary",
+      "block_type": "verdict_banner",
+      "title_zh": "品类容量与目标平衡裁决",
+      "verdict_pointer": "/verdict",
+      "headline_pointer": "/headline_zh",
+      "status_tone_pointer": "/status_tone",
+      "severity_pointer": "/severity_grade"
+    },
+    {
+      "block_id": "core_tam_kpis",
+      "block_type": "kpi_strip",
+      "title_zh": "核心三层容量与等额目标指标",
+      "items": [
+        {
+          "kpi_id": "total_tam_gmv_base",
+          "label_zh": "TAM 总容量",
+          "value_pointer": "/deterministic_outputs/kpis/total_tam_gmv_base",
+          "currency_pointer": "/deterministic_outputs/kpis/base_currency",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "compute_bottom_up_tam_sam_som",
+          "format_kind": "currency_decimal"
+        },
+        {
+          "kpi_id": "total_sam_gmv_base",
+          "label_zh": "SAM 可服务容量",
+          "value_pointer": "/deterministic_outputs/kpis/total_sam_gmv_base",
+          "currency_pointer": "/deterministic_outputs/kpis/base_currency",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "compute_bottom_up_tam_sam_som",
+          "format_kind": "currency_decimal"
+        },
+        {
+          "kpi_id": "total_som_gmv_base",
+          "label_zh": "受限可达 SOM",
+          "value_pointer": "/deterministic_outputs/kpis/total_som_gmv_base",
+          "currency_pointer": "/deterministic_outputs/kpis/base_currency",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "compute_bottom_up_tam_sam_som",
+          "format_kind": "currency_decimal"
+        },
+        {
+          "kpi_id": "sam_to_tam_ratio",
+          "label_zh": "SAM/TAM 转化比",
+          "value_pointer": "/deterministic_outputs/kpis/sam_to_tam_ratio",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "compute_bottom_up_tam_sam_som",
+          "format_kind": "ratio_decimal"
+        },
+        {
+          "kpi_id": "draft_group_gmv_total_base",
+          "label_zh": "草案目标 GMV",
+          "value_pointer": "/deterministic_outputs/kpis/draft_group_gmv_total_base",
+          "currency_pointer": "/deterministic_outputs/kpis/base_currency",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "balance_group_gmv_margin_targets",
+          "format_kind": "currency_decimal"
+        },
+        {
+          "kpi_id": "balanced_group_gmv_total_base",
+          "label_zh": "平衡目标 GMV",
+          "value_pointer": "/deterministic_outputs/kpis/balanced_group_gmv_total_base",
+          "currency_pointer": "/deterministic_outputs/kpis/base_currency",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "balance_group_gmv_margin_targets",
+          "format_kind": "currency_decimal"
+        },
+        {
+          "kpi_id": "balanced_group_gross_profit_base",
+          "label_zh": "平衡目标毛利额",
+          "value_pointer": "/deterministic_outputs/kpis/balanced_group_gross_profit_base",
+          "currency_pointer": "/deterministic_outputs/kpis/base_currency",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "balance_group_gmv_margin_targets",
+          "format_kind": "currency_decimal"
+        },
+        {
+          "kpi_id": "balanced_weighted_margin_rate",
+          "label_zh": "加权目标毛利率",
+          "value_pointer": "/deterministic_outputs/kpis/balanced_weighted_margin_rate",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "gross_margin_breakeven_roas",
+          "format_kind": "percent_decimal"
+        }
+      ]
+    },
+    {
+      "block_id": "tam_funnel_chart",
+      "block_type": "chart_spec",
+      "title_zh": "TAM / SAM / 受限 SOM 三层容量对比",
+      "chart_type": "bar",
+      "series_pointer": "/deterministic_outputs/funnel_steps",
+      "x_field_pointer": "/step_label_zh",
+      "y_field_pointer": "/amount_base",
+      "kind_field_pointer": "/step_kind",
+      "currency_pointer": "/deterministic_outputs/kpis/base_currency",
+      "provenance_kind": "deterministic_op",
+      "allow_gradients": false
+    },
+    {
+      "block_id": "target_rebalance_diff",
+      "block_type": "diff_panel",
+      "title_zh": "容量单调性与等额目标平衡勾稽",
+      "pairs_pointer": "/deterministic_outputs/rebalance_diff_pairs",
+      "label_field_pointer": "/pair_label_zh",
+      "left_label_zh": "基准口径金额",
+      "left_value_pointer": "/left_amount",
+      "right_label_zh": "对照口径金额",
+      "right_value_pointer": "/right_amount",
+      "delta_value_pointer": "/delta_amount",
+      "provenance_kind": "deterministic_op"
+    },
+    {
+      "block_id": "sizing_funnel_table",
+      "block_type": "data_table",
+      "title_zh": "细分子品类三层容量漏斗与产能封顶表",
+      "rows_pointer": "/deterministic_outputs/sizing_funnel_rows",
+      "empty_text_zh": "本期无品类容量测算记录",
+      "columns": [
+        {
+          "col_key": "subcat_id",
+          "header_zh": "子品类编号",
+          "cell_pointer": "/subcat_id",
+          "align": "left",
+          "value_kind": "text",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "subcat_name_zh",
+          "header_zh": "子品类名称",
+          "cell_pointer": "/subcat_name_zh",
+          "align": "left",
+          "value_kind": "text",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "market_code",
+          "header_zh": "市场",
+          "cell_pointer": "/market_code",
+          "align": "center",
+          "value_kind": "text",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "channel",
+          "header_zh": "渠道",
+          "cell_pointer": "/channel",
+          "align": "left",
+          "value_kind": "text",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "tam_gmv_base",
+          "header_zh": "TAM 容量",
+          "cell_pointer": "/tam_gmv_base",
+          "align": "right",
+          "value_kind": "currency_decimal",
+          "provenance_kind": "deterministic_op"
+        },
+        {
+          "col_key": "sam_gmv_base",
+          "header_zh": "SAM 容量",
+          "cell_pointer": "/sam_gmv_base",
+          "align": "right",
+          "value_kind": "currency_decimal",
+          "provenance_kind": "deterministic_op"
+        },
+        {
+          "col_key": "uncapped_som_gmv_base",
+          "header_zh": "未封顶 SOM",
+          "cell_pointer": "/uncapped_som_gmv_base",
+          "align": "right",
+          "value_kind": "currency_decimal",
+          "provenance_kind": "deterministic_op"
+        },
+        {
+          "col_key": "supply_cap_gmv_base",
+          "header_zh": "产能上限",
+          "cell_pointer": "/supply_cap_gmv_base",
+          "align": "right",
+          "value_kind": "currency_decimal",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "constrained_som_gmv_base",
+          "header_zh": "受限可达 SOM",
+          "cell_pointer": "/constrained_som_gmv_base",
+          "align": "right",
+          "value_kind": "currency_decimal",
+          "provenance_kind": "deterministic_op"
+        },
+        {
+          "col_key": "binding_constraint_zh",
+          "header_zh": "约束来源",
+          "cell_pointer": "/binding_constraint_zh",
+          "align": "center",
+          "value_kind": "badge",
+          "provenance_kind": "rule_tag"
+        },
+        {
+          "col_key": "category_role_zh",
+          "header_zh": "品类角色",
+          "cell_pointer": "/category_role_zh",
+          "align": "center",
+          "value_kind": "badge",
+          "provenance_kind": "rule_tag"
+        }
+      ]
+    },
+    {
+      "block_id": "target_balance_table",
+      "block_type": "data_table",
+      "title_zh": "等额目标重配、毛利与资源池分配表",
+      "rows_pointer": "/deterministic_outputs/target_balance_rows",
+      "empty_text_zh": "本期无目标重配记录",
+      "columns": [
+        {
+          "col_key": "subcat_id",
+          "header_zh": "子品类编号",
+          "cell_pointer": "/subcat_id",
+          "align": "left",
+          "value_kind": "text",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "baseline_gmv_base",
+          "header_zh": "基线 GMV",
+          "cell_pointer": "/baseline_gmv_base",
+          "align": "right",
+          "value_kind": "currency_decimal",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "draft_target_gmv_base",
+          "header_zh": "草案目标 GMV",
+          "cell_pointer": "/draft_target_gmv_base",
+          "align": "right",
+          "value_kind": "currency_decimal",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "balanced_target_gmv_base",
+          "header_zh": "平衡目标 GMV",
+          "cell_pointer": "/balanced_target_gmv_base",
+          "align": "right",
+          "value_kind": "currency_decimal",
+          "provenance_kind": "deterministic_op"
+        },
+        {
+          "col_key": "target_gross_margin_rate",
+          "header_zh": "目标毛利率",
+          "cell_pointer": "/target_gross_margin_rate",
+          "align": "right",
+          "value_kind": "percent_decimal",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "balanced_gross_profit_base",
+          "header_zh": "平衡目标毛利",
+          "cell_pointer": "/balanced_gross_profit_base",
+          "align": "right",
+          "value_kind": "currency_decimal",
+          "provenance_kind": "deterministic_op"
+        },
+        {
+          "col_key": "ad_budget_alloc_base",
+          "header_zh": "广告预算池",
+          "cell_pointer": "/ad_budget_alloc_base",
+          "align": "right",
+          "value_kind": "currency_decimal",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "inventory_budget_alloc_base",
+          "header_zh": "备货预算池",
+          "cell_pointer": "/inventory_budget_alloc_base",
+          "align": "right",
+          "value_kind": "currency_decimal",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "rebalance_status_zh",
+          "header_zh": "平衡状态",
+          "cell_pointer": "/rebalance_status_zh",
+          "align": "center",
+          "value_kind": "badge",
+          "provenance_kind": "rule_tag"
+        }
+      ]
+    },
+    {
+      "block_id": "opportunity_rank_table",
+      "block_type": "data_table",
+      "title_zh": "选品立项优先级评分与惩罚扣分表",
+      "rows_pointer": "/deterministic_outputs/opportunity_rank_rows",
+      "empty_text_zh": "本期未提供选品评分表",
+      "columns": [
+        {
+          "col_key": "priority_rank",
+          "header_zh": "顺位",
+          "cell_pointer": "/priority_rank",
+          "align": "center",
+          "value_kind": "integer",
+          "provenance_kind": "deterministic_op"
+        },
+        {
+          "col_key": "subcat_id",
+          "header_zh": "子品类编号",
+          "cell_pointer": "/subcat_id",
+          "align": "left",
+          "value_kind": "text",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "attractiveness_score",
+          "header_zh": "市场吸引力",
+          "cell_pointer": "/attractiveness_score",
+          "align": "right",
+          "value_kind": "text",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "capability_fit_score",
+          "header_zh": "能力匹配分",
+          "cell_pointer": "/capability_fit_score",
+          "align": "right",
+          "value_kind": "text",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "constraint_penalty_score",
+          "header_zh": "约束扣分",
+          "cell_pointer": "/constraint_penalty_score",
+          "align": "right",
+          "value_kind": "text",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "net_priority_score",
+          "header_zh": "净优先级分",
+          "cell_pointer": "/net_priority_score",
+          "align": "right",
+          "value_kind": "text",
+          "provenance_kind": "deterministic_op"
+        },
+        {
+          "col_key": "decision_tag_zh",
+          "header_zh": "立项建议",
+          "cell_pointer": "/decision_tag_zh",
+          "align": "center",
+          "value_kind": "badge",
+          "provenance_kind": "rule_tag"
+        }
+      ]
+    },
+    {
+      "block_id": "read_only_category_actions",
+      "block_type": "action_board",
+      "title_zh": "只读品类布局与选品立项建议",
+      "actions_pointer": "/deterministic_outputs/action_items",
+      "priority_field_pointer": "/priority",
+      "summary_field_pointer": "/summary_zh",
+      "owner_role_field_pointer": "/owner_role_zh",
+      "impact_field_pointer": "/expected_impact_base",
+      "action_mode": "read_only_advisory",
+      "external_write_buttons_allowed": false
+    },
+    {
+      "block_id": "evidence_passport_card",
+      "block_type": "evidence_passport",
+      "title_zh": "测算证据护照与口径边界",
+      "dismissible": false,
+      "sample_size_pointer": "/evidence_passport/sample_size_summary",
+      "period_window_pointer": "/evidence_passport/period_window",
+      "methodology_pointer": "/evidence_passport/methodology_zh",
+      "data_completeness_pointer": "/evidence_passport/data_completeness_zh",
+      "abstention_boundaries_pointer": "/evidence_passport/abstention_boundaries_zh",
+      "content_digest_pointer": "/evidence_passport/input_snapshot_sha256",
+      "non_equivalence_statement_zh": "本工作流产出为只读品类容量规划与立项评估底稿，不直接执行采购下单、广告划拨或外部平台类目提报。"
+    },
+    {
+      "block_id": "deliverable_downloads",
+      "block_type": "file_downloads",
+      "title_zh": "品类容量规划底稿与报告下载",
+      "artifacts": [
+        {
+          "artifact_id": "tam_workbook",
+          "label_zh": "品类容量与目标平衡底稿表",
+          "deliverable_kind": "workbook",
+          "format": "xlsx",
+          "filename_pointer": "/download_files/workbook_filename"
+        },
+        {
+          "artifact_id": "tam_report",
+          "label_zh": "选品立项评分与战略规划报告",
+          "deliverable_kind": "report",
+          "format": "md",
+          "filename_pointer": "/download_files/report_filename"
+        },
+        {
+          "artifact_id": "tam_result_json",
+          "label_zh": "结构化容量测算结果数据",
+          "deliverable_kind": "result_json",
+          "format": "json",
+          "filename_pointer": "/download_files/result_json_filename"
+        }
+      ]
+    }
+  ]
+}

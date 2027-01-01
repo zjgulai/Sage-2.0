@@ -1,0 +1,365 @@
+{
+  "schema_version": "sage.deliverable_view.v1",
+  "workflow_slug": "multilingual-listing-launch-gate",
+  "title_zh": "多语种跨境上架规格与税费预检交付视图",
+  "title_en": "Multilingual Listing Spec & Landed Tax/Fee Pre-Launch Gate View",
+  "action_ceiling": "WR-L0",
+  "external_write_authorized": false,
+  "auto_create_matter_allowed": false,
+  "constitutional_notices": {
+    "matter_outcome_non_equivalence": true,
+    "non_equivalence_banner_zh": "本交付视图仅提供离线规格换算、历史导出缺陷差分与目的国税费预检结果，不等同于自动提交站点页面或外部平台刊登授权。",
+    "deterministic_arithmetic_only": true,
+    "indeterminate_verdict_token": "INDETERMINATE_MISSING_INPUT"
+  },
+  "indeterminate_fallback": {
+    "when_verdict_pointer": "/verdict",
+    "banner_title_zh": "规格表或税费矩阵必填列缺失，已触发零扣费拒答保护",
+    "missing_fields_pointer": "/missing_fields",
+    "suppress_derived_numeric_blocks": true
+  },
+  "blocks": [
+    {
+      "block_id": "verdict_summary",
+      "block_type": "verdict_banner",
+      "title_zh": "规格换算与到岸税费预检裁决",
+      "verdict_pointer": "/verdict",
+      "headline_pointer": "/headline_zh",
+      "status_tone_pointer": "/status_tone",
+      "severity_pointer": "/severity_grade"
+    },
+    {
+      "block_id": "launch_gate_kpis",
+      "block_type": "kpi_strip",
+      "title_zh": "核心规格缺陷与综合到岸成本指标",
+      "items": [
+        {
+          "kpi_id": "audited_spec_cell_count",
+          "label_zh": "核验规格格数",
+          "value_pointer": "/deterministic_outputs/kpis/audited_spec_cell_count",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "convert_metric_to_locale_specs",
+          "format_kind": "integer"
+        },
+        {
+          "kpi_id": "spec_defect_count",
+          "label_zh": "检出缺陷格数",
+          "value_pointer": "/deterministic_outputs/kpis/spec_defect_count",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "diff_historical_listing_export_defects",
+          "format_kind": "integer"
+        },
+        {
+          "kpi_id": "duty_exempt_sku_count",
+          "label_zh": "关税豁免组数",
+          "value_pointer": "/deterministic_outputs/kpis/duty_exempt_sku_count",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "compute_cross_border_sku_tax_fee_matrix",
+          "format_kind": "integer"
+        },
+        {
+          "kpi_id": "total_declared_value_base",
+          "label_zh": "申报货值总额",
+          "value_pointer": "/deterministic_outputs/kpis/total_declared_value_base",
+          "currency_pointer": "/deterministic_outputs/kpis/base_currency",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "compute_cross_border_sku_tax_fee_matrix",
+          "format_kind": "currency_decimal"
+        },
+        {
+          "kpi_id": "total_import_duty_base",
+          "label_zh": "关税总额",
+          "value_pointer": "/deterministic_outputs/kpis/total_import_duty_base",
+          "currency_pointer": "/deterministic_outputs/kpis/base_currency",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "compute_cross_border_sku_tax_fee_matrix",
+          "format_kind": "currency_decimal"
+        },
+        {
+          "kpi_id": "total_import_vat_base",
+          "label_zh": "进口 VAT 总额",
+          "value_pointer": "/deterministic_outputs/kpis/total_import_vat_base",
+          "currency_pointer": "/deterministic_outputs/kpis/base_currency",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "compute_cross_border_sku_tax_fee_matrix",
+          "format_kind": "currency_decimal"
+        },
+        {
+          "kpi_id": "total_channel_fee_base",
+          "label_zh": "渠道佣金与固定费",
+          "value_pointer": "/deterministic_outputs/kpis/total_channel_fee_base",
+          "currency_pointer": "/deterministic_outputs/kpis/base_currency",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "compute_cross_border_sku_tax_fee_matrix",
+          "format_kind": "currency_decimal"
+        },
+        {
+          "kpi_id": "total_landed_cost_base",
+          "label_zh": "综合到岸成本总额",
+          "value_pointer": "/deterministic_outputs/kpis/total_landed_cost_base",
+          "currency_pointer": "/deterministic_outputs/kpis/base_currency",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "run_prelaunch_listing_readiness_gate",
+          "format_kind": "currency_decimal"
+        }
+      ]
+    },
+    {
+      "block_id": "landed_cost_waterfall",
+      "block_type": "chart_spec",
+      "title_zh": "申报货值至综合到岸成本构成瀑布",
+      "chart_type": "waterfall",
+      "series_pointer": "/deterministic_outputs/waterfall_steps",
+      "x_field_pointer": "/step_label_zh",
+      "y_field_pointer": "/amount_base",
+      "kind_field_pointer": "/step_kind",
+      "currency_pointer": "/deterministic_outputs/kpis/base_currency",
+      "provenance_kind": "deterministic_op",
+      "allow_gradients": false
+    },
+    {
+      "block_id": "landed_closure_diff",
+      "block_type": "diff_panel",
+      "title_zh": "申报货值、分项税费与到岸成本闭合对照",
+      "pairs_pointer": "/deterministic_outputs/readiness_diff_pairs",
+      "label_field_pointer": "/pair_label_zh",
+      "left_label_zh": "基准口径金额",
+      "left_value_pointer": "/left_amount",
+      "right_label_zh": "对照口径金额",
+      "right_value_pointer": "/right_amount",
+      "delta_value_pointer": "/delta_amount",
+      "provenance_kind": "deterministic_op"
+    },
+    {
+      "block_id": "localized_spec_table",
+      "block_type": "data_table",
+      "title_zh": "公英制规格换算与历史导出缺陷比对表",
+      "rows_pointer": "/deterministic_outputs/localized_spec_rows",
+      "empty_text_zh": "本期无规格换算比对记录",
+      "columns": [
+        {
+          "col_key": "sku_code",
+          "header_zh": "商品编码",
+          "cell_pointer": "/sku_code",
+          "align": "left",
+          "value_kind": "text",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "target_market",
+          "header_zh": "目标市场",
+          "cell_pointer": "/target_market",
+          "align": "center",
+          "value_kind": "text",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "field_code",
+          "header_zh": "字段代码",
+          "cell_pointer": "/field_code",
+          "align": "left",
+          "value_kind": "text",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "metric_source_value",
+          "header_zh": "源公制值",
+          "cell_pointer": "/metric_source_value",
+          "align": "right",
+          "value_kind": "text",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "target_unit",
+          "header_zh": "目标单位",
+          "cell_pointer": "/target_unit",
+          "align": "center",
+          "value_kind": "text",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "converted_locale_value",
+          "header_zh": "标准换算值",
+          "cell_pointer": "/converted_locale_value",
+          "align": "right",
+          "value_kind": "text",
+          "provenance_kind": "deterministic_op"
+        },
+        {
+          "col_key": "historical_exported_value",
+          "header_zh": "历史导出值",
+          "cell_pointer": "/historical_exported_value",
+          "align": "right",
+          "value_kind": "text",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "export_diff_delta",
+          "header_zh": "回归差异",
+          "cell_pointer": "/export_diff_delta",
+          "align": "right",
+          "value_kind": "text",
+          "provenance_kind": "deterministic_op"
+        },
+        {
+          "col_key": "defect_tag_zh",
+          "header_zh": "缺陷标签",
+          "cell_pointer": "/defect_tag_zh",
+          "align": "center",
+          "value_kind": "badge",
+          "provenance_kind": "rule_tag"
+        }
+      ]
+    },
+    {
+      "block_id": "landed_tax_fee_table",
+      "block_type": "data_table",
+      "title_zh": "跨境税费豁免与综合到岸成本明细表",
+      "rows_pointer": "/deterministic_outputs/landed_tax_fee_rows",
+      "empty_text_zh": "本期无税费预检记录",
+      "columns": [
+        {
+          "col_key": "sku_code",
+          "header_zh": "商品编码",
+          "cell_pointer": "/sku_code",
+          "align": "left",
+          "value_kind": "text",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "target_market",
+          "header_zh": "市场",
+          "cell_pointer": "/target_market",
+          "align": "center",
+          "value_kind": "text",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "channel",
+          "header_zh": "渠道",
+          "cell_pointer": "/channel",
+          "align": "left",
+          "value_kind": "text",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "hs_code",
+          "header_zh": "HS 编码",
+          "cell_pointer": "/hs_code",
+          "align": "left",
+          "value_kind": "text",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "declared_value_base",
+          "header_zh": "申报货值",
+          "cell_pointer": "/declared_value_base",
+          "align": "right",
+          "value_kind": "currency_decimal",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "freight_alloc_base",
+          "header_zh": "头程分摊",
+          "cell_pointer": "/freight_alloc_base",
+          "align": "right",
+          "value_kind": "currency_decimal",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "import_duty_base",
+          "header_zh": "关税",
+          "cell_pointer": "/import_duty_base",
+          "align": "right",
+          "value_kind": "currency_decimal",
+          "provenance_kind": "deterministic_op"
+        },
+        {
+          "col_key": "import_vat_base",
+          "header_zh": "进口 VAT",
+          "cell_pointer": "/import_vat_base",
+          "align": "right",
+          "value_kind": "currency_decimal",
+          "provenance_kind": "deterministic_op"
+        },
+        {
+          "col_key": "channel_fee_base",
+          "header_zh": "渠道费用",
+          "cell_pointer": "/channel_fee_base",
+          "align": "right",
+          "value_kind": "currency_decimal",
+          "provenance_kind": "deterministic_op"
+        },
+        {
+          "col_key": "total_landed_cost_base",
+          "header_zh": "综合到岸成本",
+          "cell_pointer": "/total_landed_cost_base",
+          "align": "right",
+          "value_kind": "currency_decimal",
+          "provenance_kind": "deterministic_op"
+        },
+        {
+          "col_key": "readiness_tag_zh",
+          "header_zh": "税制判定",
+          "cell_pointer": "/readiness_tag_zh",
+          "align": "center",
+          "value_kind": "badge",
+          "provenance_kind": "rule_tag"
+        }
+      ]
+    },
+    {
+      "block_id": "prelaunch_advisory_actions",
+      "block_type": "action_board",
+      "title_zh": "只读规格修正与税费合规预检建议",
+      "actions_pointer": "/deterministic_outputs/action_items",
+      "priority_field_pointer": "/priority",
+      "summary_field_pointer": "/summary_zh",
+      "owner_role_field_pointer": "/owner_role_zh",
+      "impact_field_pointer": "/expected_impact_base",
+      "action_mode": "read_only_advisory",
+      "external_write_buttons_allowed": false
+    },
+    {
+      "block_id": "evidence_passport_card",
+      "block_type": "evidence_passport",
+      "title_zh": "规格与税费预检证据护照",
+      "dismissible": false,
+      "sample_size_pointer": "/evidence_passport/sample_size_summary",
+      "period_window_pointer": "/evidence_passport/period_window",
+      "methodology_pointer": "/evidence_passport/methodology_zh",
+      "data_completeness_pointer": "/evidence_passport/data_completeness_zh",
+      "abstention_boundaries_pointer": "/evidence_passport/abstention_boundaries_zh",
+      "content_digest_pointer": "/evidence_passport/input_snapshot_sha256",
+      "non_equivalence_statement_zh": "本工作流产出为离线规格换算与到岸税费预检底稿，不触发任何外部站点页面写入或上架提交。"
+    },
+    {
+      "block_id": "deliverable_downloads",
+      "block_type": "file_downloads",
+      "title_zh": "预检底稿与报告下载",
+      "artifacts": [
+        {
+          "artifact_id": "gate_workbook",
+          "label_zh": "规格换算与到岸税费预检表",
+          "deliverable_kind": "workbook",
+          "format": "xlsx",
+          "filename_pointer": "/download_files/workbook_filename"
+        },
+        {
+          "artifact_id": "gate_report",
+          "label_zh": "跨境本地化缺陷与税费预检报告",
+          "deliverable_kind": "report",
+          "format": "md",
+          "filename_pointer": "/download_files/report_filename"
+        },
+        {
+          "artifact_id": "gate_result_json",
+          "label_zh": "结构化预检结果数据",
+          "deliverable_kind": "result_json",
+          "format": "json",
+          "filename_pointer": "/download_files/result_json_filename"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,485 @@
+{
+  "schema_version": "sage.deliverable_view.v1",
+  "workflow_slug": "assortment-price-band-health",
+  "title_zh": "商品组合价格带与货盘健康度诊断交付视图",
+  "title_en": "Assortment Price-Band Migration & Portfolio Health View",
+  "action_ceiling": "WR-L0",
+  "external_write_authorized": false,
+  "auto_create_matter_allowed": false,
+  "constitutional_notices": {
+    "matter_outcome_non_equivalence": true,
+    "non_equivalence_banner_zh": "本交付视图仅提供基于确定性核算的商品结构拆解、五层闭合勾稽与只读调盘建议，不等同于自动商品下架、价格变更或外部店铺货盘写入授权。",
+    "deterministic_arithmetic_only": true,
+    "indeterminate_verdict_token": "INDETERMINATE_MISSING_INPUT"
+  },
+  "indeterminate_fallback": {
+    "when_verdict_pointer": "/verdict",
+    "banner_title_zh": "销售明细或价格带基线必填列缺失，已触发零扣费拒答保护",
+    "missing_fields_pointer": "/missing_fields",
+    "suppress_derived_numeric_blocks": true
+  },
+  "blocks": [
+    {
+      "block_id": "verdict_summary",
+      "block_type": "verdict_banner",
+      "title_zh": "货盘健康度与价格带裁决",
+      "verdict_pointer": "/verdict",
+      "headline_pointer": "/headline_zh",
+      "status_tone_pointer": "/status_tone",
+      "severity_pointer": "/severity_grade"
+    },
+    {
+      "block_id": "core_assortment_kpis",
+      "block_type": "kpi_strip",
+      "title_zh": "核心五层净销毛利与 RAG 分级指标",
+      "items": [
+        {
+          "kpi_id": "portfolio_net_sales_total_base",
+          "label_zh": "组合净销售额",
+          "value_pointer": "/deterministic_outputs/kpis/portfolio_net_sales_total_base",
+          "currency_pointer": "/deterministic_outputs/kpis/base_currency",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "verify_five_layer_assortment_closure",
+          "format_kind": "currency_decimal"
+        },
+        {
+          "kpi_id": "portfolio_gross_profit_total_base",
+          "label_zh": "组合毛利总额",
+          "value_pointer": "/deterministic_outputs/kpis/portfolio_gross_profit_total_base",
+          "currency_pointer": "/deterministic_outputs/kpis/base_currency",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "verify_five_layer_assortment_closure",
+          "format_kind": "currency_decimal"
+        },
+        {
+          "kpi_id": "portfolio_gross_margin_rate",
+          "label_zh": "综合毛利率",
+          "value_pointer": "/deterministic_outputs/kpis/portfolio_gross_margin_rate",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "gross_margin_breakeven_roas",
+          "format_kind": "percent_decimal"
+        },
+        {
+          "kpi_id": "portfolio_yoy_delta_base",
+          "label_zh": "净销同比增量",
+          "value_pointer": "/deterministic_outputs/kpis/portfolio_yoy_delta_base",
+          "currency_pointer": "/deterministic_outputs/kpis/base_currency",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "analyze_eight_dim_sales_structure",
+          "format_kind": "currency_decimal"
+        },
+        {
+          "kpi_id": "active_sku_count",
+          "label_zh": "在售商品数",
+          "value_pointer": "/deterministic_outputs/kpis/active_sku_count",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "score_assortment_rag_health",
+          "format_kind": "integer"
+        },
+        {
+          "kpi_id": "green_sku_count",
+          "label_zh": "绿灯健康数",
+          "value_pointer": "/deterministic_outputs/kpis/green_sku_count",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "score_assortment_rag_health",
+          "format_kind": "integer"
+        },
+        {
+          "kpi_id": "amber_sku_count",
+          "label_zh": "黄灯观察数",
+          "value_pointer": "/deterministic_outputs/kpis/amber_sku_count",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "score_assortment_rag_health",
+          "format_kind": "integer"
+        },
+        {
+          "kpi_id": "red_sku_count",
+          "label_zh": "红灯预警数",
+          "value_pointer": "/deterministic_outputs/kpis/red_sku_count",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "score_assortment_rag_health",
+          "format_kind": "integer"
+        }
+      ]
+    },
+    {
+      "block_id": "price_band_chart",
+      "block_type": "chart_spec",
+      "title_zh": "各价格带本期净销售额分布",
+      "chart_type": "bar",
+      "series_pointer": "/deterministic_outputs/price_band_rollup_rows",
+      "x_field_pointer": "/band_label_zh",
+      "y_field_pointer": "/net_sales_base",
+      "currency_pointer": "/deterministic_outputs/kpis/base_currency",
+      "provenance_kind": "deterministic_op",
+      "allow_gradients": false
+    },
+    {
+      "block_id": "five_layer_closure_diff",
+      "block_type": "diff_panel",
+      "title_zh": "五层净销与毛利闭合勾稽校验",
+      "pairs_pointer": "/deterministic_outputs/closure_diff_pairs",
+      "label_field_pointer": "/pair_label_zh",
+      "left_label_zh": "上层汇总额",
+      "left_value_pointer": "/left_amount",
+      "right_label_zh": "下层对照额",
+      "right_value_pointer": "/right_amount",
+      "delta_value_pointer": "/delta_amount",
+      "provenance_kind": "deterministic_op"
+    },
+    {
+      "block_id": "sku_health_table",
+      "block_type": "data_table",
+      "title_zh": "商品健康度 RAG 分级明细表",
+      "rows_pointer": "/deterministic_outputs/sku_health_rows",
+      "empty_text_zh": "本期无商品健康度记录",
+      "columns": [
+        {
+          "col_key": "sku_code",
+          "header_zh": "商品编码",
+          "cell_pointer": "/sku_code",
+          "align": "left",
+          "value_kind": "text",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "category_code",
+          "header_zh": "品类编码",
+          "cell_pointer": "/category_code",
+          "align": "left",
+          "value_kind": "text",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "units_sold",
+          "header_zh": "销量",
+          "cell_pointer": "/units_sold",
+          "align": "right",
+          "value_kind": "integer",
+          "provenance_kind": "deterministic_op"
+        },
+        {
+          "col_key": "net_sales_base",
+          "header_zh": "净销售额",
+          "cell_pointer": "/net_sales_base",
+          "align": "right",
+          "value_kind": "currency_decimal",
+          "provenance_kind": "deterministic_op"
+        },
+        {
+          "col_key": "gross_profit_base",
+          "header_zh": "毛利额",
+          "cell_pointer": "/gross_profit_base",
+          "align": "right",
+          "value_kind": "currency_decimal",
+          "provenance_kind": "deterministic_op"
+        },
+        {
+          "col_key": "gross_margin_rate",
+          "header_zh": "毛利率",
+          "cell_pointer": "/gross_margin_rate",
+          "align": "right",
+          "value_kind": "percent_decimal",
+          "provenance_kind": "deterministic_op"
+        },
+        {
+          "col_key": "weighted_health_score",
+          "header_zh": "加权健康分",
+          "cell_pointer": "/weighted_health_score",
+          "align": "right",
+          "value_kind": "text",
+          "provenance_kind": "deterministic_op"
+        },
+        {
+          "col_key": "rag_status",
+          "header_zh": "健康灯",
+          "cell_pointer": "/rag_status",
+          "align": "center",
+          "value_kind": "badge",
+          "provenance_kind": "rule_tag"
+        },
+        {
+          "col_key": "rag_action_zh",
+          "header_zh": "处置建议",
+          "cell_pointer": "/rag_action_zh",
+          "align": "center",
+          "value_kind": "badge",
+          "provenance_kind": "rule_tag"
+        }
+      ]
+    },
+    {
+      "block_id": "category_rollup_table",
+      "block_type": "data_table",
+      "title_zh": "品类销售与毛利结构汇总表",
+      "rows_pointer": "/deterministic_outputs/category_rollup_rows",
+      "empty_text_zh": "本期无品类汇总记录",
+      "columns": [
+        {
+          "col_key": "category_code",
+          "header_zh": "品类编码",
+          "cell_pointer": "/category_code",
+          "align": "left",
+          "value_kind": "text",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "category_label_zh",
+          "header_zh": "品类名称",
+          "cell_pointer": "/category_label_zh",
+          "align": "left",
+          "value_kind": "text",
+          "provenance_kind": "rule_tag"
+        },
+        {
+          "col_key": "sku_count",
+          "header_zh": "在售商品数",
+          "cell_pointer": "/sku_count",
+          "align": "right",
+          "value_kind": "integer",
+          "provenance_kind": "deterministic_op"
+        },
+        {
+          "col_key": "net_sales_base",
+          "header_zh": "净销售额",
+          "cell_pointer": "/net_sales_base",
+          "align": "right",
+          "value_kind": "currency_decimal",
+          "provenance_kind": "deterministic_op"
+        },
+        {
+          "col_key": "gross_profit_base",
+          "header_zh": "毛利额",
+          "cell_pointer": "/gross_profit_base",
+          "align": "right",
+          "value_kind": "currency_decimal",
+          "provenance_kind": "deterministic_op"
+        },
+        {
+          "col_key": "sales_share_ratio",
+          "header_zh": "销售占比",
+          "cell_pointer": "/sales_share_ratio",
+          "align": "right",
+          "value_kind": "percent_decimal",
+          "provenance_kind": "deterministic_op"
+        },
+        {
+          "col_key": "gross_margin_rate",
+          "header_zh": "毛利率",
+          "cell_pointer": "/gross_margin_rate",
+          "align": "right",
+          "value_kind": "percent_decimal",
+          "provenance_kind": "deterministic_op"
+        }
+      ]
+    },
+    {
+      "block_id": "price_band_rollup_table",
+      "block_type": "data_table",
+      "title_zh": "价格带同比迁移汇总表",
+      "rows_pointer": "/deterministic_outputs/price_band_rollup_rows",
+      "empty_text_zh": "本期无价格带汇总记录",
+      "columns": [
+        {
+          "col_key": "price_band_code",
+          "header_zh": "价格带编码",
+          "cell_pointer": "/price_band_code",
+          "align": "left",
+          "value_kind": "text",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "band_label_zh",
+          "header_zh": "价格带区间",
+          "cell_pointer": "/band_label_zh",
+          "align": "left",
+          "value_kind": "text",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "prior_net_sales_base",
+          "header_zh": "上期净销",
+          "cell_pointer": "/prior_net_sales_base",
+          "align": "right",
+          "value_kind": "currency_decimal",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "net_sales_base",
+          "header_zh": "本期净销",
+          "cell_pointer": "/net_sales_base",
+          "align": "right",
+          "value_kind": "currency_decimal",
+          "provenance_kind": "deterministic_op"
+        },
+        {
+          "col_key": "yoy_delta_base",
+          "header_zh": "同比差额",
+          "cell_pointer": "/yoy_delta_base",
+          "align": "right",
+          "value_kind": "currency_decimal",
+          "provenance_kind": "deterministic_op"
+        },
+        {
+          "col_key": "yoy_growth_ratio",
+          "header_zh": "同比增幅",
+          "cell_pointer": "/yoy_growth_ratio",
+          "align": "right",
+          "value_kind": "percent_decimal",
+          "provenance_kind": "deterministic_op"
+        }
+      ]
+    },
+    {
+      "block_id": "channel_rollup_table",
+      "block_type": "data_table",
+      "title_zh": "分渠道净销与毛利贡献表",
+      "rows_pointer": "/deterministic_outputs/channel_rollup_rows",
+      "empty_text_zh": "本期无渠道汇总记录",
+      "columns": [
+        {
+          "col_key": "channel",
+          "header_zh": "渠道",
+          "cell_pointer": "/channel",
+          "align": "left",
+          "value_kind": "text",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "units_sold",
+          "header_zh": "销量",
+          "cell_pointer": "/units_sold",
+          "align": "right",
+          "value_kind": "integer",
+          "provenance_kind": "deterministic_op"
+        },
+        {
+          "col_key": "net_sales_base",
+          "header_zh": "净销售额",
+          "cell_pointer": "/net_sales_base",
+          "align": "right",
+          "value_kind": "currency_decimal",
+          "provenance_kind": "deterministic_op"
+        },
+        {
+          "col_key": "gross_profit_base",
+          "header_zh": "毛利额",
+          "cell_pointer": "/gross_profit_base",
+          "align": "right",
+          "value_kind": "currency_decimal",
+          "provenance_kind": "deterministic_op"
+        },
+        {
+          "col_key": "gross_margin_rate",
+          "header_zh": "毛利率",
+          "cell_pointer": "/gross_margin_rate",
+          "align": "right",
+          "value_kind": "percent_decimal",
+          "provenance_kind": "deterministic_op"
+        },
+        {
+          "col_key": "channel_share_ratio",
+          "header_zh": "渠道占比",
+          "cell_pointer": "/channel_share_ratio",
+          "align": "right",
+          "value_kind": "percent_decimal",
+          "provenance_kind": "deterministic_op"
+        }
+      ]
+    },
+    {
+      "block_id": "basket_affinity_table",
+      "block_type": "data_table",
+      "title_zh": "连带组合机会明细表",
+      "rows_pointer": "/deterministic_outputs/basket_affinity_rows",
+      "empty_text_zh": "本期未提供连带组合明细",
+      "columns": [
+        {
+          "col_key": "anchor_sku_code",
+          "header_zh": "主商品编码",
+          "cell_pointer": "/anchor_sku_code",
+          "align": "left",
+          "value_kind": "text",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "attached_sku_code",
+          "header_zh": "连带商品编码",
+          "cell_pointer": "/attached_sku_code",
+          "align": "left",
+          "value_kind": "text",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "co_order_count",
+          "header_zh": "共单次数",
+          "cell_pointer": "/co_order_count",
+          "align": "right",
+          "value_kind": "integer",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "attached_net_sales_base",
+          "header_zh": "连带净销",
+          "cell_pointer": "/attached_net_sales_base",
+          "align": "right",
+          "value_kind": "currency_decimal",
+          "provenance_kind": "input_echo"
+        }
+      ]
+    },
+    {
+      "block_id": "read_only_assortment_actions",
+      "block_type": "action_board",
+      "title_zh": "只读货盘调优与止损重评建议",
+      "actions_pointer": "/deterministic_outputs/action_items",
+      "priority_field_pointer": "/priority",
+      "summary_field_pointer": "/summary_zh",
+      "owner_role_field_pointer": "/owner_role_zh",
+      "impact_field_pointer": "/expected_impact_base",
+      "action_mode": "read_only_advisory",
+      "external_write_buttons_allowed": false
+    },
+    {
+      "block_id": "evidence_passport_card",
+      "block_type": "evidence_passport",
+      "title_zh": "诊断证据护照与口径边界",
+      "dismissible": false,
+      "sample_size_pointer": "/evidence_passport/sample_size_summary",
+      "period_window_pointer": "/evidence_passport/period_window",
+      "methodology_pointer": "/evidence_passport/methodology_zh",
+      "data_completeness_pointer": "/evidence_passport/data_completeness_zh",
+      "abstention_boundaries_pointer": "/evidence_passport/abstention_boundaries_zh",
+      "content_digest_pointer": "/evidence_passport/input_snapshot_sha256",
+      "non_equivalence_statement_zh": "本工作流产出为只读货盘健康度诊断与调盘建议，不直接修改线上定价、促销券设置或商品上下架状态。"
+    },
+    {
+      "block_id": "deliverable_downloads",
+      "block_type": "file_downloads",
+      "title_zh": "货盘健康度诊断底稿与报告下载",
+      "artifacts": [
+        {
+          "artifact_id": "assort_workbook",
+          "label_zh": "五层闭合货盘诊断底稿表",
+          "deliverable_kind": "workbook",
+          "format": "xlsx",
+          "filename_pointer": "/download_files/workbook_filename"
+        },
+        {
+          "artifact_id": "assort_report",
+          "label_zh": "价格带迁移与结构复盘报告",
+          "deliverable_kind": "report",
+          "format": "md",
+          "filename_pointer": "/download_files/report_filename"
+        },
+        {
+          "artifact_id": "assort_result_json",
+          "label_zh": "结构化货盘诊断结果数据",
+          "deliverable_kind": "result_json",
+          "format": "json",
+          "filename_pointer": "/download_files/result_json_filename"
+        }
+      ]
+    }
+  ]
+}

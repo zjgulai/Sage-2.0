@@ -1,0 +1,128 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://sage.store/schemas/workflows/reverse-rma-disposition-cost.input.v1.schema.json",
+  "title": "Reverse RMA Reconciliation & Cost Attribution Input",
+  "description": "Offline input contract for reverse waybill/RMA 4-dimension QC reconciliation, disposition rule matching, and 4-component reverse cost attribution.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "base_currency",
+    "analysis_period",
+    "rma_qc_reconciliation_table",
+    "reverse_cost_ledger_table"
+  ],
+  "properties": {
+    "base_currency": {
+      "type": "string",
+      "enum": [
+        "USD",
+        "EUR",
+        "GBP",
+        "JPY"
+      ]
+    },
+    "analysis_period": {
+      "type": "string",
+      "pattern": "^20\\d{2}-(0[1-9]|1[0-2])$"
+    },
+    "brand_alias": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 80
+    },
+    "warehouse_code": {
+      "type": "string",
+      "minLength": 2,
+      "maxLength": 40
+    },
+    "rma_qc_reconciliation_table": {
+      "$ref": "#/$defs/TabularUploadSlot",
+      "description": "RMA authorized lines cross-matched against offline QC inspection counts, grades, and accessory checks.",
+      "x-required-columns": [
+        "rma_id",
+        "sku_code",
+        "channel",
+        "return_reason",
+        "authorized_units",
+        "qc_received_units",
+        "unauthorized_units",
+        "unit_retail_value_base",
+        "expected_grade",
+        "actual_qc_grade",
+        "missing_accessory_deduction_base",
+        "disposition_route"
+      ],
+      "x-missing-column-policy": "INDETERMINATE_MISSING_INPUT"
+    },
+    "reverse_cost_ledger_table": {
+      "$ref": "#/$defs/TabularUploadSlot",
+      "description": "Per-RMA gross return value, salvage gross recovery, and four-component reverse fulfillment cost breakdown.",
+      "x-required-columns": [
+        "rma_id",
+        "gross_return_value_base",
+        "salvage_gross_recovery_base",
+        "reverse_freight_cost_base",
+        "qc_handling_cost_base",
+        "grade_depreciation_loss_base",
+        "refurbishment_cost_base"
+      ],
+      "x-missing-column-policy": "INDETERMINATE_MISSING_INPUT"
+    }
+  },
+  "$defs": {
+    "DecimalString": {
+      "type": "string",
+      "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d{1,6})?$"
+    },
+    "TabularUploadSlot": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "columns",
+        "rows"
+      ],
+      "properties": {
+        "file_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "format": {
+          "type": "string",
+          "enum": [
+            "csv",
+            "xlsx"
+          ]
+        },
+        "filename": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 180
+        },
+        "columns": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "uniqueItems": true
+        },
+        "rows": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": {
+              "type": [
+                "string",
+                "number",
+                "boolean",
+                "null"
+              ]
+            }
+          }
+        }
+      }
+    }
+  }
+}

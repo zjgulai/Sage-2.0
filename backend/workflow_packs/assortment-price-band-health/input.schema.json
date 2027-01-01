@@ -1,0 +1,132 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://sage.store/schemas/workflows/assortment-price-band-health.input.v1.schema.json",
+  "title": "Assortment Price-Band Health Audit Input",
+  "description": "Input contract for multi-dimensional SKU/category/price-band/channel sales structure analysis, RAG scoring, and five-layer closure verification.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "base_currency",
+    "analysis_period",
+    "sku_channel_sales_table",
+    "price_band_baseline_table"
+  ],
+  "properties": {
+    "base_currency": {
+      "type": "string",
+      "enum": [
+        "USD",
+        "EUR",
+        "GBP",
+        "JPY"
+      ]
+    },
+    "analysis_period": {
+      "type": "string",
+      "pattern": "^20\\d{2}-(0[1-9]|1[0-2])$"
+    },
+    "brand_alias": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 80
+    },
+    "sku_channel_sales_table": {
+      "$ref": "#/$defs/TabularUploadSlot",
+      "description": "SKU-channel sales records with gross sales, coupons, refunds, net sales, gross profit, and health score.",
+      "x-required-columns": [
+        "record_id",
+        "sku_code",
+        "category_code",
+        "price_band_code",
+        "channel",
+        "lifecycle_stage",
+        "units_sold",
+        "gross_sales_base",
+        "coupon_discount_base",
+        "return_refund_base",
+        "net_sales_base",
+        "gross_profit_base",
+        "health_score"
+      ],
+      "x-missing-column-policy": "INDETERMINATE_MISSING_INPUT"
+    },
+    "price_band_baseline_table": {
+      "$ref": "#/$defs/TabularUploadSlot",
+      "description": "Prior vs current net sales baselines across price bands.",
+      "x-required-columns": [
+        "price_band_code",
+        "band_label_zh",
+        "prior_net_sales_base",
+        "current_net_sales_base"
+      ],
+      "x-missing-column-policy": "INDETERMINATE_MISSING_INPUT"
+    },
+    "basket_affinity_table": {
+      "$ref": "#/$defs/TabularUploadSlot",
+      "description": "Optional anchor-to-attached basket co-order sales table.",
+      "x-required-columns": [
+        "anchor_sku_code",
+        "attached_sku_code",
+        "co_order_count",
+        "attached_net_sales_base"
+      ],
+      "x-missing-column-policy": "INDETERMINATE_MISSING_INPUT"
+    }
+  },
+  "$defs": {
+    "DecimalString": {
+      "type": "string",
+      "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d{1,6})?$"
+    },
+    "TabularUploadSlot": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "columns",
+        "rows"
+      ],
+      "properties": {
+        "file_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "format": {
+          "type": "string",
+          "enum": [
+            "csv",
+            "xlsx"
+          ]
+        },
+        "filename": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 180
+        },
+        "columns": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "uniqueItems": true
+        },
+        "rows": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": {
+              "type": [
+                "string",
+                "number",
+                "boolean",
+                "null"
+              ]
+            }
+          }
+        }
+      }
+    }
+  }
+}

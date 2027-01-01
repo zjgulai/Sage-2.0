@@ -1,0 +1,274 @@
+{
+  "schema_version": "sage.deliverable_view.v1",
+  "workflow_slug": "customer-churn-winback-lift",
+  "title_zh": "客户流失预警与分层召回增量评估交付视图",
+  "title_en": "Offline Churn Risk Scoring & Stratified Winback Lift View",
+  "action_ceiling": "WR-L0",
+  "external_write_authorized": false,
+  "auto_create_matter_allowed": false,
+  "constitutional_notices": {
+    "matter_outcome_non_equivalence": true,
+    "non_equivalence_banner_zh": "本交付视图仅覆盖离线流失特征评分、合规筛洗样本守恒与随机对照实验增量 ROI 审计，不包含任何外部消息下发或活动配置步骤与按钮，全部建议仅供只读复盘。",
+    "deterministic_arithmetic_only": true,
+    "indeterminate_verdict_token": "INDETERMINATE_MISSING_INPUT"
+  },
+  "indeterminate_fallback": {
+    "when_verdict_pointer": "/verdict",
+    "banner_title_zh": "流失池或实验分层必填列缺失，已触发零扣费拒答保护",
+    "missing_fields_pointer": "/missing_fields",
+    "suppress_derived_numeric_blocks": true
+  },
+  "blocks": [
+    {
+      "block_id": "verdict_summary",
+      "block_type": "verdict_banner",
+      "title_zh": "召回增量效果与样本守恒裁决",
+      "verdict_pointer": "/verdict",
+      "headline_pointer": "/headline_zh",
+      "status_tone_pointer": "/status_tone",
+      "severity_pointer": "/severity_grade"
+    },
+    {
+      "block_id": "core_winback_kpis",
+      "block_type": "kpi_strip",
+      "title_zh": "核心样本守恒与增量 ROI 指标",
+      "items": [
+        {
+          "kpi_id": "total_pool_members",
+          "label_zh": "初始流失池人数",
+          "value_pointer": "/deterministic_outputs/kpis/total_pool_members",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "score_churn_risk_and_scrub_contactable",
+          "format_kind": "integer"
+        },
+        {
+          "kpi_id": "total_suppressed_members",
+          "label_zh": "合规剔除人数",
+          "value_pointer": "/deterministic_outputs/kpis/total_suppressed_members",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "score_churn_risk_and_scrub_contactable",
+          "format_kind": "integer"
+        },
+        {
+          "kpi_id": "total_contactable_members",
+          "label_zh": "可评估样本人数",
+          "value_pointer": "/deterministic_outputs/kpis/total_contactable_members",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "audit_experiment_data_closure",
+          "format_kind": "integer"
+        },
+        {
+          "kpi_id": "incremental_gross_profit_total_base",
+          "label_zh": "增量毛利总额",
+          "value_pointer": "/deterministic_outputs/kpis/incremental_gross_profit_total_base",
+          "currency_pointer": "/deterministic_outputs/kpis/base_currency",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "evaluate_stratified_winback_incrementality",
+          "format_kind": "currency_decimal"
+        },
+        {
+          "kpi_id": "total_campaign_cost_base",
+          "label_zh": "历史投入总成本",
+          "value_pointer": "/deterministic_outputs/kpis/total_campaign_cost_base",
+          "currency_pointer": "/deterministic_outputs/kpis/base_currency",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "evaluate_stratified_winback_incrementality",
+          "format_kind": "currency_decimal"
+        },
+        {
+          "kpi_id": "net_winback_profit_total_base",
+          "label_zh": "净增量利润",
+          "value_pointer": "/deterministic_outputs/kpis/net_winback_profit_total_base",
+          "currency_pointer": "/deterministic_outputs/kpis/base_currency",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "evaluate_stratified_winback_incrementality",
+          "format_kind": "currency_decimal"
+        },
+        {
+          "kpi_id": "incremental_winback_roi",
+          "label_zh": "增量净 ROI",
+          "value_pointer": "/deterministic_outputs/kpis/incremental_winback_roi",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "evaluate_stratified_winback_incrementality",
+          "format_kind": "ratio_decimal"
+        },
+        {
+          "kpi_id": "breakeven_roas",
+          "label_zh": "回本所需增量倍数",
+          "value_pointer": "/deterministic_outputs/kpis/breakeven_roas",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "gross_margin_breakeven_roas",
+          "format_kind": "ratio_decimal"
+        }
+      ]
+    },
+    {
+      "block_id": "winback_waterfall_chart",
+      "block_type": "chart_spec",
+      "title_zh": "实验组毛利至净增量利润瀑布",
+      "chart_type": "waterfall",
+      "series_pointer": "/deterministic_outputs/waterfall_steps",
+      "x_field_pointer": "/step_label_zh",
+      "y_field_pointer": "/amount_base",
+      "kind_field_pointer": "/step_kind",
+      "currency_pointer": "/deterministic_outputs/kpis/base_currency",
+      "provenance_kind": "deterministic_op",
+      "allow_gradients": false
+    },
+    {
+      "block_id": "winback_conservation_diff",
+      "block_type": "diff_panel",
+      "title_zh": "实验对照毛利差、净增量利润与样本守恒对照",
+      "pairs_pointer": "/deterministic_outputs/conservation_diff_pairs",
+      "label_field_pointer": "/pair_label_zh",
+      "left_label_zh": "基准口径数值",
+      "left_value_pointer": "/left_amount",
+      "right_label_zh": "对照口径数值",
+      "right_value_pointer": "/right_amount",
+      "delta_value_pointer": "/delta_amount",
+      "provenance_kind": "deterministic_op"
+    },
+    {
+      "block_id": "strata_lift_table",
+      "block_type": "data_table",
+      "title_zh": "分层合规筛洗与随机对照增量明细",
+      "rows_pointer": "/deterministic_outputs/strata_lift_rows",
+      "empty_text_zh": "本期无分层实验数据",
+      "columns": [
+        {
+          "col_key": "stratum_code",
+          "header_zh": "分层编码",
+          "cell_pointer": "/stratum_code",
+          "align": "left",
+          "value_kind": "text",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "lifecycle_stage",
+          "header_zh": "生命周期阶段",
+          "cell_pointer": "/lifecycle_stage",
+          "align": "left",
+          "value_kind": "text",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "total_pool_members",
+          "header_zh": "初始池人数",
+          "cell_pointer": "/total_pool_members",
+          "align": "right",
+          "value_kind": "integer",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "suppressed_total_members",
+          "header_zh": "剔除人数",
+          "cell_pointer": "/suppressed_total_members",
+          "align": "right",
+          "value_kind": "integer",
+          "provenance_kind": "deterministic_op"
+        },
+        {
+          "col_key": "treatment_members",
+          "header_zh": "实验组人数",
+          "cell_pointer": "/treatment_members",
+          "align": "right",
+          "value_kind": "integer",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "control_members",
+          "header_zh": "对照组人数",
+          "cell_pointer": "/control_members",
+          "align": "right",
+          "value_kind": "integer",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "incremental_gross_profit_base",
+          "header_zh": "增量毛利",
+          "cell_pointer": "/incremental_gross_profit_base",
+          "align": "right",
+          "value_kind": "currency_decimal",
+          "provenance_kind": "deterministic_op"
+        },
+        {
+          "col_key": "total_winback_cost_base",
+          "header_zh": "总投入成本",
+          "cell_pointer": "/total_winback_cost_base",
+          "align": "right",
+          "value_kind": "currency_decimal",
+          "provenance_kind": "deterministic_op"
+        },
+        {
+          "col_key": "net_incremental_profit_base",
+          "header_zh": "净增量利润",
+          "cell_pointer": "/net_incremental_profit_base",
+          "align": "right",
+          "value_kind": "currency_decimal",
+          "provenance_kind": "deterministic_op"
+        },
+        {
+          "col_key": "uplift_tag_zh",
+          "header_zh": "评估标签",
+          "cell_pointer": "/uplift_tag_zh",
+          "align": "center",
+          "value_kind": "badge",
+          "provenance_kind": "rule_tag"
+        }
+      ]
+    },
+    {
+      "block_id": "read_only_review_actions",
+      "block_type": "action_board",
+      "title_zh": "只读复盘与模型治理建议",
+      "actions_pointer": "/deterministic_outputs/action_items",
+      "priority_field_pointer": "/priority",
+      "summary_field_pointer": "/summary_zh",
+      "owner_role_field_pointer": "/owner_role_zh",
+      "impact_field_pointer": "/expected_impact_base",
+      "action_mode": "read_only_advisory",
+      "external_write_buttons_allowed": false
+    },
+    {
+      "block_id": "evidence_passport_card",
+      "block_type": "evidence_passport",
+      "title_zh": "核算证据护照与边界声明",
+      "dismissible": false,
+      "sample_size_pointer": "/evidence_passport/sample_size_summary",
+      "period_window_pointer": "/evidence_passport/period_window",
+      "methodology_pointer": "/evidence_passport/methodology_zh",
+      "data_completeness_pointer": "/evidence_passport/data_completeness_zh",
+      "abstention_boundaries_pointer": "/evidence_passport/abstention_boundaries_zh",
+      "content_digest_pointer": "/evidence_passport/input_snapshot_sha256",
+      "non_equivalence_statement_zh": "本工作流仅做离线流失风险评估与历史对照实验增量审计，不含任何对外消息发送、券码发放或营销计划写入能力。"
+    },
+    {
+      "block_id": "deliverable_downloads",
+      "block_type": "file_downloads",
+      "title_zh": "流失评估与增量审计交付物下载",
+      "artifacts": [
+        {
+          "artifact_id": "winback_workbook",
+          "label_zh": "流失筛洗与增量 ROI 底稿表",
+          "deliverable_kind": "workbook",
+          "format": "xlsx",
+          "filename_pointer": "/download_files/workbook_filename"
+        },
+        {
+          "artifact_id": "winback_report",
+          "label_zh": "分层召回增量审计报告",
+          "deliverable_kind": "report",
+          "format": "md",
+          "filename_pointer": "/download_files/report_filename"
+        },
+        {
+          "artifact_id": "winback_result_json",
+          "label_zh": "结构化增量评估结果",
+          "deliverable_kind": "result_json",
+          "format": "json",
+          "filename_pointer": "/download_files/result_json_filename"
+        }
+      ]
+    }
+  ]
+}

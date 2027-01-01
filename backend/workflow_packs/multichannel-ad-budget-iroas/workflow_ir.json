@@ -1,0 +1,142 @@
+{
+  "schema_version": "workflow_ir.v1",
+  "slug": "multichannel-ad-budget-iroas",
+  "pipeline_version": "1.0.0",
+  "execution_mode": "declarative_6_stage_deterministic",
+  "stage_order": [
+    "input_gate",
+    "sanitization",
+    "deterministic_compute",
+    "expert_reasoning",
+    "cleanroom_honesty_gate",
+    "deliverable_packager"
+  ],
+  "stages": {
+    "input_gate": {
+      "input_schema_ref": "input.schema.json",
+      "on_missing_required_columns": "INDETERMINATE_MISSING_INPUT",
+      "tabular_uploads": [
+        {
+          "slot": "channel_budget_pool_table",
+          "purpose": "wf_table",
+          "required": true,
+          "allowed_formats": [
+            "csv",
+            "xlsx"
+          ],
+          "max_rows": 5000,
+          "required_columns": [
+            "channel",
+            "market_code",
+            "stage_phase",
+            "prior_budget_base",
+            "allocated_active_budget_base",
+            "channel_cap_base",
+            "cpa_tolerance_multiplier",
+            "target_cpa_base",
+            "inventory_cover_days"
+          ]
+        },
+        {
+          "slot": "geo_holdout_pairs_table",
+          "purpose": "wf_table",
+          "required": true,
+          "allowed_formats": [
+            "csv",
+            "xlsx"
+          ],
+          "max_rows": 5000,
+          "required_columns": [
+            "pair_id",
+            "market_code",
+            "channel",
+            "is_contaminated_excluded",
+            "treat_pre_rev_base",
+            "treat_post_rev_base",
+            "ctrl_pre_rev_base",
+            "ctrl_post_rev_base",
+            "incremental_ad_spend_base",
+            "platform_attributed_rev_base"
+          ]
+        }
+      ]
+    },
+    "sanitization": {
+      "strip_html_and_bidi": true,
+      "xlsx_formula_injection_neutralization": true,
+      "sdp01_optional_slice_profile": null
+    },
+    "deterministic_compute": {
+      "decimal_rounding": "ROUND_HALF_UP",
+      "iso4217_zero_minor_currencies": [
+        "JPY",
+        "KRW",
+        "VND"
+      ],
+      "required_calculators": [
+        "gross_margin_breakeven_roas"
+      ],
+      "internal_python_ops": [
+        "allocate_multichannel_ad_budget",
+        "backsolve_three_stage_cpa_and_kpi_funnel",
+        "evaluate_geo_holdout_did_iroas",
+        "audit_ad_compliance_and_inventory_guardrails"
+      ],
+      "llm_freehand_arithmetic_allowed": false,
+      "missing_input_verdict": "INDETERMINATE_MISSING_INPUT"
+    },
+    "expert_reasoning": {
+      "attached_skill_rubrics": [
+        "cross-channel-incrementality-audit",
+        "data-regional-holdout-lift-check",
+        "ad-budget-dilution-checklist"
+      ],
+      "narrative_numeric_lock": "bind_deterministic_outputs_only",
+      "abstain_when_indeterminate": true
+    },
+    "cleanroom_honesty_gate": {
+      "enforce_d04_05_24_rules": true,
+      "enforce_cross_border_cleanroom_r01_r10": true,
+      "require_evidence_passport": true,
+      "action_ceiling": "WR-L0",
+      "external_write_authorized": false
+    },
+    "deliverable_packager": {
+      "output_schema_ref": "output.schema.json",
+      "view_template_ref": "view_template.json",
+      "deliverable_kinds": [
+        "workbook",
+        "report",
+        "result_json",
+        "ui_blocks"
+      ],
+      "settlement_matrix": {
+        "completed_verified": {
+          "run_stop_state": "completed",
+          "quota_settlement_state": "captured",
+          "billable": true
+        },
+        "indeterminate_missing_input": {
+          "run_stop_state": "completed_abstained",
+          "quota_settlement_state": "released_zero_credit",
+          "billable": false
+        },
+        "low_sample_abstained": {
+          "run_stop_state": "completed_abstained",
+          "quota_settlement_state": "released_low_sample_zero_credit",
+          "billable": false
+        },
+        "unknown_timeout": {
+          "run_stop_state": "unknown_timeout",
+          "quota_settlement_state": "held_pending_reconcile",
+          "billable": false
+        },
+        "failed_validation": {
+          "run_stop_state": "failed",
+          "quota_settlement_state": "released_zero_credit",
+          "billable": false
+        }
+      }
+    }
+  }
+}

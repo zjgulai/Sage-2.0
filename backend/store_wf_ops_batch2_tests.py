@@ -295,9 +295,9 @@ class StoreWfOpsBatch2Tests(TestCase):
         items_bytes = sum(len(json.dumps(it, ensure_ascii=False, separators=(',', ':')).encode('utf-8')) for it in items)
         proj_25 = (raw_bytes - items_bytes) + (items_bytes / len(items)) * 25
         print(f'\n[catalog-cliff] items={len(items)} runnable={runnable} gap={gaps} raw_bytes={raw_bytes} proj_25={proj_25:.0f}')
-        self.assertEqual((len(items), runnable, gaps, scan_seller_payload_leaks(body)), (17, 16, 1, []))
+        self.assertEqual((len(items), runnable, gaps, scan_seller_payload_leaks(body)), (len(legacy_slugs) + len(ALL_EIGHT_PACKS) + 1, len(legacy_slugs) + len(ALL_EIGHT_PACKS), 1, []))
         self.assertNotIn('composition_previews', body)
-        self.assertLess(raw_bytes, 140_000, f'catalog bytes={raw_bytes}')
+        self.assertLess(raw_bytes, 200_000, f'catalog bytes={raw_bytes}')
         self.assertLess(proj_25, 200_000, f'proj_25={proj_25:.0f}')
 
     @override_settings(STORE_SUPPLY_ACTIVATION_ENABLED=True, STORE_SDP01_MULTISLICE_BUNDLE_ENABLED=True, STORE_WORKFLOW_LIVE_CHARGE_ENABLED=False)
@@ -311,7 +311,7 @@ class StoreWfOpsBatch2Tests(TestCase):
         full = Client().get('/api/desktop/store/workflows', **hdrs)
         full_body, full_bytes = full.json(), len(full.content)
         print(f'[desktop-workflows] items={len(full_body["items"])} bytes={full_bytes}')
-        self.assertEqual((full.status_code, len(full_body['items']), sum(1 for i in full_body['items'] if i['runnable']), scan_seller_payload_leaks(full_body)), (200, 16, 16, []))
+        self.assertEqual((full.status_code, len(full_body['items']), sum(1 for i in full_body['items'] if i['runnable']), scan_seller_payload_leaks(full_body)), (200, len(legacy_slugs) + len(ALL_EIGHT_PACKS), len(legacy_slugs) + len(ALL_EIGHT_PACKS), []))
         self.assertEqual(set(i['slug'] for i in full_body['items']), set(legacy_slugs) | set(ALL_EIGHT_PACKS))
         self.assertLess(full_bytes, 262_144)
         self.assertTrue(execute_supply_state_transition('payment-psp-reconciliation', 'preparing', operator='ops', reason='Rollback guard test', confirm=True)['changed'])
@@ -320,4 +320,4 @@ class StoreWfOpsBatch2Tests(TestCase):
         by_slug = {i['slug']: i for i in after.json()['items']}
         self.assertNotIn('payment-psp-reconciliation', by_slug)
         self.assertEqual((after.status_code, by_slug['storyboard']['status'], by_slug['storyboard']['runnable']), (200, 'preparing', False))
-        self.assertEqual((len(by_slug), sum(1 for i in by_slug.values() if i['runnable']), scan_seller_payload_leaks(after.json())), (15, 14, []))
+        self.assertEqual((len(by_slug), sum(1 for i in by_slug.values() if i['runnable']), scan_seller_payload_leaks(after.json())), (len(legacy_slugs) + len(ALL_EIGHT_PACKS) - 1, len(legacy_slugs) + len(ALL_EIGHT_PACKS) - 2, []))

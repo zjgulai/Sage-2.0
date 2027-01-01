@@ -1,0 +1,137 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://sage.store/schemas/workflows/target-margin-pricing-simulator.input.v1.schema.json",
+  "title": "Target-Margin Pricing & Promo-Stack Simulator Input",
+  "description": "Pre-launch forward-looking cost stack, authorized competitor quotes, and optional six-tier elasticity step inputs.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "base_currency",
+    "simulation_window",
+    "sku_cost_stack_table",
+    "competitor_quote_table"
+  ],
+  "properties": {
+    "base_currency": {
+      "type": "string",
+      "enum": [
+        "USD",
+        "EUR",
+        "GBP",
+        "JPY"
+      ]
+    },
+    "simulation_window": {
+      "type": "string",
+      "pattern": "^20\\d{2}-(0[1-9]|1[0-2])$"
+    },
+    "promo_event_label": {
+      "type": "string",
+      "minLength": 2,
+      "maxLength": 60
+    },
+    "brand_alias": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 80
+    },
+    "sku_cost_stack_table": {
+      "$ref": "#/$defs/TabularUploadSlot",
+      "description": "Per-SKU channel cost stack, coupon stacking ceiling, target and floor margin rates.",
+      "x-required-columns": [
+        "sku_code",
+        "channel",
+        "proposed_list_price_base",
+        "unit_cogs_base",
+        "fulfillment_fee_base",
+        "referral_fee_rate",
+        "payment_fee_rate",
+        "return_reserve_rate",
+        "max_stack_coupon_base",
+        "target_margin_rate",
+        "redline_floor_margin_rate"
+      ],
+      "x-missing-column-policy": "INDETERMINATE_MISSING_INPUT"
+    },
+    "competitor_quote_table": {
+      "$ref": "#/$defs/TabularUploadSlot",
+      "description": "Normalized competitor quotes with authorization and outlier exclusion flags.",
+      "x-required-columns": [
+        "quote_id",
+        "sku_code",
+        "competitor_alias",
+        "channel",
+        "normalized_unit_price_base",
+        "is_authorized_seller",
+        "is_outlier_excluded"
+      ],
+      "x-missing-column-policy": "INDETERMINATE_MISSING_INPUT"
+    },
+    "six_tier_step_table": {
+      "$ref": "#/$defs/TabularUploadSlot",
+      "description": "Optional six-tier price change and elasticity matrix.",
+      "x-required-columns": [
+        "tier_code",
+        "price_change_rate",
+        "volume_elasticity_factor"
+      ],
+      "x-missing-column-policy": "INDETERMINATE_MISSING_INPUT"
+    }
+  },
+  "$defs": {
+    "DecimalString": {
+      "type": "string",
+      "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d{1,6})?$"
+    },
+    "TabularUploadSlot": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "columns",
+        "rows"
+      ],
+      "properties": {
+        "file_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "format": {
+          "type": "string",
+          "enum": [
+            "csv",
+            "xlsx"
+          ]
+        },
+        "filename": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 180
+        },
+        "columns": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "uniqueItems": true
+        },
+        "rows": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": {
+              "type": [
+                "string",
+                "number",
+                "boolean",
+                "null"
+              ]
+            }
+          }
+        }
+      }
+    }
+  }
+}

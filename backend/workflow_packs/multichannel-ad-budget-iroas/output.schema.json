@@ -1,0 +1,514 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://sage.store/schemas/workflows/multichannel-ad-budget-iroas.output.v1.schema.json",
+  "title": "Cross-Channel Ad Budget Allocation & Geo-Holdout iROAS Output",
+  "description": "Deterministic cross-channel budget allocation, 3-stage effective CPA funnel, and geo-holdout DiD iROAS waterfall.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "verdict",
+    "headline_zh",
+    "status_tone",
+    "severity_grade",
+    "missing_fields",
+    "settlement_accounting",
+    "deterministic_outputs",
+    "evidence_passport",
+    "download_files"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "multichannel_ad_budget_iroas.output.v1"
+    },
+    "verdict": {
+      "type": "string",
+      "enum": [
+        "GEO_LIFT_VALIDATED",
+        "INFLATION_GAP_WARNING",
+        "CONTAMINATED_PAIR_EXCLUDED",
+        "INDETERMINATE_MISSING_INPUT"
+      ]
+    },
+    "headline_zh": {
+      "type": "string",
+      "minLength": 4,
+      "maxLength": 240
+    },
+    "status_tone": {
+      "type": "string",
+      "enum": [
+        "positive",
+        "warning",
+        "neutral"
+      ]
+    },
+    "severity_grade": {
+      "type": "string",
+      "enum": [
+        "NONE",
+        "MINOR",
+        "MODERATE",
+        "MAJOR",
+        "ABSTAINED"
+      ]
+    },
+    "missing_fields": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 120
+      },
+      "uniqueItems": true
+    },
+    "settlement_accounting": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "run_stop_state",
+        "quota_settlement_state",
+        "billable"
+      ],
+      "properties": {
+        "run_stop_state": {
+          "type": "string",
+          "enum": [
+            "completed",
+            "completed_abstained",
+            "unknown_timeout",
+            "failed"
+          ]
+        },
+        "quota_settlement_state": {
+          "type": "string",
+          "enum": [
+            "captured",
+            "released_zero_credit",
+            "released_low_sample_zero_credit",
+            "held_pending_reconcile"
+          ]
+        },
+        "billable": {
+          "type": "boolean"
+        }
+      }
+    },
+    "deterministic_outputs": {
+      "anyOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kpis",
+            "waterfall_steps",
+            "budget_geo_diff_pairs",
+            "channel_allocation_rows",
+            "geo_lift_pair_rows",
+            "action_items"
+          ],
+          "properties": {
+            "kpis": {
+              "$ref": "#/$defs/AdIroasKpis"
+            },
+            "waterfall_steps": {
+              "type": "array",
+              "minItems": 2,
+              "items": {
+                "$ref": "#/$defs/WaterfallStep"
+              }
+            },
+            "budget_geo_diff_pairs": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "$ref": "#/$defs/DiffPair"
+              }
+            },
+            "channel_allocation_rows": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "$ref": "#/$defs/ChannelAllocRow"
+              }
+            },
+            "geo_lift_pair_rows": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "$ref": "#/$defs/GeoLiftPairRow"
+              }
+            },
+            "action_items": {
+              "type": "array",
+              "minItems": 0,
+              "items": {
+                "$ref": "#/$defs/ActionItem"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "evidence_passport": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "sample_size_summary",
+        "period_window",
+        "methodology_zh",
+        "data_completeness_zh",
+        "abstention_boundaries_zh",
+        "input_snapshot_sha256"
+      ],
+      "properties": {
+        "sample_size_summary": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 240
+        },
+        "period_window": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 80
+        },
+        "methodology_zh": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 500
+        },
+        "data_completeness_zh": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 300
+        },
+        "abstention_boundaries_zh": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 400
+        },
+        "input_snapshot_sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        }
+      }
+    },
+    "download_files": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "workbook_filename",
+        "report_filename",
+        "result_json_filename"
+      ],
+      "properties": {
+        "workbook_filename": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 160
+        },
+        "report_filename": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 160
+        },
+        "result_json_filename": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 160
+        }
+      }
+    }
+  },
+  "$defs": {
+    "DecimalString": {
+      "type": "string",
+      "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d{2,6})?$"
+    },
+    "AdIroasKpis": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "base_currency",
+        "total_budget_pool_base",
+        "contingency_reserve_budget_base",
+        "active_allocated_budget_total_base",
+        "valid_geo_pair_count",
+        "excluded_contaminated_pair_count",
+        "platform_attributed_rev_total_base",
+        "did_incremental_rev_total_base",
+        "attribution_gap_total_base",
+        "geo_test_spend_total_base",
+        "blended_geo_iroas",
+        "budget_pool_closure_delta",
+        "geo_iroas_closure_delta"
+      ],
+      "properties": {
+        "base_currency": {
+          "type": "string",
+          "enum": [
+            "USD",
+            "EUR",
+            "GBP",
+            "JPY"
+          ]
+        },
+        "total_budget_pool_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "contingency_reserve_budget_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "active_allocated_budget_total_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "valid_geo_pair_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "excluded_contaminated_pair_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "platform_attributed_rev_total_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "did_incremental_rev_total_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "attribution_gap_total_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "geo_test_spend_total_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "blended_geo_iroas": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "budget_pool_closure_delta": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "geo_iroas_closure_delta": {
+          "$ref": "#/$defs/DecimalString"
+        }
+      }
+    },
+    "WaterfallStep": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "step_label_zh",
+        "amount_base",
+        "step_kind"
+      ],
+      "properties": {
+        "step_label_zh": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "amount_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "step_kind": {
+          "type": "string",
+          "enum": [
+            "inflow",
+            "deduction",
+            "subtotal"
+          ]
+        }
+      }
+    },
+    "DiffPair": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "pair_label_zh",
+        "left_amount",
+        "right_amount",
+        "delta_amount"
+      ],
+      "properties": {
+        "pair_label_zh": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "left_amount": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "right_amount": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "delta_amount": {
+          "$ref": "#/$defs/DecimalString"
+        }
+      }
+    },
+    "ChannelAllocRow": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "channel",
+        "market_code",
+        "stage_phase",
+        "prior_budget_base",
+        "allocated_active_budget_base",
+        "channel_cap_base",
+        "target_cpa_base",
+        "cpa_tolerance_multiplier",
+        "effective_stage_cpa_base",
+        "projected_paid_orders",
+        "inventory_cover_days",
+        "guardrail_tag_zh"
+      ],
+      "properties": {
+        "channel": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 64
+        },
+        "market_code": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 16
+        },
+        "stage_phase": {
+          "type": "string",
+          "enum": [
+            "WARMUP",
+            "PEAK",
+            "ENCORE"
+          ]
+        },
+        "prior_budget_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "allocated_active_budget_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "channel_cap_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "target_cpa_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "cpa_tolerance_multiplier": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "effective_stage_cpa_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "projected_paid_orders": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "inventory_cover_days": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "guardrail_tag_zh": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 40
+        }
+      }
+    },
+    "GeoLiftPairRow": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "pair_id",
+        "market_code",
+        "channel",
+        "treat_delta_rev_base",
+        "ctrl_delta_rev_base",
+        "did_incremental_rev_base",
+        "incremental_ad_spend_base",
+        "pair_iroas",
+        "platform_attributed_rev_base",
+        "attribution_inflation_gap_base",
+        "lift_tag_zh"
+      ],
+      "properties": {
+        "pair_id": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 48
+        },
+        "market_code": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 16
+        },
+        "channel": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 64
+        },
+        "treat_delta_rev_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "ctrl_delta_rev_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "did_incremental_rev_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "incremental_ad_spend_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "pair_iroas": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "platform_attributed_rev_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "attribution_inflation_gap_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "lift_tag_zh": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 40
+        }
+      }
+    },
+    "ActionItem": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "priority",
+        "summary_zh",
+        "owner_role_zh",
+        "expected_impact_base"
+      ],
+      "properties": {
+        "priority": {
+          "type": "string",
+          "enum": [
+            "P0",
+            "P1",
+            "P2"
+          ]
+        },
+        "summary_zh": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 240
+        },
+        "owner_role_zh": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 60
+        },
+        "expected_impact_base": {
+          "$ref": "#/$defs/DecimalString"
+        }
+      }
+    }
+  }
+}

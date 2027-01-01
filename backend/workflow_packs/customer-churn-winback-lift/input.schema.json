@@ -1,0 +1,128 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://sage.store/schemas/workflows/customer-churn-winback-lift.input.v1.schema.json",
+  "title": "Churn Risk Screening & Stratified Winback Lift Input",
+  "description": "Offline input contract for lifecycle churn screening, compliance suppression accounting, and randomized controlled winback incrementality evaluation.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "base_currency",
+    "analysis_period",
+    "observation_window_days",
+    "churn_screening_pool_table",
+    "winback_experiment_strata_table"
+  ],
+  "properties": {
+    "base_currency": {
+      "type": "string",
+      "enum": [
+        "USD",
+        "EUR",
+        "GBP",
+        "JPY"
+      ]
+    },
+    "analysis_period": {
+      "type": "string",
+      "pattern": "^20\\d{2}-(0[1-9]|1[0-2])$"
+    },
+    "observation_window_days": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 90
+    },
+    "brand_alias": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 80
+    },
+    "churn_screening_pool_table": {
+      "$ref": "#/$defs/TabularUploadSlot",
+      "description": "Stratified churn pool counts, suppression exclusions, and offline treatment/control assignments.",
+      "x-required-columns": [
+        "stratum_code",
+        "lifecycle_stage",
+        "total_pool_members",
+        "suppressed_blacklist",
+        "suppressed_open_ticket",
+        "suppressed_recent_order",
+        "suppressed_invalid_contact",
+        "treatment_assigned_members",
+        "control_assigned_members"
+      ],
+      "x-missing-column-policy": "INDETERMINATE_MISSING_INPUT"
+    },
+    "winback_experiment_strata_table": {
+      "$ref": "#/$defs/TabularUploadSlot",
+      "description": "Post-observation stratified outcomes for treatment vs holdout control groups and historical cost ledgers.",
+      "x-required-columns": [
+        "stratum_code",
+        "treatment_members",
+        "treatment_converters",
+        "treatment_gross_profit_base",
+        "control_members",
+        "control_converters",
+        "control_gross_profit_base",
+        "outreach_touch_cost_base",
+        "coupon_subsidy_cost_base"
+      ],
+      "x-missing-column-policy": "INDETERMINATE_MISSING_INPUT"
+    }
+  },
+  "$defs": {
+    "DecimalString": {
+      "type": "string",
+      "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d{1,6})?$"
+    },
+    "TabularUploadSlot": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "columns",
+        "rows"
+      ],
+      "properties": {
+        "file_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "format": {
+          "type": "string",
+          "enum": [
+            "csv",
+            "xlsx"
+          ]
+        },
+        "filename": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 180
+        },
+        "columns": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "uniqueItems": true
+        },
+        "rows": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": {
+              "type": [
+                "string",
+                "number",
+                "boolean",
+                "null"
+              ]
+            }
+          }
+        }
+      }
+    }
+  }
+}

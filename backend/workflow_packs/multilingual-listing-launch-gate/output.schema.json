@@ -1,0 +1,521 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://sage.store/schemas/workflows/multilingual-listing-launch-gate.output.v1.schema.json",
+  "title": "Multilingual Listing Spec & Landed Tax/Fee Pre-Launch Gate Output",
+  "description": "Offline deterministic locale spec conversion diff, regression defect count, and landed duty/VAT/fee cost matrix.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "verdict",
+    "headline_zh",
+    "status_tone",
+    "severity_grade",
+    "missing_fields",
+    "settlement_accounting",
+    "deterministic_outputs",
+    "evidence_passport",
+    "download_files"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "multilingual_listing_launch_gate.output.v1"
+    },
+    "verdict": {
+      "type": "string",
+      "enum": [
+        "LAUNCH_GATE_READY",
+        "SPEC_DEFECT_BLOCKED",
+        "TAX_BOUNDARY_REVIEW",
+        "INDETERMINATE_MISSING_INPUT"
+      ]
+    },
+    "headline_zh": {
+      "type": "string",
+      "minLength": 4,
+      "maxLength": 240
+    },
+    "status_tone": {
+      "type": "string",
+      "enum": [
+        "positive",
+        "warning",
+        "neutral"
+      ]
+    },
+    "severity_grade": {
+      "type": "string",
+      "enum": [
+        "NONE",
+        "MINOR",
+        "MODERATE",
+        "MAJOR",
+        "ABSTAINED"
+      ]
+    },
+    "missing_fields": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 120
+      },
+      "uniqueItems": true
+    },
+    "settlement_accounting": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "run_stop_state",
+        "quota_settlement_state",
+        "billable"
+      ],
+      "properties": {
+        "run_stop_state": {
+          "type": "string",
+          "enum": [
+            "completed",
+            "completed_abstained",
+            "unknown_timeout",
+            "failed"
+          ]
+        },
+        "quota_settlement_state": {
+          "type": "string",
+          "enum": [
+            "captured",
+            "released_zero_credit",
+            "released_low_sample_zero_credit",
+            "held_pending_reconcile"
+          ]
+        },
+        "billable": {
+          "type": "boolean"
+        }
+      }
+    },
+    "deterministic_outputs": {
+      "anyOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kpis",
+            "waterfall_steps",
+            "readiness_diff_pairs",
+            "localized_spec_rows",
+            "landed_tax_fee_rows",
+            "action_items"
+          ],
+          "properties": {
+            "kpis": {
+              "$ref": "#/$defs/LaunchGateKpis"
+            },
+            "waterfall_steps": {
+              "type": "array",
+              "minItems": 2,
+              "items": {
+                "$ref": "#/$defs/WaterfallStep"
+              }
+            },
+            "readiness_diff_pairs": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "$ref": "#/$defs/DiffPair"
+              }
+            },
+            "localized_spec_rows": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "$ref": "#/$defs/LocalizedSpecRow"
+              }
+            },
+            "landed_tax_fee_rows": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "$ref": "#/$defs/LandedTaxFeeRow"
+              }
+            },
+            "action_items": {
+              "type": "array",
+              "minItems": 0,
+              "items": {
+                "$ref": "#/$defs/ActionItem"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "evidence_passport": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "sample_size_summary",
+        "period_window",
+        "methodology_zh",
+        "data_completeness_zh",
+        "abstention_boundaries_zh",
+        "input_snapshot_sha256"
+      ],
+      "properties": {
+        "sample_size_summary": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 240
+        },
+        "period_window": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 80
+        },
+        "methodology_zh": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 500
+        },
+        "data_completeness_zh": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 300
+        },
+        "abstention_boundaries_zh": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 400
+        },
+        "input_snapshot_sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        }
+      }
+    },
+    "download_files": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "workbook_filename",
+        "report_filename",
+        "result_json_filename"
+      ],
+      "properties": {
+        "workbook_filename": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 160
+        },
+        "report_filename": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 160
+        },
+        "result_json_filename": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 160
+        }
+      }
+    }
+  },
+  "$defs": {
+    "DecimalString": {
+      "type": "string",
+      "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d{2,6})?$"
+    },
+    "LaunchGateKpis": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "base_currency",
+        "audited_spec_cell_count",
+        "spec_defect_count",
+        "duty_exempt_sku_count",
+        "total_declared_value_base",
+        "total_freight_alloc_base",
+        "total_import_duty_base",
+        "total_import_vat_base",
+        "total_channel_fee_base",
+        "total_landed_tax_fee_base",
+        "total_landed_cost_base",
+        "landed_cost_closure_delta"
+      ],
+      "properties": {
+        "base_currency": {
+          "type": "string",
+          "enum": [
+            "USD",
+            "EUR",
+            "GBP",
+            "JPY"
+          ]
+        },
+        "audited_spec_cell_count": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "spec_defect_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "duty_exempt_sku_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "total_declared_value_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "total_freight_alloc_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "total_import_duty_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "total_import_vat_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "total_channel_fee_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "total_landed_tax_fee_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "total_landed_cost_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "landed_cost_closure_delta": {
+          "$ref": "#/$defs/DecimalString"
+        }
+      }
+    },
+    "WaterfallStep": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "step_label_zh",
+        "amount_base",
+        "step_kind"
+      ],
+      "properties": {
+        "step_label_zh": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "amount_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "step_kind": {
+          "type": "string",
+          "enum": [
+            "inflow",
+            "deduction",
+            "subtotal"
+          ]
+        }
+      }
+    },
+    "DiffPair": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "pair_label_zh",
+        "left_amount",
+        "right_amount",
+        "delta_amount"
+      ],
+      "properties": {
+        "pair_label_zh": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "left_amount": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "right_amount": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "delta_amount": {
+          "$ref": "#/$defs/DecimalString"
+        }
+      }
+    },
+    "LocalizedSpecRow": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "sku_code",
+        "target_market",
+        "field_code",
+        "metric_source_value",
+        "source_unit",
+        "target_unit",
+        "converted_locale_value",
+        "historical_exported_value",
+        "export_diff_delta",
+        "has_regression_defect",
+        "defect_tag_zh"
+      ],
+      "properties": {
+        "sku_code": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 64
+        },
+        "target_market": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 16
+        },
+        "field_code": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 48
+        },
+        "metric_source_value": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "source_unit": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 16
+        },
+        "target_unit": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 16
+        },
+        "converted_locale_value": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "historical_exported_value": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "export_diff_delta": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "has_regression_defect": {
+          "type": "boolean"
+        },
+        "defect_tag_zh": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 40
+        }
+      }
+    },
+    "LandedTaxFeeRow": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "sku_code",
+        "target_market",
+        "channel",
+        "hs_code",
+        "declared_value_base",
+        "freight_alloc_base",
+        "de_minimis_threshold_base",
+        "duty_exempt",
+        "import_duty_base",
+        "import_vat_base",
+        "channel_fee_base",
+        "total_landed_tax_fee_base",
+        "total_landed_cost_base",
+        "readiness_tag_zh"
+      ],
+      "properties": {
+        "sku_code": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 64
+        },
+        "target_market": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 16
+        },
+        "channel": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 64
+        },
+        "hs_code": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 24
+        },
+        "declared_value_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "freight_alloc_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "de_minimis_threshold_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "duty_exempt": {
+          "type": "boolean"
+        },
+        "import_duty_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "import_vat_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "channel_fee_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "total_landed_tax_fee_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "total_landed_cost_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "readiness_tag_zh": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 40
+        }
+      }
+    },
+    "ActionItem": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "priority",
+        "summary_zh",
+        "owner_role_zh",
+        "expected_impact_base"
+      ],
+      "properties": {
+        "priority": {
+          "type": "string",
+          "enum": [
+            "P0",
+            "P1",
+            "P2"
+          ]
+        },
+        "summary_zh": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 240
+        },
+        "owner_role_zh": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 60
+        },
+        "expected_impact_base": {
+          "$ref": "#/$defs/DecimalString"
+        }
+      }
+    }
+  }
+}

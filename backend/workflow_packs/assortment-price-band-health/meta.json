@@ -1,0 +1,66 @@
+{
+  "schema_version": "workflow_pack.v1",
+  "slug": "assortment-price-band-health",
+  "pinned_version": "1.0.0",
+  "capability_standard_version": "1.0.0",
+  "asset_kind": "workflow",
+  "engine_interface_version": "mcp-v1",
+  "sanbao_bucket": "工作流",
+  "permission_tier": "read_only",
+  "automation_slot": false,
+  "billing_mode": "per_run_credits",
+  "unit_price_credits": 100,
+  "price_placeholder": false,
+  "name_zh": "商品组合价格带与货盘健康度诊断",
+  "name_en": "Assortment Price-Band Migration & Portfolio RAG Health Audit",
+  "summary_zh": "按商品、品类、价格带、渠道与生命周期多维拆解净销售额与毛利结构，执行红黄绿健康度分级与五层金额闭合勾稽，识别价格带迁移、高销低毛利拖累与连带组合机会并输出只读调盘建议。",
+  "summary_en": "Decomposes net sales and gross profit across SKU, category, price band, channel, and lifecycle dimensions with RAG health scoring, five-layer arithmetic closure verification, basket affinity checks, and read-only assortment guidance.",
+  "biz_domain_id": 2,
+  "problem_family": "跨境商品组合结构与价格带健康度诊断",
+  "channels": [
+    "Amazon US",
+    "Amazon DE",
+    "Amazon UK",
+    "Shopify DTC",
+    "TikTok Shop US",
+    "Walmart Marketplace"
+  ],
+  "markets": [
+    "US",
+    "DE",
+    "GB",
+    "*"
+  ],
+  "delivery": {
+    "delivery_mode": "remote_managed_run",
+    "signature_alg": "none_remote_ref",
+    "requires_host_restart": false,
+    "seat_id": "AGT-009",
+    "reviewer_seat_id": "AGT-044",
+    "duty_slot_ids": [],
+    "required_calculators": [
+      "gross_margin_breakeven_roas",
+      "listing_compliance_threshold"
+    ],
+    "knowledge_evidence_tier": "verified_enterprise_sop",
+    "half_life_days": 180
+  },
+  "_internal_trace_meta": {
+    "store_id": "ST-910",
+    "ssl_id": "SSL-910",
+    "wp_id": "WP-ST-910",
+    "soul_capability_ids": [
+      "D04-07",
+      "D04-06",
+      "D09-02"
+    ],
+    "batch": "wf_batch3_merch_growth",
+    "source_l2_name": "商品组合规划工作流"
+  },
+  "file_sha256": {
+    "workflow_ir.json": "eeb9cdfe018786600b076309d6d8a2e47016a907c773e156079ba03b59418cf3",
+    "input.schema.json": "4f0749a7e57bc6766ad55e6cb8e2a0511a9ec99d92803b108227e0649367f8ca",
+    "output.schema.json": "31cb7b13ef8b68d99a5f24718bd7d84097018fec028bc6049c6d4e6f60da3f74",
+    "view_template.json": "ca44ff0420020c0f04176be06ced746043b8256b930bfa5717dc8c9f93b06b70"
+  }
+}

@@ -1,0 +1,535 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://sage.store/schemas/workflows/reverse-rma-disposition-cost.output.v1.schema.json",
+  "title": "Reverse RMA Reconciliation & Cost Attribution Output",
+  "description": "Deterministic offline 4D RMA variance report, rule-matched disposition routing advice, and 4-component reverse cost waterfall.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "verdict",
+    "headline_zh",
+    "status_tone",
+    "severity_grade",
+    "missing_fields",
+    "settlement_accounting",
+    "deterministic_outputs",
+    "evidence_passport",
+    "download_files"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "reverse_rma_disposition_cost.output.v1"
+    },
+    "verdict": {
+      "type": "string",
+      "enum": [
+        "RMA_CLEAN_RECONCILED",
+        "DISCREPANCY_DETECTED",
+        "UNAUTHORIZED_ALERT",
+        "INDETERMINATE_MISSING_INPUT"
+      ]
+    },
+    "headline_zh": {
+      "type": "string",
+      "minLength": 4,
+      "maxLength": 240
+    },
+    "status_tone": {
+      "type": "string",
+      "enum": [
+        "positive",
+        "warning",
+        "neutral"
+      ]
+    },
+    "severity_grade": {
+      "type": "string",
+      "enum": [
+        "NONE",
+        "MINOR",
+        "MODERATE",
+        "MAJOR",
+        "ABSTAINED"
+      ]
+    },
+    "missing_fields": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 120
+      },
+      "uniqueItems": true
+    },
+    "settlement_accounting": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "run_stop_state",
+        "quota_settlement_state",
+        "billable"
+      ],
+      "properties": {
+        "run_stop_state": {
+          "type": "string",
+          "enum": [
+            "completed",
+            "completed_abstained",
+            "unknown_timeout",
+            "failed"
+          ]
+        },
+        "quota_settlement_state": {
+          "type": "string",
+          "enum": [
+            "captured",
+            "released_zero_credit",
+            "released_low_sample_zero_credit",
+            "held_pending_reconcile"
+          ]
+        },
+        "billable": {
+          "type": "boolean"
+        }
+      }
+    },
+    "deterministic_outputs": {
+      "anyOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kpis",
+            "waterfall_steps",
+            "cost_diff_pairs",
+            "rma_variance_rows",
+            "disposition_cost_rows",
+            "action_items"
+          ],
+          "properties": {
+            "kpis": {
+              "$ref": "#/$defs/RmaCostKpis"
+            },
+            "waterfall_steps": {
+              "type": "array",
+              "minItems": 2,
+              "items": {
+                "$ref": "#/$defs/WaterfallStep"
+              }
+            },
+            "cost_diff_pairs": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "$ref": "#/$defs/DiffPair"
+              }
+            },
+            "rma_variance_rows": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "$ref": "#/$defs/RmaVarianceRow"
+              }
+            },
+            "disposition_cost_rows": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "$ref": "#/$defs/DispositionCostRow"
+              }
+            },
+            "action_items": {
+              "type": "array",
+              "minItems": 0,
+              "items": {
+                "$ref": "#/$defs/ActionItem"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "evidence_passport": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "sample_size_summary",
+        "period_window",
+        "methodology_zh",
+        "data_completeness_zh",
+        "abstention_boundaries_zh",
+        "input_snapshot_sha256"
+      ],
+      "properties": {
+        "sample_size_summary": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 240
+        },
+        "period_window": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 80
+        },
+        "methodology_zh": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 500
+        },
+        "data_completeness_zh": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 300
+        },
+        "abstention_boundaries_zh": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 400
+        },
+        "input_snapshot_sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        }
+      }
+    },
+    "download_files": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "workbook_filename",
+        "report_filename",
+        "result_json_filename"
+      ],
+      "properties": {
+        "workbook_filename": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 160
+        },
+        "report_filename": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 160
+        },
+        "result_json_filename": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 160
+        }
+      }
+    }
+  },
+  "$defs": {
+    "DecimalString": {
+      "type": "string",
+      "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d{2,6})?$"
+    },
+    "RmaCostKpis": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "base_currency",
+        "total_authorized_units",
+        "total_qc_received_units",
+        "total_unauthorized_units",
+        "discrepancy_rma_count",
+        "gross_return_value_total_base",
+        "salvage_gross_recovery_total_base",
+        "direct_reverse_expense_total_base",
+        "grade_depreciation_total_base",
+        "four_component_cost_total_base",
+        "net_salvage_realization_total_base",
+        "unrecovered_net_loss_total_base",
+        "salvage_recovery_rate_pct",
+        "rma_cost_closure_delta"
+      ],
+      "properties": {
+        "base_currency": {
+          "type": "string",
+          "enum": [
+            "USD",
+            "EUR",
+            "GBP",
+            "JPY"
+          ]
+        },
+        "total_authorized_units": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "total_qc_received_units": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "total_unauthorized_units": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "discrepancy_rma_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "gross_return_value_total_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "salvage_gross_recovery_total_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "direct_reverse_expense_total_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "grade_depreciation_total_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "four_component_cost_total_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "net_salvage_realization_total_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "unrecovered_net_loss_total_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "salvage_recovery_rate_pct": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "rma_cost_closure_delta": {
+          "$ref": "#/$defs/DecimalString"
+        }
+      }
+    },
+    "WaterfallStep": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "step_label_zh",
+        "amount_base",
+        "step_kind"
+      ],
+      "properties": {
+        "step_label_zh": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "amount_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "step_kind": {
+          "type": "string",
+          "enum": [
+            "inflow",
+            "deduction",
+            "subtotal"
+          ]
+        }
+      }
+    },
+    "DiffPair": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "pair_label_zh",
+        "left_amount",
+        "right_amount",
+        "delta_amount"
+      ],
+      "properties": {
+        "pair_label_zh": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "left_amount": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "right_amount": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "delta_amount": {
+          "$ref": "#/$defs/DecimalString"
+        }
+      }
+    },
+    "RmaVarianceRow": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "rma_id",
+        "sku_code",
+        "channel",
+        "return_reason",
+        "authorized_units",
+        "qc_received_units",
+        "net_qty_delta_units",
+        "unauthorized_units",
+        "expected_grade",
+        "actual_qc_grade",
+        "missing_accessory_deduction_base",
+        "disposition_route",
+        "has_4d_discrepancy",
+        "review_tag_zh"
+      ],
+      "properties": {
+        "rma_id": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 48
+        },
+        "sku_code": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 64
+        },
+        "channel": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 64
+        },
+        "return_reason": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "authorized_units": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "qc_received_units": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "net_qty_delta_units": {
+          "type": "integer"
+        },
+        "unauthorized_units": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "expected_grade": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 32
+        },
+        "actual_qc_grade": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 32
+        },
+        "missing_accessory_deduction_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "disposition_route": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 48
+        },
+        "has_4d_discrepancy": {
+          "type": "boolean"
+        },
+        "review_tag_zh": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 40
+        }
+      }
+    },
+    "DispositionCostRow": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "rma_id",
+        "gross_return_value_base",
+        "salvage_gross_recovery_base",
+        "reverse_freight_cost_base",
+        "qc_handling_cost_base",
+        "refurbishment_cost_base",
+        "grade_depreciation_loss_base",
+        "direct_reverse_expense_base",
+        "total_four_component_cost_base",
+        "net_salvage_realization_base",
+        "unrecovered_net_loss_base",
+        "route_advice_zh"
+      ],
+      "properties": {
+        "rma_id": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 48
+        },
+        "gross_return_value_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "salvage_gross_recovery_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "reverse_freight_cost_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "qc_handling_cost_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "refurbishment_cost_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "grade_depreciation_loss_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "direct_reverse_expense_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "total_four_component_cost_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "net_salvage_realization_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "unrecovered_net_loss_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "route_advice_zh": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 60
+        }
+      }
+    },
+    "ActionItem": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "priority",
+        "summary_zh",
+        "owner_role_zh",
+        "expected_impact_base"
+      ],
+      "properties": {
+        "priority": {
+          "type": "string",
+          "enum": [
+            "P0",
+            "P1",
+            "P2"
+          ]
+        },
+        "summary_zh": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 240
+        },
+        "owner_role_zh": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 60
+        },
+        "expected_impact_base": {
+          "$ref": "#/$defs/DecimalString"
+        }
+      }
+    }
+  }
+}

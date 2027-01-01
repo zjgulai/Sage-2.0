@@ -1,0 +1,128 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://sage.store/schemas/workflows/multilingual-listing-launch-gate.input.v1.schema.json",
+  "title": "Multilingual Listing Spec & Landed Tax/Fee Pre-Launch Gate Input",
+  "description": "Offline metric-to-locale spec conversion rows and destination duty/VAT/commission tables for pre-launch readiness auditing.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "base_currency",
+    "audit_period",
+    "erp_spec_conversion_table",
+    "sku_tax_duty_table"
+  ],
+  "properties": {
+    "base_currency": {
+      "type": "string",
+      "enum": [
+        "USD",
+        "EUR",
+        "GBP",
+        "JPY"
+      ]
+    },
+    "audit_period": {
+      "type": "string",
+      "pattern": "^20\\d{2}-(0[1-9]|1[0-2])$"
+    },
+    "compliance_standard_tag": {
+      "type": "string",
+      "minLength": 2,
+      "maxLength": 60
+    },
+    "brand_alias": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 80
+    },
+    "erp_spec_conversion_table": {
+      "$ref": "#/$defs/TabularUploadSlot",
+      "description": "ERP metric source specs with target locale conversion factors and historical exported values.",
+      "x-required-columns": [
+        "sku_code",
+        "target_market",
+        "field_code",
+        "metric_source_value",
+        "source_unit",
+        "conversion_factor",
+        "target_unit",
+        "historical_exported_value"
+      ],
+      "x-missing-column-policy": "INDETERMINATE_MISSING_INPUT"
+    },
+    "sku_tax_duty_table": {
+      "$ref": "#/$defs/TabularUploadSlot",
+      "description": "Destination market HS duty, de-minimis threshold, import VAT, and channel commission assumptions.",
+      "x-required-columns": [
+        "sku_code",
+        "target_market",
+        "channel",
+        "hs_code",
+        "declared_value_base",
+        "freight_alloc_base",
+        "de_minimis_threshold_base",
+        "duty_rate",
+        "vat_rate",
+        "channel_commission_rate",
+        "payment_fixed_fee_base"
+      ],
+      "x-missing-column-policy": "INDETERMINATE_MISSING_INPUT"
+    }
+  },
+  "$defs": {
+    "DecimalString": {
+      "type": "string",
+      "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d{1,6})?$"
+    },
+    "TabularUploadSlot": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "columns",
+        "rows"
+      ],
+      "properties": {
+        "file_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "format": {
+          "type": "string",
+          "enum": [
+            "csv",
+            "xlsx"
+          ]
+        },
+        "filename": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 180
+        },
+        "columns": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "uniqueItems": true
+        },
+        "rows": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": {
+              "type": [
+                "string",
+                "number",
+                "boolean",
+                "null"
+              ]
+            }
+          }
+        }
+      }
+    }
+  }
+}

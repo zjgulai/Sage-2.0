@@ -1,0 +1,389 @@
+{
+  "schema_version": "sage.deliverable_view.v1",
+  "workflow_slug": "reverse-rma-disposition-cost",
+  "title_zh": "退货 RMA 核验分流与逆向成本归因交付视图",
+  "title_en": "Reverse RMA Reconciliation & Cost Attribution View",
+  "action_ceiling": "WR-L0",
+  "external_write_authorized": false,
+  "auto_create_matter_allowed": false,
+  "constitutional_notices": {
+    "matter_outcome_non_equivalence": true,
+    "non_equivalence_banner_zh": "本交付视图仅提供离线逆向运单与 RMA 四维差异核验、分流规则建议与四项逆向成本归因测算，不涉及外部仓库账面改动、自动理赔提交或退款放行。",
+    "deterministic_arithmetic_only": true,
+    "indeterminate_verdict_token": "INDETERMINATE_MISSING_INPUT"
+  },
+  "indeterminate_fallback": {
+    "when_verdict_pointer": "/verdict",
+    "banner_title_zh": "RMA 质检表或逆向成本表必填列缺失，已触发零扣费拒答保护",
+    "missing_fields_pointer": "/missing_fields",
+    "suppress_derived_numeric_blocks": true
+  },
+  "blocks": [
+    {
+      "block_id": "verdict_summary",
+      "block_type": "verdict_banner",
+      "title_zh": "RMA 四维核验与逆向成本裁决",
+      "verdict_pointer": "/verdict",
+      "headline_pointer": "/headline_zh",
+      "status_tone_pointer": "/status_tone",
+      "severity_pointer": "/severity_grade"
+    },
+    {
+      "block_id": "core_rma_kpis",
+      "block_type": "kpi_strip",
+      "title_zh": "核心退货件数与逆向成本指标",
+      "items": [
+        {
+          "kpi_id": "total_authorized_units",
+          "label_zh": "RMA 授权总件数",
+          "value_pointer": "/deterministic_outputs/kpis/total_authorized_units",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "verify_reverse_waybill_and_rma_crossmatch",
+          "format_kind": "integer"
+        },
+        {
+          "kpi_id": "total_qc_received_units",
+          "label_zh": "质检实收总件数",
+          "value_pointer": "/deterministic_outputs/kpis/total_qc_received_units",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "reconcile_rma_vs_qc_four_dimensions",
+          "format_kind": "integer"
+        },
+        {
+          "kpi_id": "total_unauthorized_units",
+          "label_zh": "未授权收货件数",
+          "value_pointer": "/deterministic_outputs/kpis/total_unauthorized_units",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "reconcile_rma_vs_qc_four_dimensions",
+          "format_kind": "integer"
+        },
+        {
+          "kpi_id": "discrepancy_rma_count",
+          "label_zh": "四维差异单数",
+          "value_pointer": "/deterministic_outputs/kpis/discrepancy_rma_count",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "reconcile_rma_vs_qc_four_dimensions",
+          "format_kind": "integer"
+        },
+        {
+          "kpi_id": "gross_return_value_total_base",
+          "label_zh": "退货原值总额",
+          "value_pointer": "/deterministic_outputs/kpis/gross_return_value_total_base",
+          "currency_pointer": "/deterministic_outputs/kpis/base_currency",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "attribute_reverse_fulfillment_costs",
+          "format_kind": "currency_decimal"
+        },
+        {
+          "kpi_id": "salvage_gross_recovery_total_base",
+          "label_zh": "毛残值回收额",
+          "value_pointer": "/deterministic_outputs/kpis/salvage_gross_recovery_total_base",
+          "currency_pointer": "/deterministic_outputs/kpis/base_currency",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "attribute_reverse_fulfillment_costs",
+          "format_kind": "currency_decimal"
+        },
+        {
+          "kpi_id": "direct_reverse_expense_total_base",
+          "label_zh": "直接逆向履约费",
+          "value_pointer": "/deterministic_outputs/kpis/direct_reverse_expense_total_base",
+          "currency_pointer": "/deterministic_outputs/kpis/base_currency",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "attribute_reverse_fulfillment_costs",
+          "format_kind": "currency_decimal"
+        },
+        {
+          "kpi_id": "net_salvage_realization_total_base",
+          "label_zh": "净残值变现额",
+          "value_pointer": "/deterministic_outputs/kpis/net_salvage_realization_total_base",
+          "currency_pointer": "/deterministic_outputs/kpis/base_currency",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "attribute_reverse_fulfillment_costs",
+          "format_kind": "currency_decimal"
+        },
+        {
+          "kpi_id": "four_component_cost_total_base",
+          "label_zh": "四项逆向总成本",
+          "value_pointer": "/deterministic_outputs/kpis/four_component_cost_total_base",
+          "currency_pointer": "/deterministic_outputs/kpis/base_currency",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "attribute_reverse_fulfillment_costs",
+          "format_kind": "currency_decimal"
+        },
+        {
+          "kpi_id": "salvage_recovery_rate_pct",
+          "label_zh": "净残值回收率",
+          "value_pointer": "/deterministic_outputs/kpis/salvage_recovery_rate_pct",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "gross_margin_breakeven_roas",
+          "format_kind": "percent_decimal"
+        }
+      ]
+    },
+    {
+      "block_id": "salvage_waterfall_chart",
+      "block_type": "chart_spec",
+      "title_zh": "毛残值回收至净变现瀑布",
+      "chart_type": "waterfall",
+      "series_pointer": "/deterministic_outputs/waterfall_steps",
+      "x_field_pointer": "/step_label_zh",
+      "y_field_pointer": "/amount_base",
+      "kind_field_pointer": "/step_kind",
+      "currency_pointer": "/deterministic_outputs/kpis/base_currency",
+      "provenance_kind": "deterministic_op",
+      "allow_gradients": false
+    },
+    {
+      "block_id": "rma_cost_diff_panel",
+      "block_type": "diff_panel",
+      "title_zh": "退货原值、直接费用与四项成本勾稽对照",
+      "pairs_pointer": "/deterministic_outputs/cost_diff_pairs",
+      "label_field_pointer": "/pair_label_zh",
+      "left_label_zh": "基准金额",
+      "left_value_pointer": "/left_amount",
+      "right_label_zh": "对照金额",
+      "right_value_pointer": "/right_amount",
+      "delta_value_pointer": "/delta_amount",
+      "provenance_kind": "deterministic_op"
+    },
+    {
+      "block_id": "rma_variance_table",
+      "block_type": "data_table",
+      "title_zh": "RMA 预期与质检四维核验明细",
+      "rows_pointer": "/deterministic_outputs/rma_variance_rows",
+      "empty_text_zh": "本期无 RMA 核验记录",
+      "columns": [
+        {
+          "col_key": "rma_id",
+          "header_zh": "RMA 单号",
+          "cell_pointer": "/rma_id",
+          "align": "left",
+          "value_kind": "text",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "sku_code",
+          "header_zh": "商品编码",
+          "cell_pointer": "/sku_code",
+          "align": "left",
+          "value_kind": "text",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "channel",
+          "header_zh": "销售渠道",
+          "cell_pointer": "/channel",
+          "align": "left",
+          "value_kind": "text",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "authorized_units",
+          "header_zh": "授权件数",
+          "cell_pointer": "/authorized_units",
+          "align": "right",
+          "value_kind": "integer",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "qc_received_units",
+          "header_zh": "实收件数",
+          "cell_pointer": "/qc_received_units",
+          "align": "right",
+          "value_kind": "integer",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "net_qty_delta_units",
+          "header_zh": "数量净差",
+          "cell_pointer": "/net_qty_delta_units",
+          "align": "right",
+          "value_kind": "integer",
+          "provenance_kind": "deterministic_op"
+        },
+        {
+          "col_key": "unauthorized_units",
+          "header_zh": "未授权件数",
+          "cell_pointer": "/unauthorized_units",
+          "align": "right",
+          "value_kind": "integer",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "expected_grade",
+          "header_zh": "预期等级",
+          "cell_pointer": "/expected_grade",
+          "align": "center",
+          "value_kind": "text",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "actual_qc_grade",
+          "header_zh": "实收等级",
+          "cell_pointer": "/actual_qc_grade",
+          "align": "center",
+          "value_kind": "badge",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "missing_accessory_deduction_base",
+          "header_zh": "配件缺失扣减",
+          "cell_pointer": "/missing_accessory_deduction_base",
+          "align": "right",
+          "value_kind": "currency_decimal",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "disposition_route",
+          "header_zh": "建议分流路径",
+          "cell_pointer": "/disposition_route",
+          "align": "left",
+          "value_kind": "text",
+          "provenance_kind": "rule_tag"
+        },
+        {
+          "col_key": "review_tag_zh",
+          "header_zh": "核验结论",
+          "cell_pointer": "/review_tag_zh",
+          "align": "center",
+          "value_kind": "badge",
+          "provenance_kind": "rule_tag"
+        }
+      ]
+    },
+    {
+      "block_id": "disposition_cost_table",
+      "block_type": "data_table",
+      "title_zh": "分流建议与四项逆向成本归因表",
+      "rows_pointer": "/deterministic_outputs/disposition_cost_rows",
+      "empty_text_zh": "本期无逆向成本归因记录",
+      "columns": [
+        {
+          "col_key": "rma_id",
+          "header_zh": "RMA 单号",
+          "cell_pointer": "/rma_id",
+          "align": "left",
+          "value_kind": "text",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "gross_return_value_base",
+          "header_zh": "退货原值",
+          "cell_pointer": "/gross_return_value_base",
+          "align": "right",
+          "value_kind": "currency_decimal",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "salvage_gross_recovery_base",
+          "header_zh": "毛残值回收",
+          "cell_pointer": "/salvage_gross_recovery_base",
+          "align": "right",
+          "value_kind": "currency_decimal",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "direct_reverse_expense_base",
+          "header_zh": "直接逆向费用",
+          "cell_pointer": "/direct_reverse_expense_base",
+          "align": "right",
+          "value_kind": "currency_decimal",
+          "provenance_kind": "deterministic_op"
+        },
+        {
+          "col_key": "grade_depreciation_loss_base",
+          "header_zh": "等级折价损失",
+          "cell_pointer": "/grade_depreciation_loss_base",
+          "align": "right",
+          "value_kind": "currency_decimal",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "total_four_component_cost_base",
+          "header_zh": "四项总成本",
+          "cell_pointer": "/total_four_component_cost_base",
+          "align": "right",
+          "value_kind": "currency_decimal",
+          "provenance_kind": "deterministic_op"
+        },
+        {
+          "col_key": "net_salvage_realization_base",
+          "header_zh": "净残值变现",
+          "cell_pointer": "/net_salvage_realization_base",
+          "align": "right",
+          "value_kind": "currency_decimal",
+          "provenance_kind": "deterministic_op"
+        },
+        {
+          "col_key": "unrecovered_net_loss_base",
+          "header_zh": "未回收净损失",
+          "cell_pointer": "/unrecovered_net_loss_base",
+          "align": "right",
+          "value_kind": "currency_decimal",
+          "provenance_kind": "deterministic_op"
+        },
+        {
+          "col_key": "route_advice_zh",
+          "header_zh": "处置建议",
+          "cell_pointer": "/route_advice_zh",
+          "align": "left",
+          "value_kind": "text",
+          "provenance_kind": "rule_tag"
+        }
+      ]
+    },
+    {
+      "block_id": "read_only_rma_actions",
+      "block_type": "action_board",
+      "title_zh": "只读差异复核与成本控损建议",
+      "actions_pointer": "/deterministic_outputs/action_items",
+      "priority_field_pointer": "/priority",
+      "summary_field_pointer": "/summary_zh",
+      "owner_role_field_pointer": "/owner_role_zh",
+      "impact_field_pointer": "/expected_impact_base",
+      "action_mode": "read_only_advisory",
+      "external_write_buttons_allowed": false
+    },
+    {
+      "block_id": "evidence_passport_card",
+      "block_type": "evidence_passport",
+      "title_zh": "逆向核验证据护照与边界声明",
+      "dismissible": false,
+      "sample_size_pointer": "/evidence_passport/sample_size_summary",
+      "period_window_pointer": "/evidence_passport/period_window",
+      "methodology_pointer": "/evidence_passport/methodology_zh",
+      "data_completeness_pointer": "/evidence_passport/data_completeness_zh",
+      "abstention_boundaries_pointer": "/evidence_passport/abstention_boundaries_zh",
+      "content_digest_pointer": "/evidence_passport/input_snapshot_sha256",
+      "non_equivalence_statement_zh": "本工作流产出为离线只读核验报告与分流建议，不直接修改仓库退货账面状态或触发退款理赔结算。"
+    },
+    {
+      "block_id": "deliverable_downloads",
+      "block_type": "file_downloads",
+      "title_zh": "逆向核验底稿与报告下载",
+      "artifacts": [
+        {
+          "artifact_id": "rma_workbook",
+          "label_zh": "RMA 差异与逆向成本底稿表",
+          "deliverable_kind": "workbook",
+          "format": "xlsx",
+          "filename_pointer": "/download_files/workbook_filename"
+        },
+        {
+          "artifact_id": "rma_report",
+          "label_zh": "退货核验分流与控损报告",
+          "deliverable_kind": "report",
+          "format": "md",
+          "filename_pointer": "/download_files/report_filename"
+        },
+        {
+          "artifact_id": "rma_result_json",
+          "label_zh": "结构化逆向归因结果数据",
+          "deliverable_kind": "result_json",
+          "format": "json",
+          "filename_pointer": "/download_files/result_json_filename"
+        }
+      ]
+    }
+  ]
+}

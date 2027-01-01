@@ -1,0 +1,347 @@
+{
+  "schema_version": "sage.deliverable_view.v1",
+  "workflow_slug": "omnichannel-rfm-clv-segmentation",
+  "title_zh": "全渠道客群 RFM 分层与迁移价值分析交付视图",
+  "title_en": "Omnichannel RFM Tiering & Retention-Linked CLV View",
+  "action_ceiling": "WR-L0",
+  "external_write_authorized": false,
+  "auto_create_matter_allowed": false,
+  "constitutional_notices": {
+    "matter_outcome_non_equivalence": true,
+    "non_equivalence_banner_zh": "本交付视图仅提供基于确定性核算的全渠道 ID 拼接审计、RFM 层级迁移矩阵与留存挂钩 CLV 汇总分析，不等同于自动修改会员等级、权益发放或 CRM 系统写入授权。",
+    "deterministic_arithmetic_only": true,
+    "indeterminate_verdict_token": "INDETERMINATE_MISSING_INPUT"
+  },
+  "indeterminate_fallback": {
+    "when_verdict_pointer": "/verdict",
+    "banner_title_zh": "会员快照或 ID 拼接必填列缺失，已触发零扣费拒答保护",
+    "missing_fields_pointer": "/missing_fields",
+    "suppress_derived_numeric_blocks": true
+  },
+  "blocks": [
+    {
+      "block_id": "verdict_summary",
+      "block_type": "verdict_banner",
+      "title_zh": "客群迁移与 CLV 价值裁决",
+      "verdict_pointer": "/verdict",
+      "headline_pointer": "/headline_zh",
+      "status_tone_pointer": "/status_tone",
+      "severity_pointer": "/severity_grade"
+    },
+    {
+      "block_id": "core_rfm_clv_kpis",
+      "block_type": "kpi_strip",
+      "title_zh": "核心分层迁移与组合价值指标",
+      "items": [
+        {
+          "kpi_id": "co_registered_member_count",
+          "label_zh": "共现参评会员数",
+          "value_pointer": "/deterministic_outputs/kpis/co_registered_member_count",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "compute_tier_migration_and_attribution",
+          "format_kind": "integer"
+        },
+        {
+          "kpi_id": "upgraded_member_count",
+          "label_zh": "升级会员数",
+          "value_pointer": "/deterministic_outputs/kpis/upgraded_member_count",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "compute_tier_migration_and_attribution",
+          "format_kind": "integer"
+        },
+        {
+          "kpi_id": "downgraded_member_count",
+          "label_zh": "降级会员数",
+          "value_pointer": "/deterministic_outputs/kpis/downgraded_member_count",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "compute_tier_migration_and_attribution",
+          "format_kind": "integer"
+        },
+        {
+          "kpi_id": "historical_net_contrib_total_base",
+          "label_zh": "历史净贡献总额",
+          "value_pointer": "/deterministic_outputs/kpis/historical_net_contrib_total_base",
+          "currency_pointer": "/deterministic_outputs/kpis/base_currency",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "calculate_retention_linked_member_clv",
+          "format_kind": "currency_decimal"
+        },
+        {
+          "kpi_id": "predicted_retention_clv_total_base",
+          "label_zh": "预测留存 CLV 总额",
+          "value_pointer": "/deterministic_outputs/kpis/predicted_retention_clv_total_base",
+          "currency_pointer": "/deterministic_outputs/kpis/base_currency",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "calculate_retention_linked_member_clv",
+          "format_kind": "currency_decimal"
+        },
+        {
+          "kpi_id": "portfolio_total_clv_base",
+          "label_zh": "组合总 CLV",
+          "value_pointer": "/deterministic_outputs/kpis/portfolio_total_clv_base",
+          "currency_pointer": "/deterministic_outputs/kpis/base_currency",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "calculate_retention_linked_member_clv",
+          "format_kind": "currency_decimal"
+        },
+        {
+          "kpi_id": "net_upgrade_rate",
+          "label_zh": "净升级率",
+          "value_pointer": "/deterministic_outputs/kpis/net_upgrade_rate",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "compute_tier_migration_and_attribution",
+          "format_kind": "percent_decimal"
+        },
+        {
+          "kpi_id": "breakeven_roas",
+          "label_zh": "净贡献盈亏平衡倍数",
+          "value_pointer": "/deterministic_outputs/kpis/breakeven_roas",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "gross_margin_breakeven_roas",
+          "format_kind": "ratio_decimal"
+        }
+      ]
+    },
+    {
+      "block_id": "tier_clv_bar_chart",
+      "block_type": "chart_spec",
+      "title_zh": "T2 层级组合总 CLV 分布",
+      "chart_type": "bar",
+      "series_pointer": "/deterministic_outputs/tier_clv_rollup_rows",
+      "x_field_pointer": "/t2_tier",
+      "y_field_pointer": "/total_member_clv_base",
+      "currency_pointer": "/deterministic_outputs/kpis/base_currency",
+      "provenance_kind": "deterministic_op",
+      "allow_gradients": false
+    },
+    {
+      "block_id": "clv_conservation_diff",
+      "block_type": "diff_panel",
+      "title_zh": "历史净贡献、预测留存 CLV 与闭合校验",
+      "pairs_pointer": "/deterministic_outputs/clv_diff_pairs",
+      "label_field_pointer": "/pair_label_zh",
+      "left_label_zh": "基准口径金额",
+      "left_value_pointer": "/left_amount",
+      "right_label_zh": "对照口径金额",
+      "right_value_pointer": "/right_amount",
+      "delta_value_pointer": "/delta_amount",
+      "provenance_kind": "deterministic_op"
+    },
+    {
+      "block_id": "tier_migration_matrix_table",
+      "block_type": "data_table",
+      "title_zh": "T1 至 T2 客群层级迁移明细",
+      "rows_pointer": "/deterministic_outputs/tier_migration_rows",
+      "empty_text_zh": "本期无层级迁移记录",
+      "columns": [
+        {
+          "col_key": "t1_tier",
+          "header_zh": "期初层级",
+          "cell_pointer": "/t1_tier",
+          "align": "left",
+          "value_kind": "badge",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "t2_tier",
+          "header_zh": "期末层级",
+          "cell_pointer": "/t2_tier",
+          "align": "left",
+          "value_kind": "badge",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "customer_count",
+          "header_zh": "会员人数",
+          "cell_pointer": "/customer_count",
+          "align": "right",
+          "value_kind": "integer",
+          "provenance_kind": "deterministic_op"
+        },
+        {
+          "col_key": "migration_direction",
+          "header_zh": "迁移方向",
+          "cell_pointer": "/migration_direction",
+          "align": "center",
+          "value_kind": "badge",
+          "provenance_kind": "rule_tag"
+        },
+        {
+          "col_key": "share_of_members",
+          "header_zh": "会员占比",
+          "cell_pointer": "/share_of_members",
+          "align": "right",
+          "value_kind": "percent_decimal",
+          "provenance_kind": "deterministic_op"
+        }
+      ]
+    },
+    {
+      "block_id": "tier_clv_rollup_table",
+      "block_type": "data_table",
+      "title_zh": "T2 层级历史净贡献与留存 CLV 汇总",
+      "rows_pointer": "/deterministic_outputs/tier_clv_rollup_rows",
+      "empty_text_zh": "本期无层级 CLV 汇总记录",
+      "columns": [
+        {
+          "col_key": "t2_tier",
+          "header_zh": "期末层级",
+          "cell_pointer": "/t2_tier",
+          "align": "left",
+          "value_kind": "badge",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "member_count",
+          "header_zh": "会员人数",
+          "cell_pointer": "/member_count",
+          "align": "right",
+          "value_kind": "integer",
+          "provenance_kind": "deterministic_op"
+        },
+        {
+          "col_key": "historical_net_contrib_base",
+          "header_zh": "历史净贡献",
+          "cell_pointer": "/historical_net_contrib_base",
+          "align": "right",
+          "value_kind": "currency_decimal",
+          "provenance_kind": "deterministic_op"
+        },
+        {
+          "col_key": "predicted_retention_clv_base",
+          "header_zh": "预测留存 CLV",
+          "cell_pointer": "/predicted_retention_clv_base",
+          "align": "right",
+          "value_kind": "currency_decimal",
+          "provenance_kind": "deterministic_op"
+        },
+        {
+          "col_key": "total_member_clv_base",
+          "header_zh": "组合总 CLV",
+          "cell_pointer": "/total_member_clv_base",
+          "align": "right",
+          "value_kind": "currency_decimal",
+          "provenance_kind": "deterministic_op"
+        },
+        {
+          "col_key": "avg_clv_per_member_base",
+          "header_zh": "户均总 CLV",
+          "cell_pointer": "/avg_clv_per_member_base",
+          "align": "right",
+          "value_kind": "currency_decimal",
+          "provenance_kind": "deterministic_op"
+        }
+      ]
+    },
+    {
+      "block_id": "stitching_audit_table",
+      "block_type": "data_table",
+      "title_zh": "跨渠道 ID 拼接质量审计",
+      "rows_pointer": "/deterministic_outputs/stitching_summary_rows",
+      "empty_text_zh": "本期无 ID 拼接记录",
+      "columns": [
+        {
+          "col_key": "source_channel",
+          "header_zh": "来源渠道",
+          "cell_pointer": "/source_channel",
+          "align": "left",
+          "value_kind": "text",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "raw_event_records",
+          "header_zh": "原始事件数",
+          "cell_pointer": "/raw_event_records",
+          "align": "right",
+          "value_kind": "integer",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "deduped_event_records",
+          "header_zh": "去重事件数",
+          "cell_pointer": "/deduped_event_records",
+          "align": "right",
+          "value_kind": "integer",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "matched_customers",
+          "header_zh": "命中会员数",
+          "cell_pointer": "/matched_customers",
+          "align": "right",
+          "value_kind": "integer",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "conflict_records",
+          "header_zh": "冲突记录数",
+          "cell_pointer": "/conflict_records",
+          "align": "right",
+          "value_kind": "integer",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "dedup_retention_rate",
+          "header_zh": "去重保留率",
+          "cell_pointer": "/dedup_retention_rate",
+          "align": "right",
+          "value_kind": "percent_decimal",
+          "provenance_kind": "deterministic_op"
+        }
+      ]
+    },
+    {
+      "block_id": "read_only_crm_actions",
+      "block_type": "action_board",
+      "title_zh": "只读客群运营与分层治理建议",
+      "actions_pointer": "/deterministic_outputs/action_items",
+      "priority_field_pointer": "/priority",
+      "summary_field_pointer": "/summary_zh",
+      "owner_role_field_pointer": "/owner_role_zh",
+      "impact_field_pointer": "/expected_impact_base",
+      "action_mode": "read_only_advisory",
+      "external_write_buttons_allowed": false
+    },
+    {
+      "block_id": "evidence_passport_card",
+      "block_type": "evidence_passport",
+      "title_zh": "核算证据护照与边界声明",
+      "dismissible": false,
+      "sample_size_pointer": "/evidence_passport/sample_size_summary",
+      "period_window_pointer": "/evidence_passport/period_window",
+      "methodology_pointer": "/evidence_passport/methodology_zh",
+      "data_completeness_pointer": "/evidence_passport/data_completeness_zh",
+      "abstention_boundaries_pointer": "/evidence_passport/abstention_boundaries_zh",
+      "content_digest_pointer": "/evidence_passport/input_snapshot_sha256",
+      "non_equivalence_statement_zh": "本工作流产出为只读 RFM 分层、迁移核对与 CLV 测算报告，不执行外部会员系统改级或权益下发。"
+    },
+    {
+      "block_id": "deliverable_downloads",
+      "block_type": "file_downloads",
+      "title_zh": "分层迁移与价值测算交付物下载",
+      "artifacts": [
+        {
+          "artifact_id": "rfm_workbook",
+          "label_zh": "RFM 分层与迁移价值底稿表",
+          "deliverable_kind": "workbook",
+          "format": "xlsx",
+          "filename_pointer": "/download_files/workbook_filename"
+        },
+        {
+          "artifact_id": "rfm_report",
+          "label_zh": "客群迁移与留存 CLV 报告",
+          "deliverable_kind": "report",
+          "format": "md",
+          "filename_pointer": "/download_files/report_filename"
+        },
+        {
+          "artifact_id": "rfm_result_json",
+          "label_zh": "结构化分层测算结果",
+          "deliverable_kind": "result_json",
+          "format": "json",
+          "filename_pointer": "/download_files/result_json_filename"
+        }
+      ]
+    }
+  ]
+}

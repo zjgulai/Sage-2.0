@@ -1,0 +1,566 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://sage.store/schemas/workflows/assortment-price-band-health.output.v1.schema.json",
+  "title": "Assortment Price-Band Health Audit Output",
+  "description": "Deterministic five-layer assortment rollup, RAG health grading, price-band YoY migration, and read-only optimization guidance.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "verdict",
+    "headline_zh",
+    "status_tone",
+    "severity_grade",
+    "missing_fields",
+    "settlement_accounting",
+    "deterministic_outputs",
+    "evidence_passport",
+    "download_files"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "assortment_price_band_health.output.v1"
+    },
+    "verdict": {
+      "type": "string",
+      "enum": [
+        "ASSORTMENT_HEALTHY",
+        "PRICE_BAND_REBALANCE_NEEDED",
+        "PORTFOLIO_RISK_ALERT",
+        "INDETERMINATE_MISSING_INPUT"
+      ]
+    },
+    "headline_zh": {
+      "type": "string",
+      "minLength": 4,
+      "maxLength": 240
+    },
+    "status_tone": {
+      "type": "string",
+      "enum": [
+        "positive",
+        "warning",
+        "neutral"
+      ]
+    },
+    "severity_grade": {
+      "type": "string",
+      "enum": [
+        "NONE",
+        "MINOR",
+        "MODERATE",
+        "MAJOR",
+        "ABSTAINED"
+      ]
+    },
+    "missing_fields": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 120
+      },
+      "uniqueItems": true
+    },
+    "settlement_accounting": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "run_stop_state",
+        "quota_settlement_state",
+        "billable"
+      ],
+      "properties": {
+        "run_stop_state": {
+          "type": "string",
+          "enum": [
+            "completed",
+            "completed_abstained",
+            "unknown_timeout",
+            "failed"
+          ]
+        },
+        "quota_settlement_state": {
+          "type": "string",
+          "enum": [
+            "captured",
+            "released_zero_credit",
+            "released_low_sample_zero_credit",
+            "held_pending_reconcile"
+          ]
+        },
+        "billable": {
+          "type": "boolean"
+        }
+      }
+    },
+    "deterministic_outputs": {
+      "anyOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kpis",
+            "closure_diff_pairs",
+            "sku_health_rows",
+            "category_rollup_rows",
+            "price_band_rollup_rows",
+            "channel_rollup_rows",
+            "basket_affinity_rows",
+            "action_items"
+          ],
+          "properties": {
+            "kpis": {
+              "$ref": "#/$defs/AssortmentKpis"
+            },
+            "closure_diff_pairs": {
+              "type": "array",
+              "minItems": 4,
+              "items": {
+                "$ref": "#/$defs/DiffPair"
+              }
+            },
+            "sku_health_rows": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "$ref": "#/$defs/SkuHealthRow"
+              }
+            },
+            "category_rollup_rows": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "$ref": "#/$defs/CategoryRollupRow"
+              }
+            },
+            "price_band_rollup_rows": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "$ref": "#/$defs/PriceBandRollupRow"
+              }
+            },
+            "channel_rollup_rows": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "$ref": "#/$defs/ChannelRollupRow"
+              }
+            },
+            "basket_affinity_rows": {
+              "type": "array",
+              "minItems": 0,
+              "items": {
+                "$ref": "#/$defs/BasketAffinityRow"
+              }
+            },
+            "action_items": {
+              "type": "array",
+              "minItems": 0,
+              "items": {
+                "$ref": "#/$defs/ActionItem"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "evidence_passport": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "sample_size_summary",
+        "period_window",
+        "methodology_zh",
+        "data_completeness_zh",
+        "abstention_boundaries_zh",
+        "input_snapshot_sha256"
+      ],
+      "properties": {
+        "sample_size_summary": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 240
+        },
+        "period_window": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 80
+        },
+        "methodology_zh": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 500
+        },
+        "data_completeness_zh": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 300
+        },
+        "abstention_boundaries_zh": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 400
+        },
+        "input_snapshot_sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        }
+      }
+    },
+    "download_files": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "workbook_filename",
+        "report_filename",
+        "result_json_filename"
+      ],
+      "properties": {
+        "workbook_filename": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 160
+        },
+        "report_filename": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 160
+        },
+        "result_json_filename": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 160
+        }
+      }
+    }
+  },
+  "$defs": {
+    "DecimalString": {
+      "type": "string",
+      "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d{2,6})?$"
+    },
+    "AssortmentKpis": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "base_currency",
+        "portfolio_net_sales_total_base",
+        "portfolio_gross_profit_total_base",
+        "portfolio_gross_margin_rate",
+        "prior_net_sales_total_base",
+        "portfolio_yoy_delta_base",
+        "active_sku_count",
+        "green_sku_count",
+        "amber_sku_count",
+        "red_sku_count",
+        "five_layer_closure_delta"
+      ],
+      "properties": {
+        "base_currency": {
+          "type": "string",
+          "enum": [
+            "USD",
+            "EUR",
+            "GBP",
+            "JPY"
+          ]
+        },
+        "portfolio_net_sales_total_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "portfolio_gross_profit_total_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "portfolio_gross_margin_rate": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "prior_net_sales_total_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "portfolio_yoy_delta_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "active_sku_count": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "green_sku_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "amber_sku_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "red_sku_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "five_layer_closure_delta": {
+          "$ref": "#/$defs/DecimalString"
+        }
+      }
+    },
+    "DiffPair": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "pair_label_zh",
+        "left_amount",
+        "right_amount",
+        "delta_amount"
+      ],
+      "properties": {
+        "pair_label_zh": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "left_amount": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "right_amount": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "delta_amount": {
+          "$ref": "#/$defs/DecimalString"
+        }
+      }
+    },
+    "SkuHealthRow": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "sku_code",
+        "category_code",
+        "units_sold",
+        "net_sales_base",
+        "gross_profit_base",
+        "gross_margin_rate",
+        "weighted_health_score",
+        "rag_status",
+        "rag_action_zh"
+      ],
+      "properties": {
+        "sku_code": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 64
+        },
+        "category_code": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 48
+        },
+        "units_sold": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "net_sales_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "gross_profit_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "gross_margin_rate": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "weighted_health_score": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "rag_status": {
+          "type": "string",
+          "enum": [
+            "GREEN",
+            "AMBER",
+            "RED"
+          ]
+        },
+        "rag_action_zh": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 40
+        }
+      }
+    },
+    "CategoryRollupRow": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "category_code",
+        "category_label_zh",
+        "sku_count",
+        "net_sales_base",
+        "gross_profit_base",
+        "sales_share_ratio",
+        "gross_margin_rate"
+      ],
+      "properties": {
+        "category_code": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 48
+        },
+        "category_label_zh": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 60
+        },
+        "sku_count": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "net_sales_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "gross_profit_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "sales_share_ratio": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "gross_margin_rate": {
+          "$ref": "#/$defs/DecimalString"
+        }
+      }
+    },
+    "PriceBandRollupRow": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "price_band_code",
+        "band_label_zh",
+        "prior_net_sales_base",
+        "net_sales_base",
+        "yoy_delta_base",
+        "yoy_growth_ratio"
+      ],
+      "properties": {
+        "price_band_code": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 32
+        },
+        "band_label_zh": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 60
+        },
+        "prior_net_sales_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "net_sales_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "yoy_delta_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "yoy_growth_ratio": {
+          "$ref": "#/$defs/DecimalString"
+        }
+      }
+    },
+    "ChannelRollupRow": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "channel",
+        "units_sold",
+        "net_sales_base",
+        "gross_profit_base",
+        "gross_margin_rate",
+        "channel_share_ratio"
+      ],
+      "properties": {
+        "channel": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 64
+        },
+        "units_sold": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "net_sales_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "gross_profit_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "gross_margin_rate": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "channel_share_ratio": {
+          "$ref": "#/$defs/DecimalString"
+        }
+      }
+    },
+    "BasketAffinityRow": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "anchor_sku_code",
+        "attached_sku_code",
+        "co_order_count",
+        "attached_net_sales_base"
+      ],
+      "properties": {
+        "anchor_sku_code": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 64
+        },
+        "attached_sku_code": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 64
+        },
+        "co_order_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "attached_net_sales_base": {
+          "$ref": "#/$defs/DecimalString"
+        }
+      }
+    },
+    "ActionItem": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "priority",
+        "summary_zh",
+        "owner_role_zh",
+        "expected_impact_base"
+      ],
+      "properties": {
+        "priority": {
+          "type": "string",
+          "enum": [
+            "P0",
+            "P1",
+            "P2"
+          ]
+        },
+        "summary_zh": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 240
+        },
+        "owner_role_zh": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 60
+        },
+        "expected_impact_base": {
+          "$ref": "#/$defs/DecimalString"
+        }
+      }
+    }
+  }
+}

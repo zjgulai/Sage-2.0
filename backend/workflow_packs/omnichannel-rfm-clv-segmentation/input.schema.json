@@ -1,0 +1,124 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://sage.store/schemas/workflows/omnichannel-rfm-clv-segmentation.input.v1.schema.json",
+  "title": "Omnichannel RFM Tiering & Retention-Linked CLV Input",
+  "description": "Input contract for omnichannel member ID stitching, T1/T2 RFM tier migration reconciliation, and retention-linked member CLV rollup.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "base_currency",
+    "analysis_period",
+    "baseline_as_of_date",
+    "customer_rfm_snapshot_table",
+    "id_stitching_summary_table"
+  ],
+  "properties": {
+    "base_currency": {
+      "type": "string",
+      "enum": [
+        "USD",
+        "EUR",
+        "GBP",
+        "JPY"
+      ]
+    },
+    "analysis_period": {
+      "type": "string",
+      "pattern": "^20\\d{2}-(0[1-9]|1[0-2])$"
+    },
+    "baseline_as_of_date": {
+      "type": "string",
+      "pattern": "^20\\d{2}-(0[1-9]|1[0-2])-(0[1-9]|[12]\\d|3[01])$"
+    },
+    "brand_alias": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 80
+    },
+    "customer_rfm_snapshot_table": {
+      "$ref": "#/$defs/TabularUploadSlot",
+      "description": "Co-registered member RFM snapshots with T1/T2 tiers, 365-day contribution inputs, and retention-linked CLV predictions.",
+      "x-required-columns": [
+        "customer_id",
+        "primary_channel",
+        "t1_tier",
+        "t2_tier",
+        "recency_days",
+        "valid_orders_365d",
+        "net_gmv_365d_base",
+        "returns_deduction_base",
+        "benefit_cost_base",
+        "retention_clv_pred_base"
+      ],
+      "x-missing-column-policy": "INDETERMINATE_MISSING_INPUT"
+    },
+    "id_stitching_summary_table": {
+      "$ref": "#/$defs/TabularUploadSlot",
+      "description": "Cross-channel identity stitching counts, deduplicated event records, and unresolved conflict records.",
+      "x-required-columns": [
+        "source_channel",
+        "raw_event_records",
+        "deduped_event_records",
+        "matched_customers",
+        "conflict_records"
+      ],
+      "x-missing-column-policy": "INDETERMINATE_MISSING_INPUT"
+    }
+  },
+  "$defs": {
+    "DecimalString": {
+      "type": "string",
+      "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d{1,6})?$"
+    },
+    "TabularUploadSlot": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "columns",
+        "rows"
+      ],
+      "properties": {
+        "file_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "format": {
+          "type": "string",
+          "enum": [
+            "csv",
+            "xlsx"
+          ]
+        },
+        "filename": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 180
+        },
+        "columns": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "uniqueItems": true
+        },
+        "rows": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": {
+              "type": [
+                "string",
+                "number",
+                "boolean",
+                "null"
+              ]
+            }
+          }
+        }
+      }
+    }
+  }
+}

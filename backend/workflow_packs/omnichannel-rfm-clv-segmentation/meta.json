@@ -1,0 +1,65 @@
+{
+  "schema_version": "workflow_pack.v1",
+  "slug": "omnichannel-rfm-clv-segmentation",
+  "pinned_version": "1.0.0",
+  "capability_standard_version": "1.0.0",
+  "asset_kind": "workflow",
+  "engine_interface_version": "mcp-v1",
+  "sanbao_bucket": "工作流",
+  "permission_tier": "read_only",
+  "automation_slot": false,
+  "billing_mode": "per_run_credits",
+  "unit_price_credits": 100,
+  "price_placeholder": false,
+  "name_zh": "全渠道客群 RFM 分层与迁移价值分析",
+  "name_en": "Omnichannel RFM Tiering, Migration & Retention-Linked CLV",
+  "summary_zh": "执行跨渠道会员 ID 拼接质量审计、T1 至 T2 的 RFM 层级迁移守恒核算与留存挂钩 CLV 汇总分析，严格识别降级流失与大促脉冲跃迁并输出只读运营建议。",
+  "summary_en": "Audits cross-channel ID stitching, reconciles T1-to-T2 RFM tier migrations with exact marginal conservation, and computes retention-linked member CLV rollups as read-only advisory outputs.",
+  "biz_domain_id": 6,
+  "problem_family": "全渠道客户价值分层与迁移归因核算",
+  "channels": [
+    "Amazon US",
+    "Shopify DTC",
+    "Klaviyo Email",
+    "Attentive SMS",
+    "TikTok Shop US",
+    "Meta Paid Social"
+  ],
+  "markets": [
+    "US",
+    "DE",
+    "GB",
+    "*"
+  ],
+  "delivery": {
+    "delivery_mode": "remote_managed_run",
+    "signature_alg": "none_remote_ref",
+    "requires_host_restart": false,
+    "seat_id": "AGT-034",
+    "reviewer_seat_id": "AGT-044",
+    "duty_slot_ids": [],
+    "required_calculators": [
+      "gross_margin_breakeven_roas"
+    ],
+    "knowledge_evidence_tier": "verified_enterprise_sop",
+    "half_life_days": 180
+  },
+  "_internal_trace_meta": {
+    "store_id": "ST-913",
+    "ssl_id": "SSL-913",
+    "wp_id": "WP-ST-913",
+    "soul_capability_ids": [
+      "D04-12",
+      "D06-08",
+      "D09-04"
+    ],
+    "batch": "wf_batch3_merch_growth",
+    "source_l2_name": "客户分层与画像工作流"
+  },
+  "file_sha256": {
+    "workflow_ir.json": "6069454c6d673b904f1ba1059d0f8ad153a81f7a2a7b353fed11ac811a5d23d5",
+    "input.schema.json": "403564de3fc53831f025bbe1528288949a74298ad06e9cb6d4ff8c139cd43746",
+    "output.schema.json": "1c887823e1c940b528f0e6e357a31f58e4f4fef1537415ab46bf1d95b160df7a",
+    "view_template.json": "4a6c90b6678ce39b826600be2168126182aab79e9bba23c43d97e821f3d92fe5"
+  }
+}

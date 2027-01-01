@@ -1,0 +1,136 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://sage.store/schemas/workflows/multichannel-ad-budget-iroas.input.v1.schema.json",
+  "title": "Cross-Channel Ad Budget Allocation & Geo-Holdout iROAS Input",
+  "description": "Input contract for cross-channel budget pool conservation, 3-stage CPA funnel back-solve, guardrail audit, and geo-holdout DiD incrementality review.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "base_currency",
+    "analysis_period",
+    "total_budget_pool_base",
+    "contingency_reserve_budget_base",
+    "channel_budget_pool_table",
+    "geo_holdout_pairs_table"
+  ],
+  "properties": {
+    "base_currency": {
+      "type": "string",
+      "enum": [
+        "USD",
+        "EUR",
+        "GBP",
+        "JPY"
+      ]
+    },
+    "analysis_period": {
+      "type": "string",
+      "pattern": "^20\\d{2}-(0[1-9]|1[0-2])$"
+    },
+    "total_budget_pool_base": {
+      "$ref": "#/$defs/DecimalString"
+    },
+    "contingency_reserve_budget_base": {
+      "$ref": "#/$defs/DecimalString"
+    },
+    "brand_alias": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 80
+    },
+    "campaign_window_label": {
+      "type": "string",
+      "minLength": 2,
+      "maxLength": 80
+    },
+    "channel_budget_pool_table": {
+      "$ref": "#/$defs/TabularUploadSlot",
+      "description": "Cross-channel budget allocations, caps, 3-stage CPA tolerances, and inventory coverage guardrails.",
+      "x-required-columns": [
+        "channel",
+        "market_code",
+        "stage_phase",
+        "prior_budget_base",
+        "allocated_active_budget_base",
+        "channel_cap_base",
+        "cpa_tolerance_multiplier",
+        "target_cpa_base",
+        "inventory_cover_days"
+      ],
+      "x-missing-column-policy": "INDETERMINATE_MISSING_INPUT"
+    },
+    "geo_holdout_pairs_table": {
+      "$ref": "#/$defs/TabularUploadSlot",
+      "description": "Matched treatment/control geo-holdout pairs for Difference-in-Differences iROAS and attribution inflation checks.",
+      "x-required-columns": [
+        "pair_id",
+        "market_code",
+        "channel",
+        "is_contaminated_excluded",
+        "treat_pre_rev_base",
+        "treat_post_rev_base",
+        "ctrl_pre_rev_base",
+        "ctrl_post_rev_base",
+        "incremental_ad_spend_base",
+        "platform_attributed_rev_base"
+      ],
+      "x-missing-column-policy": "INDETERMINATE_MISSING_INPUT"
+    }
+  },
+  "$defs": {
+    "DecimalString": {
+      "type": "string",
+      "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d{1,6})?$"
+    },
+    "TabularUploadSlot": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "columns",
+        "rows"
+      ],
+      "properties": {
+        "file_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "format": {
+          "type": "string",
+          "enum": [
+            "csv",
+            "xlsx"
+          ]
+        },
+        "filename": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 180
+        },
+        "columns": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "uniqueItems": true
+        },
+        "rows": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": {
+              "type": [
+                "string",
+                "number",
+                "boolean",
+                "null"
+              ]
+            }
+          }
+        }
+      }
+    }
+  }
+}

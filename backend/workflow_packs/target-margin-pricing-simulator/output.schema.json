@@ -1,0 +1,514 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://sage.store/schemas/workflows/target-margin-pricing-simulator.output.v1.schema.json",
+  "title": "Target-Margin Pricing & Promo-Stack Simulator Output",
+  "description": "Deterministic pre-launch pricing audit, coupon stacking closure, redline floor breach detection, and six-tier elasticity simulation.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "verdict",
+    "headline_zh",
+    "status_tone",
+    "severity_grade",
+    "missing_fields",
+    "settlement_accounting",
+    "deterministic_outputs",
+    "evidence_passport",
+    "download_files"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "target_margin_pricing_simulator.output.v1"
+    },
+    "verdict": {
+      "type": "string",
+      "enum": [
+        "PRICING_HEALTHY",
+        "REPRICE_RECOMMENDED",
+        "FLOOR_BREACH_ALERT",
+        "INDETERMINATE_MISSING_INPUT"
+      ]
+    },
+    "headline_zh": {
+      "type": "string",
+      "minLength": 4,
+      "maxLength": 240
+    },
+    "status_tone": {
+      "type": "string",
+      "enum": [
+        "positive",
+        "warning",
+        "neutral"
+      ]
+    },
+    "severity_grade": {
+      "type": "string",
+      "enum": [
+        "NONE",
+        "MINOR",
+        "MODERATE",
+        "MAJOR",
+        "ABSTAINED"
+      ]
+    },
+    "missing_fields": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 120
+      },
+      "uniqueItems": true
+    },
+    "settlement_accounting": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "run_stop_state",
+        "quota_settlement_state",
+        "billable"
+      ],
+      "properties": {
+        "run_stop_state": {
+          "type": "string",
+          "enum": [
+            "completed",
+            "completed_abstained",
+            "unknown_timeout",
+            "failed"
+          ]
+        },
+        "quota_settlement_state": {
+          "type": "string",
+          "enum": [
+            "captured",
+            "released_zero_credit",
+            "released_low_sample_zero_credit",
+            "held_pending_reconcile"
+          ]
+        },
+        "billable": {
+          "type": "boolean"
+        }
+      }
+    },
+    "deterministic_outputs": {
+      "anyOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kpis",
+            "waterfall_steps",
+            "pricing_diff_pairs",
+            "sku_pricing_audit_rows",
+            "six_tier_sensitivity_rows",
+            "action_items"
+          ],
+          "properties": {
+            "kpis": {
+              "$ref": "#/$defs/PricingKpis"
+            },
+            "waterfall_steps": {
+              "type": "array",
+              "minItems": 2,
+              "items": {
+                "$ref": "#/$defs/WaterfallStep"
+              }
+            },
+            "pricing_diff_pairs": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "$ref": "#/$defs/DiffPair"
+              }
+            },
+            "sku_pricing_audit_rows": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "$ref": "#/$defs/SkuPricingAuditRow"
+              }
+            },
+            "six_tier_sensitivity_rows": {
+              "type": "array",
+              "minItems": 6,
+              "items": {
+                "$ref": "#/$defs/SixTierRow"
+              }
+            },
+            "action_items": {
+              "type": "array",
+              "minItems": 0,
+              "items": {
+                "$ref": "#/$defs/ActionItem"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "evidence_passport": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "sample_size_summary",
+        "period_window",
+        "methodology_zh",
+        "data_completeness_zh",
+        "abstention_boundaries_zh",
+        "input_snapshot_sha256"
+      ],
+      "properties": {
+        "sample_size_summary": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 240
+        },
+        "period_window": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 80
+        },
+        "methodology_zh": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 500
+        },
+        "data_completeness_zh": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 300
+        },
+        "abstention_boundaries_zh": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 400
+        },
+        "input_snapshot_sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        }
+      }
+    },
+    "download_files": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "workbook_filename",
+        "report_filename",
+        "result_json_filename"
+      ],
+      "properties": {
+        "workbook_filename": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 160
+        },
+        "report_filename": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 160
+        },
+        "result_json_filename": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 160
+        }
+      }
+    }
+  },
+  "$defs": {
+    "DecimalString": {
+      "type": "string",
+      "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d{2,6})?$"
+    },
+    "PricingKpis": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "base_currency",
+        "total_quotes_ingested",
+        "valid_benchmark_quote_count",
+        "excluded_quote_count",
+        "audited_sku_channel_count",
+        "floor_breach_count",
+        "post_coupon_revenue_sum_base",
+        "post_coupon_cost_sum_base",
+        "post_coupon_profit_sum_base",
+        "portfolio_post_coupon_margin_rate",
+        "portfolio_breakeven_roas",
+        "pricing_stack_closure_delta"
+      ],
+      "properties": {
+        "base_currency": {
+          "type": "string",
+          "enum": [
+            "USD",
+            "EUR",
+            "GBP",
+            "JPY"
+          ]
+        },
+        "total_quotes_ingested": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "valid_benchmark_quote_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "excluded_quote_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "audited_sku_channel_count": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "floor_breach_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "post_coupon_revenue_sum_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "post_coupon_cost_sum_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "post_coupon_profit_sum_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "portfolio_post_coupon_margin_rate": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "portfolio_breakeven_roas": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "pricing_stack_closure_delta": {
+          "$ref": "#/$defs/DecimalString"
+        }
+      }
+    },
+    "WaterfallStep": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "step_label_zh",
+        "amount_base",
+        "step_kind"
+      ],
+      "properties": {
+        "step_label_zh": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "amount_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "step_kind": {
+          "type": "string",
+          "enum": [
+            "inflow",
+            "deduction",
+            "subtotal"
+          ]
+        }
+      }
+    },
+    "DiffPair": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "pair_label_zh",
+        "left_amount",
+        "right_amount",
+        "delta_amount"
+      ],
+      "properties": {
+        "pair_label_zh": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "left_amount": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "right_amount": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "delta_amount": {
+          "$ref": "#/$defs/DecimalString"
+        }
+      }
+    },
+    "SkuPricingAuditRow": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "sku_code",
+        "channel",
+        "proposed_list_price_base",
+        "max_stack_coupon_base",
+        "post_coupon_realized_price_base",
+        "unit_fixed_cost_base",
+        "variable_fee_total_base",
+        "total_unit_cost_base",
+        "post_coupon_unit_profit_base",
+        "post_coupon_margin_rate",
+        "target_price_base",
+        "redline_floor_price_base",
+        "authorized_median_comp_price_base",
+        "floor_breach",
+        "pricing_tag_zh"
+      ],
+      "properties": {
+        "sku_code": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 64
+        },
+        "channel": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 64
+        },
+        "proposed_list_price_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "max_stack_coupon_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "post_coupon_realized_price_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "unit_fixed_cost_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "variable_fee_total_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "total_unit_cost_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "post_coupon_unit_profit_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "post_coupon_margin_rate": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "target_price_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "redline_floor_price_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "authorized_median_comp_price_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "floor_breach": {
+          "type": "boolean"
+        },
+        "pricing_tag_zh": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 40
+        }
+      }
+    },
+    "SixTierRow": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "tier_code",
+        "sku_code",
+        "channel",
+        "price_change_rate",
+        "simulated_price_base",
+        "simulated_units",
+        "simulated_revenue_base",
+        "simulated_total_cost_base",
+        "simulated_gross_profit_base",
+        "simulated_margin_rate"
+      ],
+      "properties": {
+        "tier_code": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 32
+        },
+        "sku_code": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 64
+        },
+        "channel": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 64
+        },
+        "price_change_rate": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "simulated_price_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "simulated_units": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "simulated_revenue_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "simulated_total_cost_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "simulated_gross_profit_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "simulated_margin_rate": {
+          "$ref": "#/$defs/DecimalString"
+        }
+      }
+    },
+    "ActionItem": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "priority",
+        "summary_zh",
+        "owner_role_zh",
+        "expected_impact_base"
+      ],
+      "properties": {
+        "priority": {
+          "type": "string",
+          "enum": [
+            "P0",
+            "P1",
+            "P2"
+          ]
+        },
+        "summary_zh": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 240
+        },
+        "owner_role_zh": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 60
+        },
+        "expected_impact_base": {
+          "$ref": "#/$defs/DecimalString"
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,518 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://sage.store/schemas/workflows/omnichannel-rfm-clv-segmentation.output.v1.schema.json",
+  "title": "Omnichannel RFM Tiering & Retention-Linked CLV Output",
+  "description": "Deterministic tier migration matrix, T2 retention-linked CLV rollup, stitching audit summary, and read-only CRM advisory items.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "verdict",
+    "headline_zh",
+    "status_tone",
+    "severity_grade",
+    "missing_fields",
+    "settlement_accounting",
+    "deterministic_outputs",
+    "evidence_passport",
+    "download_files"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "omnichannel_rfm_clv_segmentation.output.v1"
+    },
+    "verdict": {
+      "type": "string",
+      "enum": [
+        "PORTFOLIO_UPGRADE_HEALTHY",
+        "DOWNGRADE_MIGRATION_ALERT",
+        "PROMO_TRANSIENT_REVIEW",
+        "INDETERMINATE_MISSING_INPUT"
+      ]
+    },
+    "headline_zh": {
+      "type": "string",
+      "minLength": 4,
+      "maxLength": 240
+    },
+    "status_tone": {
+      "type": "string",
+      "enum": [
+        "positive",
+        "warning",
+        "neutral"
+      ]
+    },
+    "severity_grade": {
+      "type": "string",
+      "enum": [
+        "NONE",
+        "MINOR",
+        "MODERATE",
+        "MAJOR",
+        "ABSTAINED"
+      ]
+    },
+    "missing_fields": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 120
+      },
+      "uniqueItems": true
+    },
+    "settlement_accounting": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "run_stop_state",
+        "quota_settlement_state",
+        "billable"
+      ],
+      "properties": {
+        "run_stop_state": {
+          "type": "string",
+          "enum": [
+            "completed",
+            "completed_abstained",
+            "unknown_timeout",
+            "failed"
+          ]
+        },
+        "quota_settlement_state": {
+          "type": "string",
+          "enum": [
+            "captured",
+            "released_zero_credit",
+            "released_low_sample_zero_credit",
+            "held_pending_reconcile"
+          ]
+        },
+        "billable": {
+          "type": "boolean"
+        }
+      }
+    },
+    "deterministic_outputs": {
+      "anyOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kpis",
+            "tier_migration_rows",
+            "tier_clv_rollup_rows",
+            "stitching_summary_rows",
+            "clv_diff_pairs",
+            "action_items"
+          ],
+          "properties": {
+            "kpis": {
+              "$ref": "#/$defs/RfmClvKpis"
+            },
+            "tier_migration_rows": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "$ref": "#/$defs/TierMigrationRow"
+              }
+            },
+            "tier_clv_rollup_rows": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "$ref": "#/$defs/TierClvRollupRow"
+              }
+            },
+            "stitching_summary_rows": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "$ref": "#/$defs/StitchingSummaryRow"
+              }
+            },
+            "clv_diff_pairs": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "$ref": "#/$defs/DiffPair"
+              }
+            },
+            "action_items": {
+              "type": "array",
+              "minItems": 0,
+              "items": {
+                "$ref": "#/$defs/ActionItem"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "evidence_passport": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "sample_size_summary",
+        "period_window",
+        "methodology_zh",
+        "data_completeness_zh",
+        "abstention_boundaries_zh",
+        "input_snapshot_sha256"
+      ],
+      "properties": {
+        "sample_size_summary": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 240
+        },
+        "period_window": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 80
+        },
+        "methodology_zh": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 500
+        },
+        "data_completeness_zh": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 300
+        },
+        "abstention_boundaries_zh": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 400
+        },
+        "input_snapshot_sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        }
+      }
+    },
+    "download_files": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "workbook_filename",
+        "report_filename",
+        "result_json_filename"
+      ],
+      "properties": {
+        "workbook_filename": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 160
+        },
+        "report_filename": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 160
+        },
+        "result_json_filename": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 160
+        }
+      }
+    }
+  },
+  "$defs": {
+    "DecimalString": {
+      "type": "string",
+      "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d{2,6})?$"
+    },
+    "WaterfallStep": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "step_label_zh",
+        "amount_base",
+        "step_kind"
+      ],
+      "properties": {
+        "step_label_zh": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "amount_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "step_kind": {
+          "type": "string",
+          "enum": [
+            "inflow",
+            "deduction",
+            "subtotal"
+          ]
+        }
+      }
+    },
+    "DiffPair": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "pair_label_zh",
+        "left_amount",
+        "right_amount",
+        "delta_amount"
+      ],
+      "properties": {
+        "pair_label_zh": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "left_amount": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "right_amount": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "delta_amount": {
+          "$ref": "#/$defs/DecimalString"
+        }
+      }
+    },
+    "ActionItem": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "priority",
+        "summary_zh",
+        "owner_role_zh",
+        "expected_impact_base"
+      ],
+      "properties": {
+        "priority": {
+          "type": "string",
+          "enum": [
+            "P0",
+            "P1",
+            "P2"
+          ]
+        },
+        "summary_zh": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 240
+        },
+        "owner_role_zh": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 60
+        },
+        "expected_impact_base": {
+          "$ref": "#/$defs/DecimalString"
+        }
+      }
+    },
+    "RfmClvKpis": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "base_currency",
+        "co_registered_member_count",
+        "upgraded_member_count",
+        "retained_member_count",
+        "downgraded_member_count",
+        "stitched_raw_events",
+        "stitched_deduped_events",
+        "stitching_conflict_records",
+        "historical_net_contrib_total_base",
+        "predicted_retention_clv_total_base",
+        "portfolio_total_clv_base",
+        "avg_member_total_clv_base",
+        "net_upgrade_rate",
+        "breakeven_roas",
+        "migration_conservation_delta",
+        "clv_closure_delta"
+      ],
+      "properties": {
+        "base_currency": {
+          "type": "string",
+          "enum": [
+            "USD",
+            "EUR",
+            "GBP",
+            "JPY"
+          ]
+        },
+        "co_registered_member_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "upgraded_member_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "retained_member_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "downgraded_member_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "stitched_raw_events": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "stitched_deduped_events": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "stitching_conflict_records": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "historical_net_contrib_total_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "predicted_retention_clv_total_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "portfolio_total_clv_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "avg_member_total_clv_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "net_upgrade_rate": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "breakeven_roas": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "migration_conservation_delta": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "clv_closure_delta": {
+          "$ref": "#/$defs/DecimalString"
+        }
+      }
+    },
+    "TierMigrationRow": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "t1_tier",
+        "t2_tier",
+        "customer_count",
+        "migration_direction",
+        "share_of_members"
+      ],
+      "properties": {
+        "t1_tier": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 32
+        },
+        "t2_tier": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 32
+        },
+        "customer_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "migration_direction": {
+          "type": "string",
+          "enum": [
+            "UPGRADE",
+            "RETENTION",
+            "DOWNGRADE"
+          ]
+        },
+        "share_of_members": {
+          "$ref": "#/$defs/DecimalString"
+        }
+      }
+    },
+    "TierClvRollupRow": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "t2_tier",
+        "member_count",
+        "historical_net_contrib_base",
+        "predicted_retention_clv_base",
+        "total_member_clv_base",
+        "avg_clv_per_member_base",
+        "clv_share_ratio"
+      ],
+      "properties": {
+        "t2_tier": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 32
+        },
+        "member_count": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "historical_net_contrib_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "predicted_retention_clv_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "total_member_clv_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "avg_clv_per_member_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "clv_share_ratio": {
+          "$ref": "#/$defs/DecimalString"
+        }
+      }
+    },
+    "StitchingSummaryRow": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "source_channel",
+        "raw_event_records",
+        "deduped_event_records",
+        "matched_customers",
+        "conflict_records",
+        "dedup_retention_rate"
+      ],
+      "properties": {
+        "source_channel": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 64
+        },
+        "raw_event_records": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "deduped_event_records": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "matched_customers": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "conflict_records": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "dedup_retention_rate": {
+          "$ref": "#/$defs/DecimalString"
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,136 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://sage.store/schemas/workflows/category-strategy-tam-planner.input.v1.schema.json",
+  "title": "Category Strategy TAM/SAM/SOM Planner Input",
+  "description": "Input contract for bottom-up TAM/SAM/SOM sizing with supply caps, equal-GMV target rebalancing under compliance freeze, and optional opportunity scoring.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "base_currency",
+    "planning_period",
+    "market_sizing_table",
+    "category_target_table"
+  ],
+  "properties": {
+    "base_currency": {
+      "type": "string",
+      "enum": [
+        "USD",
+        "EUR",
+        "GBP",
+        "JPY"
+      ]
+    },
+    "planning_period": {
+      "type": "string",
+      "pattern": "^20\\d{2}-(0[1-9]|1[0-2])$"
+    },
+    "brand_alias": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 80
+    },
+    "market_sizing_table": {
+      "$ref": "#/$defs/TabularUploadSlot",
+      "description": "Bottom-up household penetration, ASP, SAM reach, SOM cap, and supply capacity per subcategory.",
+      "x-required-columns": [
+        "subcat_id",
+        "subcat_name_zh",
+        "market_code",
+        "channel",
+        "addressable_households",
+        "tam_penetration_rate",
+        "annual_units_per_buyer",
+        "tam_asp_base",
+        "sam_reach_ratio",
+        "som_share_cap_ratio",
+        "supply_cap_gmv_base"
+      ],
+      "x-missing-column-policy": "INDETERMINATE_MISSING_INPUT"
+    },
+    "category_target_table": {
+      "$ref": "#/$defs/TabularUploadSlot",
+      "description": "Baseline, draft target, balanced target GMV, margin/return rates, budget pools, and compliance freeze flags.",
+      "x-required-columns": [
+        "subcat_id",
+        "baseline_gmv_base",
+        "draft_target_gmv_base",
+        "balanced_target_gmv_base",
+        "target_gross_margin_rate",
+        "return_rate",
+        "ad_budget_alloc_base",
+        "inventory_budget_alloc_base",
+        "is_compliance_frozen"
+      ],
+      "x-missing-column-policy": "INDETERMINATE_MISSING_INPUT"
+    },
+    "opportunity_score_table": {
+      "$ref": "#/$defs/TabularUploadSlot",
+      "description": "Optional subcategory attractiveness, capability fit, and constraint penalty scores.",
+      "x-required-columns": [
+        "subcat_id",
+        "attractiveness_score",
+        "capability_fit_score",
+        "constraint_penalty_score",
+        "net_priority_score"
+      ],
+      "x-missing-column-policy": "INDETERMINATE_MISSING_INPUT"
+    }
+  },
+  "$defs": {
+    "DecimalString": {
+      "type": "string",
+      "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d{1,6})?$"
+    },
+    "TabularUploadSlot": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "columns",
+        "rows"
+      ],
+      "properties": {
+        "file_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "format": {
+          "type": "string",
+          "enum": [
+            "csv",
+            "xlsx"
+          ]
+        },
+        "filename": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 180
+        },
+        "columns": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "uniqueItems": true
+        },
+        "rows": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": {
+              "type": [
+                "string",
+                "number",
+                "boolean",
+                "null"
+              ]
+            }
+          }
+        }
+      }
+    }
+  }
+}
