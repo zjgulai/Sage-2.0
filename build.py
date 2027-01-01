@@ -3,6 +3,7 @@
 from pathlib import Path
 import base64
 import json
+import os
 import re
 import shutil
 import subprocess
@@ -13,6 +14,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent / 'src'))
 from localize_en import english_homepage, build_localized_pages, language_dropdown
 
 ROOT = Path(__file__).resolve().parent
+_HOMEPAGE_PREPARED = False
 BLOCKS = {
     "{{WORLD_PILOT_STYLES}}": "src/styles.css",
     "{{WORLD_PILOT_BUSINESS_DATA}}": "src/data/sage-catalog.js",
@@ -629,14 +631,13 @@ def web_homepage_export_stale(web_homepage_dir, out_dir):
     """Rebuild the prebuilt homepage export when tracked homepage sources changed."""
     zh_index = out_dir / 'index.html'
     en_index = out_dir / 'index-en.html'
-    if not (zh_index.is_file() and en_index.is_file()):
+    next_static = out_dir / '_next' / 'static'
+    if not (zh_index.is_file() and en_index.is_file() and next_static.is_dir()):
         return True
-    if not (web_homepage_dir / 'node_modules').is_dir():
-        return False
     built_at = min(zh_index.stat().st_mtime, en_index.stat().st_mtime)
     sources = [
         web_homepage_dir / name
-        for name in ('src', 'package.json', 'next.config.ts', 'postcss.config.mjs', 'tsconfig.json')
+        for name in ('src', 'package.json', 'package-lock.json', 'next.config.ts', 'postcss.config.mjs', 'tsconfig.json')
     ]
     for source in sources:
         if not source.exists():
@@ -646,6 +647,38 @@ def web_homepage_export_stale(web_homepage_dir, out_dir):
             if path.is_file() and path.stat().st_mtime > built_at:
                 return True
     return False
+
+
+def ensure_web_homepage_export(web_homepage_dir, out_dir, release_mode=False):
+    """Ensure web-homepage static export is installed, typechecked, and up to date."""
+    global _HOMEPAGE_PREPARED
+    if _HOMEPAGE_PREPARED:
+        return
+    package_json = web_homepage_dir / 'package.json'
+    stale = web_homepage_export_stale(web_homepage_dir, out_dir)
+    if not package_json.is_file():
+        if stale:
+            raise FileNotFoundError(f'Missing prebuilt web-homepage export and package.json: {out_dir}')
+        _HOMEPAGE_PREPARED = True
+        return
+    ci_or_strict = (
+        os.environ.get('CI', '').lower() == 'true'
+        or os.environ.get('REQUIRE_NO_SKIP') == '1'
+        or os.environ.get('SAGE_REQUIRE_CONTRACTS') == '1'
+    )
+    has_next_bin = (web_homepage_dir / 'node_modules' / '.bin' / 'next').exists()
+    if not has_next_bin and (stale or release_mode or ci_or_strict):
+        subprocess.run(['npm', '--prefix', str(web_homepage_dir), 'ci'], check=True)
+        has_next_bin = True
+    if has_next_bin and (stale or ci_or_strict):
+        subprocess.run(['npm', '--prefix', str(web_homepage_dir), 'run', 'typecheck'], check=True)
+    if stale:
+        if not has_next_bin:
+            subprocess.run(['npm', '--prefix', str(web_homepage_dir), 'ci'], check=True)
+            subprocess.run(['npm', '--prefix', str(web_homepage_dir), 'run', 'typecheck'], check=True)
+            has_next_bin = True
+        subprocess.run(['npm', '--prefix', str(web_homepage_dir), 'run', 'build'], check=True)
+    _HOMEPAGE_PREPARED = True
 
 
 def verify_homepage_static_export(out_dir):
@@ -683,25 +716,19 @@ def sync_homepage_static_tree(output=None):
     """Bridge web-homepage static export into root index*.html and release dist/."""
     web_homepage_dir = ROOT / 'web-homepage'
     out_dir = web_homepage_dir / 'out'
-    if (
-        web_homepage_dir.is_dir()
-        and web_homepage_export_stale(web_homepage_dir, out_dir)
-        and (web_homepage_dir / 'node_modules').is_dir()
-    ):
-        subprocess.run(['npm', '--prefix', str(web_homepage_dir), 'run', 'build'], check=True)
-    if (out_dir / 'index.html').is_file() and (out_dir / 'index-en.html').is_file():
-        verify_homepage_static_export(out_dir)
+    ensure_web_homepage_export(web_homepage_dir, out_dir, release_mode=(output is not None))
+    verify_homepage_static_export(out_dir)
+    for entry in ('index.html', 'index-en.html'):
+        shutil.copy2(out_dir / entry, ROOT / entry)
+    if output is not None:
         for entry in ('index.html', 'index-en.html'):
-            shutil.copy2(out_dir / entry, ROOT / entry)
-        if output is not None:
-            for entry in ('index.html', 'index-en.html'):
-                shutil.copy2(out_dir / entry, output / entry)
-            for txt_file in sorted(out_dir.glob('*.txt')):
-                if txt_file.is_file() and txt_file.name != 'robots.txt':
-                    shutil.copy2(txt_file, output / txt_file.name)
-            next_dest = output / '_next'
-            shutil.rmtree(next_dest, ignore_errors=True)
-            shutil.copytree(out_dir / '_next', next_dest)
+            shutil.copy2(out_dir / entry, output / entry)
+        for txt_file in sorted(out_dir.glob('*.txt')):
+            if txt_file.is_file() and txt_file.name != 'robots.txt':
+                shutil.copy2(txt_file, output / txt_file.name)
+        next_dest = output / '_next'
+        shutil.rmtree(next_dest, ignore_errors=True)
+        shutil.copytree(out_dir / '_next', next_dest)
 
 if __name__ == "__main__":
     build()

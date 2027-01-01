@@ -1,12 +1,22 @@
 ---
 title: 官网前后端实现审计与开发计划
 date: 2026-10-06
-updated: 2026-12-29
-status: Wave D10-Cloud 已就绪（基于本提交 SHA 执行隔离 PG16 全量 22/22 门禁与生产 web 单容器滚动切流）：官网桌面单一版本源已切至 v0.4.1 GA（429.4 MB，Atelier 3.0 商务稳重默认 · 20 轮深度强化 96/100，Contract Epoch 1.5 48/48 锁定，STORE_WORKFLOW_LIVE_CHARGE_ENABLED=False 保持不变；生产 app 保持 cd5bb0651a5ef77314acd4d8f315fa17760e4ca7 重打标签不重建，仅 web 滚动）
+updated: 2027-01-01
+status: Wave Web-4 已就绪（基于本提交 SHA 执行隔离 PG16 全量 22/22 零跳过门禁与生产 web 单容器滚动切流）：整合 Wave Web-1 Next.js 15 双语静态首页（web-homepage，确定性 buildId sage-web-v2）、Wave Web-2 5 对公开双语页与 Wave Web-3 8 对 Layer B 法律/账户双语页（共 26 个 v2 二级页 + 32 个 /pages/store*.html 保参跳转桥），补齐干净检出自动 ci/typecheck/build 与 CI/Dockerfile 闭环；Contract Epoch 1.6 51/51 锁定，web-store/backend/src/legal/scripts/gate.sh 零改动，STORE_WORKFLOW_LIVE_CHARGE_ENABLED=False 保持不变
 scope: 全官网、账户与 Sage Store V2 的商业上线演进；早期排除支付与录屏的范围仅为历史
 ---
 
 # 结论与审计边界
+
+## Wave Web-4 · Sage 官网 v2 全站重构收官、干净检出自动构建与 CI/Dockerfile 闭环发布台账（Contract Epoch 1.6 51/51 + Ego Lite 零 Chrome 门禁） · 2027-01-01
+
+- **切版范围与锚点**：整合 `feat/homepage-redesign-v2` 分支三波重构成果——Wave Web-1（`1fcd2146`，`web-homepage/` Next.js 15 双语静态首页 `index.html`/`index-en.html`/`_next/static/` 与 4 阶段网关集成）、Wave Web-2（`20eb0f45`，5 对公开双语页 `team`/`enterprise`/`docs`/`pricing`/`download`，锁定 12 档商业 SKU、`v0.4.1` 单一版本源、53 席目录与实时咨询 API）、Wave Web-3（`e8d349e3`，8 对 Layer B 双语法律与账户页 `privacy`/`terms`/`auth`/`billing`/`checkout`/`profile`/`notifications`/`trial` 与 `#19–#21` 静态/双语审计门禁对齐）——并在 Wave Web-4 完成发布级收口：
+  - `web-homepage/next.config.ts` 固定 `generateBuildId: async () => "sage-web-v2"` 并注入 `DeterministicEntrypointsPlugin` 对客户端 `compilation.entrypoints` 排序，消除随机 `buildId` 与 Next.js `ClientReferenceManifestPlugin` `(en)/(zh)` layout 入口竞态漂移，保证冷/热重复构建产出的 `index.html` 与 `index-en.html` SHA-256 100% 字节级一致（且保留 `build.py` `HOMEPAGE_FORBIDDEN_TOKENS` 零放宽）；
+  - `build.py` 补齐 `ensure_web_homepage_export` 与 fail-closed `sync_homepage_static_tree`：干净检出按需自动执行 `npm --prefix web-homepage ci`、`typecheck`、`build` 并强制执行 `verify_homepage_static_export`，同时兼容 Docker 第二阶段无 `package.json` 的预构建导出复用；
+  - `.github/workflows/gate.yml` 增加 `web-homepage/package-lock.json` 缓存键与 `Install web-homepage dependencies` 步骤；`Dockerfile` 第一阶段 `store-build` 升级为 `RUN npm run typecheck && npm run build`；同步更新 `README.md` 与本发布台账。
+- **零越界与契约边界**：相对 `mine/main`（`13cf5654ef47075ebd43f8451bf51a827ed25e77`），`web-store/`、`backend/`、`src/legal/`、`contracts-pin.json`（保持 Contract Epoch `1.6` **51/51 pinned**、`soul_commit` `028c592d`）及 `scripts/gate.sh`（保持 22/22 步骤计数与 `audit_r2` 护栏正则）均为 **0 B diff**；`backend/settings.py` 全部计费/实扣开关（含 `STORE_WORKFLOW_LIVE_CHARGE_ENABLED`）默认值保持 `False`；桌面分发维持 `v0.4.1`（`KUCMBTLGS8`、`STORE-09` `AccessPlan HMAC-SHA256` 与 `.sagepack Ed25519` 文案不变）。
+- **静态产物与破坏性演练口径**：`build.py --release` 从零生成 `dist/index.html`、`dist/index-en.html`、`dist/_next/static/`、`dist/pages/*.html`（26 个 v2 双语二级页 + 32 个 `/pages/store*.html` 保参跳转桥 + 1 个已退役 `product.html`）、`dist/store/`（72 页）与 `dist/internal/store-official/`（3 页），重复清理重建 `index.html`/`index-en.html` SHA-256 100% 一致。
+- **发布锚点纪律**：严守 `headCommit === HEAD` 与 `worktreeClean === true` 铁律——先完成全部构建、破坏性清场与确定性双跑验证并提交唯一发布提交，再基于该提交 SHA 在隔离 PG16 上以 `SAGE_BROWSER_APP=ego-lite`（零 Google Chrome）执行全量 `22/22` 零跳过门禁；门禁通过后绝不追加提交或 `--amend`，生产 `web` 单容器滚动切流严格基于该提交 SHA 执行（生产 `app`/`db`/`egress` 保持零重建）。
 
 ## Wave D10-Cloud · Sage Cloud & Website v0.4.1 GA 发布台账（Atelier 3.0 商务默认 · 20 轮强化 96/100 + Ego Lite 零 Chrome 门禁 + Contract Epoch 1.5 48/48） · 2026-12-29
 

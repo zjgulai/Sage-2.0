@@ -52,7 +52,9 @@ jobs:
         with:
           node-version: '22'
           cache: 'npm'
-          cache-dependency-path: web-store/package-lock.json
+          cache-dependency-path: |
+            web-store/package-lock.json
+            web-homepage/package-lock.json
 
       - name: Checkout and verify pinned Soul contracts (W0-03c)
         run: |
@@ -74,6 +76,9 @@ jobs:
 
       - name: Install web-store dependencies
         run: npm --prefix web-store ci
+
+      - name: Install web-homepage dependencies
+        run: npm --prefix web-homepage ci
 
       - name: Install Playwright and Chromium
         run: |

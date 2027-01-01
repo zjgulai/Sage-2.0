@@ -1,17 +1,18 @@
 # Sage 2.0
 
-面向出海品牌的独立官网与能力市场平台（`sagegogo.com`），包含静态官网、Sage Store V2 能力市场（`/store/`）、Django 5.2 + PostgreSQL 16 商业账务与账户后端、`egress` 白名单出站代理、macOS `Sage.app`（Apple Silicon）分发与自动更新源，以及对齐 `Sage-Native-soul` Contract Epoch 1.5 的契约门禁。仓库保留 WorldPilot 数字员工素材与历史记录，不替代已有 Sage 资产。
+面向出海品牌的独立官网与能力市场平台（`sagegogo.com`），包含 `web-homepage` Next.js 15 双语静态首页、26 个 v2 双语公开与账户/法律二级页、Sage Store V2 能力市场（`/store/`）、Django 5.2 + PostgreSQL 16 商业账务与账户后端、`egress` 白名单出站代理、macOS `Sage.app`（Apple Silicon）分发与自动更新源，以及对齐 `Sage-Native-soul` Contract Epoch 1.6（`51/51 pinned`）的契约门禁。仓库保留 WorldPilot 数字员工素材与历史记录，不替代已有 Sage 资产。
 
 线上主站：`https://sagegogo.com/`（中文首页 `/`，英文首页 `/index-en.html`）；Sage Store：`https://sagegogo.com/store/`。`store.sagegogo.com` 仅承接 AI 工具与 MCP 接入所需的四条路径（`/install/market.md`、`/oauth/device`、`/oauth/token`、`/mcp/v1`），其余路径 `301` 回到主站对应网页。
 运营主体与备案信息（由 `build.py` 自动注入全站静态页脚）：深圳市众妙之门科技有限公司 · 粤ICP备2026173751号。
 
 ## 架构总览
 
-### 1. 静态官网（`build.py` + `src/` -> `pages/`、`index.html`、`index-en.html`、`dist/`）
+### 1. 静态官网（`web-homepage/` + `src/` + `build.py` -> `index.html`、`index-en.html`、`pages/`、`dist/`）
 
-- `src/` 为可维护源码：首页模板 `src/index.template.html`、员工目录 `src/data/sage-catalog.js`、视觉与共享导航（`src/styles.css`、`src/visual-draft.css`、`src/language-switch.html`、`src/pages/site-shell.js`）、法律文本 `src/legal/`，以及 `src/pages/` 下的中英文二级页与账户、计费、下载页面脚本。
-- `build.py` 仅使用 Python 3 标准库，构建输出根目录 `index.html`、`index-en.html`、`pages/*.html`、`robots.txt` 与 `sitemap.xml`；加 `--release` 时同步资源（`assets/people`、`assets/app`、`assets/video`、`assets/brand`、`assets/og` 等）、`install/market.md` 与 `web-store` 导出产物到 `dist/`。
-- 仅 `index`、`team`、`enterprise`、`docs`、`privacy`、`terms` 输出 `index,follow` 并进入 `sitemap.xml`；其余公开页 `noindex,follow`，账户与 Store 页 `noindex,nofollow`。
+- `web-homepage/` 基于 Next.js 15（`next@^15.5.3`、React 19、`output: 'export'`、`trailingSlash: false`、Node `>=22.0.0 <23.0.0`）构建双语静态首页，导出根目录 `index.html`、`index-en.html` 与 `_next/static/` 静态资源树（配置确定性 `generateBuildId` 保证重复干净构建字节级一致），零 Google Fonts / 外链依赖，由 `build.py` 校验页脚、体积上限与洁净度后同步至根目录与 `dist/`。
+- `src/` 为可维护二级页与共享源码：员工目录 `src/data/sage-catalog.js`、法律文本 `src/legal/`、桌面版本单一源 `src/desktop-release.json`，以及 `src/pages/` 下重构的 **26 个 v2 双语二级页**（13 对中英路由：5 对公开页 `team`/`enterprise`/`docs`/`pricing`/`download` + 8 对 Layer B 法律与账户页 `privacy`/`terms`/`auth`/`billing`/`checkout`/`profile`/`notifications`/`trial`，共享 `homepage-v2-pages.css`、`homepage-v2-account.css` 与 `homepage-v2-shell.js`）、**32 个 `/pages/store*.html` 保参跳转桥** 与 1 个已退役 `pages/product.html` 重定向页。
+- `build.py` 仅使用 Python 3 标准库，输出根目录 `index.html`、`index-en.html`、`pages/*.html`、`robots.txt` 与 `sitemap.xml`；干净检出执行 `build.py` / `build.py --release` 时自动检查 `web-homepage/out` 新鲜度并在需要时自动执行 `npm --prefix web-homepage ci`、`typecheck` 与 `build`（Docker 第二阶段自动复用第一阶段预构建导出）；加 `--release` 时同步资源（`assets/people`、`assets/app`、`assets/video`、`assets/brand`、`assets/og` 等）、`install/market.md`、`web-homepage` 导出与 `web-store` 导出产物到 `dist/`。
+- 仅 `index`、`team`、`enterprise`、`docs`、`privacy`、`terms` 输出 `index,follow` 并进入 `sitemap.xml`（共 12 条中英 URL）；其余公开页 `noindex,follow`，账户与 Store 页 `noindex,nofollow`。
 - 本地 CSS/JS 与媒体引用自动追加内容哈希 `?v=<sha256[:12]>`，配合网关长期 `immutable` 缓存；头像（53 位数字员工：8 个专业域 50 位专家 + CEO/CGO/CGOV 三位管理）、地球贴图与演示视频均为外链 WebP/MP4。
 - `install/market.md` 为外部 AI 工具的设备码授权与远程 MCP（`/mcp/v1`）接入说明，发布至 `/install/market.md` 与 `store.sagegogo.com/install/market.md`（`text/markdown`）。
 
@@ -49,9 +50,13 @@
   - `/releases/` 目录索引返回 `404`；
   - 其余文件按静态资源提供已公证 DMG（`Sage-0.4.1-arm64.dmg`）与 ZIP（`Sage-0.4.1-mac.zip`），支持 HTTP `Range`（`206 Partial Content`）分段与断点续传，供 Squirrel.Mac 自动更新及手动下载使用。
 
-### 6. 契约对齐（Contract Epoch 1.5）
+### 6. 契约对齐（Contract Epoch 1.6）
 
-- `contracts-pin.json` 锁定来自 `Sage-Native-soul` 提交 `388f5cc6b8297ff68b78b09a7e7b7584a5a77bdf`（`388f5cc6`、`soul_pin_sha256=f897a7b83ee279275502f85c11d2f8ed117f97071fe7e972c3ef71efd122ce1a`）的 Contract Epoch `1.5`，消费方为 `Store`，共 **48 份受锁跨端契约（48/48 pinned）**，覆盖 `schema`、`fixture`、`validation`、`ruleset`、`binding`、`prose`、`registry`、`catalog` 八类（注册接入、桌面 Bearer、能力绑定与 trace、AccessPlan / Receipt、确定性计算器、D04-05 脱敏、商业目录 `purchase-2026-12`、兼容矩阵、错误码、治理签核、验收账本、经营范围、53 专家与 117 卖家分类及 138 工作包目录、SDP-01 数据底座跨端契约等）。
+- `contracts-pin.json` 锁定来自 `Sage-Native-soul` 提交 `028c592d33ce38a5acac14a30cf54d27b2302c96`（`028c592d`、`soul_pin_sha256=35424efddcb97ceb1bd9668a1c50cd0902b08e2c0da9f3112403bca766dab50d`）的 Contract Epoch `1.6`，消费方为 `Store`，共 **51 份受锁跨端契约（51/51 pinned）**，覆盖 `schema`、`fixture`、`validation`、`ruleset`、`binding`、`prose`、`registry`、`catalog` 八类（注册接入、桌面 Bearer、能力绑定与 trace、AccessPlan / Receipt、确定性计算器、D04-05 脱敏、商业目录 `purchase-2026-12`、兼容矩阵、错误码、治理签核、验收账本、经营范围、53 专家与 117 卖家分类及 138 工作包目录、SDP-01 数据底座与桌面身份自动建档 v2 跨端契约等）。
+- Epoch 1.6 新增 3 份桌面首次登录身份自动建档 v2（D-69.1 / D-72）受锁契约（前 48 份契约 SHA-256 零漂移）：
+  - `docs/contracts/schemas/sage-identity-provisioning-v2.schema.json`：手机号/邮箱无感建档与桌面令牌吊销（v2）Schema。
+  - `docs/contracts/fixtures/identity-provisioning/contract-v2.fixtures.json`：身份自动建档 v2 跨端夹具。
+  - `docs/contracts/desktop-identity-provisioning-v2.md`：桌面身份自动建档与激活闭环 v2 规范。
 - Epoch 1.5 新增 4 份数据底座（SDP-01）受锁 Schema 契约（前 44 份契约 SHA-256 零漂移）：
   - `docs/contracts/schemas/sage-data-resolve-or-collect-v1.schema.json`：SDP-01 数据切片解析与按需采集（resolve-or-collect）请求/响应 Schema。
   - `docs/contracts/schemas/sage-gold-dataset-slice-v1.schema.json`：SDP-01 标准金数据集切片（Gold Dataset Slice，含 K5–K8 切片类型）Schema。
@@ -66,11 +71,11 @@
   - `docs/contracts/schemas/sage-deeplink-uri-v1.schema.json`：桌面深链 URI 契约（仅放行 `sage://store/access-plan?code=<plan_code>`，限制编码与长度且未知路由零副作用拒绝）。
   - `docs/contracts/schemas/sage-desktop-update-feed-v1.schema.json`：`latest-mac.json` 双制品（zip + dmg）更新源、SHA-256、缓存头与最多 3 跳安全重定向契约。
   - `docs/contracts/schemas/sage-ingress-routing-contract-v1.schema.json`：部署无关入站路由契约（主机类与路径/方法、`Authorization` 透传/剥离边界、去 query 访问日志与缓存策略）。
-- 门禁通过 `Sage-Native-soul/scripts/dev/verify-pin.mjs` 校验 `contracts-pin.json` 及全部 48 份契约哈希；当 `CI=true` 或 `SAGE_REQUIRE_CONTRACTS=1` 时由 `scripts/gate.sh` 自动执行（契约目录默认 `../Sage-Native-soul/docs/contracts`，可用 `SAGE_CONTRACTS_DIR` 覆盖）。
+- 门禁通过 `Sage-Native-soul/scripts/dev/verify-pin.mjs` 校验 `contracts-pin.json` 及全部 51 份契约哈希；当 `CI=true` 或 `SAGE_REQUIRE_CONTRACTS=1` 时由 `scripts/gate.sh` 自动执行（契约目录默认 `../Sage-Native-soul/docs/contracts`，可用 `SAGE_CONTRACTS_DIR` 覆盖）。
 
 ### 7. 容器与部署结构
 
-- `Dockerfile` 采用多阶段构建：`store-build`（Node 22 构建 `web-store` 公开面与内部面）→ `build`（Python 3.12 安装依赖、执行 `build.py --release` 与 `collectstatic`）→ `app`（UID `10001`，Gunicorn 运行 Django）→ `web`（Nginx 1.28，UID `101`，静态托管与反代，错误日志经 `sage-nginx-entrypoint.sh` 过滤）。
+- `Dockerfile` 采用多阶段构建：`store-build`（Node 22 同时构建 `web-store` 公开面/内部面与 `web-homepage` 静态首页并执行 `typecheck`）→ `build`（Python 3.12 安装依赖、复制预构建导出、执行 `build.py --release` 与 `collectstatic`）→ `app`（UID `10001`，Gunicorn 运行 Django）→ `web`（Nginx 1.28，UID `101`，静态托管与反代，错误日志经 `sage-nginx-entrypoint.sh` 过滤）。
 - 运行时由 `drafts/restricted-deploy/compose.yaml` 与叠加文件编排 `db`（PostgreSQL 16）、`egress`、`app`、`web` 四个长期服务及一次性 `migrate` 任务；宿主机入口 Nginx 终止 TLS 后反代至容器入口。
 - 安全边界：`/sales/`、`/internal/store-official/`、`/api/store/internal/*` 保留 Nginx Basic Auth 第二道门；Nginx 仅在 `/api/desktop/*` 与 `/mcp/v1` 透传 `Authorization` 头，其余 `/api/` 路由剥离该头；`/media/`、`/avatars/` 外部路径返回 `404`。
 
@@ -79,24 +84,32 @@
 ### 环境要求
 
 - Python 3.12（静态官网 `build.py` 仅需 Python 3 标准库；后端依赖见 `backend/requirements.txt` / `backend/requirements-dev.txt`）
-- Node.js 22（`web-store/package.json` 要求 `>=22.0.0 <23.0.0`）
+- Node.js 22（`web-store/package.json` 与 `web-homepage/package.json` 均要求 `>=22.0.0 <23.0.0`）
 - PostgreSQL 16（本地集成测试可选；`SAGE_ENV=test` 或 `development` 且未设 `SAGE_DB_NAME` 时默认使用 `tmp/sage-local.sqlite3`）
-- Chrome + Playwright（浏览器与端到端审计；若 Playwright 安装在非默认位置，通过 `PLAYWRIGHT_MODULE` 指定）
+- Ego Lite（`SAGE_BROWSER_APP=ego-lite`）或 Playwright Chromium（本地浏览器与端到端审计默认使用 `SAGE_BROWSER_APP=ego-lite`，零 Chrome 依赖；若 Playwright 安装在非默认位置，通过 `PLAYWRIGHT_MODULE` 指定）
 
-### 静态官网构建与本地预览
+### 静态官网与 `web-homepage` 构建与本地预览
 
 ```sh
-# 生成 index.html、index-en.html、pages/、robots.txt、sitemap.xml
+# 单独安装、类型检查并构建 Next.js 15 双语静态首页（输出至 web-homepage/out）
+npm --prefix web-homepage ci
+npm --prefix web-homepage run typecheck
+npm --prefix web-homepage run build
+
+# 首页开发预览模式
+npm --prefix web-homepage run dev
+
+# 生成根目录 index.html、index-en.html、pages/、robots.txt、sitemap.xml（缺失导出时自动构建 web-homepage）
 python3 build.py
 
-# 生成发布目录 dist/（同步 web-store 导出并执行公私隔离、robots 与 ICP 校验）
+# 生成发布目录 dist/（自动校验并同步 web-homepage 与 web-store 导出，执行公私隔离、robots 与 ICP 校验）
 python3 build.py --release
 
 # 启动本地静态预览（默认 http://127.0.0.1:8896）
 python3 -m http.server 8896 --bind 127.0.0.1
 ```
 
-修改页面或样式时只改 `src/`，经 `build.py` 重新生成，不直接手改生成页。
+修改页面或样式时只改 `web-homepage/src/` 或 `src/`，经 `build.py` 重新生成，不直接手改生成页。
 
 ### web-store 构建与单测
 
@@ -135,29 +148,29 @@ export SAGE_DB_NAME=sage_local SAGE_DB_USER=sage_local SAGE_DB_PASSWORD="<local-
 ### 统一门禁与回归审计
 
 ```sh
-# 快速门禁（核心后端单测 + 契约/静态审计 + web-store typecheck/test）
-./scripts/gate.sh quick
+# 快速门禁（核心后端单测 + 契约/静态审计 + web-store 全构建校验 + build.py --release 含 web-homepage）
+SAGE_BROWSER_APP=ego-lite ./scripts/gate.sh quick
 
 # 全量门禁（全部 backend *_tests.py + 契约/静态/egress 审计 + web-store 全构建校验 + build.py --release）
-./scripts/gate.sh full
+SAGE_BROWSER_APP=ego-lite ./scripts/gate.sh full
 
-# 同时校验 Contract Epoch 1.5 的 48 份契约 pin（CI 下自动开启）
-SAGE_REQUIRE_CONTRACTS=1 SAGE_CONTRACTS_DIR=../Sage-Native-soul/docs/contracts ./scripts/gate.sh quick
+# 同时校验 Contract Epoch 1.6 的 51 份契约 pin（CI 下自动开启）
+SAGE_BROWSER_APP=ego-lite SAGE_REQUIRE_CONTRACTS=1 SAGE_CONTRACTS_DIR=../Sage-Native-soul/docs/contracts ./scripts/gate.sh quick
 ```
 
 - 门禁报告写入 `tmp/gate-result.json`（可通过 `GATE_RESULT_PATH` 覆盖），Python 解释器可通过 `PYTHON_BIN` 指定。
-- 浏览器与实库集成脚本（依赖本机 Chrome、Playwright 或本地服务/PostgreSQL，不在 CI 门禁内）：
+- 浏览器与实库集成脚本（依赖本机 Ego Lite / Playwright 或本地服务/PostgreSQL，不在 CI 门禁内）：
 
 ```sh
 # 静态页浏览器回归（需先启动本地静态服务）
-SAGE_URL=http://127.0.0.1:8896 node tests/release-audit.cjs
+SAGE_BROWSER_APP=ego-lite SAGE_URL=http://127.0.0.1:8896 node tests/release-audit.cjs
 
 # Store V2 E2E 与 UI 审计（需先构建并提供本地服务）
-node tests/store-v2-e2e.cjs
-node tests/store-ui.cjs
+SAGE_BROWSER_APP=ego-lite node tests/store-v2-e2e.cjs
+SAGE_BROWSER_APP=ego-lite node tests/store-ui.cjs
 
-# 隔离 PostgreSQL 16 + 本地 Chrome 全量审计
-PLAYWRIGHT_MODULE=<playwright-module-path> node tests/postgres-audit.cjs
+# 隔离 PostgreSQL 16 + Ego Lite 全量审计
+SAGE_BROWSER_APP=ego-lite PLAYWRIGHT_MODULE=<playwright-module-path> node tests/postgres-audit.cjs
 ```
 
 - 本地容器构建与受限部署配置（Compose 叠加、只读根文件系统、secrets 挂载规范）见 `drafts/restricted-deploy/README.md`；不得提交 `.env`、密钥、数据库、`dist/` 或 `tmp/`。
@@ -166,13 +179,14 @@ PLAYWRIGHT_MODULE=<playwright-module-path> node tests/postgres-audit.cjs
 
 | 路径 | 说明 |
 | --- | --- |
-| `src/`、`build.py`、`pages/`、`index*.html` | 静态官网源码与构建产物（仅改 `src/`，经 `build.py` 生成） |
+| `web-homepage/` | Next.js 15 双语静态官网首页源码（导出 `index.html`、`index-en.html`、`_next/static/`） |
+| `src/`、`build.py`、`pages/`、`index*.html` | 26 个 v2 双语二级页、32 个 `/pages/store*.html` 跳转桥与全站构建装配（仅改源码，经 `build.py` 生成） |
 | `web-store/` | Sage Store V2 Next.js 静态市场（公开 `src/` + 内部 `src-internal/`） |
 | `backend/`、`backend/commerce/`、`backend/desktop_governance/` | Django 5.2 后端、商业账务与桌面治理 |
 | `assets/people/`、`assets/brand/`、`assets/video/`、`assets/app/` | 当前官网头像（53 位）、品牌 SVG、演示视频与应用展示资源 |
 | `digital-employees/` | 历史 102 位数字员工素材与溯源 |
 | `install/market.md` | 外部 AI 工具 / MCP 接入说明 |
-| `contracts-pin.json` | Contract Epoch 1.5 契约 pin（`Sage-Native-soul` 48 份受锁跨端契约） |
+| `contracts-pin.json` | Contract Epoch 1.6 契约 pin（`Sage-Native-soul` 51 份受锁跨端契约） |
 | `drafts/restricted-deploy/` | 容器编排、Nginx 网关、egress 代理与受限部署文档 |
 | `scripts/gate.sh`、`tests/`、`.github/workflows/gate.yml` | 自动化门禁、静态/契约审计与浏览器回归 |
 | [docs/WEBSITE_IMPLEMENTATION_AUDIT.md](docs/WEBSITE_IMPLEMENTATION_AUDIT.md) | 官网前后端实现审计与生产发布台账 |
@@ -193,5 +207,5 @@ PLAYWRIGHT_MODULE=<playwright-module-path> node tests/postgres-audit.cjs
 
 - 静态站点中英文功能边界保持一致；扩充词典或文案时同步检查动态交互，不把内部状态键当作展示文案翻译。
 - 头像、员工目录与素材溯源以 `assets/people/` 及其 `provenance.json` 为准；品牌资源以 `assets/brand/README.md` 为准。
-- 修改生成页之前先改 `src/` 或 `web-store/` 源码并运行构建；发布部署须从确定提交重新构建并经独立门禁验收，不以本地 `dist/` 或文档提交推定生产已更新。
+- 修改生成页之前先改 `web-homepage/`、`src/` 或 `web-store/` 源码并运行构建；发布部署须从确定提交重新构建并经独立门禁验收，不以本地 `dist/` 或文档提交推定生产已更新。
 - 不将生产服务器地址、SSH 路径、凭据、密钥、环境变量值、数据库或临时证据写入仓库文档。

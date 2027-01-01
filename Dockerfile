@@ -9,7 +9,7 @@ WORKDIR /src/web-homepage
 COPY web-homepage/package.json web-homepage/package-lock.json ./
 RUN npm ci --ignore-scripts --no-audit --no-fund
 COPY web-homepage/ ./
-RUN npm run build
+RUN npm run typecheck && npm run build
 
 FROM python:3.12-slim-bookworm@sha256:34386ef0cb081344d7ec1c103ba398e6e9f64e9ab3a1509accc92a4e24a07258 AS build
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
