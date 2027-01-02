@@ -1,0 +1,124 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://sage.store/schemas/workflows/member-tier-perks-cost-roi.input.v1.schema.json",
+  "title": "Cross-Border Member Tier Perks Cost, Issuance Reconciliation & Incremental ROI Input",
+  "description": "Read-only offline input contract for member perk entitlement vs issuance reconciliation, four-pool perk cost margin coverage, and stratified incremental loyalty program ROI.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "base_currency",
+    "analysis_period",
+    "perk_issuance_recon_table",
+    "member_tier_economics_table"
+  ],
+  "properties": {
+    "base_currency": {
+      "type": "string",
+      "enum": [
+        "USD",
+        "EUR",
+        "GBP",
+        "JPY"
+      ]
+    },
+    "analysis_period": {
+      "type": "string",
+      "pattern": "^20\\d{2}-(0[1-9]|1[0-2])$"
+    },
+    "program_alias": {
+      "type": "string",
+      "minLength": 2,
+      "maxLength": 80
+    },
+    "storefront_alias": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 80
+    },
+    "perk_issuance_recon_table": {
+      "$ref": "#/$defs/TabularUploadSlot",
+      "description": "Perk entitlement vs actual issuance ledger rows to detect over-issuance leakage and under-issuance liabilities.",
+      "x-required-columns": [
+        "recon_id",
+        "tier_code",
+        "perk_type",
+        "entitled_value_base",
+        "issued_value_base"
+      ],
+      "x-missing-column-policy": "INDETERMINATE_MISSING_INPUT"
+    },
+    "member_tier_economics_table": {
+      "$ref": "#/$defs/TabularUploadSlot",
+      "description": "Per-tier active members, coupon/points/free-shipping/gift perk costs, member gross margin, matched incremental margin, and subscription fee revenue.",
+      "x-required-columns": [
+        "tier_id",
+        "tier_code",
+        "active_members",
+        "coupon_burn_base",
+        "points_liability_base",
+        "free_ship_subsidy_base",
+        "gift_cogs_base",
+        "member_gross_margin_base",
+        "matched_incremental_margin_base",
+        "subscription_fee_rev_base"
+      ],
+      "x-missing-column-policy": "INDETERMINATE_MISSING_INPUT"
+    }
+  },
+  "$defs": {
+    "DecimalString": {
+      "type": "string",
+      "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d{1,6})?$"
+    },
+    "TabularUploadSlot": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "columns",
+        "rows"
+      ],
+      "properties": {
+        "file_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "format": {
+          "type": "string",
+          "enum": [
+            "csv",
+            "xlsx"
+          ]
+        },
+        "filename": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 180
+        },
+        "columns": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "uniqueItems": true
+        },
+        "rows": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": {
+              "type": [
+                "string",
+                "number",
+                "boolean",
+                "null"
+              ]
+            }
+          }
+        }
+      }
+    }
+  }
+}

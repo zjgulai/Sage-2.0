@@ -1,0 +1,125 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://sage.store/schemas/workflows/listing-claim-compliance-gate.input.v1.schema.json",
+  "title": "Cross-Border Listing Claim Substantiation, Cert Expiry & Restricted Policy Gate Input",
+  "description": "Read-only offline input contract for listing claim substantiation evidence coverage, certificate expiry buffer classification, and EU/US restricted-policy risk exposure.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "base_currency",
+    "analysis_period",
+    "claim_evidence_table",
+    "restricted_policy_table"
+  ],
+  "properties": {
+    "base_currency": {
+      "type": "string",
+      "enum": [
+        "USD",
+        "EUR",
+        "GBP",
+        "JPY"
+      ]
+    },
+    "analysis_period": {
+      "type": "string",
+      "pattern": "^20\\d{2}-(0[1-9]|1[0-2])$"
+    },
+    "brand_alias": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 80
+    },
+    "compliance_batch_label": {
+      "type": "string",
+      "minLength": 2,
+      "maxLength": 60
+    },
+    "claim_evidence_table": {
+      "$ref": "#/$defs/TabularUploadSlot",
+      "description": "Regulated product claims with certificate attachment flags, launch date, expiry date, and minimum buffer days.",
+      "x-required-columns": [
+        "claim_id",
+        "sku_code",
+        "market",
+        "claim_category",
+        "evidence_attached",
+        "launch_date",
+        "cert_expiry_date",
+        "min_buffer_days"
+      ],
+      "x-missing-column-policy": "INDETERMINATE_MISSING_INPUT"
+    },
+    "restricted_policy_table": {
+      "$ref": "#/$defs/TabularUploadSlot",
+      "description": "Cross-border restricted policy checks across EU GPSR/REACH/CE and US FTC/FDA/CPSC rules with GMV and penalty exposure.",
+      "x-required-columns": [
+        "rule_id",
+        "sku_code",
+        "market",
+        "regulation_code",
+        "sku_monthly_gmv_base",
+        "takedown_prob_rate",
+        "penalty_cap_base",
+        "policy_breach_flag"
+      ],
+      "x-missing-column-policy": "INDETERMINATE_MISSING_INPUT"
+    }
+  },
+  "$defs": {
+    "DecimalString": {
+      "type": "string",
+      "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d{1,6})?$"
+    },
+    "TabularUploadSlot": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "columns",
+        "rows"
+      ],
+      "properties": {
+        "file_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "format": {
+          "type": "string",
+          "enum": [
+            "csv",
+            "xlsx"
+          ]
+        },
+        "filename": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 180
+        },
+        "columns": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "uniqueItems": true
+        },
+        "rows": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": {
+              "type": [
+                "string",
+                "number",
+                "boolean",
+                "null"
+              ]
+            }
+          }
+        }
+      }
+    }
+  }
+}

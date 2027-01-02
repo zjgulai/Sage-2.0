@@ -1,0 +1,137 @@
+{
+  "schema_version": "workflow_ir.v1",
+  "slug": "product-prd-acceptance-gate",
+  "pipeline_version": "1.0.0",
+  "execution_mode": "declarative_6_stage_deterministic",
+  "stage_order": [
+    "input_gate",
+    "sanitization",
+    "deterministic_compute",
+    "expert_reasoning",
+    "cleanroom_honesty_gate",
+    "deliverable_packager"
+  ],
+  "stages": {
+    "input_gate": {
+      "input_schema_ref": "input.schema.json",
+      "on_missing_required_columns": "INDETERMINATE_MISSING_INPUT",
+      "tabular_uploads": [
+        {
+          "slot": "prd_acceptance_table",
+          "purpose": "wf_table",
+          "required": true,
+          "allowed_formats": [
+            "csv",
+            "xlsx"
+          ],
+          "max_rows": 50000,
+          "required_columns": [
+            "item_id",
+            "sku_code",
+            "market",
+            "total_must_criteria",
+            "passed_must_criteria",
+            "criteria_weight",
+            "readiness_score_pct"
+          ]
+        },
+        {
+          "slot": "milestone_schedule_table",
+          "purpose": "wf_table",
+          "required": true,
+          "allowed_formats": [
+            "csv",
+            "xlsx"
+          ],
+          "max_rows": 50000,
+          "required_columns": [
+            "milestone_id",
+            "sku_code",
+            "stage_name",
+            "planned_duration_days",
+            "baseline_day",
+            "forecast_day",
+            "daily_planned_units",
+            "unit_contribution_margin_base"
+          ]
+        }
+      ]
+    },
+    "sanitization": {
+      "strip_html_and_bidi": true,
+      "xlsx_formula_injection_neutralization": true,
+      "sdp01_optional_slice_profile": null
+    },
+    "deterministic_compute": {
+      "decimal_rounding": "ROUND_HALF_UP",
+      "iso4217_zero_minor_currencies": [
+        "JPY",
+        "KRW",
+        "VND"
+      ],
+      "required_calculators": [
+        "listing_compliance_threshold"
+      ],
+      "internal_python_ops": [
+        "compute_milestone_schedule_slippage_ratio",
+        "score_prd_acceptance_gate_pass_rate",
+        "quantify_launch_delay_margin_at_risk"
+      ],
+      "llm_freehand_arithmetic_allowed": false,
+      "missing_input_verdict": "INDETERMINATE_MISSING_INPUT"
+    },
+    "expert_reasoning": {
+      "attached_skill_rubrics": [
+        "combo-new-product-launch-command",
+        "combo-oem-sourcing-golden-sample-gate",
+        "ceo-rd-investment-roi-gate"
+      ],
+      "narrative_numeric_lock": "bind_deterministic_outputs_only",
+      "abstain_when_indeterminate": true
+    },
+    "cleanroom_honesty_gate": {
+      "enforce_d04_05_24_rules": true,
+      "enforce_cross_border_cleanroom_r01_r10": true,
+      "require_evidence_passport": true,
+      "action_ceiling": "WR-L0",
+      "external_write_authorized": false
+    },
+    "deliverable_packager": {
+      "output_schema_ref": "output.schema.json",
+      "view_template_ref": "view_template.json",
+      "deliverable_kinds": [
+        "workbook",
+        "report",
+        "result_json",
+        "ui_blocks"
+      ],
+      "settlement_matrix": {
+        "completed_verified": {
+          "run_stop_state": "completed",
+          "quota_settlement_state": "captured",
+          "billable": true
+        },
+        "indeterminate_missing_input": {
+          "run_stop_state": "completed_abstained",
+          "quota_settlement_state": "released_zero_credit",
+          "billable": false
+        },
+        "low_sample_abstained": {
+          "run_stop_state": "completed_abstained",
+          "quota_settlement_state": "released_low_sample_zero_credit",
+          "billable": false
+        },
+        "unknown_timeout": {
+          "run_stop_state": "unknown_timeout",
+          "quota_settlement_state": "held_pending_reconcile",
+          "billable": false
+        },
+        "failed_validation": {
+          "run_stop_state": "failed",
+          "quota_settlement_state": "released_zero_credit",
+          "billable": false
+        }
+      }
+    }
+  }
+}

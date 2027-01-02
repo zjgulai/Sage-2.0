@@ -1,0 +1,124 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://sage.store/schemas/workflows/product-prd-acceptance-gate.input.v1.schema.json",
+  "title": "Cross-Border Product PRD Traceability, Sample Milestone & Acceptance Gate Input",
+  "description": "Read-only offline input contract for new-product PRD mandatory acceptance scoring, sample milestone schedule slippage audit, and launch-delay contribution margin at risk.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "base_currency",
+    "analysis_period",
+    "prd_acceptance_table",
+    "milestone_schedule_table"
+  ],
+  "properties": {
+    "base_currency": {
+      "type": "string",
+      "enum": [
+        "USD",
+        "EUR",
+        "GBP",
+        "JPY"
+      ]
+    },
+    "analysis_period": {
+      "type": "string",
+      "pattern": "^20\\d{2}-(0[1-9]|1[0-2])$"
+    },
+    "brand_alias": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 80
+    },
+    "launch_wave_label": {
+      "type": "string",
+      "minLength": 2,
+      "maxLength": 60
+    },
+    "prd_acceptance_table": {
+      "$ref": "#/$defs/TabularUploadSlot",
+      "description": "PRD acceptance criteria matrix with mandatory item counts, weights, and readiness scores.",
+      "x-required-columns": [
+        "item_id",
+        "sku_code",
+        "market",
+        "total_must_criteria",
+        "passed_must_criteria",
+        "criteria_weight",
+        "readiness_score_pct"
+      ],
+      "x-missing-column-policy": "INDETERMINATE_MISSING_INPUT"
+    },
+    "milestone_schedule_table": {
+      "$ref": "#/$defs/TabularUploadSlot",
+      "description": "Golden sample and pilot production milestone schedule with baseline/forecast days and unit contribution margin.",
+      "x-required-columns": [
+        "milestone_id",
+        "sku_code",
+        "stage_name",
+        "planned_duration_days",
+        "baseline_day",
+        "forecast_day",
+        "daily_planned_units",
+        "unit_contribution_margin_base"
+      ],
+      "x-missing-column-policy": "INDETERMINATE_MISSING_INPUT"
+    }
+  },
+  "$defs": {
+    "DecimalString": {
+      "type": "string",
+      "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d{1,6})?$"
+    },
+    "TabularUploadSlot": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "columns",
+        "rows"
+      ],
+      "properties": {
+        "file_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "format": {
+          "type": "string",
+          "enum": [
+            "csv",
+            "xlsx"
+          ]
+        },
+        "filename": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 180
+        },
+        "columns": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "uniqueItems": true
+        },
+        "rows": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": {
+              "type": [
+                "string",
+                "number",
+                "boolean",
+                "null"
+              ]
+            }
+          }
+        }
+      }
+    }
+  }
+}

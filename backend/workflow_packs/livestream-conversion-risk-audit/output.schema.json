@@ -1,0 +1,517 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://sage.store/schemas/workflows/livestream-conversion-risk-audit.output.v1.schema.json",
+  "title": "Cross-Border Livestream Traffic Conversion Audit & Content Risk Gate Output",
+  "description": "Deterministic livestream slot GPM, net profit, minute-level Z-score drop anomalies, compliance exposure index, and zero-residual closure.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "verdict",
+    "headline_zh",
+    "status_tone",
+    "severity_grade",
+    "missing_fields",
+    "settlement_accounting",
+    "deterministic_outputs",
+    "evidence_passport",
+    "download_files"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "livestream_conversion_risk_audit.output.v1"
+    },
+    "verdict": {
+      "type": "string",
+      "enum": [
+        "LIVE_SESSION_SCALE_READY",
+        "LIVE_SESSION_TRAFFIC_OPTIMIZE",
+        "LIVE_SESSION_COMPLIANCE_HOLD",
+        "INDETERMINATE_MISSING_INPUT"
+      ]
+    },
+    "headline_zh": {
+      "type": "string",
+      "minLength": 4,
+      "maxLength": 240
+    },
+    "status_tone": {
+      "type": "string",
+      "enum": [
+        "positive",
+        "warning",
+        "neutral"
+      ]
+    },
+    "severity_grade": {
+      "type": "string",
+      "enum": [
+        "NONE",
+        "MINOR",
+        "MODERATE",
+        "MAJOR",
+        "ABSTAINED"
+      ]
+    },
+    "missing_fields": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 120
+      },
+      "uniqueItems": true
+    },
+    "settlement_accounting": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "run_stop_state",
+        "quota_settlement_state",
+        "billable"
+      ],
+      "properties": {
+        "run_stop_state": {
+          "type": "string",
+          "enum": [
+            "completed",
+            "completed_abstained",
+            "unknown_timeout",
+            "failed"
+          ]
+        },
+        "quota_settlement_state": {
+          "type": "string",
+          "enum": [
+            "captured",
+            "released_zero_credit",
+            "released_low_sample_zero_credit",
+            "held_pending_reconcile"
+          ]
+        },
+        "billable": {
+          "type": "boolean"
+        }
+      }
+    },
+    "deterministic_outputs": {
+      "anyOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kpis",
+            "live_economics_diff_pairs",
+            "live_slot_rows",
+            "minute_traffic_rows",
+            "compliance_event_rows",
+            "action_items"
+          ],
+          "properties": {
+            "kpis": {
+              "$ref": "#/$defs/LivestreamAuditKpis"
+            },
+            "live_economics_diff_pairs": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "$ref": "#/$defs/DiffPair"
+              }
+            },
+            "live_slot_rows": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "$ref": "#/$defs/LiveSlotRow"
+              }
+            },
+            "minute_traffic_rows": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "$ref": "#/$defs/MinuteTrafficRow"
+              }
+            },
+            "compliance_event_rows": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "$ref": "#/$defs/ComplianceEventRow"
+              }
+            },
+            "action_items": {
+              "type": "array",
+              "minItems": 0,
+              "items": {
+                "$ref": "#/$defs/ActionItem"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "evidence_passport": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "sample_size_summary",
+        "period_window",
+        "methodology_zh",
+        "data_completeness_zh",
+        "abstention_boundaries_zh",
+        "input_snapshot_sha256"
+      ],
+      "properties": {
+        "sample_size_summary": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 240
+        },
+        "period_window": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 80
+        },
+        "methodology_zh": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 500
+        },
+        "data_completeness_zh": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 300
+        },
+        "abstention_boundaries_zh": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 400
+        },
+        "input_snapshot_sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        }
+      }
+    },
+    "download_files": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "workbook_filename",
+        "report_filename",
+        "result_json_filename"
+      ],
+      "properties": {
+        "workbook_filename": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 160
+        },
+        "report_filename": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 160
+        },
+        "result_json_filename": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 160
+        }
+      }
+    }
+  },
+  "$defs": {
+    "DecimalString": {
+      "type": "string",
+      "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d{2,6})?$"
+    },
+    "DiffPair": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "pair_label_zh",
+        "left_amount",
+        "right_amount",
+        "delta_amount"
+      ],
+      "properties": {
+        "pair_label_zh": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "left_amount": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "right_amount": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "delta_amount": {
+          "$ref": "#/$defs/DecimalString"
+        }
+      }
+    },
+    "ActionItem": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "priority",
+        "summary_zh",
+        "owner_role_zh",
+        "expected_impact_base"
+      ],
+      "properties": {
+        "priority": {
+          "type": "string",
+          "enum": [
+            "P0",
+            "P1",
+            "P2"
+          ]
+        },
+        "summary_zh": {
+          "type": "string",
+          "minLength": 6,
+          "maxLength": 240
+        },
+        "owner_role_zh": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 60
+        },
+        "expected_impact_base": {
+          "$ref": "#/$defs/DecimalString"
+        }
+      }
+    },
+    "LivestreamAuditKpis": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "base_currency",
+        "evaluated_slot_count",
+        "total_views",
+        "total_session_gmv_base",
+        "blended_gpm_base",
+        "total_gross_margin_after_fee_base",
+        "total_paid_boost_spend_base",
+        "total_host_commission_base",
+        "total_slot_net_profit_base",
+        "traffic_drop_alert_count",
+        "violation_risk_index",
+        "freeze_risk_level",
+        "livestream_pnl_closure_delta"
+      ],
+      "properties": {
+        "base_currency": {
+          "type": "string",
+          "enum": [
+            "USD",
+            "EUR",
+            "GBP",
+            "JPY"
+          ]
+        },
+        "evaluated_slot_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "total_views": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "total_session_gmv_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "blended_gpm_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "total_gross_margin_after_fee_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "total_paid_boost_spend_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "total_host_commission_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "total_slot_net_profit_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "traffic_drop_alert_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "violation_risk_index": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "freeze_risk_level": {
+          "type": "string",
+          "enum": [
+            "LOW",
+            "MEDIUM",
+            "HIGH"
+          ]
+        },
+        "livestream_pnl_closure_delta": {
+          "$ref": "#/$defs/DecimalString"
+        }
+      }
+    },
+    "LiveSlotRow": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "slot_id",
+        "sku_code",
+        "total_views",
+        "sku_gmv_base",
+        "gross_margin_rate",
+        "platform_fee_rate",
+        "paid_boost_spend_base",
+        "host_commission_base",
+        "gpm_base",
+        "gross_margin_after_fee_base",
+        "slot_net_profit_base",
+        "slot_efficiency_tier",
+        "tier_label_zh"
+      ],
+      "properties": {
+        "slot_id": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 48
+        },
+        "sku_code": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 48
+        },
+        "total_views": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "sku_gmv_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "gross_margin_rate": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "platform_fee_rate": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "paid_boost_spend_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "host_commission_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "gpm_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "gross_margin_after_fee_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "slot_net_profit_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "slot_efficiency_tier": {
+          "type": "string",
+          "enum": [
+            "SCALE_SLOT",
+            "OPTIMIZE_SLOT",
+            "PAUSE_SLOT"
+          ]
+        },
+        "tier_label_zh": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 32
+        }
+      }
+    },
+    "MinuteTrafficRow": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "checkpoint_id",
+        "minute_label",
+        "curr_min_viewers",
+        "rolling_mean_viewers",
+        "rolling_std_viewers",
+        "z_score",
+        "drop_alert_triggered",
+        "alert_status_zh"
+      ],
+      "properties": {
+        "checkpoint_id": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 48
+        },
+        "minute_label": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 32
+        },
+        "curr_min_viewers": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "rolling_mean_viewers": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "rolling_std_viewers": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "z_score": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "drop_alert_triggered": {
+          "type": "boolean"
+        },
+        "alert_status_zh": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 24
+        }
+      }
+    },
+    "ComplianceEventRow": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "event_id",
+        "risk_category",
+        "severity_weight",
+        "hit_count",
+        "weighted_risk_points"
+      ],
+      "properties": {
+        "event_id": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 48
+        },
+        "risk_category": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 64
+        },
+        "severity_weight": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "hit_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "weighted_risk_points": {
+          "$ref": "#/$defs/DecimalString"
+        }
+      }
+    }
+  }
+}

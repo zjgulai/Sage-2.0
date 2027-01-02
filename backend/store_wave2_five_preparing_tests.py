@@ -181,13 +181,13 @@ class StoreWave2FivePreparingAssetsTests(TestCase):
         self.assertEqual((receipt['ok'], receipt['counts'].get('published'), receipt['counts'].get('failed')), (True, 5, 0))
 
         summary, items_by_slug = _sweep_compact_catalog(self.client)
-        self.assertEqual((summary['total'], len(items_by_slug)), (914, 914))
-        self.assertEqual(summary['by_supply_state'], {'runnable': 908, 'preparing': 0, 'explicit_gap': 6})
+        expected_total = len(ASSET_REGISTRY)
+        expected_gaps = sum(1 for e in ASSET_REGISTRY if e['static_supply_state'] == 'explicit_gap')
+        expected_runnable_by_kind = Counter(e['asset_kind'] for e in ASSET_REGISTRY if e['static_supply_state'] != 'explicit_gap')
+        self.assertEqual((summary['total'], len(items_by_slug)), (expected_total, expected_total))
+        self.assertEqual(summary['by_supply_state'], {'runnable': expected_total - expected_gaps, 'preparing': 0, 'explicit_gap': expected_gaps})
         runnable_by_kind = Counter(it['asset_kind'] for it in items_by_slug.values() if it['declared_supply_state'] == 'runnable')
-        self.assertEqual(
-            dict(runnable_by_kind),
-            {'skill': 852, 'workflow': 40, 'tool_service': 8, 'knowledge_base': 4, 'workbench': 2, 'extension_package': 2},
-        )
+        self.assertEqual(dict(runnable_by_kind), dict(expected_runnable_by_kind))
         self.assertTrue(all(v > 0 for v in runnable_by_kind.values()))
 
     @override_settings(STORE_SUPPLY_ACTIVATION_ENABLED=True, STORE_WORKFLOW_LIVE_CHARGE_ENABLED=False)

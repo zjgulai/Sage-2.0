@@ -1,0 +1,139 @@
+{
+  "schema_version": "workflow_ir.v1",
+  "slug": "mega-promo-war-room-margin-pnl",
+  "pipeline_version": "1.0.0",
+  "execution_mode": "declarative_6_stage_deterministic",
+  "stage_order": [
+    "input_gate",
+    "sanitization",
+    "deterministic_compute",
+    "expert_reasoning",
+    "cleanroom_honesty_gate",
+    "deliverable_packager"
+  ],
+  "stages": {
+    "input_gate": {
+      "input_schema_ref": "input.schema.json",
+      "on_missing_required_columns": "INDETERMINATE_MISSING_INPUT",
+      "tabular_uploads": [
+        {
+          "slot": "promo_sku_pnl_table",
+          "purpose": "wf_table",
+          "required": true,
+          "allowed_formats": [
+            "csv",
+            "xlsx"
+          ],
+          "max_rows": 50000,
+          "required_columns": [
+            "promo_sku_id",
+            "sku_code",
+            "min_30d_price_base",
+            "required_discount_pct",
+            "promo_price_base",
+            "unit_var_cost_base",
+            "min_unit_margin_floor_base",
+            "baseline_units",
+            "incremental_units",
+            "platform_deal_fee_base",
+            "promo_ad_spend_base"
+          ]
+        },
+        {
+          "slot": "war_room_pacing_table",
+          "purpose": "wf_table",
+          "required": true,
+          "allowed_formats": [
+            "csv",
+            "xlsx"
+          ],
+          "max_rows": 50000,
+          "required_columns": [
+            "slot_id",
+            "channel_slot",
+            "planned_gmv_to_hour_base",
+            "actual_gmv_to_hour_base",
+            "remaining_sellable_units",
+            "trailing_hourly_velocity"
+          ]
+        }
+      ]
+    },
+    "sanitization": {
+      "strip_html_and_bidi": true,
+      "xlsx_formula_injection_neutralization": true,
+      "sdp01_optional_slice_profile": null
+    },
+    "deterministic_compute": {
+      "decimal_rounding": "ROUND_HALF_UP",
+      "iso4217_zero_minor_currencies": [
+        "JPY",
+        "KRW",
+        "VND"
+      ],
+      "required_calculators": [
+        "gross_margin_breakeven_roas"
+      ],
+      "internal_python_ops": [
+        "verify_promo_historical_price_floor_gate",
+        "compute_war_room_pacing_and_stockout_eta",
+        "decompose_promo_incremental_profit_waterfall"
+      ],
+      "llm_freehand_arithmetic_allowed": false,
+      "missing_input_verdict": "INDETERMINATE_MISSING_INPUT"
+    },
+    "expert_reasoning": {
+      "attached_skill_rubrics": [
+        "ceo-peak-promo-war-room",
+        "peak-promo-stack-budget-guardrail",
+        "price-prepromo-60day-anchor-guard"
+      ],
+      "narrative_numeric_lock": "bind_deterministic_outputs_only",
+      "abstain_when_indeterminate": true
+    },
+    "cleanroom_honesty_gate": {
+      "enforce_d04_05_24_rules": true,
+      "enforce_cross_border_cleanroom_r01_r10": true,
+      "require_evidence_passport": true,
+      "action_ceiling": "WR-L0",
+      "external_write_authorized": false
+    },
+    "deliverable_packager": {
+      "output_schema_ref": "output.schema.json",
+      "view_template_ref": "view_template.json",
+      "deliverable_kinds": [
+        "workbook",
+        "report",
+        "result_json",
+        "ui_blocks"
+      ],
+      "settlement_matrix": {
+        "completed_verified": {
+          "run_stop_state": "completed",
+          "quota_settlement_state": "captured",
+          "billable": true
+        },
+        "indeterminate_missing_input": {
+          "run_stop_state": "completed_abstained",
+          "quota_settlement_state": "released_zero_credit",
+          "billable": false
+        },
+        "low_sample_abstained": {
+          "run_stop_state": "completed_abstained",
+          "quota_settlement_state": "released_low_sample_zero_credit",
+          "billable": false
+        },
+        "unknown_timeout": {
+          "run_stop_state": "unknown_timeout",
+          "quota_settlement_state": "held_pending_reconcile",
+          "billable": false
+        },
+        "failed_validation": {
+          "run_stop_state": "failed",
+          "quota_settlement_state": "released_zero_credit",
+          "billable": false
+        }
+      }
+    }
+  }
+}

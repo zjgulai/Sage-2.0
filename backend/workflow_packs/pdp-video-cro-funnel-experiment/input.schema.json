@@ -1,0 +1,126 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://sage.store/schemas/workflows/pdp-video-cro-funnel-experiment.input.v1.schema.json",
+  "title": "PDP Main-Video CRO Funnel Dropoff Valuation & A/B Experiment Power Sizing Input",
+  "description": "Read-only offline input contract for PDP-to-checkout funnel dropoff recoverable GMV/margin valuation, A/B sample-size power calculation, and ICE creative prioritization.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "base_currency",
+    "analysis_period",
+    "funnel_stage_dropoff_table",
+    "cro_experiment_hypothesis_table"
+  ],
+  "properties": {
+    "base_currency": {
+      "type": "string",
+      "enum": [
+        "USD",
+        "EUR",
+        "GBP",
+        "JPY"
+      ]
+    },
+    "analysis_period": {
+      "type": "string",
+      "pattern": "^20\\d{2}-(0[1-9]|1[0-2])$"
+    },
+    "storefront_alias": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 80
+    },
+    "funnel_scope_label": {
+      "type": "string",
+      "minLength": 2,
+      "maxLength": 80
+    },
+    "funnel_stage_dropoff_table": {
+      "$ref": "#/$defs/TabularUploadSlot",
+      "description": "Funnel stage previous and current step sessions, target CVR lift, average order value, and product contribution margin rate.",
+      "x-required-columns": [
+        "stage_id",
+        "stage_name",
+        "prev_step_sessions",
+        "curr_step_sessions",
+        "target_cvr_lift",
+        "aov_base",
+        "product_cm_rate"
+      ],
+      "x-missing-column-policy": "INDETERMINATE_MISSING_INPUT"
+    },
+    "cro_experiment_hypothesis_table": {
+      "$ref": "#/$defs/TabularUploadSlot",
+      "description": "CRO creative and PDP video experiment hypotheses with baseline/target CVR, z_alpha/z_beta, daily per-arm sessions, and ICE scores.",
+      "x-required-columns": [
+        "experiment_id",
+        "hypothesis_title",
+        "baseline_cvr",
+        "target_cvr",
+        "z_alpha",
+        "z_beta",
+        "daily_arm_sessions",
+        "impact_score",
+        "confidence_score",
+        "ease_score"
+      ],
+      "x-missing-column-policy": "INDETERMINATE_MISSING_INPUT"
+    }
+  },
+  "$defs": {
+    "DecimalString": {
+      "type": "string",
+      "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d{1,6})?$"
+    },
+    "TabularUploadSlot": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "columns",
+        "rows"
+      ],
+      "properties": {
+        "file_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "format": {
+          "type": "string",
+          "enum": [
+            "csv",
+            "xlsx"
+          ]
+        },
+        "filename": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 180
+        },
+        "columns": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "uniqueItems": true
+        },
+        "rows": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": {
+              "type": [
+                "string",
+                "number",
+                "boolean",
+                "null"
+              ]
+            }
+          }
+        }
+      }
+    }
+  }
+}

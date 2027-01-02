@@ -1,0 +1,126 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://sage.store/schemas/workflows/mega-promo-war-room-margin-pnl.input.v1.schema.json",
+  "title": "Marketplace Mega-Promo War Room Eligibility Gate & Incremental P&L Waterfall Input",
+  "description": "Read-only offline input contract for mega-promo SKU historical price-floor eligibility gating, war-room pacing and stockout ETA monitoring, and incremental profit waterfall decomposition.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "base_currency",
+    "analysis_period",
+    "promo_sku_pnl_table",
+    "war_room_pacing_table"
+  ],
+  "properties": {
+    "base_currency": {
+      "type": "string",
+      "enum": [
+        "USD",
+        "EUR",
+        "GBP",
+        "JPY"
+      ]
+    },
+    "analysis_period": {
+      "type": "string",
+      "pattern": "^20\\d{2}-(0[1-9]|1[0-2])$"
+    },
+    "campaign_event_name": {
+      "type": "string",
+      "minLength": 2,
+      "maxLength": 80
+    },
+    "storefront_alias": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 80
+    },
+    "promo_sku_pnl_table": {
+      "$ref": "#/$defs/TabularUploadSlot",
+      "description": "Mega-promo candidate SKU 30-day lowest price, required discount cap, promo price, unit variable cost, margin floor, baseline vs incremental units, deal fee, and ad spend.",
+      "x-required-columns": [
+        "promo_sku_id",
+        "sku_code",
+        "min_30d_price_base",
+        "required_discount_pct",
+        "promo_price_base",
+        "unit_var_cost_base",
+        "min_unit_margin_floor_base",
+        "baseline_units",
+        "incremental_units",
+        "platform_deal_fee_base",
+        "promo_ad_spend_base"
+      ],
+      "x-missing-column-policy": "INDETERMINATE_MISSING_INPUT"
+    },
+    "war_room_pacing_table": {
+      "$ref": "#/$defs/TabularUploadSlot",
+      "description": "War-room channel slot planned vs actual GMV to hour, remaining sellable units, and trailing hourly sales velocity.",
+      "x-required-columns": [
+        "slot_id",
+        "channel_slot",
+        "planned_gmv_to_hour_base",
+        "actual_gmv_to_hour_base",
+        "remaining_sellable_units",
+        "trailing_hourly_velocity"
+      ],
+      "x-missing-column-policy": "INDETERMINATE_MISSING_INPUT"
+    }
+  },
+  "$defs": {
+    "DecimalString": {
+      "type": "string",
+      "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d{1,6})?$"
+    },
+    "TabularUploadSlot": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "columns",
+        "rows"
+      ],
+      "properties": {
+        "file_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "format": {
+          "type": "string",
+          "enum": [
+            "csv",
+            "xlsx"
+          ]
+        },
+        "filename": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 180
+        },
+        "columns": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "uniqueItems": true
+        },
+        "rows": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": {
+              "type": [
+                "string",
+                "number",
+                "boolean",
+                "null"
+              ]
+            }
+          }
+        }
+      }
+    }
+  }
+}

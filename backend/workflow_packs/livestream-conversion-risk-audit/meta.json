@@ -1,0 +1,64 @@
+{
+  "schema_version": "workflow_pack.v1",
+  "slug": "livestream-conversion-risk-audit",
+  "pinned_version": "1.0.0",
+  "capability_standard_version": "1.0.0",
+  "asset_kind": "workflow",
+  "engine_interface_version": "mcp-v1",
+  "sanbao_bucket": "工作流",
+  "permission_tier": "read_only",
+  "automation_slot": false,
+  "billing_mode": "per_run_credits",
+  "unit_price_credits": 100,
+  "price_placeholder": false,
+  "name_zh": "跨境直播间流量转化复盘与内容风险门禁",
+  "name_en": "Cross-Border Livestream Traffic Conversion Audit & Content Risk Gate",
+  "summary_zh": "纯只读跨境直播间流量转化复盘与内容合规风险门禁（不含调整直播商品顺序与配置直播商品链接）：按十进制精确核算挂车 SKU 的 GPM 与扣费后坑位净利，以分钟级 Z-Score 捕捉在线流量骤降，并按 FTC 与平台政策量化直播话术合规风险等级。",
+  "summary_en": "Read-only cross-border livestream conversion audit and content risk gate (excludes reordering livestream product slots and configuring livestream product links): computes Decimal slot GPM and net profit after platform fees, detects minute-level viewer drop anomalies via Z-score, and scores live compliance exposure.",
+  "biz_domain_id": 5,
+  "problem_family": "跨境直播间流量转化与内容合规风险门禁",
+  "channels": [
+    "TikTok Shop Live",
+    "Amazon Live",
+    "YouTube Live Shopping",
+    "Instagram Live"
+  ],
+  "markets": [
+    "US",
+    "GB",
+    "DE",
+    "JP",
+    "*"
+  ],
+  "delivery": {
+    "delivery_mode": "remote_managed_run",
+    "signature_alg": "none_remote_ref",
+    "requires_host_restart": false,
+    "seat_id": "AGT-030",
+    "reviewer_seat_id": "AGT-044",
+    "duty_slot_ids": [],
+    "required_calculators": [
+      "gross_margin_breakeven_roas"
+    ],
+    "knowledge_evidence_tier": "official_platform_policy",
+    "half_life_days": 90
+  },
+  "_internal_trace_meta": {
+    "store_id": "ST-937",
+    "ssl_id": "SSL-937",
+    "wp_id": "WP-ST-937",
+    "soul_capability_ids": [
+      "D04-09",
+      "D09-04",
+      "D09-03"
+    ],
+    "batch": "wf_batch6_rd_live",
+    "source_l2_name": "直播场控运营工作流"
+  },
+  "file_sha256": {
+    "workflow_ir.json": "913ba0afabbb3e996d7900c624caf263ab6db275e75e6b47221c14ffe560e473",
+    "input.schema.json": "898bb0fe5c956a4ee9931746bf4e06de798522e7832e57e289f214b7127fc6d3",
+    "output.schema.json": "61bb09822dcad9056716585c684eb865b8a7181cf222154a733f9b308a71bcf2",
+    "view_template.json": "8732498d9c10ff8c5cb78d6a495f3c501fc6072017d8e7c0cb59f0bfef59f0e9"
+  }
+}

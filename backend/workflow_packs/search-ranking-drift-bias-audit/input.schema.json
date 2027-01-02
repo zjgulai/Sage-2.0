@@ -1,0 +1,123 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://sage.store/schemas/workflows/search-ranking-drift-bias-audit.input.v1.schema.json",
+  "title": "On-Site Search & Recommendation Ranking Drift, Exposure Gini & Traffic Bias Audit Input",
+  "description": "Read-only offline input contract for binned feature PSI/KS drift audit, slot-level CTR/CVR/AOV ranking GMV delta decomposition, and exposure concentration Gini computation.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "base_currency",
+    "analysis_period",
+    "feature_drift_bin_table",
+    "ranking_slot_perf_table"
+  ],
+  "properties": {
+    "base_currency": {
+      "type": "string",
+      "enum": [
+        "USD",
+        "EUR",
+        "GBP",
+        "JPY"
+      ]
+    },
+    "analysis_period": {
+      "type": "string",
+      "pattern": "^20\\d{2}-(0[1-9]|1[0-2])$"
+    },
+    "brand_alias": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 80
+    },
+    "experiment_label": {
+      "type": "string",
+      "minLength": 2,
+      "maxLength": 60
+    },
+    "feature_drift_bin_table": {
+      "$ref": "#/$defs/TabularUploadSlot",
+      "description": "Discrete feature distribution bins comparing baseline expected share vs current actual share.",
+      "x-required-columns": [
+        "bin_id",
+        "feature_name",
+        "expected_share",
+        "actual_share"
+      ],
+      "x-missing-column-policy": "INDETERMINATE_MISSING_INPUT"
+    },
+    "ranking_slot_perf_table": {
+      "$ref": "#/$defs/TabularUploadSlot",
+      "description": "Search and recommendation slot performance metrics for baseline T0 vs evaluation T1.",
+      "x-required-columns": [
+        "slot_id",
+        "slot_name",
+        "impressions",
+        "ctr_t0",
+        "cvr_t0",
+        "aov_t0_base",
+        "ctr_t1",
+        "cvr_t1",
+        "aov_t1_base",
+        "gross_margin_rate"
+      ],
+      "x-missing-column-policy": "INDETERMINATE_MISSING_INPUT"
+    }
+  },
+  "$defs": {
+    "DecimalString": {
+      "type": "string",
+      "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d{1,6})?$"
+    },
+    "TabularUploadSlot": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "columns",
+        "rows"
+      ],
+      "properties": {
+        "file_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "format": {
+          "type": "string",
+          "enum": [
+            "csv",
+            "xlsx"
+          ]
+        },
+        "filename": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 180
+        },
+        "columns": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "uniqueItems": true
+        },
+        "rows": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": {
+              "type": [
+                "string",
+                "number",
+                "boolean",
+                "null"
+              ]
+            }
+          }
+        }
+      }
+    }
+  }
+}

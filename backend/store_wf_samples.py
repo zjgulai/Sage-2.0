@@ -1,4 +1,4 @@
-"""Unified 32-pack sample registry, SHA-256 anti-forgery seal, and cached guest preview."""
+"""Unified 40-pack sample registry, SHA-256 anti-forgery seal, and cached guest preview."""
 from __future__ import annotations
 
 from decimal import Decimal
@@ -11,11 +11,13 @@ from .store_v2_workflow_packs import get_workflow_pack_spec, is_workflow_pack_sl
 from .store_wf_calculators import compute_input_hash
 from .wf_samples_part1 import SAMPLES_PART1
 from .wf_samples_part2 import SAMPLES_PART2
+from .wf_samples_part3 import SAMPLES_PART3
 
 SAMPLE_TRIAL_MARKER = '_sage_sample_trial'
 ALL_WORKFLOW_SAMPLES: dict[str, tuple[dict[str, Any], dict[str, tuple[tuple[Any, ...], ...]]]] = {
     **SAMPLES_PART1,
     **SAMPLES_PART2,
+    **SAMPLES_PART3,
 }
 
 

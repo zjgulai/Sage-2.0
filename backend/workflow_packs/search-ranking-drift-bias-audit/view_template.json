@@ -1,0 +1,348 @@
+{
+  "schema_version": "sage.deliverable_view.v1",
+  "workflow_slug": "search-ranking-drift-bias-audit",
+  "title_zh": "站内搜索与推荐排序漂移及流量偏差审计交付视图",
+  "title_en": "On-Site Search & Recommendation Ranking Drift & Exposure Bias View",
+  "action_ceiling": "WR-L0",
+  "external_write_authorized": false,
+  "auto_create_matter_allowed": false,
+  "constitutional_notices": {
+    "matter_outcome_non_equivalence": true,
+    "non_equivalence_banner_zh": "本交付视图严格限定为纯只读站内搜索与推荐排序漂移审计（不含配置推荐策略参数），不自动写入推荐权重、不改动线上分流桶亦不触发线上模型回滚。",
+    "deterministic_arithmetic_only": true,
+    "indeterminate_verdict_token": "INDETERMINATE_MISSING_INPUT"
+  },
+  "indeterminate_fallback": {
+    "when_verdict_pointer": "/verdict",
+    "banner_title_zh": "特征分箱表或流量位排序表现表必填列缺失，已触发零扣费拒答保护",
+    "missing_fields_pointer": "/missing_fields",
+    "suppress_derived_numeric_blocks": true
+  },
+  "blocks": [
+    {
+      "block_id": "verdict_summary",
+      "block_type": "verdict_banner",
+      "title_zh": "站内搜索推荐模型漂移与流量集中度审计裁决",
+      "verdict_pointer": "/verdict",
+      "headline_pointer": "/headline_zh",
+      "status_tone_pointer": "/status_tone",
+      "severity_pointer": "/severity_grade"
+    },
+    {
+      "block_id": "ranking_audit_kpis",
+      "block_type": "kpi_strip",
+      "title_zh": "特征 PSI 漂移、KS 偏差、曝光基尼与 GMV 净变化指标",
+      "items": [
+        {
+          "kpi_id": "drift_bin_count",
+          "label_zh": "核验特征分箱数",
+          "value_pointer": "/deterministic_outputs/kpis/drift_bin_count",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "compute_feature_psi_and_ks_drift",
+          "format_kind": "integer"
+        },
+        {
+          "kpi_id": "evaluated_slot_count",
+          "label_zh": "评估流量位数",
+          "value_pointer": "/deterministic_outputs/kpis/evaluated_slot_count",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "decompose_slot_ctr_cvr_ranking_delta",
+          "format_kind": "integer"
+        },
+        {
+          "kpi_id": "total_impressions",
+          "label_zh": "累计总曝光量",
+          "value_pointer": "/deterministic_outputs/kpis/total_impressions",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "quantify_exposure_concentration_gini",
+          "format_kind": "integer"
+        },
+        {
+          "kpi_id": "total_feature_psi",
+          "label_zh": "特征漂移 PSI",
+          "value_pointer": "/deterministic_outputs/kpis/total_feature_psi",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "compute_feature_psi_and_ks_drift",
+          "format_kind": "ratio_decimal"
+        },
+        {
+          "kpi_id": "max_ks_drift_gap",
+          "label_zh": "最大累计 KS 偏差",
+          "value_pointer": "/deterministic_outputs/kpis/max_ks_drift_gap",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "compute_feature_psi_and_ks_drift",
+          "format_kind": "ratio_decimal"
+        },
+        {
+          "kpi_id": "exposure_gini",
+          "label_zh": "曝光集中基尼系数",
+          "value_pointer": "/deterministic_outputs/kpis/exposure_gini",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "quantify_exposure_concentration_gini",
+          "format_kind": "ratio_decimal"
+        },
+        {
+          "kpi_id": "total_gmv_t0_base",
+          "label_zh": "基线期总 GMV",
+          "value_pointer": "/deterministic_outputs/kpis/total_gmv_t0_base",
+          "currency_pointer": "/deterministic_outputs/kpis/base_currency",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "decompose_slot_ctr_cvr_ranking_delta",
+          "format_kind": "currency_decimal"
+        },
+        {
+          "kpi_id": "total_gmv_t1_base",
+          "label_zh": "实验期总 GMV",
+          "value_pointer": "/deterministic_outputs/kpis/total_gmv_t1_base",
+          "currency_pointer": "/deterministic_outputs/kpis/base_currency",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "decompose_slot_ctr_cvr_ranking_delta",
+          "format_kind": "currency_decimal"
+        },
+        {
+          "kpi_id": "total_gmv_delta_base",
+          "label_zh": "排序 GMV 净变化",
+          "value_pointer": "/deterministic_outputs/kpis/total_gmv_delta_base",
+          "currency_pointer": "/deterministic_outputs/kpis/base_currency",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "decompose_slot_ctr_cvr_ranking_delta",
+          "format_kind": "currency_decimal"
+        },
+        {
+          "kpi_id": "total_margin_delta_base",
+          "label_zh": "排序毛利净变化",
+          "value_pointer": "/deterministic_outputs/kpis/total_margin_delta_base",
+          "currency_pointer": "/deterministic_outputs/kpis/base_currency",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "gross_margin_breakeven_roas",
+          "format_kind": "currency_decimal"
+        },
+        {
+          "kpi_id": "ranking_audit_closure_delta",
+          "label_zh": "排序审计闭合尾差",
+          "value_pointer": "/deterministic_outputs/kpis/ranking_audit_closure_delta",
+          "currency_pointer": "/deterministic_outputs/kpis/base_currency",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "decompose_slot_ctr_cvr_ranking_delta",
+          "format_kind": "currency_decimal"
+        }
+      ]
+    },
+    {
+      "block_id": "slot_gmv_delta_chart",
+      "block_type": "chart_spec",
+      "title_zh": "各搜索推荐流量位排序 GMV 净变化柱状对比",
+      "chart_type": "bar",
+      "series_pointer": "/deterministic_outputs/ranking_slot_rows",
+      "x_field_pointer": "/slot_name",
+      "y_field_pointer": "/gmv_delta_base",
+      "currency_pointer": "/deterministic_outputs/kpis/base_currency",
+      "provenance_kind": "deterministic_op",
+      "allow_gradients": false
+    },
+    {
+      "block_id": "ranking_audit_diff_panel",
+      "block_type": "diff_panel",
+      "title_zh": "实验期 vs 基线期 GMV 及 PSI 漂移警戒线对照",
+      "pairs_pointer": "/deterministic_outputs/ranking_audit_diff_pairs",
+      "label_field_pointer": "/pair_label_zh",
+      "left_label_zh": "当期/实测值",
+      "left_value_pointer": "/left_amount",
+      "right_label_zh": "基线/警戒线",
+      "right_value_pointer": "/right_amount",
+      "delta_value_pointer": "/delta_amount",
+      "provenance_kind": "deterministic_op"
+    },
+    {
+      "block_id": "feature_drift_table_view",
+      "block_type": "data_table",
+      "title_zh": "推荐特征分箱 PSI 漂移与累计 KS 偏差明细表",
+      "rows_pointer": "/deterministic_outputs/feature_drift_rows",
+      "empty_text_zh": "本期无特征分箱漂移记录",
+      "columns": [
+        {
+          "col_key": "bin_id",
+          "header_zh": "分箱编号",
+          "cell_pointer": "/bin_id",
+          "align": "left",
+          "value_kind": "text",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "feature_name",
+          "header_zh": "特征区间",
+          "cell_pointer": "/feature_name",
+          "align": "left",
+          "value_kind": "text",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "expected_share",
+          "header_zh": "基线占比",
+          "cell_pointer": "/expected_share",
+          "align": "right",
+          "value_kind": "text",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "actual_share",
+          "header_zh": "当期占比",
+          "cell_pointer": "/actual_share",
+          "align": "right",
+          "value_kind": "text",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "bin_psi",
+          "header_zh": "分箱 PSI",
+          "cell_pointer": "/bin_psi",
+          "align": "right",
+          "value_kind": "text",
+          "provenance_kind": "deterministic_op"
+        },
+        {
+          "col_key": "cum_ks_gap",
+          "header_zh": "累计 KS 偏差",
+          "cell_pointer": "/cum_ks_gap",
+          "align": "right",
+          "value_kind": "text",
+          "provenance_kind": "deterministic_op"
+        },
+        {
+          "col_key": "bin_status_zh",
+          "header_zh": "漂移状态",
+          "cell_pointer": "/bin_status_zh",
+          "align": "center",
+          "value_kind": "badge",
+          "provenance_kind": "rule_tag"
+        }
+      ]
+    },
+    {
+      "block_id": "ranking_slot_table_view",
+      "block_type": "data_table",
+      "title_zh": "搜索与推荐流量位 GMV 及毛利增量拆解明细",
+      "rows_pointer": "/deterministic_outputs/ranking_slot_rows",
+      "empty_text_zh": "本期无搜索推荐流量位明细",
+      "columns": [
+        {
+          "col_key": "slot_id",
+          "header_zh": "流量位编号",
+          "cell_pointer": "/slot_id",
+          "align": "left",
+          "value_kind": "text",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "slot_name",
+          "header_zh": "流量位名称",
+          "cell_pointer": "/slot_name",
+          "align": "left",
+          "value_kind": "text",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "impressions",
+          "header_zh": "曝光量",
+          "cell_pointer": "/impressions",
+          "align": "right",
+          "value_kind": "integer",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "gmv_t0_base",
+          "header_zh": "基线 GMV",
+          "cell_pointer": "/gmv_t0_base",
+          "align": "right",
+          "value_kind": "currency_decimal",
+          "provenance_kind": "deterministic_op"
+        },
+        {
+          "col_key": "gmv_t1_base",
+          "header_zh": "实验 GMV",
+          "cell_pointer": "/gmv_t1_base",
+          "align": "right",
+          "value_kind": "currency_decimal",
+          "provenance_kind": "deterministic_op"
+        },
+        {
+          "col_key": "gmv_delta_base",
+          "header_zh": "GMV 变化",
+          "cell_pointer": "/gmv_delta_base",
+          "align": "right",
+          "value_kind": "currency_decimal",
+          "provenance_kind": "deterministic_op"
+        },
+        {
+          "col_key": "margin_delta_base",
+          "header_zh": "毛利变化",
+          "cell_pointer": "/margin_delta_base",
+          "align": "right",
+          "value_kind": "currency_decimal",
+          "provenance_kind": "deterministic_op"
+        },
+        {
+          "col_key": "slot_status_zh",
+          "header_zh": "表现判定",
+          "cell_pointer": "/slot_status_zh",
+          "align": "center",
+          "value_kind": "badge",
+          "provenance_kind": "rule_tag"
+        }
+      ]
+    },
+    {
+      "block_id": "advisory_actions",
+      "block_type": "action_board",
+      "title_zh": "只读排序特征纠偏与曝光均衡优化建议",
+      "actions_pointer": "/deterministic_outputs/action_items",
+      "priority_field_pointer": "/priority",
+      "summary_field_pointer": "/summary_zh",
+      "owner_role_field_pointer": "/owner_role_zh",
+      "impact_field_pointer": "/expected_impact_base",
+      "action_mode": "read_only_advisory",
+      "external_write_buttons_allowed": false
+    },
+    {
+      "block_id": "evidence_passport_card",
+      "block_type": "evidence_passport",
+      "title_zh": "站内搜索与推荐排序漂移审计证据护照",
+      "dismissible": false,
+      "sample_size_pointer": "/evidence_passport/sample_size_summary",
+      "period_window_pointer": "/evidence_passport/period_window",
+      "methodology_pointer": "/evidence_passport/methodology_zh",
+      "data_completeness_pointer": "/evidence_passport/data_completeness_zh",
+      "abstention_boundaries_pointer": "/evidence_passport/abstention_boundaries_zh",
+      "content_digest_pointer": "/evidence_passport/input_snapshot_sha256",
+      "non_equivalence_statement_zh": "本工作流产出为纯只读站内搜索与推荐排序漂移审计底稿（不含配置推荐策略参数），不自动修改线上排序策略权重或实验分流配置。"
+    },
+    {
+      "block_id": "deliverable_downloads",
+      "block_type": "file_downloads",
+      "title_zh": "排序漂移与曝光偏差审计底稿下载",
+      "artifacts": [
+        {
+          "artifact_id": "ranking_audit_workbook",
+          "label_zh": "特征 PSI 与流量位 GMV 拆解底稿",
+          "deliverable_kind": "workbook",
+          "format": "xlsx",
+          "filename_pointer": "/download_files/workbook_filename"
+        },
+        {
+          "artifact_id": "ranking_audit_report",
+          "label_zh": "站内搜索推荐漂移与偏差复盘报告",
+          "deliverable_kind": "report",
+          "format": "md",
+          "filename_pointer": "/download_files/report_filename"
+        },
+        {
+          "artifact_id": "ranking_audit_result_json",
+          "label_zh": "结构化排序漂移审计结果数据",
+          "deliverable_kind": "result_json",
+          "format": "json",
+          "filename_pointer": "/download_files/result_json_filename"
+        }
+      ]
+    }
+  ]
+}

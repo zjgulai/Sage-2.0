@@ -1,0 +1,65 @@
+{
+  "schema_version": "workflow_pack.v1",
+  "slug": "listing-claim-compliance-gate",
+  "pinned_version": "1.0.0",
+  "capability_standard_version": "1.0.0",
+  "asset_kind": "workflow",
+  "engine_interface_version": "mcp-v1",
+  "sanbao_bucket": "工作流",
+  "permission_tier": "read_only",
+  "automation_slot": false,
+  "billing_mode": "per_run_credits",
+  "unit_price_credits": 100,
+  "price_placeholder": false,
+  "name_zh": "跨境商品卖点宣称依据与禁限售合规门禁",
+  "name_en": "Cross-Border Listing Claim Substantiation, Cert Expiry & Restricted Policy Gate",
+  "summary_zh": "纯只读跨境商品卖点宣称依据与禁限售合规门禁（无外部写操作）：核验功效、材质与环保卖点宣称的检测报告有效期缓冲天数与依据覆盖率，按欧盟 GPSR/REACH/CE 与美国 FTC/FDA/CPSC 禁限售规则测算下架风险敞口与潜在罚金，输出上市前准入放行或阻断结论。",
+  "summary_en": "Read-only cross-border listing claim substantiation and restricted-product compliance gate (zero external write actions): audits claim evidence coverage ratios and certificate expiry buffer days against EU GPSR/REACH/CE and US FTC/FDA/CPSC rules, and quantifies takedown GMV exposure and statutory penalty risk prior to launch.",
+  "biz_domain_id": 7,
+  "problem_family": "跨境商品卖点宣称依据与禁限售合规门禁",
+  "channels": [
+    "Amazon US",
+    "Amazon EU",
+    "Amazon UK",
+    "Shopify DTC",
+    "TikTok Shop"
+  ],
+  "markets": [
+    "US",
+    "DE",
+    "GB",
+    "JP",
+    "*"
+  ],
+  "delivery": {
+    "delivery_mode": "remote_managed_run",
+    "signature_alg": "none_remote_ref",
+    "requires_host_restart": false,
+    "seat_id": "AGT-044",
+    "reviewer_seat_id": "AGT-013",
+    "duty_slot_ids": [],
+    "required_calculators": [
+      "listing_compliance_threshold"
+    ],
+    "knowledge_evidence_tier": "official_platform_policy",
+    "half_life_days": 90
+  },
+  "_internal_trace_meta": {
+    "store_id": "ST-935",
+    "ssl_id": "SSL-935",
+    "wp_id": "WP-ST-935",
+    "soul_capability_ids": [
+      "D02-07",
+      "D07-05",
+      "D09-07"
+    ],
+    "batch": "wf_batch6_rd_live",
+    "source_l2_name": "商品内容与合规审核工作流"
+  },
+  "file_sha256": {
+    "workflow_ir.json": "e8be7c0c087f60de42ad401de0fe90024d7d6d0e930bda29e52b877b14377a8b",
+    "input.schema.json": "1f8586330ef1cd2b57e63fa03fcc78b77729fa71cdf3e82618882faf0ce3fc8d",
+    "output.schema.json": "5d0c63154a82299f87ccf02ca9bbd2e066e9350c22c5c7b59e1b1652ed11d911",
+    "view_template.json": "e2b8c3d4c5524b85b718fb0504bcb03770ed51e078b9aedd78cd119cca366e30"
+  }
+}

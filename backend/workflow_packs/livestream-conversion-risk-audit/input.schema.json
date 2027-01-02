@@ -1,0 +1,134 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://sage.store/schemas/workflows/livestream-conversion-risk-audit.input.v1.schema.json",
+  "title": "Cross-Border Livestream Traffic Conversion Audit & Content Risk Gate Input",
+  "description": "Read-only offline input contract for livestream slot GPM and net profit calculation, minute-level viewer drop Z-score detection, and live compliance risk exposure scoring.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "base_currency",
+    "analysis_period",
+    "live_slot_conversion_table",
+    "minute_traffic_table",
+    "compliance_event_table"
+  ],
+  "properties": {
+    "base_currency": {
+      "type": "string",
+      "enum": [
+        "USD",
+        "EUR",
+        "GBP",
+        "JPY"
+      ]
+    },
+    "analysis_period": {
+      "type": "string",
+      "pattern": "^20\\d{2}-(0[1-9]|1[0-2])$"
+    },
+    "storefront_alias": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 80
+    },
+    "session_label": {
+      "type": "string",
+      "minLength": 2,
+      "maxLength": 80
+    },
+    "live_slot_conversion_table": {
+      "$ref": "#/$defs/TabularUploadSlot",
+      "description": "Per-slot livestream SKU views, GMV, gross margin rate, platform fee rate, paid boost spend, and host commission.",
+      "x-required-columns": [
+        "slot_id",
+        "sku_code",
+        "total_views",
+        "sku_gmv_base",
+        "gross_margin_rate",
+        "platform_fee_rate",
+        "paid_boost_spend_base",
+        "host_commission_base"
+      ],
+      "x-missing-column-policy": "INDETERMINATE_MISSING_INPUT"
+    },
+    "minute_traffic_table": {
+      "$ref": "#/$defs/TabularUploadSlot",
+      "description": "Minute-level live viewer checkpoints with rolling mean and standard deviation for drop anomaly detection.",
+      "x-required-columns": [
+        "checkpoint_id",
+        "minute_label",
+        "curr_min_viewers",
+        "rolling_mean_viewers",
+        "rolling_std_viewers"
+      ],
+      "x-missing-column-policy": "INDETERMINATE_MISSING_INPUT"
+    },
+    "compliance_event_table": {
+      "$ref": "#/$defs/TabularUploadSlot",
+      "description": "Livestream speech and overlay compliance event hits with severity weights for freeze-risk scoring.",
+      "x-required-columns": [
+        "event_id",
+        "risk_category",
+        "severity_weight",
+        "hit_count"
+      ],
+      "x-missing-column-policy": "INDETERMINATE_MISSING_INPUT"
+    }
+  },
+  "$defs": {
+    "DecimalString": {
+      "type": "string",
+      "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d{1,6})?$"
+    },
+    "TabularUploadSlot": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "columns",
+        "rows"
+      ],
+      "properties": {
+        "file_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "format": {
+          "type": "string",
+          "enum": [
+            "csv",
+            "xlsx"
+          ]
+        },
+        "filename": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 180
+        },
+        "columns": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "uniqueItems": true
+        },
+        "rows": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": {
+              "type": [
+                "string",
+                "number",
+                "boolean",
+                "null"
+              ]
+            }
+          }
+        }
+      }
+    }
+  }
+}

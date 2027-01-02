@@ -1,4 +1,4 @@
-"""Fail-open SDP-01 public benchmark bridge for 11 mapped declarative workflow packs.
+"""Fail-open SDP-01 public benchmark bridge for 15 mapped declarative workflow packs.
 
 Maps eligible workflow packs onto the 5 locked generic Epoch-1.6 workflow profiles
 without modifying contracts-pin.json, workflow_packs/* schemas, or private billing.
@@ -53,6 +53,10 @@ WORKFLOW_PACK_SDP01_MAP: dict[str, dict[str, Any]] = {
     'multichannel-ad-budget-iroas': {'mapping_level': 'direct', 'workflow_profile': 'ad_creative_diagnosis', 'slice_kinds': ('AdCreativeSignalSlice', 'TrendBenchmarkSlice'), 'prefer_single_slice': None},
     'sku-unit-economics-clv': {'mapping_level': 'partial', 'workflow_profile': 'ad_creative_diagnosis', 'slice_kinds': ('AdCreativeSignalSlice', 'TrendBenchmarkSlice'), 'prefer_single_slice': None},
     'creator-affiliate-roi-commission': {'mapping_level': 'direct', 'workflow_profile': 'viral_remake_pack', 'slice_kinds': ('ViralContentSlice', 'AdCreativeSignalSlice', 'ReviewSlice'), 'prefer_single_slice': 'ViralContentSlice'},
+    'listing-claim-compliance-gate': {'mapping_level': 'direct', 'workflow_profile': 'content_compliance_audit', 'slice_kinds': ('CompetitorListingSlice',), 'prefer_single_slice': 'CompetitorListingSlice'},
+    'livestream-conversion-risk-audit': {'mapping_level': 'direct', 'workflow_profile': 'viral_remake_pack', 'slice_kinds': ('ViralContentSlice', 'AdCreativeSignalSlice', 'ReviewSlice'), 'prefer_single_slice': 'ViralContentSlice'},
+    'pdp-video-cro-funnel-experiment': {'mapping_level': 'direct', 'workflow_profile': 'ad_creative_diagnosis', 'slice_kinds': ('AdCreativeSignalSlice', 'TrendBenchmarkSlice'), 'prefer_single_slice': None},
+    'search-ranking-drift-bias-audit': {'mapping_level': 'partial', 'workflow_profile': 'voc_opportunity_chain', 'slice_kinds': ('TrendBenchmarkSlice', 'ReviewSlice'), 'prefer_single_slice': 'TrendBenchmarkSlice'},
 }
 
 

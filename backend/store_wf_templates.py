@@ -1,4 +1,4 @@
-"""Dual-sheet standard `.xlsx` template generator and public download endpoint for 32 workflow packs."""
+"""Dual-sheet standard `.xlsx` template generator and public download endpoint for 40 workflow packs."""
 from __future__ import annotations
 
 from decimal import Decimal
@@ -27,6 +27,7 @@ _ACRONYMS = frozenset({
     'WACC', 'MSRP', 'GL', 'PSP', 'ERP', 'TAM', 'SAM', 'SOM', 'KA', 'AR', 'EBITDA',
     'CAPEX', 'OPEX', 'COGS', 'MDF', 'PR', 'AVS', 'CVV', 'BIN', 'QC', 'PO', 'CM',
     'CM1', 'TCO', 'BOM', 'EXW', 'USD', 'EUR', 'GBP', 'JPY', 'US', 'EU', 'UK',
+    'AOV', 'CTR', 'CVR', 'FOB', 'FTA', 'MFN', 'RVC', 'GPM', 'PSI', 'KS', 'CRO', 'ICE', 'MDE', 'PRD', 'PDP',
 })
 _ZH_TOKENS: dict[str, str] = {
     'account': '账户', 'actual': '实际', 'ad': '广告', 'adj': '调整', 'age': '库龄', 'ahr': 'AHR健康分', 'aligned': '一致',
@@ -102,6 +103,19 @@ _ZH_TOKENS: dict[str, str] = {
     'warehouse': '仓库', 'wave': '波次', 'weekly': '周均', 'weeks': '周数', 'weight': '重量/权重', 'wholesale': '批发', 'width': '宽',
     'window': '窗口', 'withheld': '代扣', 'zh': '中文', 'zone': '分区', '24h': '24小时', '365d': '365天', '12m': '12个月',
     'ac': '接收数', 'cm': '厘米', 'full': '齐套', 'and': '与', 'for': '用于', 'of': '', 'to': '至', 'without': '无',
+    '30d': '30天', 'active': '活跃', 'additional': '附加', 'alpha': '显著性α', 'aov': '客单价', 'arm': '实验组',
+    'beta': '检验力β', 'boost': '投流', 'breach': '违规', 'buffer': '缓冲', 'burn': '消耗', 'checkpoint': '监测点',
+    'claim': '卖点宣称', 'confidence': '置信度', 'contribution': '贡献', 'criteria': '验收标准', 'ctr': '点击率',
+    'curr': '当前', 'cvr': '转化率', 'daily': '日均', 'day': '天', 'deal': '活动', 'decl': '报关单', 'demurrage': '滞港费',
+    'duration': '工期', 'ease': '实施难度', 'entitled': '应发', 'evidence': '依据', 'experiment': '实验', 'expiry': '到期',
+    'feature': '特征', 'fob': 'FOB货值', 'forecast': '预测', 'free': '免邮', 'fta': '自贸协定', 'gift': '赠品', 'hit': '命中',
+    'host': '主播', 'hour': '小时', 'hourly': '每小时', 'hypothesis': '假设', 'impact': '影响', 'impressions': '曝光量',
+    'intl': '国际', 'issued': '实发', 'member': '会员', 'mfn': '最惠国', 'milestone': '里程碑', 'minute': '分钟',
+    'must': '必过项', 'non': '非', 'originating': '原产', 'paid': '付费', 'passed': '通过', 'perk': '权益', 'permit': '许可',
+    'permits': '许可证', 'planned': '计划', 'pref': '优惠', 'prev': '上一步', 'readiness': '就绪度', 'recon': '对账',
+    'regulation': '法规', 'rolling': '滚动', 'rule': '规则', 'rvc': '区域价值成分', 'sellable': '可售', 'sessions': '会话数',
+    'slot': '坑位', 'step': '步骤', 'subscription': '订阅', 't0': '基线期', 'takedown': '下架', 'title': '标题',
+    'trailing': '近时', 'var': '变动', 'viewers': '在线观众', 'views': '观看数', 'z': 'Z值',
 }
 
 

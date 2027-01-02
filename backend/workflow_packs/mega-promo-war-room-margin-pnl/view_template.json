@@ -1,0 +1,352 @@
+{
+  "schema_version": "sage.deliverable_view.v1",
+  "workflow_slug": "mega-promo-war-room-margin-pnl",
+  "title_zh": "平台大促作战室选品门槛与活动盈亏复盘交付视图",
+  "title_en": "Marketplace Mega-Promo War Room Eligibility & P&L Waterfall View",
+  "action_ceiling": "WR-L0",
+  "external_write_authorized": false,
+  "auto_create_matter_allowed": false,
+  "constitutional_notices": {
+    "matter_outcome_non_equivalence": true,
+    "non_equivalence_banner_zh": "本交付视图为纯只读大促作战室选品门禁与盈亏瀑布底稿，不自动向跨境平台提报活动、不执行在线改价亦不触发任何库存调拨写入。",
+    "deterministic_arithmetic_only": true,
+    "indeterminate_verdict_token": "INDETERMINATE_MISSING_INPUT"
+  },
+  "indeterminate_fallback": {
+    "when_verdict_pointer": "/verdict",
+    "banner_title_zh": "大促选品盈亏表或作战室进度表必填列缺失，已触发零扣费拒答保护",
+    "missing_fields_pointer": "/missing_fields",
+    "suppress_derived_numeric_blocks": true
+  },
+  "blocks": [
+    {
+      "block_id": "verdict_summary",
+      "block_type": "verdict_banner",
+      "title_zh": "平台大促选品准入与活动盈亏作战裁决",
+      "verdict_pointer": "/verdict",
+      "headline_pointer": "/headline_zh",
+      "status_tone_pointer": "/status_tone",
+      "severity_pointer": "/severity_grade"
+    },
+    {
+      "block_id": "mega_promo_kpis",
+      "block_type": "kpi_strip",
+      "title_zh": "大促选品达标数、活动 GMV、各项成本、活动净利与进度指数",
+      "items": [
+        {
+          "kpi_id": "evaluated_sku_count",
+          "label_zh": "核验候选 SKU 数",
+          "value_pointer": "/deterministic_outputs/kpis/evaluated_sku_count",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "verify_promo_historical_price_floor_gate",
+          "format_kind": "integer"
+        },
+        {
+          "kpi_id": "eligible_sku_count",
+          "label_zh": "价格底线达标数",
+          "value_pointer": "/deterministic_outputs/kpis/eligible_sku_count",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "verify_promo_historical_price_floor_gate",
+          "format_kind": "integer"
+        },
+        {
+          "kpi_id": "stockout_alert_slot_count",
+          "label_zh": "断货预警坑位数",
+          "value_pointer": "/deterministic_outputs/kpis/stockout_alert_slot_count",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "compute_war_room_pacing_and_stockout_eta",
+          "format_kind": "integer"
+        },
+        {
+          "kpi_id": "total_promo_gmv_base",
+          "label_zh": "活动总 GMV",
+          "value_pointer": "/deterministic_outputs/kpis/total_promo_gmv_base",
+          "currency_pointer": "/deterministic_outputs/kpis/base_currency",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "decompose_promo_incremental_profit_waterfall",
+          "format_kind": "currency_decimal"
+        },
+        {
+          "kpi_id": "total_var_cost_base",
+          "label_zh": "商品变动成本",
+          "value_pointer": "/deterministic_outputs/kpis/total_var_cost_base",
+          "currency_pointer": "/deterministic_outputs/kpis/base_currency",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "decompose_promo_incremental_profit_waterfall",
+          "format_kind": "currency_decimal"
+        },
+        {
+          "kpi_id": "total_platform_deal_fee_base",
+          "label_zh": "平台活动位费",
+          "value_pointer": "/deterministic_outputs/kpis/total_platform_deal_fee_base",
+          "currency_pointer": "/deterministic_outputs/kpis/base_currency",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "decompose_promo_incremental_profit_waterfall",
+          "format_kind": "currency_decimal"
+        },
+        {
+          "kpi_id": "total_promo_ad_spend_base",
+          "label_zh": "大促广告投放费",
+          "value_pointer": "/deterministic_outputs/kpis/total_promo_ad_spend_base",
+          "currency_pointer": "/deterministic_outputs/kpis/base_currency",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "gross_margin_breakeven_roas",
+          "format_kind": "currency_decimal"
+        },
+        {
+          "kpi_id": "total_baseline_markdown_subsidy_base",
+          "label_zh": "存量折让补贴",
+          "value_pointer": "/deterministic_outputs/kpis/total_baseline_markdown_subsidy_base",
+          "currency_pointer": "/deterministic_outputs/kpis/base_currency",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "decompose_promo_incremental_profit_waterfall",
+          "format_kind": "currency_decimal"
+        },
+        {
+          "kpi_id": "total_promo_net_profit_base",
+          "label_zh": "活动净利",
+          "value_pointer": "/deterministic_outputs/kpis/total_promo_net_profit_base",
+          "currency_pointer": "/deterministic_outputs/kpis/base_currency",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "decompose_promo_incremental_profit_waterfall",
+          "format_kind": "currency_decimal"
+        },
+        {
+          "kpi_id": "total_incremental_net_profit_base",
+          "label_zh": "净增量利润",
+          "value_pointer": "/deterministic_outputs/kpis/total_incremental_net_profit_base",
+          "currency_pointer": "/deterministic_outputs/kpis/base_currency",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "decompose_promo_incremental_profit_waterfall",
+          "format_kind": "currency_decimal"
+        },
+        {
+          "kpi_id": "blended_pacing_index",
+          "label_zh": "作战室达成指数",
+          "value_pointer": "/deterministic_outputs/kpis/blended_pacing_index",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "compute_war_room_pacing_and_stockout_eta",
+          "format_kind": "ratio_decimal"
+        },
+        {
+          "kpi_id": "promo_pnl_waterfall_closure_delta",
+          "label_zh": "瀑布闭合尾差",
+          "value_pointer": "/deterministic_outputs/kpis/promo_pnl_waterfall_closure_delta",
+          "currency_pointer": "/deterministic_outputs/kpis/base_currency",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "decompose_promo_incremental_profit_waterfall",
+          "format_kind": "currency_decimal"
+        }
+      ]
+    },
+    {
+      "block_id": "promo_pnl_waterfall",
+      "block_type": "chart_spec",
+      "title_zh": "活动 GMV 减各项成本至活动净利瀑布桥接",
+      "chart_type": "waterfall",
+      "series_pointer": "/deterministic_outputs/waterfall_steps",
+      "x_field_pointer": "/step_label_zh",
+      "y_field_pointer": "/amount_base",
+      "kind_field_pointer": "/step_kind",
+      "currency_pointer": "/deterministic_outputs/kpis/base_currency",
+      "provenance_kind": "deterministic_op",
+      "allow_gradients": false
+    },
+    {
+      "block_id": "promo_economics_diff_panel",
+      "block_type": "diff_panel",
+      "title_zh": "活动总 GMV、活动净利与增量净利对照",
+      "pairs_pointer": "/deterministic_outputs/promo_economics_diff_pairs",
+      "label_field_pointer": "/pair_label_zh",
+      "left_label_zh": "GMV/活动净利",
+      "left_value_pointer": "/left_amount",
+      "right_label_zh": "成本费用/增量净利",
+      "right_value_pointer": "/right_amount",
+      "delta_value_pointer": "/delta_amount",
+      "provenance_kind": "deterministic_op"
+    },
+    {
+      "block_id": "promo_sku_table_view",
+      "block_type": "data_table",
+      "title_zh": "大促候选 SKU 历史最低价门禁与盈亏拆解明细",
+      "rows_pointer": "/deterministic_outputs/promo_sku_rows",
+      "empty_text_zh": "本期无候选大促 SKU 记录",
+      "columns": [
+        {
+          "col_key": "sku_code",
+          "header_zh": "商品编码",
+          "cell_pointer": "/sku_code",
+          "align": "left",
+          "value_kind": "text",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "promo_price_base",
+          "header_zh": "大促报名价",
+          "cell_pointer": "/promo_price_base",
+          "align": "right",
+          "value_kind": "currency_decimal",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "max_allowed_promo_price_base",
+          "header_zh": "30天价上限",
+          "cell_pointer": "/max_allowed_promo_price_base",
+          "align": "right",
+          "value_kind": "currency_decimal",
+          "provenance_kind": "deterministic_op"
+        },
+        {
+          "col_key": "unit_contrib_after_promo_base",
+          "header_zh": "单件活动毛利",
+          "cell_pointer": "/unit_contrib_after_promo_base",
+          "align": "right",
+          "value_kind": "currency_decimal",
+          "provenance_kind": "deterministic_op"
+        },
+        {
+          "col_key": "promo_gmv_base",
+          "header_zh": "活动 GMV",
+          "cell_pointer": "/promo_gmv_base",
+          "align": "right",
+          "value_kind": "currency_decimal",
+          "provenance_kind": "deterministic_op"
+        },
+        {
+          "col_key": "promo_net_profit_base",
+          "header_zh": "活动净利",
+          "cell_pointer": "/promo_net_profit_base",
+          "align": "right",
+          "value_kind": "currency_decimal",
+          "provenance_kind": "deterministic_op"
+        },
+        {
+          "col_key": "incremental_net_profit_base",
+          "header_zh": "净增量利润",
+          "cell_pointer": "/incremental_net_profit_base",
+          "align": "right",
+          "value_kind": "currency_decimal",
+          "provenance_kind": "deterministic_op"
+        },
+        {
+          "col_key": "eligibility_status_zh",
+          "header_zh": "准入门禁",
+          "cell_pointer": "/eligibility_status_zh",
+          "align": "center",
+          "value_kind": "badge",
+          "provenance_kind": "rule_tag"
+        }
+      ]
+    },
+    {
+      "block_id": "war_room_pacing_table_view",
+      "block_type": "data_table",
+      "title_zh": "作战室实时达成指数与断货 ETA 监测表",
+      "rows_pointer": "/deterministic_outputs/war_room_pacing_rows",
+      "empty_text_zh": "本期无作战室进度记录",
+      "columns": [
+        {
+          "col_key": "channel_slot",
+          "header_zh": "活动坑位",
+          "cell_pointer": "/channel_slot",
+          "align": "left",
+          "value_kind": "text",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "planned_gmv_to_hour_base",
+          "header_zh": "计划累计 GMV",
+          "cell_pointer": "/planned_gmv_to_hour_base",
+          "align": "right",
+          "value_kind": "currency_decimal",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "actual_gmv_to_hour_base",
+          "header_zh": "实际累计 GMV",
+          "cell_pointer": "/actual_gmv_to_hour_base",
+          "align": "right",
+          "value_kind": "currency_decimal",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "pacing_index",
+          "header_zh": "达成指数",
+          "cell_pointer": "/pacing_index",
+          "align": "right",
+          "value_kind": "text",
+          "provenance_kind": "deterministic_op"
+        },
+        {
+          "col_key": "stockout_hours",
+          "header_zh": "断货 ETA(小时)",
+          "cell_pointer": "/stockout_hours",
+          "align": "right",
+          "value_kind": "text",
+          "provenance_kind": "deterministic_op"
+        },
+        {
+          "col_key": "pacing_status_zh",
+          "header_zh": "库存预警",
+          "cell_pointer": "/pacing_status_zh",
+          "align": "center",
+          "value_kind": "badge",
+          "provenance_kind": "rule_tag"
+        }
+      ]
+    },
+    {
+      "block_id": "advisory_actions",
+      "block_type": "action_board",
+      "title_zh": "纯只读大促控价、补货预警与活动优化建议",
+      "actions_pointer": "/deterministic_outputs/action_items",
+      "priority_field_pointer": "/priority",
+      "summary_field_pointer": "/summary_zh",
+      "owner_role_field_pointer": "/owner_role_zh",
+      "impact_field_pointer": "/expected_impact_base",
+      "action_mode": "read_only_advisory",
+      "external_write_buttons_allowed": false
+    },
+    {
+      "block_id": "evidence_passport_card",
+      "block_type": "evidence_passport",
+      "title_zh": "平台大促作战室选品与盈亏瀑布证据护照",
+      "dismissible": false,
+      "sample_size_pointer": "/evidence_passport/sample_size_summary",
+      "period_window_pointer": "/evidence_passport/period_window",
+      "methodology_pointer": "/evidence_passport/methodology_zh",
+      "data_completeness_pointer": "/evidence_passport/data_completeness_zh",
+      "abstention_boundaries_pointer": "/evidence_passport/abstention_boundaries_zh",
+      "content_digest_pointer": "/evidence_passport/input_snapshot_sha256",
+      "non_equivalence_statement_zh": "本工作流产出为纯只读平台大促选品门槛与盈亏瀑布底稿，不自动向平台提报 Deal、不触发改价亦不修改库存分配。"
+    },
+    {
+      "block_id": "deliverable_downloads",
+      "block_type": "file_downloads",
+      "title_zh": "大促作战室盈亏瀑布底稿下载",
+      "artifacts": [
+        {
+          "artifact_id": "promo_war_room_workbook",
+          "label_zh": "大促选品门禁与盈亏瀑布测算底稿",
+          "deliverable_kind": "workbook",
+          "format": "xlsx",
+          "filename_pointer": "/download_files/workbook_filename"
+        },
+        {
+          "artifact_id": "promo_war_room_report",
+          "label_zh": "平台大促作战室盈亏与断货复盘报告",
+          "deliverable_kind": "report",
+          "format": "md",
+          "filename_pointer": "/download_files/report_filename"
+        },
+        {
+          "artifact_id": "promo_war_room_result_json",
+          "label_zh": "结构化大促盈亏瀑布结果数据",
+          "deliverable_kind": "result_json",
+          "format": "json",
+          "filename_pointer": "/download_files/result_json_filename"
+        }
+      ]
+    }
+  ]
+}

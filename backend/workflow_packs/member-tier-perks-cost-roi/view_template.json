@@ -1,0 +1,359 @@
+{
+  "schema_version": "sage.deliverable_view.v1",
+  "workflow_slug": "member-tier-perks-cost-roi",
+  "title_zh": "跨境会员订阅等级、权益成本与增量复购测算交付视图",
+  "title_en": "Cross-Border Member Tier Perks Cost & Incremental ROI View",
+  "action_ceiling": "WR-L0",
+  "external_write_authorized": false,
+  "auto_create_matter_allowed": false,
+  "constitutional_notices": {
+    "matter_outcome_non_equivalence": true,
+    "non_equivalence_banner_zh": "本交付视图严格限定为纯只读会员权益成本与增量 ROI 测算（不含配置会员升级条件与配置会员权益规则），不自动变更线上会员等级门槛或触发发券写入。",
+    "deterministic_arithmetic_only": true,
+    "indeterminate_verdict_token": "INDETERMINATE_MISSING_INPUT"
+  },
+  "indeterminate_fallback": {
+    "when_verdict_pointer": "/verdict",
+    "banner_title_zh": "权益发放勾稽表或会员等级经济表必填列缺失，已触发零扣费拒答保护",
+    "missing_fields_pointer": "/missing_fields",
+    "suppress_derived_numeric_blocks": true
+  },
+  "blocks": [
+    {
+      "block_id": "verdict_summary",
+      "block_type": "verdict_banner",
+      "title_zh": "跨境会员权益勾稽与订阅增量 ROI 裁决",
+      "verdict_pointer": "/verdict",
+      "headline_pointer": "/headline_zh",
+      "status_tone_pointer": "/status_tone",
+      "severity_pointer": "/severity_grade"
+    },
+    {
+      "block_id": "member_perks_kpis",
+      "block_type": "kpi_strip",
+      "title_zh": "活跃会员数、应发实发差额、权益成本占比与会员净 ROI",
+      "items": [
+        {
+          "kpi_id": "evaluated_tier_count",
+          "label_zh": "评估会员档位数",
+          "value_pointer": "/deterministic_outputs/kpis/evaluated_tier_count",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "compute_tier_perk_cost_and_margin_coverage",
+          "format_kind": "integer"
+        },
+        {
+          "kpi_id": "total_active_members",
+          "label_zh": "活跃会员总数",
+          "value_pointer": "/deterministic_outputs/kpis/total_active_members",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "compute_tier_perk_cost_and_margin_coverage",
+          "format_kind": "integer"
+        },
+        {
+          "kpi_id": "total_over_issuance_leakage_base",
+          "label_zh": "超发权益泄漏额",
+          "value_pointer": "/deterministic_outputs/kpis/total_over_issuance_leakage_base",
+          "currency_pointer": "/deterministic_outputs/kpis/base_currency",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "reconcile_perk_entitlement_vs_issuance",
+          "format_kind": "currency_decimal"
+        },
+        {
+          "kpi_id": "total_under_issuance_liability_base",
+          "label_zh": "漏发权益负债额",
+          "value_pointer": "/deterministic_outputs/kpis/total_under_issuance_liability_base",
+          "currency_pointer": "/deterministic_outputs/kpis/base_currency",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "reconcile_perk_entitlement_vs_issuance",
+          "format_kind": "currency_decimal"
+        },
+        {
+          "kpi_id": "total_perk_cost_base",
+          "label_zh": "会员权益总成本",
+          "value_pointer": "/deterministic_outputs/kpis/total_perk_cost_base",
+          "currency_pointer": "/deterministic_outputs/kpis/base_currency",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "compute_tier_perk_cost_and_margin_coverage",
+          "format_kind": "currency_decimal"
+        },
+        {
+          "kpi_id": "total_member_gross_margin_base",
+          "label_zh": "会员贡献总毛利",
+          "value_pointer": "/deterministic_outputs/kpis/total_member_gross_margin_base",
+          "currency_pointer": "/deterministic_outputs/kpis/base_currency",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "gross_margin_breakeven_roas",
+          "format_kind": "currency_decimal"
+        },
+        {
+          "kpi_id": "blended_perk_cost_ratio_pct",
+          "label_zh": "权益成本占毛利比",
+          "value_pointer": "/deterministic_outputs/kpis/blended_perk_cost_ratio_pct",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "compute_tier_perk_cost_and_margin_coverage",
+          "format_kind": "percent_decimal"
+        },
+        {
+          "kpi_id": "total_matched_incremental_margin_base",
+          "label_zh": "匹配增量毛利额",
+          "value_pointer": "/deterministic_outputs/kpis/total_matched_incremental_margin_base",
+          "currency_pointer": "/deterministic_outputs/kpis/base_currency",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "estimate_stratified_member_incremental_lift",
+          "format_kind": "currency_decimal"
+        },
+        {
+          "kpi_id": "total_subscription_fee_rev_base",
+          "label_zh": "会员订阅费收入",
+          "value_pointer": "/deterministic_outputs/kpis/total_subscription_fee_rev_base",
+          "currency_pointer": "/deterministic_outputs/kpis/base_currency",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "estimate_stratified_member_incremental_lift",
+          "format_kind": "currency_decimal"
+        },
+        {
+          "kpi_id": "total_net_program_profit_base",
+          "label_zh": "会员体系净收益",
+          "value_pointer": "/deterministic_outputs/kpis/total_net_program_profit_base",
+          "currency_pointer": "/deterministic_outputs/kpis/base_currency",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "estimate_stratified_member_incremental_lift",
+          "format_kind": "currency_decimal"
+        },
+        {
+          "kpi_id": "blended_net_program_roi",
+          "label_zh": "体系综合净 ROI",
+          "value_pointer": "/deterministic_outputs/kpis/blended_net_program_roi",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "estimate_stratified_member_incremental_lift",
+          "format_kind": "ratio_decimal"
+        },
+        {
+          "kpi_id": "perk_recon_and_roi_closure_delta",
+          "label_zh": "权益勾稽闭合尾差",
+          "value_pointer": "/deterministic_outputs/kpis/perk_recon_and_roi_closure_delta",
+          "currency_pointer": "/deterministic_outputs/kpis/base_currency",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "reconcile_perk_entitlement_vs_issuance",
+          "format_kind": "currency_decimal"
+        }
+      ]
+    },
+    {
+      "block_id": "tier_net_profit_bar_chart",
+      "block_type": "chart_spec",
+      "title_zh": "各会员等级体系净收益柱状对比",
+      "chart_type": "bar",
+      "series_pointer": "/deterministic_outputs/member_tier_rows",
+      "x_field_pointer": "/tier_code",
+      "y_field_pointer": "/tier_net_program_profit_base",
+      "currency_pointer": "/deterministic_outputs/kpis/base_currency",
+      "provenance_kind": "deterministic_op",
+      "allow_gradients": false
+    },
+    {
+      "block_id": "loyalty_economics_diff_panel",
+      "block_type": "diff_panel",
+      "title_zh": "会员增量毛利与会费 vs 权益成本及实发勾稽对照",
+      "pairs_pointer": "/deterministic_outputs/loyalty_economics_diff_pairs",
+      "label_field_pointer": "/pair_label_zh",
+      "left_label_zh": "增量收益/实发额",
+      "left_value_pointer": "/left_amount",
+      "right_label_zh": "权益成本/应发额",
+      "right_value_pointer": "/right_amount",
+      "delta_value_pointer": "/delta_amount",
+      "provenance_kind": "deterministic_op"
+    },
+    {
+      "block_id": "perk_issuance_recon_table_view",
+      "block_type": "data_table",
+      "title_zh": "会员权益应发与实发四维勾稽防错表",
+      "rows_pointer": "/deterministic_outputs/perk_issuance_recon_rows",
+      "empty_text_zh": "本期无权益发放勾稽记录",
+      "columns": [
+        {
+          "col_key": "tier_code",
+          "header_zh": "会员档位",
+          "cell_pointer": "/tier_code",
+          "align": "center",
+          "value_kind": "badge",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "perk_type",
+          "header_zh": "权益科目",
+          "cell_pointer": "/perk_type",
+          "align": "left",
+          "value_kind": "text",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "entitled_value_base",
+          "header_zh": "应发权益额",
+          "cell_pointer": "/entitled_value_base",
+          "align": "right",
+          "value_kind": "currency_decimal",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "issued_value_base",
+          "header_zh": "实发权益额",
+          "cell_pointer": "/issued_value_base",
+          "align": "right",
+          "value_kind": "currency_decimal",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "over_issuance_leakage_base",
+          "header_zh": "超发泄漏额",
+          "cell_pointer": "/over_issuance_leakage_base",
+          "align": "right",
+          "value_kind": "currency_decimal",
+          "provenance_kind": "deterministic_op"
+        },
+        {
+          "col_key": "under_issuance_liability_base",
+          "header_zh": "漏发负债额",
+          "cell_pointer": "/under_issuance_liability_base",
+          "align": "right",
+          "value_kind": "currency_decimal",
+          "provenance_kind": "deterministic_op"
+        },
+        {
+          "col_key": "recon_status_zh",
+          "header_zh": "勾稽状态",
+          "cell_pointer": "/recon_status_zh",
+          "align": "center",
+          "value_kind": "badge",
+          "provenance_kind": "rule_tag"
+        }
+      ]
+    },
+    {
+      "block_id": "member_tier_table_view",
+      "block_type": "data_table",
+      "title_zh": "各会员等级权益成本占比与净 ROI 明细",
+      "rows_pointer": "/deterministic_outputs/member_tier_rows",
+      "empty_text_zh": "本期无会员等级经济测算记录",
+      "columns": [
+        {
+          "col_key": "tier_code",
+          "header_zh": "会员档位",
+          "cell_pointer": "/tier_code",
+          "align": "center",
+          "value_kind": "badge",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "active_members",
+          "header_zh": "活跃会员数",
+          "cell_pointer": "/active_members",
+          "align": "right",
+          "value_kind": "integer",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "tier_perk_cost_base",
+          "header_zh": "权益总成本",
+          "cell_pointer": "/tier_perk_cost_base",
+          "align": "right",
+          "value_kind": "currency_decimal",
+          "provenance_kind": "deterministic_op"
+        },
+        {
+          "col_key": "perk_cost_ratio_pct",
+          "header_zh": "成本占毛利比",
+          "cell_pointer": "/perk_cost_ratio_pct",
+          "align": "right",
+          "value_kind": "percent_decimal",
+          "provenance_kind": "deterministic_op"
+        },
+        {
+          "col_key": "matched_incremental_margin_base",
+          "header_zh": "匹配增量毛利",
+          "cell_pointer": "/matched_incremental_margin_base",
+          "align": "right",
+          "value_kind": "currency_decimal",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "tier_net_program_profit_base",
+          "header_zh": "档位净收益",
+          "cell_pointer": "/tier_net_program_profit_base",
+          "align": "right",
+          "value_kind": "currency_decimal",
+          "provenance_kind": "deterministic_op"
+        },
+        {
+          "col_key": "tier_net_program_roi",
+          "header_zh": "档位净 ROI",
+          "cell_pointer": "/tier_net_program_roi",
+          "align": "right",
+          "value_kind": "text",
+          "provenance_kind": "deterministic_op"
+        },
+        {
+          "col_key": "health_label_zh",
+          "header_zh": "健康度判定",
+          "cell_pointer": "/health_label_zh",
+          "align": "center",
+          "value_kind": "badge",
+          "provenance_kind": "rule_tag"
+        }
+      ]
+    },
+    {
+      "block_id": "advisory_actions",
+      "block_type": "action_board",
+      "title_zh": "只读会员权益预算控漏与档位结构建议",
+      "actions_pointer": "/deterministic_outputs/action_items",
+      "priority_field_pointer": "/priority",
+      "summary_field_pointer": "/summary_zh",
+      "owner_role_field_pointer": "/owner_role_zh",
+      "impact_field_pointer": "/expected_impact_base",
+      "action_mode": "read_only_advisory",
+      "external_write_buttons_allowed": false
+    },
+    {
+      "block_id": "evidence_passport_card",
+      "block_type": "evidence_passport",
+      "title_zh": "跨境会员权益成本与增量 ROI 证据护照",
+      "dismissible": false,
+      "sample_size_pointer": "/evidence_passport/sample_size_summary",
+      "period_window_pointer": "/evidence_passport/period_window",
+      "methodology_pointer": "/evidence_passport/methodology_zh",
+      "data_completeness_pointer": "/evidence_passport/data_completeness_zh",
+      "abstention_boundaries_pointer": "/evidence_passport/abstention_boundaries_zh",
+      "content_digest_pointer": "/evidence_passport/input_snapshot_sha256",
+      "non_equivalence_statement_zh": "本工作流产出为纯只读会员权益成本与增量 ROI 测算底稿（不含配置会员升级条件与配置会员权益规则），不自动执行会员规则写入。"
+    },
+    {
+      "block_id": "deliverable_downloads",
+      "block_type": "file_downloads",
+      "title_zh": "会员权益成本与 ROI 测算底稿下载",
+      "artifacts": [
+        {
+          "artifact_id": "member_perks_workbook",
+          "label_zh": "会员权益勾稽与 ROI 测算底稿",
+          "deliverable_kind": "workbook",
+          "format": "xlsx",
+          "filename_pointer": "/download_files/workbook_filename"
+        },
+        {
+          "artifact_id": "member_perks_report",
+          "label_zh": "跨境会员订阅权益成本复盘报告",
+          "deliverable_kind": "report",
+          "format": "md",
+          "filename_pointer": "/download_files/report_filename"
+        },
+        {
+          "artifact_id": "member_perks_result_json",
+          "label_zh": "结构化会员权益 ROI 结果数据",
+          "deliverable_kind": "result_json",
+          "format": "json",
+          "filename_pointer": "/download_files/result_json_filename"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,504 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://sage.store/schemas/workflows/member-tier-perks-cost-roi.output.v1.schema.json",
+  "title": "Cross-Border Member Tier Perks Cost, Issuance Reconciliation & Incremental ROI Output",
+  "description": "Deterministic member perk entitlement reconciliation, four-pool perk cost margin coverage, net program ROI by tier, and zero-residual closure.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "verdict",
+    "headline_zh",
+    "status_tone",
+    "severity_grade",
+    "missing_fields",
+    "settlement_accounting",
+    "deterministic_outputs",
+    "evidence_passport",
+    "download_files"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "member_tier_perks_cost_roi.output.v1"
+    },
+    "verdict": {
+      "type": "string",
+      "enum": [
+        "LOYALTY_PROGRAM_ROI_HEALTHY",
+        "LOYALTY_PERK_LEAKAGE_OPTIMIZE",
+        "LOYALTY_COST_DEFICIT_REDESIGN",
+        "INDETERMINATE_MISSING_INPUT"
+      ]
+    },
+    "headline_zh": {
+      "type": "string",
+      "minLength": 4,
+      "maxLength": 240
+    },
+    "status_tone": {
+      "type": "string",
+      "enum": [
+        "positive",
+        "warning",
+        "neutral"
+      ]
+    },
+    "severity_grade": {
+      "type": "string",
+      "enum": [
+        "NONE",
+        "MINOR",
+        "MODERATE",
+        "MAJOR",
+        "ABSTAINED"
+      ]
+    },
+    "missing_fields": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 120
+      },
+      "uniqueItems": true
+    },
+    "settlement_accounting": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "run_stop_state",
+        "quota_settlement_state",
+        "billable"
+      ],
+      "properties": {
+        "run_stop_state": {
+          "type": "string",
+          "enum": [
+            "completed",
+            "completed_abstained",
+            "unknown_timeout",
+            "failed"
+          ]
+        },
+        "quota_settlement_state": {
+          "type": "string",
+          "enum": [
+            "captured",
+            "released_zero_credit",
+            "released_low_sample_zero_credit",
+            "held_pending_reconcile"
+          ]
+        },
+        "billable": {
+          "type": "boolean"
+        }
+      }
+    },
+    "deterministic_outputs": {
+      "anyOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kpis",
+            "loyalty_economics_diff_pairs",
+            "perk_issuance_recon_rows",
+            "member_tier_rows",
+            "action_items"
+          ],
+          "properties": {
+            "kpis": {
+              "$ref": "#/$defs/MemberPerksKpis"
+            },
+            "loyalty_economics_diff_pairs": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "$ref": "#/$defs/DiffPair"
+              }
+            },
+            "perk_issuance_recon_rows": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "$ref": "#/$defs/PerkIssuanceReconRow"
+              }
+            },
+            "member_tier_rows": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "$ref": "#/$defs/MemberTierRow"
+              }
+            },
+            "action_items": {
+              "type": "array",
+              "minItems": 0,
+              "items": {
+                "$ref": "#/$defs/ActionItem"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "evidence_passport": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "sample_size_summary",
+        "period_window",
+        "methodology_zh",
+        "data_completeness_zh",
+        "abstention_boundaries_zh",
+        "input_snapshot_sha256"
+      ],
+      "properties": {
+        "sample_size_summary": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 240
+        },
+        "period_window": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 80
+        },
+        "methodology_zh": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 500
+        },
+        "data_completeness_zh": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 300
+        },
+        "abstention_boundaries_zh": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 400
+        },
+        "input_snapshot_sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        }
+      }
+    },
+    "download_files": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "workbook_filename",
+        "report_filename",
+        "result_json_filename"
+      ],
+      "properties": {
+        "workbook_filename": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 160
+        },
+        "report_filename": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 160
+        },
+        "result_json_filename": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 160
+        }
+      }
+    }
+  },
+  "$defs": {
+    "DecimalString": {
+      "type": "string",
+      "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d{2,6})?$"
+    },
+    "DiffPair": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "pair_label_zh",
+        "left_amount",
+        "right_amount",
+        "delta_amount"
+      ],
+      "properties": {
+        "pair_label_zh": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "left_amount": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "right_amount": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "delta_amount": {
+          "$ref": "#/$defs/DecimalString"
+        }
+      }
+    },
+    "ActionItem": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "priority",
+        "summary_zh",
+        "owner_role_zh",
+        "expected_impact_base"
+      ],
+      "properties": {
+        "priority": {
+          "type": "string",
+          "enum": [
+            "P0",
+            "P1",
+            "P2"
+          ]
+        },
+        "summary_zh": {
+          "type": "string",
+          "minLength": 6,
+          "maxLength": 240
+        },
+        "owner_role_zh": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 60
+        },
+        "expected_impact_base": {
+          "$ref": "#/$defs/DecimalString"
+        }
+      }
+    },
+    "MemberPerksKpis": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "base_currency",
+        "evaluated_tier_count",
+        "total_active_members",
+        "total_entitled_perk_value_base",
+        "total_issued_perk_value_base",
+        "total_over_issuance_leakage_base",
+        "total_under_issuance_liability_base",
+        "total_perk_cost_base",
+        "total_member_gross_margin_base",
+        "blended_perk_cost_ratio_pct",
+        "total_matched_incremental_margin_base",
+        "total_subscription_fee_rev_base",
+        "total_net_program_profit_base",
+        "blended_net_program_roi",
+        "perk_recon_and_roi_closure_delta"
+      ],
+      "properties": {
+        "base_currency": {
+          "type": "string",
+          "enum": [
+            "USD",
+            "EUR",
+            "GBP",
+            "JPY"
+          ]
+        },
+        "evaluated_tier_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "total_active_members": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "total_entitled_perk_value_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "total_issued_perk_value_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "total_over_issuance_leakage_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "total_under_issuance_liability_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "total_perk_cost_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "total_member_gross_margin_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "blended_perk_cost_ratio_pct": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "total_matched_incremental_margin_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "total_subscription_fee_rev_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "total_net_program_profit_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "blended_net_program_roi": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "perk_recon_and_roi_closure_delta": {
+          "$ref": "#/$defs/DecimalString"
+        }
+      }
+    },
+    "PerkIssuanceReconRow": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "recon_id",
+        "tier_code",
+        "perk_type",
+        "entitled_value_base",
+        "issued_value_base",
+        "variance_base",
+        "over_issuance_leakage_base",
+        "under_issuance_liability_base",
+        "recon_status",
+        "recon_status_zh"
+      ],
+      "properties": {
+        "recon_id": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 48
+        },
+        "tier_code": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 32
+        },
+        "perk_type": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 48
+        },
+        "entitled_value_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "issued_value_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "variance_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "over_issuance_leakage_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "under_issuance_liability_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "recon_status": {
+          "type": "string",
+          "enum": [
+            "MATCHED",
+            "OVER_ISSUED",
+            "UNDER_ISSUED"
+          ]
+        },
+        "recon_status_zh": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 24
+        }
+      }
+    },
+    "MemberTierRow": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "tier_id",
+        "tier_code",
+        "active_members",
+        "coupon_burn_base",
+        "points_liability_base",
+        "free_ship_subsidy_base",
+        "gift_cogs_base",
+        "tier_perk_cost_base",
+        "member_gross_margin_base",
+        "perk_cost_ratio_pct",
+        "matched_incremental_margin_base",
+        "subscription_fee_rev_base",
+        "tier_net_program_profit_base",
+        "tier_net_program_roi",
+        "tier_roi_health",
+        "health_label_zh"
+      ],
+      "properties": {
+        "tier_id": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 48
+        },
+        "tier_code": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 32
+        },
+        "active_members": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "coupon_burn_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "points_liability_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "free_ship_subsidy_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "gift_cogs_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "tier_perk_cost_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "member_gross_margin_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "perk_cost_ratio_pct": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "matched_incremental_margin_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "subscription_fee_rev_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "tier_net_program_profit_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "tier_net_program_roi": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "tier_roi_health": {
+          "type": "string",
+          "enum": [
+            "HEALTHY_SCALE",
+            "WATCH_COST",
+            "DEFICIT_TRIM"
+          ]
+        },
+        "health_label_zh": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 32
+        }
+      }
+    }
+  }
+}

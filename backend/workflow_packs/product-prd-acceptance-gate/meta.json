@@ -1,0 +1,64 @@
+{
+  "schema_version": "workflow_pack.v1",
+  "slug": "product-prd-acceptance-gate",
+  "pinned_version": "1.0.0",
+  "capability_standard_version": "1.0.0",
+  "asset_kind": "workflow",
+  "engine_interface_version": "mcp-v1",
+  "sanbao_bucket": "工作流",
+  "permission_tier": "read_only",
+  "automation_slot": false,
+  "billing_mode": "per_run_credits",
+  "unit_price_credits": 100,
+  "price_placeholder": false,
+  "name_zh": "新品研发需求、打样里程碑与验收标准门禁",
+  "name_en": "Cross-Border Product PRD Traceability, Sample Milestone & Acceptance Gate",
+  "summary_zh": "纯只读新品研发需求与上市验收门禁核验（不含执行产品验收测试、提交产品发布审批）：核验 PRD 必备验收条目通过率与加权就绪评分，追踪黄金样与试产里程碑延期天数及延期率，精确测算延期导致的毛利风险敞口并输出放行/阻断门禁结论。",
+  "summary_en": "Read-only new-product PRD acceptance and launch-readiness gate (excludes executing product acceptance tests and submitting product release approvals): audits mandatory PRD acceptance pass rates and weighted readiness scores, tracks golden-sample and pilot milestone slippage ratios, and quantifies launch-delay contribution margin at risk.",
+  "biz_domain_id": 2,
+  "problem_family": "新品研发需求、打样里程碑与验收标准门禁",
+  "channels": [
+    "Amazon US",
+    "Amazon EU",
+    "Amazon UK",
+    "Shopify DTC"
+  ],
+  "markets": [
+    "US",
+    "DE",
+    "GB",
+    "JP",
+    "*"
+  ],
+  "delivery": {
+    "delivery_mode": "remote_managed_run",
+    "signature_alg": "none_remote_ref",
+    "requires_host_restart": false,
+    "seat_id": "AGT-013",
+    "reviewer_seat_id": "AGT-009",
+    "duty_slot_ids": [],
+    "required_calculators": [
+      "listing_compliance_threshold"
+    ],
+    "knowledge_evidence_tier": "verified_enterprise_sop",
+    "half_life_days": 90
+  },
+  "_internal_trace_meta": {
+    "store_id": "ST-933",
+    "ssl_id": "SSL-933",
+    "wp_id": "WP-ST-933",
+    "soul_capability_ids": [
+      "D04-07",
+      "D07-05",
+      "D09-02"
+    ],
+    "batch": "wf_batch6_rd_live",
+    "source_l2_name": "零售产品需求与发布工作流"
+  },
+  "file_sha256": {
+    "workflow_ir.json": "d20ff017a8ce40e17aba7eca8d40f79fdf67c8ce13a3504a3f3dfd4f35b01041",
+    "input.schema.json": "15cb50d7cfb8ab819268fd2bea9f7fcb755a44fbe4f88197e6105008cdb0795f",
+    "output.schema.json": "948bea52bc266793f5dc2fc1857eb5a5bc3a11f622f5cdffc0bd37aafd6f001a",
+    "view_template.json": "aadecba256cbede04915fc954a9a2290bba3f96cdeb8e29566d6840b8ece197f"
+  }
+}

@@ -1,0 +1,129 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://sage.store/schemas/workflows/customs-hs-origin-duty-gate.input.v1.schema.json",
+  "title": "Cross-Border Customs HS Classification, Origin RVC & Dutiable Value Declaration Gate Input",
+  "description": "Read-only offline input contract for customs CIF dutiable value, MFN and additional tariff stack calculation, FTA Regional Value Content (RVC) check, and HS permit completeness audit.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "base_currency",
+    "analysis_period",
+    "customs_declaration_table",
+    "hs_permit_compliance_table"
+  ],
+  "properties": {
+    "base_currency": {
+      "type": "string",
+      "enum": [
+        "USD",
+        "EUR",
+        "GBP",
+        "JPY"
+      ]
+    },
+    "analysis_period": {
+      "type": "string",
+      "pattern": "^20\\d{2}-(0[1-9]|1[0-2])$"
+    },
+    "brand_alias": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 80
+    },
+    "shipment_batch_label": {
+      "type": "string",
+      "minLength": 2,
+      "maxLength": 60
+    },
+    "customs_declaration_table": {
+      "$ref": "#/$defs/TabularUploadSlot",
+      "description": "Shipment declaration lines with HS code, FOB, non-originating BOM, freight, insurance, MFN/additional tariff rates, and FTA preference discount.",
+      "x-required-columns": [
+        "decl_id",
+        "sku_code",
+        "destination_market",
+        "hs_code",
+        "fob_value_base",
+        "non_originating_bom_base",
+        "fta_min_rvc_rate",
+        "intl_freight_base",
+        "insurance_base",
+        "mfn_duty_rate",
+        "additional_tariff_rate",
+        "fta_pref_discount_rate"
+      ],
+      "x-missing-column-policy": "INDETERMINATE_MISSING_INPUT"
+    },
+    "hs_permit_compliance_table": {
+      "$ref": "#/$defs/TabularUploadSlot",
+      "description": "Mandatory customs permit counts per HS line along with demurrage rate and expected hold days.",
+      "x-required-columns": [
+        "permit_line_id",
+        "sku_code",
+        "hs_code",
+        "required_hs_permits",
+        "verified_mandatory_permits",
+        "shipment_value_base",
+        "demurrage_rate_per_day",
+        "expected_hold_days"
+      ],
+      "x-missing-column-policy": "INDETERMINATE_MISSING_INPUT"
+    }
+  },
+  "$defs": {
+    "DecimalString": {
+      "type": "string",
+      "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d{1,6})?$"
+    },
+    "TabularUploadSlot": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "columns",
+        "rows"
+      ],
+      "properties": {
+        "file_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "format": {
+          "type": "string",
+          "enum": [
+            "csv",
+            "xlsx"
+          ]
+        },
+        "filename": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 180
+        },
+        "columns": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "uniqueItems": true
+        },
+        "rows": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": {
+              "type": [
+                "string",
+                "number",
+                "boolean",
+                "null"
+              ]
+            }
+          }
+        }
+      }
+    }
+  }
+}

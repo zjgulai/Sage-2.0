@@ -1,0 +1,321 @@
+{
+  "schema_version": "sage.deliverable_view.v1",
+  "workflow_slug": "product-prd-acceptance-gate",
+  "title_zh": "新品研发需求、打样里程碑与验收标准门禁交付视图",
+  "title_en": "Product PRD Traceability, Sample Milestone & Acceptance Gate View",
+  "action_ceiling": "WR-L0",
+  "external_write_authorized": false,
+  "auto_create_matter_allowed": false,
+  "constitutional_notices": {
+    "matter_outcome_non_equivalence": true,
+    "non_equivalence_banner_zh": "本交付视图为纯只读新品研发需求与上市验收门禁核验（不含执行产品验收测试与提交产品发布审批），不自动触发研发测试任务亦不提交外部发布审批。",
+    "deterministic_arithmetic_only": true,
+    "indeterminate_verdict_token": "INDETERMINATE_MISSING_INPUT"
+  },
+  "indeterminate_fallback": {
+    "when_verdict_pointer": "/verdict",
+    "banner_title_zh": "PRD 验收矩阵表或打样里程碑表必填列缺失，已触发零扣费拒答保护",
+    "missing_fields_pointer": "/missing_fields",
+    "suppress_derived_numeric_blocks": true
+  },
+  "blocks": [
+    {
+      "block_id": "verdict_summary",
+      "block_type": "verdict_banner",
+      "title_zh": "新品研发需求验收与里程碑放行门禁裁决",
+      "verdict_pointer": "/verdict",
+      "headline_pointer": "/headline_zh",
+      "status_tone_pointer": "/status_tone",
+      "severity_pointer": "/severity_grade"
+    },
+    {
+      "block_id": "prd_gate_kpis",
+      "block_type": "kpi_strip",
+      "title_zh": "PRD 必备验收通过率、打样延期与毛利风险敞口指标",
+      "items": [
+        {
+          "kpi_id": "evaluated_prd_count",
+          "label_zh": "核验 PRD 条目数",
+          "value_pointer": "/deterministic_outputs/kpis/evaluated_prd_count",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "score_prd_acceptance_gate_pass_rate",
+          "format_kind": "integer"
+        },
+        {
+          "kpi_id": "passed_prd_count",
+          "label_zh": "门禁放行条目数",
+          "value_pointer": "/deterministic_outputs/kpis/passed_prd_count",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "score_prd_acceptance_gate_pass_rate",
+          "format_kind": "integer"
+        },
+        {
+          "kpi_id": "blocked_prd_count",
+          "label_zh": "阻断待整改数",
+          "value_pointer": "/deterministic_outputs/kpis/blocked_prd_count",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "score_prd_acceptance_gate_pass_rate",
+          "format_kind": "integer"
+        },
+        {
+          "kpi_id": "overall_mandatory_pass_rate",
+          "label_zh": "必备项总通过率",
+          "value_pointer": "/deterministic_outputs/kpis/overall_mandatory_pass_rate",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "score_prd_acceptance_gate_pass_rate",
+          "format_kind": "ratio_decimal"
+        },
+        {
+          "kpi_id": "weighted_readiness_score",
+          "label_zh": "加权验收就绪分",
+          "value_pointer": "/deterministic_outputs/kpis/weighted_readiness_score",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "score_prd_acceptance_gate_pass_rate",
+          "format_kind": "ratio_decimal"
+        },
+        {
+          "kpi_id": "total_effective_delay_days",
+          "label_zh": "累计有效延期天数",
+          "value_pointer": "/deterministic_outputs/kpis/total_effective_delay_days",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "compute_milestone_schedule_slippage_ratio",
+          "format_kind": "integer"
+        },
+        {
+          "kpi_id": "critical_delay_milestone_count",
+          "label_zh": "严重延期里程碑数",
+          "value_pointer": "/deterministic_outputs/kpis/critical_delay_milestone_count",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "compute_milestone_schedule_slippage_ratio",
+          "format_kind": "integer"
+        },
+        {
+          "kpi_id": "total_delay_margin_at_risk_base",
+          "label_zh": "延期毛利风险敞口",
+          "value_pointer": "/deterministic_outputs/kpis/total_delay_margin_at_risk_base",
+          "currency_pointer": "/deterministic_outputs/kpis/base_currency",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "quantify_launch_delay_margin_at_risk",
+          "format_kind": "currency_decimal"
+        },
+        {
+          "kpi_id": "prd_gate_closure_delta",
+          "label_zh": "门禁核算闭合尾差",
+          "value_pointer": "/deterministic_outputs/kpis/prd_gate_closure_delta",
+          "currency_pointer": "/deterministic_outputs/kpis/base_currency",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "quantify_launch_delay_margin_at_risk",
+          "format_kind": "currency_decimal"
+        }
+      ]
+    },
+    {
+      "block_id": "delay_margin_risk_chart",
+      "block_type": "chart_spec",
+      "title_zh": "各研发打样里程碑延期毛利风险敞口对比",
+      "chart_type": "bar",
+      "series_pointer": "/deterministic_outputs/milestone_slippage_rows",
+      "x_field_pointer": "/stage_name",
+      "y_field_pointer": "/delay_margin_at_risk_base",
+      "currency_pointer": "/deterministic_outputs/kpis/base_currency",
+      "provenance_kind": "deterministic_op",
+      "allow_gradients": false
+    },
+    {
+      "block_id": "prd_gate_diff_panel",
+      "block_type": "diff_panel",
+      "title_zh": "规划周期毛利基准 vs 延期毛利风险及就绪分对照",
+      "pairs_pointer": "/deterministic_outputs/prd_gate_diff_pairs",
+      "label_field_pointer": "/pair_label_zh",
+      "left_label_zh": "基准/得分",
+      "left_value_pointer": "/left_amount",
+      "right_label_zh": "风险/门槛",
+      "right_value_pointer": "/right_amount",
+      "delta_value_pointer": "/delta_amount",
+      "provenance_kind": "deterministic_op"
+    },
+    {
+      "block_id": "prd_acceptance_table_view",
+      "block_type": "data_table",
+      "title_zh": "PRD 必备验收条目与加权就绪评分明细表",
+      "rows_pointer": "/deterministic_outputs/prd_acceptance_rows",
+      "empty_text_zh": "本期无待核验 PRD 验收条目",
+      "columns": [
+        {
+          "col_key": "item_id",
+          "header_zh": "条目编号",
+          "cell_pointer": "/item_id",
+          "align": "left",
+          "value_kind": "text",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "sku_code",
+          "header_zh": "SKU 编码",
+          "cell_pointer": "/sku_code",
+          "align": "left",
+          "value_kind": "text",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "market",
+          "header_zh": "目标站点",
+          "cell_pointer": "/market",
+          "align": "center",
+          "value_kind": "badge",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "mandatory_pass_rate",
+          "header_zh": "必备项通过率",
+          "cell_pointer": "/mandatory_pass_rate",
+          "align": "right",
+          "value_kind": "text",
+          "provenance_kind": "deterministic_op"
+        },
+        {
+          "col_key": "readiness_score_pct",
+          "header_zh": "就绪分",
+          "cell_pointer": "/readiness_score_pct",
+          "align": "right",
+          "value_kind": "percent_decimal",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "weighted_readiness_points",
+          "header_zh": "加权得分",
+          "cell_pointer": "/weighted_readiness_points",
+          "align": "right",
+          "value_kind": "text",
+          "provenance_kind": "deterministic_op"
+        },
+        {
+          "col_key": "gate_status_zh",
+          "header_zh": "门禁结论",
+          "cell_pointer": "/gate_status_zh",
+          "align": "center",
+          "value_kind": "badge",
+          "provenance_kind": "rule_tag"
+        }
+      ]
+    },
+    {
+      "block_id": "milestone_slippage_table_view",
+      "block_type": "data_table",
+      "title_zh": "黄金样与试产里程碑延期率及毛利风险敞口表",
+      "rows_pointer": "/deterministic_outputs/milestone_slippage_rows",
+      "empty_text_zh": "本期无打样里程碑记录",
+      "columns": [
+        {
+          "col_key": "milestone_id",
+          "header_zh": "里程碑编号",
+          "cell_pointer": "/milestone_id",
+          "align": "left",
+          "value_kind": "text",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "stage_name",
+          "header_zh": "研发阶段",
+          "cell_pointer": "/stage_name",
+          "align": "left",
+          "value_kind": "text",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "planned_duration_days",
+          "header_zh": "计划周期(天)",
+          "cell_pointer": "/planned_duration_days",
+          "align": "right",
+          "value_kind": "integer",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "slip_days",
+          "header_zh": "偏差天数",
+          "cell_pointer": "/slip_days",
+          "align": "right",
+          "value_kind": "integer",
+          "provenance_kind": "deterministic_op"
+        },
+        {
+          "col_key": "slippage_ratio",
+          "header_zh": "延期率",
+          "cell_pointer": "/slippage_ratio",
+          "align": "right",
+          "value_kind": "text",
+          "provenance_kind": "deterministic_op"
+        },
+        {
+          "col_key": "delay_margin_at_risk_base",
+          "header_zh": "延期毛利风险",
+          "cell_pointer": "/delay_margin_at_risk_base",
+          "align": "right",
+          "value_kind": "currency_decimal",
+          "provenance_kind": "deterministic_op"
+        },
+        {
+          "col_key": "schedule_risk_label_zh",
+          "header_zh": "进度评级",
+          "cell_pointer": "/schedule_risk_label_zh",
+          "align": "center",
+          "value_kind": "badge",
+          "provenance_kind": "rule_tag"
+        }
+      ]
+    },
+    {
+      "block_id": "advisory_actions",
+      "block_type": "action_board",
+      "title_zh": "只读研发验收补齐与打样纠偏建议",
+      "actions_pointer": "/deterministic_outputs/action_items",
+      "priority_field_pointer": "/priority",
+      "summary_field_pointer": "/summary_zh",
+      "owner_role_field_pointer": "/owner_role_zh",
+      "impact_field_pointer": "/expected_impact_base",
+      "action_mode": "read_only_advisory",
+      "external_write_buttons_allowed": false
+    },
+    {
+      "block_id": "evidence_passport_card",
+      "block_type": "evidence_passport",
+      "title_zh": "新品研发需求与上市验收门禁证据护照",
+      "dismissible": false,
+      "sample_size_pointer": "/evidence_passport/sample_size_summary",
+      "period_window_pointer": "/evidence_passport/period_window",
+      "methodology_pointer": "/evidence_passport/methodology_zh",
+      "data_completeness_pointer": "/evidence_passport/data_completeness_zh",
+      "abstention_boundaries_pointer": "/evidence_passport/abstention_boundaries_zh",
+      "content_digest_pointer": "/evidence_passport/input_snapshot_sha256",
+      "non_equivalence_statement_zh": "本工作流产出为纯只读新品研发需求与验收标准门禁底稿（不含执行产品验收测试与提交产品发布审批），不自动触发实验室测试亦不执行审批流写入。"
+    },
+    {
+      "block_id": "deliverable_downloads",
+      "block_type": "file_downloads",
+      "title_zh": "新品研发验收门禁底稿下载",
+      "artifacts": [
+        {
+          "artifact_id": "prd_gate_workbook",
+          "label_zh": "PRD 验收与里程碑延期测算底稿",
+          "deliverable_kind": "workbook",
+          "format": "xlsx",
+          "filename_pointer": "/download_files/workbook_filename"
+        },
+        {
+          "artifact_id": "prd_gate_report",
+          "label_zh": "新品上市前研发验收门禁报告",
+          "deliverable_kind": "report",
+          "format": "md",
+          "filename_pointer": "/download_files/report_filename"
+        },
+        {
+          "artifact_id": "prd_gate_result_json",
+          "label_zh": "结构化研发验收门禁结果数据",
+          "deliverable_kind": "result_json",
+          "format": "json",
+          "filename_pointer": "/download_files/result_json_filename"
+        }
+      ]
+    }
+  ]
+}

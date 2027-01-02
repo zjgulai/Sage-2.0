@@ -1,0 +1,330 @@
+{
+  "schema_version": "sage.deliverable_view.v1",
+  "workflow_slug": "pdp-video-cro-funnel-experiment",
+  "title_zh": "商详主图视频与页面转化漏斗实验评估交付视图",
+  "title_en": "PDP Main-Video CRO Funnel & A/B Experiment Power View",
+  "action_ceiling": "WR-L0",
+  "external_write_authorized": false,
+  "auto_create_matter_allowed": false,
+  "constitutional_notices": {
+    "matter_outcome_non_equivalence": true,
+    "non_equivalence_banner_zh": "本交付视图严格限定为纯只读商详视频与页面转化漏斗实验评估（不含发布转化优化方案与配置转化实验方案），不自动改动线上店铺页面亦不启动外部 A/B 分流写入。",
+    "deterministic_arithmetic_only": true,
+    "indeterminate_verdict_token": "INDETERMINATE_MISSING_INPUT"
+  },
+  "indeterminate_fallback": {
+    "when_verdict_pointer": "/verdict",
+    "banner_title_zh": "转化漏斗流失表或实验假设表必填列缺失，已触发零扣费拒答保护",
+    "missing_fields_pointer": "/missing_fields",
+    "suppress_derived_numeric_blocks": true
+  },
+  "blocks": [
+    {
+      "block_id": "verdict_summary",
+      "block_type": "verdict_banner",
+      "title_zh": "商详视频转化漏斗与 A/B 实验可行性裁决",
+      "verdict_pointer": "/verdict",
+      "headline_pointer": "/headline_zh",
+      "status_tone_pointer": "/status_tone",
+      "severity_pointer": "/severity_grade"
+    },
+    {
+      "block_id": "cro_funnel_kpis",
+      "block_type": "kpi_strip",
+      "title_zh": "漏斗流失规模、可挽回毛利、可执行实验数与样本量核心指标",
+      "items": [
+        {
+          "kpi_id": "evaluated_funnel_stage_count",
+          "label_zh": "诊断漏斗环节数",
+          "value_pointer": "/deterministic_outputs/kpis/evaluated_funnel_stage_count",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "compute_pdp_checkout_funnel_dropoff_value",
+          "format_kind": "integer"
+        },
+        {
+          "kpi_id": "evaluated_experiment_count",
+          "label_zh": "评估实验假设数",
+          "value_pointer": "/deterministic_outputs/kpis/evaluated_experiment_count",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "solve_ab_sample_size_and_mde_power",
+          "format_kind": "integer"
+        },
+        {
+          "kpi_id": "ready_experiment_count",
+          "label_zh": "28天内可执行数",
+          "value_pointer": "/deterministic_outputs/kpis/ready_experiment_count",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "solve_ab_sample_size_and_mde_power",
+          "format_kind": "integer"
+        },
+        {
+          "kpi_id": "total_dropoff_sessions",
+          "label_zh": "漏斗流失总会话",
+          "value_pointer": "/deterministic_outputs/kpis/total_dropoff_sessions",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "compute_pdp_checkout_funnel_dropoff_value",
+          "format_kind": "integer"
+        },
+        {
+          "kpi_id": "total_recoverable_gmv_base",
+          "label_zh": "可挽回总 GMV",
+          "value_pointer": "/deterministic_outputs/kpis/total_recoverable_gmv_base",
+          "currency_pointer": "/deterministic_outputs/kpis/base_currency",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "compute_pdp_checkout_funnel_dropoff_value",
+          "format_kind": "currency_decimal"
+        },
+        {
+          "kpi_id": "total_recoverable_cm_base",
+          "label_zh": "可挽回贡献毛利",
+          "value_pointer": "/deterministic_outputs/kpis/total_recoverable_cm_base",
+          "currency_pointer": "/deterministic_outputs/kpis/base_currency",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "gross_margin_breakeven_roas",
+          "format_kind": "currency_decimal"
+        },
+        {
+          "kpi_id": "blended_recoverable_cm_pct",
+          "label_zh": "综合贡献毛利率",
+          "value_pointer": "/deterministic_outputs/kpis/blended_recoverable_cm_pct",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "gross_margin_breakeven_roas",
+          "format_kind": "percent_decimal"
+        },
+        {
+          "kpi_id": "top_ice_score",
+          "label_zh": "最高创意 ICE 分",
+          "value_pointer": "/deterministic_outputs/kpis/top_ice_score",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "score_cro_creative_ice_priority",
+          "format_kind": "ratio_decimal"
+        },
+        {
+          "kpi_id": "total_required_sample_all_arms",
+          "label_zh": "实验双组总样本",
+          "value_pointer": "/deterministic_outputs/kpis/total_required_sample_all_arms",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "solve_ab_sample_size_and_mde_power",
+          "format_kind": "integer"
+        },
+        {
+          "kpi_id": "cro_funnel_closure_delta",
+          "label_zh": "漏斗估值闭合尾差",
+          "value_pointer": "/deterministic_outputs/kpis/cro_funnel_closure_delta",
+          "currency_pointer": "/deterministic_outputs/kpis/base_currency",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "compute_pdp_checkout_funnel_dropoff_value",
+          "format_kind": "currency_decimal"
+        }
+      ]
+    },
+    {
+      "block_id": "recoverable_cm_bar_chart",
+      "block_type": "chart_spec",
+      "title_zh": "漏斗各环节可挽回贡献毛利柱状对比",
+      "chart_type": "bar",
+      "series_pointer": "/deterministic_outputs/funnel_stage_rows",
+      "x_field_pointer": "/stage_name",
+      "y_field_pointer": "/recoverable_cm_base",
+      "currency_pointer": "/deterministic_outputs/kpis/base_currency",
+      "provenance_kind": "deterministic_op",
+      "allow_gradients": false
+    },
+    {
+      "block_id": "cro_value_diff_panel",
+      "block_type": "diff_panel",
+      "title_zh": "可挽回 GMV vs 贡献毛利与 ICE 优先级对照",
+      "pairs_pointer": "/deterministic_outputs/cro_value_diff_pairs",
+      "label_field_pointer": "/pair_label_zh",
+      "left_label_zh": "可挽回 GMV / 最高 ICE",
+      "left_value_pointer": "/left_amount",
+      "right_label_zh": "贡献毛利 / 参考基线",
+      "right_value_pointer": "/right_amount",
+      "delta_value_pointer": "/delta_amount",
+      "provenance_kind": "deterministic_op"
+    },
+    {
+      "block_id": "funnel_stage_table_view",
+      "block_type": "data_table",
+      "title_zh": "商详至结算转化漏斗流失与可挽回毛利明细",
+      "rows_pointer": "/deterministic_outputs/funnel_stage_rows",
+      "empty_text_zh": "本期无漏斗环节记录",
+      "columns": [
+        {
+          "col_key": "stage_name",
+          "header_zh": "漏斗环节",
+          "cell_pointer": "/stage_name",
+          "align": "left",
+          "value_kind": "text",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "prev_step_sessions",
+          "header_zh": "上步会话",
+          "cell_pointer": "/prev_step_sessions",
+          "align": "right",
+          "value_kind": "integer",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "curr_step_sessions",
+          "header_zh": "本步会话",
+          "cell_pointer": "/curr_step_sessions",
+          "align": "right",
+          "value_kind": "integer",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "stage_cvr_pct",
+          "header_zh": "环节转化率",
+          "cell_pointer": "/stage_cvr_pct",
+          "align": "right",
+          "value_kind": "percent_decimal",
+          "provenance_kind": "deterministic_op"
+        },
+        {
+          "col_key": "dropoff_sessions",
+          "header_zh": "流失会话数",
+          "cell_pointer": "/dropoff_sessions",
+          "align": "right",
+          "value_kind": "integer",
+          "provenance_kind": "deterministic_op"
+        },
+        {
+          "col_key": "recoverable_gmv_base",
+          "header_zh": "可挽回 GMV",
+          "cell_pointer": "/recoverable_gmv_base",
+          "align": "right",
+          "value_kind": "currency_decimal",
+          "provenance_kind": "deterministic_op"
+        },
+        {
+          "col_key": "recoverable_cm_base",
+          "header_zh": "可挽回毛利",
+          "cell_pointer": "/recoverable_cm_base",
+          "align": "right",
+          "value_kind": "currency_decimal",
+          "provenance_kind": "deterministic_op"
+        }
+      ]
+    },
+    {
+      "block_id": "experiment_design_table_view",
+      "block_type": "data_table",
+      "title_zh": "商详视频与页面 A/B 实验样本量、周期及 ICE 排序表",
+      "rows_pointer": "/deterministic_outputs/experiment_design_rows",
+      "empty_text_zh": "本期无实验假设记录",
+      "columns": [
+        {
+          "col_key": "experiment_id",
+          "header_zh": "实验编号",
+          "cell_pointer": "/experiment_id",
+          "align": "left",
+          "value_kind": "text",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "hypothesis_title",
+          "header_zh": "优化假设",
+          "cell_pointer": "/hypothesis_title",
+          "align": "left",
+          "value_kind": "text",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "mde_abs_pct",
+          "header_zh": "MDE(百分点)",
+          "cell_pointer": "/mde_abs_pct",
+          "align": "right",
+          "value_kind": "percent_decimal",
+          "provenance_kind": "deterministic_op"
+        },
+        {
+          "col_key": "n_per_arm",
+          "header_zh": "单组样本量",
+          "cell_pointer": "/n_per_arm",
+          "align": "right",
+          "value_kind": "integer",
+          "provenance_kind": "deterministic_op"
+        },
+        {
+          "col_key": "required_days",
+          "header_zh": "所需天数",
+          "cell_pointer": "/required_days",
+          "align": "right",
+          "value_kind": "integer",
+          "provenance_kind": "deterministic_op"
+        },
+        {
+          "col_key": "ice_score",
+          "header_zh": "ICE 得分",
+          "cell_pointer": "/ice_score",
+          "align": "right",
+          "value_kind": "text",
+          "provenance_kind": "deterministic_op"
+        },
+        {
+          "col_key": "feasibility_label_zh",
+          "header_zh": "实验可行性",
+          "cell_pointer": "/feasibility_label_zh",
+          "align": "center",
+          "value_kind": "badge",
+          "provenance_kind": "rule_tag"
+        }
+      ]
+    },
+    {
+      "block_id": "advisory_actions",
+      "block_type": "action_board",
+      "title_zh": "只读商详视频改造与实验排期建议",
+      "actions_pointer": "/deterministic_outputs/action_items",
+      "priority_field_pointer": "/priority",
+      "summary_field_pointer": "/summary_zh",
+      "owner_role_field_pointer": "/owner_role_zh",
+      "impact_field_pointer": "/expected_impact_base",
+      "action_mode": "read_only_advisory",
+      "external_write_buttons_allowed": false
+    },
+    {
+      "block_id": "evidence_passport_card",
+      "block_type": "evidence_passport",
+      "title_zh": "商详主图视频与页面转化实验评估证据护照",
+      "dismissible": false,
+      "sample_size_pointer": "/evidence_passport/sample_size_summary",
+      "period_window_pointer": "/evidence_passport/period_window",
+      "methodology_pointer": "/evidence_passport/methodology_zh",
+      "data_completeness_pointer": "/evidence_passport/data_completeness_zh",
+      "abstention_boundaries_pointer": "/evidence_passport/abstention_boundaries_zh",
+      "content_digest_pointer": "/evidence_passport/input_snapshot_sha256",
+      "non_equivalence_statement_zh": "本工作流产出为纯只读商详视频与页面转化漏斗实验评估底稿（不含发布转化优化方案与配置转化实验方案），不自动修改店铺前端或启动外部实验平台。"
+    },
+    {
+      "block_id": "deliverable_downloads",
+      "block_type": "file_downloads",
+      "title_zh": "转化漏斗与 A/B 实验样本量底稿下载",
+      "artifacts": [
+        {
+          "artifact_id": "cro_funnel_workbook",
+          "label_zh": "商详转化漏斗与样本量测算底稿",
+          "deliverable_kind": "workbook",
+          "format": "xlsx",
+          "filename_pointer": "/download_files/workbook_filename"
+        },
+        {
+          "artifact_id": "cro_funnel_report",
+          "label_zh": "商详视频化与页面 CRO 实验评估报告",
+          "deliverable_kind": "report",
+          "format": "md",
+          "filename_pointer": "/download_files/report_filename"
+        },
+        {
+          "artifact_id": "cro_funnel_result_json",
+          "label_zh": "结构化 CRO 漏斗与实验评估数据",
+          "deliverable_kind": "result_json",
+          "format": "json",
+          "filename_pointer": "/download_files/result_json_filename"
+        }
+      ]
+    }
+  ]
+}

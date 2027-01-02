@@ -1,0 +1,383 @@
+{
+  "schema_version": "sage.deliverable_view.v1",
+  "workflow_slug": "livestream-conversion-risk-audit",
+  "title_zh": "跨境直播间流量转化复盘与内容风险门禁交付视图",
+  "title_en": "Cross-Border Livestream Conversion Audit & Content Risk Gate View",
+  "action_ceiling": "WR-L0",
+  "external_write_authorized": false,
+  "auto_create_matter_allowed": false,
+  "constitutional_notices": {
+    "matter_outcome_non_equivalence": true,
+    "non_equivalence_banner_zh": "本交付视图严格限定为纯只读直播复盘与合规风险门禁（不含调整直播商品顺序与配置直播商品链接），不自动改动直播间橱窗排序、不挂载或下架外部商品链接。",
+    "deterministic_arithmetic_only": true,
+    "indeterminate_verdict_token": "INDETERMINATE_MISSING_INPUT"
+  },
+  "indeterminate_fallback": {
+    "when_verdict_pointer": "/verdict",
+    "banner_title_zh": "直播坑位转化表、分钟流量表或合规事件表必填列缺失，已触发零扣费拒答保护",
+    "missing_fields_pointer": "/missing_fields",
+    "suppress_derived_numeric_blocks": true
+  },
+  "blocks": [
+    {
+      "block_id": "verdict_summary",
+      "block_type": "verdict_banner",
+      "title_zh": "跨境直播间转化效率与内容合规风险裁决",
+      "verdict_pointer": "/verdict",
+      "headline_pointer": "/headline_zh",
+      "status_tone_pointer": "/status_tone",
+      "severity_pointer": "/severity_grade"
+    },
+    {
+      "block_id": "livestream_audit_kpis",
+      "block_type": "kpi_strip",
+      "title_zh": "直播间 GPM、坑位净利、流量骤降与合规风险核心指标",
+      "items": [
+        {
+          "kpi_id": "evaluated_slot_count",
+          "label_zh": "复盘挂车坑位数",
+          "value_pointer": "/deterministic_outputs/kpis/evaluated_slot_count",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "compute_livestream_gpm_and_slot_efficiency",
+          "format_kind": "integer"
+        },
+        {
+          "kpi_id": "total_views",
+          "label_zh": "场次累计观看数",
+          "value_pointer": "/deterministic_outputs/kpis/total_views",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "compute_livestream_gpm_and_slot_efficiency",
+          "format_kind": "integer"
+        },
+        {
+          "kpi_id": "total_session_gmv_base",
+          "label_zh": "场次总 GMV",
+          "value_pointer": "/deterministic_outputs/kpis/total_session_gmv_base",
+          "currency_pointer": "/deterministic_outputs/kpis/base_currency",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "compute_livestream_gpm_and_slot_efficiency",
+          "format_kind": "currency_decimal"
+        },
+        {
+          "kpi_id": "blended_gpm_base",
+          "label_zh": "全场综合 GPM",
+          "value_pointer": "/deterministic_outputs/kpis/blended_gpm_base",
+          "currency_pointer": "/deterministic_outputs/kpis/base_currency",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "compute_livestream_gpm_and_slot_efficiency",
+          "format_kind": "currency_decimal"
+        },
+        {
+          "kpi_id": "total_gross_margin_after_fee_base",
+          "label_zh": "扣平台费后毛利",
+          "value_pointer": "/deterministic_outputs/kpis/total_gross_margin_after_fee_base",
+          "currency_pointer": "/deterministic_outputs/kpis/base_currency",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "gross_margin_breakeven_roas",
+          "format_kind": "currency_decimal"
+        },
+        {
+          "kpi_id": "total_paid_boost_spend_base",
+          "label_zh": "付费推流投放额",
+          "value_pointer": "/deterministic_outputs/kpis/total_paid_boost_spend_base",
+          "currency_pointer": "/deterministic_outputs/kpis/base_currency",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "compute_livestream_gpm_and_slot_efficiency",
+          "format_kind": "currency_decimal"
+        },
+        {
+          "kpi_id": "total_host_commission_base",
+          "label_zh": "主播佣金成本",
+          "value_pointer": "/deterministic_outputs/kpis/total_host_commission_base",
+          "currency_pointer": "/deterministic_outputs/kpis/base_currency",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "compute_livestream_gpm_and_slot_efficiency",
+          "format_kind": "currency_decimal"
+        },
+        {
+          "kpi_id": "total_slot_net_profit_base",
+          "label_zh": "场次坑位净利",
+          "value_pointer": "/deterministic_outputs/kpis/total_slot_net_profit_base",
+          "currency_pointer": "/deterministic_outputs/kpis/base_currency",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "compute_livestream_gpm_and_slot_efficiency",
+          "format_kind": "currency_decimal"
+        },
+        {
+          "kpi_id": "traffic_drop_alert_count",
+          "label_zh": "流量骤降告警次数",
+          "value_pointer": "/deterministic_outputs/kpis/traffic_drop_alert_count",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "detect_minute_level_traffic_drop_anomalies",
+          "format_kind": "integer"
+        },
+        {
+          "kpi_id": "violation_risk_index",
+          "label_zh": "内容合规风险指数",
+          "value_pointer": "/deterministic_outputs/kpis/violation_risk_index",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "score_live_compliance_violation_exposure",
+          "format_kind": "ratio_decimal"
+        },
+        {
+          "kpi_id": "livestream_pnl_closure_delta",
+          "label_zh": "场控盈亏闭合尾差",
+          "value_pointer": "/deterministic_outputs/kpis/livestream_pnl_closure_delta",
+          "currency_pointer": "/deterministic_outputs/kpis/base_currency",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "compute_livestream_gpm_and_slot_efficiency",
+          "format_kind": "currency_decimal"
+        }
+      ]
+    },
+    {
+      "block_id": "slot_profit_bar_chart",
+      "block_type": "chart_spec",
+      "title_zh": "各挂车坑位净利贡献柱状对比",
+      "chart_type": "bar",
+      "series_pointer": "/deterministic_outputs/live_slot_rows",
+      "x_field_pointer": "/sku_code",
+      "y_field_pointer": "/slot_net_profit_base",
+      "currency_pointer": "/deterministic_outputs/kpis/base_currency",
+      "provenance_kind": "deterministic_op",
+      "allow_gradients": false
+    },
+    {
+      "block_id": "live_economics_diff_panel",
+      "block_type": "diff_panel",
+      "title_zh": "扣费后毛利 vs 推流佣金及合规红线对照",
+      "pairs_pointer": "/deterministic_outputs/live_economics_diff_pairs",
+      "label_field_pointer": "/pair_label_zh",
+      "left_label_zh": "毛利/风险红线",
+      "left_value_pointer": "/left_amount",
+      "right_label_zh": "推流佣金/实测风险",
+      "right_value_pointer": "/right_amount",
+      "delta_value_pointer": "/delta_amount",
+      "provenance_kind": "deterministic_op"
+    },
+    {
+      "block_id": "live_slot_table_view",
+      "block_type": "data_table",
+      "title_zh": "挂车坑位 GPM 与扣费后净利明细",
+      "rows_pointer": "/deterministic_outputs/live_slot_rows",
+      "empty_text_zh": "本期无挂车坑位转化记录",
+      "columns": [
+        {
+          "col_key": "slot_id",
+          "header_zh": "坑位编号",
+          "cell_pointer": "/slot_id",
+          "align": "left",
+          "value_kind": "text",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "sku_code",
+          "header_zh": "商品编码",
+          "cell_pointer": "/sku_code",
+          "align": "left",
+          "value_kind": "text",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "total_views",
+          "header_zh": "曝光观看",
+          "cell_pointer": "/total_views",
+          "align": "right",
+          "value_kind": "integer",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "sku_gmv_base",
+          "header_zh": "坑位 GMV",
+          "cell_pointer": "/sku_gmv_base",
+          "align": "right",
+          "value_kind": "currency_decimal",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "gpm_base",
+          "header_zh": "千次观看 GPM",
+          "cell_pointer": "/gpm_base",
+          "align": "right",
+          "value_kind": "currency_decimal",
+          "provenance_kind": "deterministic_op"
+        },
+        {
+          "col_key": "gross_margin_after_fee_base",
+          "header_zh": "扣费后毛利",
+          "cell_pointer": "/gross_margin_after_fee_base",
+          "align": "right",
+          "value_kind": "currency_decimal",
+          "provenance_kind": "deterministic_op"
+        },
+        {
+          "col_key": "slot_net_profit_base",
+          "header_zh": "坑位净利",
+          "cell_pointer": "/slot_net_profit_base",
+          "align": "right",
+          "value_kind": "currency_decimal",
+          "provenance_kind": "deterministic_op"
+        },
+        {
+          "col_key": "tier_label_zh",
+          "header_zh": "坑位分级",
+          "cell_pointer": "/tier_label_zh",
+          "align": "center",
+          "value_kind": "badge",
+          "provenance_kind": "rule_tag"
+        }
+      ]
+    },
+    {
+      "block_id": "minute_traffic_table_view",
+      "block_type": "data_table",
+      "title_zh": "分钟级在线流量 Z-Score 骤降监测表",
+      "rows_pointer": "/deterministic_outputs/minute_traffic_rows",
+      "empty_text_zh": "本期无分钟级流量监测记录",
+      "columns": [
+        {
+          "col_key": "minute_label",
+          "header_zh": "监测时段",
+          "cell_pointer": "/minute_label",
+          "align": "center",
+          "value_kind": "text",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "curr_min_viewers",
+          "header_zh": "当前在线",
+          "cell_pointer": "/curr_min_viewers",
+          "align": "right",
+          "value_kind": "integer",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "rolling_mean_viewers",
+          "header_zh": "滚动均值",
+          "cell_pointer": "/rolling_mean_viewers",
+          "align": "right",
+          "value_kind": "text",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "z_score",
+          "header_zh": "Z-Score",
+          "cell_pointer": "/z_score",
+          "align": "right",
+          "value_kind": "text",
+          "provenance_kind": "deterministic_op"
+        },
+        {
+          "col_key": "alert_status_zh",
+          "header_zh": "流量状态",
+          "cell_pointer": "/alert_status_zh",
+          "align": "center",
+          "value_kind": "badge",
+          "provenance_kind": "rule_tag"
+        }
+      ]
+    },
+    {
+      "block_id": "compliance_event_table_view",
+      "block_type": "data_table",
+      "title_zh": "直播话术与画面合规风险事件评分表",
+      "rows_pointer": "/deterministic_outputs/compliance_event_rows",
+      "empty_text_zh": "本期无违规风险事件命中",
+      "columns": [
+        {
+          "col_key": "event_id",
+          "header_zh": "事件编号",
+          "cell_pointer": "/event_id",
+          "align": "left",
+          "value_kind": "text",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "risk_category",
+          "header_zh": "风险类别",
+          "cell_pointer": "/risk_category",
+          "align": "left",
+          "value_kind": "text",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "severity_weight",
+          "header_zh": "严重度权重",
+          "cell_pointer": "/severity_weight",
+          "align": "right",
+          "value_kind": "text",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "hit_count",
+          "header_zh": "命中次数",
+          "cell_pointer": "/hit_count",
+          "align": "right",
+          "value_kind": "integer",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "weighted_risk_points",
+          "header_zh": "加权风险分",
+          "cell_pointer": "/weighted_risk_points",
+          "align": "right",
+          "value_kind": "text",
+          "provenance_kind": "deterministic_op"
+        }
+      ]
+    },
+    {
+      "block_id": "advisory_actions",
+      "block_type": "action_board",
+      "title_zh": "只读直播节奏优化与合规整改建议",
+      "actions_pointer": "/deterministic_outputs/action_items",
+      "priority_field_pointer": "/priority",
+      "summary_field_pointer": "/summary_zh",
+      "owner_role_field_pointer": "/owner_role_zh",
+      "impact_field_pointer": "/expected_impact_base",
+      "action_mode": "read_only_advisory",
+      "external_write_buttons_allowed": false
+    },
+    {
+      "block_id": "evidence_passport_card",
+      "block_type": "evidence_passport",
+      "title_zh": "跨境直播间复盘与合规门禁证据护照",
+      "dismissible": false,
+      "sample_size_pointer": "/evidence_passport/sample_size_summary",
+      "period_window_pointer": "/evidence_passport/period_window",
+      "methodology_pointer": "/evidence_passport/methodology_zh",
+      "data_completeness_pointer": "/evidence_passport/data_completeness_zh",
+      "abstention_boundaries_pointer": "/evidence_passport/abstention_boundaries_zh",
+      "content_digest_pointer": "/evidence_passport/input_snapshot_sha256",
+      "non_equivalence_statement_zh": "本工作流产出为纯只读跨境直播间转化复盘与内容风险门禁底稿（不含调整直播商品顺序与配置直播商品链接），不自动执行平台直播中控写入。"
+    },
+    {
+      "block_id": "deliverable_downloads",
+      "block_type": "file_downloads",
+      "title_zh": "直播复盘与合规门禁底稿下载",
+      "artifacts": [
+        {
+          "artifact_id": "live_audit_workbook",
+          "label_zh": "直播间转化与合规门禁测算底稿",
+          "deliverable_kind": "workbook",
+          "format": "xlsx",
+          "filename_pointer": "/download_files/workbook_filename"
+        },
+        {
+          "artifact_id": "live_audit_report",
+          "label_zh": "跨境直播场控复盘与风控建议报告",
+          "deliverable_kind": "report",
+          "format": "md",
+          "filename_pointer": "/download_files/report_filename"
+        },
+        {
+          "artifact_id": "live_audit_result_json",
+          "label_zh": "结构化直播复盘与风控结果数据",
+          "deliverable_kind": "result_json",
+          "format": "json",
+          "filename_pointer": "/download_files/result_json_filename"
+        }
+      ]
+    }
+  ]
+}

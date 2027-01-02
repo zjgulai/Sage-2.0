@@ -1,0 +1,488 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://sage.store/schemas/workflows/customs-hs-origin-duty-gate.output.v1.schema.json",
+  "title": "Cross-Border Customs HS Classification, Origin RVC & Dutiable Value Declaration Gate Output",
+  "description": "Deterministic customs CIF valuation, RVC origin eligibility, net stacked tariff calculation, permit hold risk, and zero-residual closure.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "verdict",
+    "headline_zh",
+    "status_tone",
+    "severity_grade",
+    "missing_fields",
+    "settlement_accounting",
+    "deterministic_outputs",
+    "evidence_passport",
+    "download_files"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "customs_hs_origin_duty_gate.output.v1"
+    },
+    "verdict": {
+      "type": "string",
+      "enum": [
+        "CUSTOMS_CLEARANCE_READY",
+        "TARIFF_OPTIMIZATION_ADVISORY",
+        "PERMIT_GAP_HOLD_RISK_BLOCKED",
+        "INDETERMINATE_MISSING_INPUT"
+      ]
+    },
+    "headline_zh": {
+      "type": "string",
+      "minLength": 4,
+      "maxLength": 240
+    },
+    "status_tone": {
+      "type": "string",
+      "enum": [
+        "positive",
+        "warning",
+        "neutral"
+      ]
+    },
+    "severity_grade": {
+      "type": "string",
+      "enum": [
+        "NONE",
+        "MINOR",
+        "MODERATE",
+        "MAJOR",
+        "ABSTAINED"
+      ]
+    },
+    "missing_fields": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 120
+      },
+      "uniqueItems": true
+    },
+    "settlement_accounting": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "run_stop_state",
+        "quota_settlement_state",
+        "billable"
+      ],
+      "properties": {
+        "run_stop_state": {
+          "type": "string",
+          "enum": [
+            "completed",
+            "completed_abstained",
+            "unknown_timeout",
+            "failed"
+          ]
+        },
+        "quota_settlement_state": {
+          "type": "string",
+          "enum": [
+            "captured",
+            "released_zero_credit",
+            "released_low_sample_zero_credit",
+            "held_pending_reconcile"
+          ]
+        },
+        "billable": {
+          "type": "boolean"
+        }
+      }
+    },
+    "deterministic_outputs": {
+      "anyOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kpis",
+            "customs_duty_diff_pairs",
+            "customs_duty_rows",
+            "hs_permit_rows",
+            "action_items"
+          ],
+          "properties": {
+            "kpis": {
+              "$ref": "#/$defs/CustomsDutyKpis"
+            },
+            "customs_duty_diff_pairs": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "$ref": "#/$defs/DiffPair"
+              }
+            },
+            "customs_duty_rows": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "$ref": "#/$defs/CustomsDutyRow"
+              }
+            },
+            "hs_permit_rows": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "$ref": "#/$defs/HsPermitRow"
+              }
+            },
+            "action_items": {
+              "type": "array",
+              "minItems": 0,
+              "items": {
+                "$ref": "#/$defs/ActionItem"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "evidence_passport": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "sample_size_summary",
+        "period_window",
+        "methodology_zh",
+        "data_completeness_zh",
+        "abstention_boundaries_zh",
+        "input_snapshot_sha256"
+      ],
+      "properties": {
+        "sample_size_summary": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 240
+        },
+        "period_window": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 80
+        },
+        "methodology_zh": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 500
+        },
+        "data_completeness_zh": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 300
+        },
+        "abstention_boundaries_zh": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 400
+        },
+        "input_snapshot_sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        }
+      }
+    },
+    "download_files": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "workbook_filename",
+        "report_filename",
+        "result_json_filename"
+      ],
+      "properties": {
+        "workbook_filename": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 160
+        },
+        "report_filename": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 160
+        },
+        "result_json_filename": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 160
+        }
+      }
+    }
+  },
+  "$defs": {
+    "DecimalString": {
+      "type": "string",
+      "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d{2,6})?$"
+    },
+    "DiffPair": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "pair_label_zh",
+        "left_amount",
+        "right_amount",
+        "delta_amount"
+      ],
+      "properties": {
+        "pair_label_zh": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "left_amount": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "right_amount": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "delta_amount": {
+          "$ref": "#/$defs/DecimalString"
+        }
+      }
+    },
+    "ActionItem": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "priority",
+        "summary_zh",
+        "owner_role_zh",
+        "expected_impact_base"
+      ],
+      "properties": {
+        "priority": {
+          "type": "string",
+          "enum": [
+            "P0",
+            "P1",
+            "P2"
+          ]
+        },
+        "summary_zh": {
+          "type": "string",
+          "minLength": 6,
+          "maxLength": 240
+        },
+        "owner_role_zh": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 60
+        },
+        "expected_impact_base": {
+          "$ref": "#/$defs/DecimalString"
+        }
+      }
+    },
+    "CustomsDutyKpis": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "base_currency",
+        "declaration_line_count",
+        "fta_eligible_line_count",
+        "permit_passed_line_count",
+        "total_cif_value_base",
+        "total_mfn_duty_base",
+        "total_additional_tariff_base",
+        "total_fta_tariff_savings_base",
+        "total_net_duty_base",
+        "total_landed_duty_inclusive_base",
+        "overall_permit_pass_rate",
+        "total_customs_hold_risk_base",
+        "customs_duty_closure_delta"
+      ],
+      "properties": {
+        "base_currency": {
+          "type": "string",
+          "enum": [
+            "USD",
+            "EUR",
+            "GBP",
+            "JPY"
+          ]
+        },
+        "declaration_line_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "fta_eligible_line_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "permit_passed_line_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "total_cif_value_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "total_mfn_duty_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "total_additional_tariff_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "total_fta_tariff_savings_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "total_net_duty_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "total_landed_duty_inclusive_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "overall_permit_pass_rate": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "total_customs_hold_risk_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "customs_duty_closure_delta": {
+          "$ref": "#/$defs/DecimalString"
+        }
+      }
+    },
+    "CustomsDutyRow": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "decl_id",
+        "sku_code",
+        "destination_market",
+        "hs_code",
+        "fob_value_base",
+        "cif_value_base",
+        "rvc_rate",
+        "fta_min_rvc_rate",
+        "fta_origin_eligible",
+        "effective_tariff_rate",
+        "mfn_duty_base",
+        "additional_tariff_base",
+        "fta_tariff_savings_base",
+        "net_total_duty_base",
+        "landed_duty_inclusive_base",
+        "origin_status_zh"
+      ],
+      "properties": {
+        "decl_id": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 64
+        },
+        "sku_code": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 64
+        },
+        "destination_market": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 16
+        },
+        "hs_code": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 24
+        },
+        "fob_value_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "cif_value_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "rvc_rate": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "fta_min_rvc_rate": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "fta_origin_eligible": {
+          "type": "boolean"
+        },
+        "effective_tariff_rate": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "mfn_duty_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "additional_tariff_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "fta_tariff_savings_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "net_total_duty_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "landed_duty_inclusive_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "origin_status_zh": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 40
+        }
+      }
+    },
+    "HsPermitRow": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "permit_line_id",
+        "sku_code",
+        "hs_code",
+        "required_hs_permits",
+        "verified_mandatory_permits",
+        "doc_completeness_rate",
+        "permit_gate_passed",
+        "customs_hold_risk_base",
+        "permit_status_zh"
+      ],
+      "properties": {
+        "permit_line_id": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 64
+        },
+        "sku_code": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 64
+        },
+        "hs_code": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 24
+        },
+        "required_hs_permits": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "verified_mandatory_permits": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "doc_completeness_rate": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "permit_gate_passed": {
+          "type": "boolean"
+        },
+        "customs_hold_risk_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "permit_status_zh": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 40
+        }
+      }
+    }
+  }
+}

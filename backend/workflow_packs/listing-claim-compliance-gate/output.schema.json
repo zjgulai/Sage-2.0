@@ -1,0 +1,485 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://sage.store/schemas/workflows/listing-claim-compliance-gate.output.v1.schema.json",
+  "title": "Cross-Border Listing Claim Substantiation, Cert Expiry & Restricted Policy Gate Output",
+  "description": "Deterministic listing claim evidence coverage, certificate expiry buffer verdicts, restricted policy risk exposure, and zero-residual closure.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "verdict",
+    "headline_zh",
+    "status_tone",
+    "severity_grade",
+    "missing_fields",
+    "settlement_accounting",
+    "deterministic_outputs",
+    "evidence_passport",
+    "download_files"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "listing_claim_compliance_gate.output.v1"
+    },
+    "verdict": {
+      "type": "string",
+      "enum": [
+        "LISTING_COMPLIANCE_CLEARED",
+        "CLAIM_EVIDENCE_REMEDIATION_NEEDED",
+        "RESTRICTED_POLICY_LAUNCH_BLOCKED",
+        "INDETERMINATE_MISSING_INPUT"
+      ]
+    },
+    "headline_zh": {
+      "type": "string",
+      "minLength": 4,
+      "maxLength": 240
+    },
+    "status_tone": {
+      "type": "string",
+      "enum": [
+        "positive",
+        "warning",
+        "neutral"
+      ]
+    },
+    "severity_grade": {
+      "type": "string",
+      "enum": [
+        "NONE",
+        "MINOR",
+        "MODERATE",
+        "MAJOR",
+        "ABSTAINED"
+      ]
+    },
+    "missing_fields": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 120
+      },
+      "uniqueItems": true
+    },
+    "settlement_accounting": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "run_stop_state",
+        "quota_settlement_state",
+        "billable"
+      ],
+      "properties": {
+        "run_stop_state": {
+          "type": "string",
+          "enum": [
+            "completed",
+            "completed_abstained",
+            "unknown_timeout",
+            "failed"
+          ]
+        },
+        "quota_settlement_state": {
+          "type": "string",
+          "enum": [
+            "captured",
+            "released_zero_credit",
+            "released_low_sample_zero_credit",
+            "held_pending_reconcile"
+          ]
+        },
+        "billable": {
+          "type": "boolean"
+        }
+      }
+    },
+    "deterministic_outputs": {
+      "anyOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kpis",
+            "compliance_risk_diff_pairs",
+            "claim_audit_rows",
+            "policy_risk_rows",
+            "action_items"
+          ],
+          "properties": {
+            "kpis": {
+              "$ref": "#/$defs/ComplianceGateKpis"
+            },
+            "compliance_risk_diff_pairs": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "$ref": "#/$defs/DiffPair"
+              }
+            },
+            "claim_audit_rows": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "$ref": "#/$defs/ClaimAuditRow"
+              }
+            },
+            "policy_risk_rows": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "$ref": "#/$defs/PolicyRiskRow"
+              }
+            },
+            "action_items": {
+              "type": "array",
+              "minItems": 0,
+              "items": {
+                "$ref": "#/$defs/ActionItem"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "evidence_passport": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "sample_size_summary",
+        "period_window",
+        "methodology_zh",
+        "data_completeness_zh",
+        "abstention_boundaries_zh",
+        "input_snapshot_sha256"
+      ],
+      "properties": {
+        "sample_size_summary": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 240
+        },
+        "period_window": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 80
+        },
+        "methodology_zh": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 500
+        },
+        "data_completeness_zh": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 300
+        },
+        "abstention_boundaries_zh": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 400
+        },
+        "input_snapshot_sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        }
+      }
+    },
+    "download_files": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "workbook_filename",
+        "report_filename",
+        "result_json_filename"
+      ],
+      "properties": {
+        "workbook_filename": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 160
+        },
+        "report_filename": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 160
+        },
+        "result_json_filename": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 160
+        }
+      }
+    }
+  },
+  "$defs": {
+    "DecimalString": {
+      "type": "string",
+      "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d{2,6})?$"
+    },
+    "DiffPair": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "pair_label_zh",
+        "left_amount",
+        "right_amount",
+        "delta_amount"
+      ],
+      "properties": {
+        "pair_label_zh": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "left_amount": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "right_amount": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "delta_amount": {
+          "$ref": "#/$defs/DecimalString"
+        }
+      }
+    },
+    "ActionItem": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "priority",
+        "summary_zh",
+        "owner_role_zh",
+        "expected_impact_base"
+      ],
+      "properties": {
+        "priority": {
+          "type": "string",
+          "enum": [
+            "P0",
+            "P1",
+            "P2"
+          ]
+        },
+        "summary_zh": {
+          "type": "string",
+          "minLength": 6,
+          "maxLength": 240
+        },
+        "owner_role_zh": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 60
+        },
+        "expected_impact_base": {
+          "$ref": "#/$defs/DecimalString"
+        }
+      }
+    },
+    "ComplianceGateKpis": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "base_currency",
+        "total_regulated_claim_count",
+        "valid_substantiated_claim_count",
+        "blocked_claim_count",
+        "claim_evidence_coverage_rate",
+        "evaluated_policy_rule_count",
+        "policy_breach_count",
+        "total_takedown_gmv_exposure_base",
+        "total_statutory_penalty_exposure_base",
+        "total_compliance_risk_exposure_base",
+        "compliance_gate_closure_delta"
+      ],
+      "properties": {
+        "base_currency": {
+          "type": "string",
+          "enum": [
+            "USD",
+            "EUR",
+            "GBP",
+            "JPY"
+          ]
+        },
+        "total_regulated_claim_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "valid_substantiated_claim_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "blocked_claim_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "claim_evidence_coverage_rate": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "evaluated_policy_rule_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "policy_breach_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "total_takedown_gmv_exposure_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "total_statutory_penalty_exposure_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "total_compliance_risk_exposure_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "compliance_gate_closure_delta": {
+          "$ref": "#/$defs/DecimalString"
+        }
+      }
+    },
+    "ClaimAuditRow": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "claim_id",
+        "sku_code",
+        "market",
+        "claim_category",
+        "evidence_attached",
+        "launch_date",
+        "cert_expiry_date",
+        "min_buffer_days",
+        "remaining_buffer_days",
+        "cert_buffer_passed",
+        "claim_gate_status",
+        "claim_gate_label_zh"
+      ],
+      "properties": {
+        "claim_id": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 64
+        },
+        "sku_code": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 64
+        },
+        "market": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 16
+        },
+        "claim_category": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 64
+        },
+        "evidence_attached": {
+          "type": "boolean"
+        },
+        "launch_date": {
+          "type": "string",
+          "pattern": "^20\\d{2}-\\d{2}-\\d{2}$"
+        },
+        "cert_expiry_date": {
+          "type": "string",
+          "pattern": "^20\\d{2}-\\d{2}-\\d{2}$"
+        },
+        "min_buffer_days": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "remaining_buffer_days": {
+          "type": "integer"
+        },
+        "cert_buffer_passed": {
+          "type": "boolean"
+        },
+        "claim_gate_status": {
+          "type": "string",
+          "enum": [
+            "PASS",
+            "BLOCK"
+          ]
+        },
+        "claim_gate_label_zh": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 32
+        }
+      }
+    },
+    "PolicyRiskRow": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "rule_id",
+        "sku_code",
+        "market",
+        "regulation_code",
+        "sku_monthly_gmv_base",
+        "takedown_prob_rate",
+        "penalty_cap_base",
+        "policy_breach_flag",
+        "takedown_gmv_exposure_base",
+        "statutory_penalty_exposure_base",
+        "total_rule_risk_exposure_base",
+        "policy_status_zh"
+      ],
+      "properties": {
+        "rule_id": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 64
+        },
+        "sku_code": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 64
+        },
+        "market": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 16
+        },
+        "regulation_code": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 48
+        },
+        "sku_monthly_gmv_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "takedown_prob_rate": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "penalty_cap_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "policy_breach_flag": {
+          "type": "boolean"
+        },
+        "takedown_gmv_exposure_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "statutory_penalty_exposure_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "total_rule_risk_exposure_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "policy_status_zh": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 32
+        }
+      }
+    }
+  }
+}

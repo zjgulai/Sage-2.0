@@ -1,4 +1,4 @@
-"""Modular deterministic operator registry and Wave WF-2/WF-3/WF-5/WF-6 pack dispatchers."""
+"""Modular deterministic operator registry and Wave WF-2/WF-3/WF-5/WF-6/WF-7 pack dispatchers."""
 from __future__ import annotations
 
 from typing import Any, Callable
@@ -7,10 +7,17 @@ from ..store_wf_calculators import (
     build_pnl_margin_waterfall, cashflow_13week_stress_test, classify_revenue_variances,
     reconcile_dual_basis_revenue, safety_stock_reorder_point,
 )
-from . import finance_ops, growth_ops, logistics_ops, merch_ops, omnichannel_ops, risk_ops, sourcing_ops, supply_ops
+from . import (
+    finance_ops, growth_ops, live_cro_ops, logistics_ops, merch_ops,
+    omnichannel_ops, rd_cert_ops, risk_ops, sourcing_ops, supply_ops,
+)
 from .growth_merch_views import (
     WF3_GROWTH_MERCH_SLUGS, assemble_growth_merch_deliverables,
     build_growth_merch_ui_blocks, build_growth_merch_workbook, validate_growth_merch_view_guards,
+)
+from .rd_live_views import (
+    WF7_RD_LIVE_SLUGS, assemble_rd_live_deliverables,
+    build_rd_live_ui_blocks, build_rd_live_workbook, validate_rd_live_view_guards,
 )
 from .risk_omni_views import (
     WF6_RISK_OMNI_SLUGS, assemble_risk_omni_deliverables,
@@ -126,6 +133,30 @@ WF_OPERATOR_REGISTRY: dict[str, Callable[..., dict[str, Any]]] = {
     'allocate_brand_and_content_channel_budget_mix': omnichannel_ops.allocate_brand_and_content_channel_budget_mix,
     'decompose_halo_lift_and_incremental_contribution': omnichannel_ops.decompose_halo_lift_and_incremental_contribution,
     'verify_cross_channel_messaging_claim_consistency': omnichannel_ops.verify_cross_channel_messaging_claim_consistency,
+    'compute_milestone_schedule_slippage_ratio': rd_cert_ops.compute_milestone_schedule_slippage_ratio,
+    'score_prd_acceptance_gate_pass_rate': rd_cert_ops.score_prd_acceptance_gate_pass_rate,
+    'quantify_launch_delay_margin_at_risk': rd_cert_ops.quantify_launch_delay_margin_at_risk,
+    'compute_feature_psi_and_ks_drift': rd_cert_ops.compute_feature_psi_and_ks_drift,
+    'decompose_slot_ctr_cvr_ranking_delta': rd_cert_ops.decompose_slot_ctr_cvr_ranking_delta,
+    'quantify_exposure_concentration_gini': rd_cert_ops.quantify_exposure_concentration_gini,
+    'audit_claim_evidence_coverage_ratio': rd_cert_ops.audit_claim_evidence_coverage_ratio,
+    'score_restricted_policy_risk_exposure': rd_cert_ops.score_restricted_policy_risk_exposure,
+    'classify_prelaunch_cert_expiry_buffer': rd_cert_ops.classify_prelaunch_cert_expiry_buffer,
+    'compute_customs_dutiable_cif_and_tariff_stack': rd_cert_ops.compute_customs_dutiable_cif_and_tariff_stack,
+    'evaluate_origin_rvc_threshold_pass': rd_cert_ops.evaluate_origin_rvc_threshold_pass,
+    'audit_restricted_hs_doc_completeness': rd_cert_ops.audit_restricted_hs_doc_completeness,
+    'compute_livestream_gpm_and_slot_efficiency': live_cro_ops.compute_livestream_gpm_and_slot_efficiency,
+    'detect_minute_level_traffic_drop_anomalies': live_cro_ops.detect_minute_level_traffic_drop_anomalies,
+    'score_live_compliance_violation_exposure': live_cro_ops.score_live_compliance_violation_exposure,
+    'verify_promo_historical_price_floor_gate': live_cro_ops.verify_promo_historical_price_floor_gate,
+    'compute_war_room_pacing_and_stockout_eta': live_cro_ops.compute_war_room_pacing_and_stockout_eta,
+    'decompose_promo_incremental_profit_waterfall': live_cro_ops.decompose_promo_incremental_profit_waterfall,
+    'reconcile_perk_entitlement_vs_issuance': live_cro_ops.reconcile_perk_entitlement_vs_issuance,
+    'compute_tier_perk_cost_and_margin_coverage': live_cro_ops.compute_tier_perk_cost_and_margin_coverage,
+    'estimate_stratified_member_incremental_lift': live_cro_ops.estimate_stratified_member_incremental_lift,
+    'compute_pdp_checkout_funnel_dropoff_value': live_cro_ops.compute_pdp_checkout_funnel_dropoff_value,
+    'solve_ab_sample_size_and_mde_power': live_cro_ops.solve_ab_sample_size_and_mde_power,
+    'score_cro_creative_ice_priority': live_cro_ops.score_cro_creative_ice_priority,
 }
 
 WF_PACK_RUNNERS: dict[str, Callable[[dict[str, Any]], dict[str, Any]]] = {
@@ -160,6 +191,14 @@ WF_PACK_RUNNERS: dict[str, Callable[[dict[str, Any]], dict[str, Any]]] = {
     'b2b-ka-retail-rebate-quote-desk': omnichannel_ops.run_b2b_ka_retail_rebate_quote_desk,
     'creator-affiliate-roi-commission': omnichannel_ops.run_creator_affiliate_roi_commission,
     'integrated-campaign-budget-iroas': omnichannel_ops.run_integrated_campaign_budget_iroas,
+    'product-prd-acceptance-gate': rd_cert_ops.run_product_prd_acceptance_gate,
+    'search-ranking-drift-bias-audit': rd_cert_ops.run_search_ranking_drift_bias_audit,
+    'listing-claim-compliance-gate': rd_cert_ops.run_listing_claim_compliance_gate,
+    'customs-hs-origin-duty-gate': rd_cert_ops.run_customs_hs_origin_duty_gate,
+    'livestream-conversion-risk-audit': live_cro_ops.run_livestream_conversion_risk_audit,
+    'mega-promo-war-room-margin-pnl': live_cro_ops.run_mega_promo_war_room_margin_pnl,
+    'member-tier-perks-cost-roi': live_cro_ops.run_member_tier_perks_cost_roi,
+    'pdp-video-cro-funnel-experiment': live_cro_ops.run_pdp_video_cro_funnel_experiment,
 }
 
 
@@ -170,10 +209,14 @@ def dispatch_wf_operator(name: str, *args: Any, **kwargs: Any) -> dict[str, Any]
 
 
 __all__ = [
-    'WF3_GROWTH_MERCH_SLUGS', 'WF5_SRC_3PL_SLUGS', 'WF6_RISK_OMNI_SLUGS', 'WF_OPERATOR_REGISTRY', 'WF_PACK_RUNNERS',
-    'assemble_growth_merch_deliverables', 'assemble_risk_omni_deliverables', 'assemble_src_3pl_deliverables',
+    'WF3_GROWTH_MERCH_SLUGS', 'WF5_SRC_3PL_SLUGS', 'WF6_RISK_OMNI_SLUGS', 'WF7_RD_LIVE_SLUGS',
+    'WF_OPERATOR_REGISTRY', 'WF_PACK_RUNNERS',
+    'assemble_growth_merch_deliverables', 'assemble_rd_live_deliverables',
+    'assemble_risk_omni_deliverables', 'assemble_src_3pl_deliverables',
     'build_growth_merch_ui_blocks', 'build_growth_merch_workbook',
+    'build_rd_live_ui_blocks', 'build_rd_live_workbook',
     'build_risk_omni_ui_blocks', 'build_risk_omni_workbook',
     'build_src_3pl_ui_blocks', 'build_src_3pl_workbook', 'dispatch_wf_operator',
-    'validate_growth_merch_view_guards', 'validate_risk_omni_view_guards', 'validate_src_3pl_view_guards',
+    'validate_growth_merch_view_guards', 'validate_rd_live_view_guards',
+    'validate_risk_omni_view_guards', 'validate_src_3pl_view_guards',
 ]

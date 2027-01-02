@@ -1,0 +1,323 @@
+{
+  "schema_version": "sage.deliverable_view.v1",
+  "workflow_slug": "listing-claim-compliance-gate",
+  "title_zh": "跨境商品卖点宣称依据与禁限售合规门禁交付视图",
+  "title_en": "Listing Claim Substantiation & Restricted Policy Compliance Gate View",
+  "action_ceiling": "WR-L0",
+  "external_write_authorized": false,
+  "auto_create_matter_allowed": false,
+  "constitutional_notices": {
+    "matter_outcome_non_equivalence": true,
+    "non_equivalence_banner_zh": "本交付视图为纯只读上市前商品卖点宣称依据与禁限售合规门禁（无外部写操作），不自动修改平台 Listing 页面、不触发上下架写入亦不替代正式法律意见。",
+    "deterministic_arithmetic_only": true,
+    "indeterminate_verdict_token": "INDETERMINATE_MISSING_INPUT"
+  },
+  "indeterminate_fallback": {
+    "when_verdict_pointer": "/verdict",
+    "banner_title_zh": "卖点宣称依据表或禁限售规则表必填列缺失，已触发零扣费拒答保护",
+    "missing_fields_pointer": "/missing_fields",
+    "suppress_derived_numeric_blocks": true
+  },
+  "blocks": [
+    {
+      "block_id": "verdict_summary",
+      "block_type": "verdict_banner",
+      "title_zh": "跨境商品宣称依据与禁限售上市门禁裁决",
+      "verdict_pointer": "/verdict",
+      "headline_pointer": "/headline_zh",
+      "status_tone_pointer": "/status_tone",
+      "severity_pointer": "/severity_grade"
+    },
+    {
+      "block_id": "compliance_gate_kpis",
+      "block_type": "kpi_strip",
+      "title_zh": "宣称依据覆盖率、禁限售命中与风险敞口指标",
+      "items": [
+        {
+          "kpi_id": "total_regulated_claim_count",
+          "label_zh": "核验宣称总数",
+          "value_pointer": "/deterministic_outputs/kpis/total_regulated_claim_count",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "audit_claim_evidence_coverage_ratio",
+          "format_kind": "integer"
+        },
+        {
+          "kpi_id": "valid_substantiated_claim_count",
+          "label_zh": "有效依据放行数",
+          "value_pointer": "/deterministic_outputs/kpis/valid_substantiated_claim_count",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "classify_prelaunch_cert_expiry_buffer",
+          "format_kind": "integer"
+        },
+        {
+          "kpi_id": "blocked_claim_count",
+          "label_zh": "缺证或临期阻断数",
+          "value_pointer": "/deterministic_outputs/kpis/blocked_claim_count",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "classify_prelaunch_cert_expiry_buffer",
+          "format_kind": "integer"
+        },
+        {
+          "kpi_id": "claim_evidence_coverage_rate",
+          "label_zh": "宣称依据覆盖率",
+          "value_pointer": "/deterministic_outputs/kpis/claim_evidence_coverage_rate",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "audit_claim_evidence_coverage_ratio",
+          "format_kind": "ratio_decimal"
+        },
+        {
+          "kpi_id": "evaluated_policy_rule_count",
+          "label_zh": "核验合规规则数",
+          "value_pointer": "/deterministic_outputs/kpis/evaluated_policy_rule_count",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "listing_compliance_threshold",
+          "format_kind": "integer"
+        },
+        {
+          "kpi_id": "policy_breach_count",
+          "label_zh": "禁限售命中阻断数",
+          "value_pointer": "/deterministic_outputs/kpis/policy_breach_count",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "score_restricted_policy_risk_exposure",
+          "format_kind": "integer"
+        },
+        {
+          "kpi_id": "total_takedown_gmv_exposure_base",
+          "label_zh": "下架 GMV 风险敞口",
+          "value_pointer": "/deterministic_outputs/kpis/total_takedown_gmv_exposure_base",
+          "currency_pointer": "/deterministic_outputs/kpis/base_currency",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "score_restricted_policy_risk_exposure",
+          "format_kind": "currency_decimal"
+        },
+        {
+          "kpi_id": "total_statutory_penalty_exposure_base",
+          "label_zh": "潜在法定罚金敞口",
+          "value_pointer": "/deterministic_outputs/kpis/total_statutory_penalty_exposure_base",
+          "currency_pointer": "/deterministic_outputs/kpis/base_currency",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "score_restricted_policy_risk_exposure",
+          "format_kind": "currency_decimal"
+        },
+        {
+          "kpi_id": "total_compliance_risk_exposure_base",
+          "label_zh": "合规风险总敞口",
+          "value_pointer": "/deterministic_outputs/kpis/total_compliance_risk_exposure_base",
+          "currency_pointer": "/deterministic_outputs/kpis/base_currency",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "score_restricted_policy_risk_exposure",
+          "format_kind": "currency_decimal"
+        },
+        {
+          "kpi_id": "compliance_gate_closure_delta",
+          "label_zh": "合规核算闭合尾差",
+          "value_pointer": "/deterministic_outputs/kpis/compliance_gate_closure_delta",
+          "currency_pointer": "/deterministic_outputs/kpis/base_currency",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "score_restricted_policy_risk_exposure",
+          "format_kind": "currency_decimal"
+        }
+      ]
+    },
+    {
+      "block_id": "policy_risk_exposure_chart",
+      "block_type": "chart_spec",
+      "title_zh": "各禁限售规则风险总敞口柱状对比",
+      "chart_type": "bar",
+      "series_pointer": "/deterministic_outputs/policy_risk_rows",
+      "x_field_pointer": "/regulation_code",
+      "y_field_pointer": "/total_rule_risk_exposure_base",
+      "currency_pointer": "/deterministic_outputs/kpis/base_currency",
+      "provenance_kind": "deterministic_op",
+      "allow_gradients": false
+    },
+    {
+      "block_id": "compliance_diff_panel",
+      "block_type": "diff_panel",
+      "title_zh": "受审 GMV 规模 vs 下架与罚金风险敞口对照",
+      "pairs_pointer": "/deterministic_outputs/compliance_risk_diff_pairs",
+      "label_field_pointer": "/pair_label_zh",
+      "left_label_zh": "受审总额/总敞口",
+      "left_value_pointer": "/left_amount",
+      "right_label_zh": "风险/罚金口径",
+      "right_value_pointer": "/right_amount",
+      "delta_value_pointer": "/delta_amount",
+      "provenance_kind": "deterministic_op"
+    },
+    {
+      "block_id": "claim_audit_table_view",
+      "block_type": "data_table",
+      "title_zh": "商品卖点宣称依据与检测报告有效期缓冲明细表",
+      "rows_pointer": "/deterministic_outputs/claim_audit_rows",
+      "empty_text_zh": "本期无待核验商品卖点宣称",
+      "columns": [
+        {
+          "col_key": "claim_id",
+          "header_zh": "宣称编号",
+          "cell_pointer": "/claim_id",
+          "align": "left",
+          "value_kind": "text",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "sku_code",
+          "header_zh": "SKU 编码",
+          "cell_pointer": "/sku_code",
+          "align": "left",
+          "value_kind": "text",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "claim_category",
+          "header_zh": "宣称类别",
+          "cell_pointer": "/claim_category",
+          "align": "left",
+          "value_kind": "text",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "remaining_buffer_days",
+          "header_zh": "证书剩余缓冲(天)",
+          "cell_pointer": "/remaining_buffer_days",
+          "align": "right",
+          "value_kind": "integer",
+          "provenance_kind": "deterministic_op"
+        },
+        {
+          "col_key": "min_buffer_days",
+          "header_zh": "最低缓冲要求(天)",
+          "cell_pointer": "/min_buffer_days",
+          "align": "right",
+          "value_kind": "integer",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "claim_gate_label_zh",
+          "header_zh": "宣称门禁",
+          "cell_pointer": "/claim_gate_label_zh",
+          "align": "center",
+          "value_kind": "badge",
+          "provenance_kind": "rule_tag"
+        }
+      ]
+    },
+    {
+      "block_id": "policy_risk_table_view",
+      "block_type": "data_table",
+      "title_zh": "欧美日禁限售合规规则命中与风险敞口明细表",
+      "rows_pointer": "/deterministic_outputs/policy_risk_rows",
+      "empty_text_zh": "本期无禁限售合规规则记录",
+      "columns": [
+        {
+          "col_key": "rule_id",
+          "header_zh": "规则编号",
+          "cell_pointer": "/rule_id",
+          "align": "left",
+          "value_kind": "text",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "regulation_code",
+          "header_zh": "法规条款",
+          "cell_pointer": "/regulation_code",
+          "align": "left",
+          "value_kind": "text",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "sku_monthly_gmv_base",
+          "header_zh": "月度 GMV",
+          "cell_pointer": "/sku_monthly_gmv_base",
+          "align": "right",
+          "value_kind": "currency_decimal",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "takedown_gmv_exposure_base",
+          "header_zh": "下架 GMV 敞口",
+          "cell_pointer": "/takedown_gmv_exposure_base",
+          "align": "right",
+          "value_kind": "currency_decimal",
+          "provenance_kind": "deterministic_op"
+        },
+        {
+          "col_key": "statutory_penalty_exposure_base",
+          "header_zh": "法定罚金敞口",
+          "cell_pointer": "/statutory_penalty_exposure_base",
+          "align": "right",
+          "value_kind": "currency_decimal",
+          "provenance_kind": "deterministic_op"
+        },
+        {
+          "col_key": "total_rule_risk_exposure_base",
+          "header_zh": "规则总敞口",
+          "cell_pointer": "/total_rule_risk_exposure_base",
+          "align": "right",
+          "value_kind": "currency_decimal",
+          "provenance_kind": "deterministic_op"
+        },
+        {
+          "col_key": "policy_status_zh",
+          "header_zh": "合规判定",
+          "cell_pointer": "/policy_status_zh",
+          "align": "center",
+          "value_kind": "badge",
+          "provenance_kind": "rule_tag"
+        }
+      ]
+    },
+    {
+      "block_id": "advisory_actions",
+      "block_type": "action_board",
+      "title_zh": "只读宣称依据补齐与禁限售合规整改建议",
+      "actions_pointer": "/deterministic_outputs/action_items",
+      "priority_field_pointer": "/priority",
+      "summary_field_pointer": "/summary_zh",
+      "owner_role_field_pointer": "/owner_role_zh",
+      "impact_field_pointer": "/expected_impact_base",
+      "action_mode": "read_only_advisory",
+      "external_write_buttons_allowed": false
+    },
+    {
+      "block_id": "evidence_passport_card",
+      "block_type": "evidence_passport",
+      "title_zh": "跨境商品宣称依据与禁限售合规门禁证据护照",
+      "dismissible": false,
+      "sample_size_pointer": "/evidence_passport/sample_size_summary",
+      "period_window_pointer": "/evidence_passport/period_window",
+      "methodology_pointer": "/evidence_passport/methodology_zh",
+      "data_completeness_pointer": "/evidence_passport/data_completeness_zh",
+      "abstention_boundaries_pointer": "/evidence_passport/abstention_boundaries_zh",
+      "content_digest_pointer": "/evidence_passport/input_snapshot_sha256",
+      "non_equivalence_statement_zh": "本工作流产出为纯只读上市前商品宣称与禁限售合规门禁底稿（无外部写操作），不自动修改平台商品文案亦不执行上下架操作。"
+    },
+    {
+      "block_id": "deliverable_downloads",
+      "block_type": "file_downloads",
+      "title_zh": "商品宣称依据与禁限售合规门禁底稿下载",
+      "artifacts": [
+        {
+          "artifact_id": "claim_gate_workbook",
+          "label_zh": "宣称依据与禁限售风险核算底稿",
+          "deliverable_kind": "workbook",
+          "format": "xlsx",
+          "filename_pointer": "/download_files/workbook_filename"
+        },
+        {
+          "artifact_id": "claim_gate_report",
+          "label_zh": "跨境上市前商品合规门禁复核报告",
+          "deliverable_kind": "report",
+          "format": "md",
+          "filename_pointer": "/download_files/report_filename"
+        },
+        {
+          "artifact_id": "claim_gate_result_json",
+          "label_zh": "结构化商品合规门禁结果数据",
+          "deliverable_kind": "result_json",
+          "format": "json",
+          "filename_pointer": "/download_files/result_json_filename"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,359 @@
+{
+  "schema_version": "sage.deliverable_view.v1",
+  "workflow_slug": "customs-hs-origin-duty-gate",
+  "title_zh": "跨境关务 HS 编码归类、原产地与完税申报门禁交付视图",
+  "title_en": "Cross-Border Customs HS Classification, Origin RVC & Duty Declaration Gate View",
+  "action_ceiling": "WR-L0",
+  "external_write_authorized": false,
+  "auto_create_matter_allowed": false,
+  "constitutional_notices": {
+    "matter_outcome_non_equivalence": true,
+    "non_equivalence_banner_zh": "本交付视图严格限定为纯只读跨境关务 HS 归类、原产地 RVC 与完税申报门禁（无外部写操作），不自动向报关行或海关单一窗口提交申报数据亦不修改商业发票。",
+    "deterministic_arithmetic_only": true,
+    "indeterminate_verdict_token": "INDETERMINATE_MISSING_INPUT"
+  },
+  "indeterminate_fallback": {
+    "when_verdict_pointer": "/verdict",
+    "banner_title_zh": "关务申报价值表或 HS 监管证件表必填列缺失，已触发零扣费拒答保护",
+    "missing_fields_pointer": "/missing_fields",
+    "suppress_derived_numeric_blocks": true
+  },
+  "blocks": [
+    {
+      "block_id": "verdict_summary",
+      "block_type": "verdict_banner",
+      "title_zh": "跨境关务 HS 归类、原产地 RVC 与清关证件放行裁决",
+      "verdict_pointer": "/verdict",
+      "headline_pointer": "/headline_zh",
+      "status_tone_pointer": "/status_tone",
+      "severity_pointer": "/severity_grade"
+    },
+    {
+      "block_id": "customs_duty_kpis",
+      "block_type": "kpi_strip",
+      "title_zh": "CIF 完税总额、叠加关税净额、自贸减免与查验滞港风险指标",
+      "items": [
+        {
+          "kpi_id": "declaration_line_count",
+          "label_zh": "核验申报项数",
+          "value_pointer": "/deterministic_outputs/kpis/declaration_line_count",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "compute_customs_dutiable_cif_and_tariff_stack",
+          "format_kind": "integer"
+        },
+        {
+          "kpi_id": "fta_eligible_line_count",
+          "label_zh": "符合 FTA 原产地项",
+          "value_pointer": "/deterministic_outputs/kpis/fta_eligible_line_count",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "evaluate_origin_rvc_threshold_pass",
+          "format_kind": "integer"
+        },
+        {
+          "kpi_id": "permit_passed_line_count",
+          "label_zh": "监管证件齐套项",
+          "value_pointer": "/deterministic_outputs/kpis/permit_passed_line_count",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "audit_restricted_hs_doc_completeness",
+          "format_kind": "integer"
+        },
+        {
+          "kpi_id": "total_cif_value_base",
+          "label_zh": "CIF 完税申报总额",
+          "value_pointer": "/deterministic_outputs/kpis/total_cif_value_base",
+          "currency_pointer": "/deterministic_outputs/kpis/base_currency",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "first_leg_dimensional_freight",
+          "format_kind": "currency_decimal"
+        },
+        {
+          "kpi_id": "total_mfn_duty_base",
+          "label_zh": "最惠国关税总额",
+          "value_pointer": "/deterministic_outputs/kpis/total_mfn_duty_base",
+          "currency_pointer": "/deterministic_outputs/kpis/base_currency",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "compute_customs_dutiable_cif_and_tariff_stack",
+          "format_kind": "currency_decimal"
+        },
+        {
+          "kpi_id": "total_additional_tariff_base",
+          "label_zh": "附加关税总额",
+          "value_pointer": "/deterministic_outputs/kpis/total_additional_tariff_base",
+          "currency_pointer": "/deterministic_outputs/kpis/base_currency",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "compute_customs_dutiable_cif_and_tariff_stack",
+          "format_kind": "currency_decimal"
+        },
+        {
+          "kpi_id": "total_fta_tariff_savings_base",
+          "label_zh": "自贸优惠减免税额",
+          "value_pointer": "/deterministic_outputs/kpis/total_fta_tariff_savings_base",
+          "currency_pointer": "/deterministic_outputs/kpis/base_currency",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "evaluate_origin_rvc_threshold_pass",
+          "format_kind": "currency_decimal"
+        },
+        {
+          "kpi_id": "total_net_duty_base",
+          "label_zh": "净应缴关税总额",
+          "value_pointer": "/deterministic_outputs/kpis/total_net_duty_base",
+          "currency_pointer": "/deterministic_outputs/kpis/base_currency",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "compute_customs_dutiable_cif_and_tariff_stack",
+          "format_kind": "currency_decimal"
+        },
+        {
+          "kpi_id": "total_landed_duty_inclusive_base",
+          "label_zh": "完税后总落地货值",
+          "value_pointer": "/deterministic_outputs/kpis/total_landed_duty_inclusive_base",
+          "currency_pointer": "/deterministic_outputs/kpis/base_currency",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "compute_customs_dutiable_cif_and_tariff_stack",
+          "format_kind": "currency_decimal"
+        },
+        {
+          "kpi_id": "overall_permit_pass_rate",
+          "label_zh": "监管证件总齐套率",
+          "value_pointer": "/deterministic_outputs/kpis/overall_permit_pass_rate",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "audit_restricted_hs_doc_completeness",
+          "format_kind": "ratio_decimal"
+        },
+        {
+          "kpi_id": "total_customs_hold_risk_base",
+          "label_zh": "缺证查验滞港风险",
+          "value_pointer": "/deterministic_outputs/kpis/total_customs_hold_risk_base",
+          "currency_pointer": "/deterministic_outputs/kpis/base_currency",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "listing_compliance_threshold",
+          "format_kind": "currency_decimal"
+        },
+        {
+          "kpi_id": "customs_duty_closure_delta",
+          "label_zh": "完税核算闭合尾差",
+          "value_pointer": "/deterministic_outputs/kpis/customs_duty_closure_delta",
+          "currency_pointer": "/deterministic_outputs/kpis/base_currency",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "compute_customs_dutiable_cif_and_tariff_stack",
+          "format_kind": "currency_decimal"
+        }
+      ]
+    },
+    {
+      "block_id": "customs_net_duty_chart",
+      "block_type": "chart_spec",
+      "title_zh": "各申报项净应缴关税柱状对比",
+      "chart_type": "bar",
+      "series_pointer": "/deterministic_outputs/customs_duty_rows",
+      "x_field_pointer": "/sku_code",
+      "y_field_pointer": "/net_total_duty_base",
+      "currency_pointer": "/deterministic_outputs/kpis/base_currency",
+      "provenance_kind": "deterministic_op",
+      "allow_gradients": false
+    },
+    {
+      "block_id": "customs_duty_diff_panel",
+      "block_type": "diff_panel",
+      "title_zh": "毛关税 vs 自贸优惠减免及完税落地货值对照",
+      "pairs_pointer": "/deterministic_outputs/customs_duty_diff_pairs",
+      "label_field_pointer": "/pair_label_zh",
+      "left_label_zh": "毛税额/落地货值",
+      "left_value_pointer": "/left_amount",
+      "right_label_zh": "优惠减免/CIF基数",
+      "right_value_pointer": "/right_amount",
+      "delta_value_pointer": "/delta_amount",
+      "provenance_kind": "deterministic_op"
+    },
+    {
+      "block_id": "customs_duty_table_view",
+      "block_type": "data_table",
+      "title_zh": "HS 编码归类、原产地 RVC 与完税关税叠加明细表",
+      "rows_pointer": "/deterministic_outputs/customs_duty_rows",
+      "empty_text_zh": "本期无待核验关务申报项",
+      "columns": [
+        {
+          "col_key": "decl_id",
+          "header_zh": "申报项号",
+          "cell_pointer": "/decl_id",
+          "align": "left",
+          "value_kind": "text",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "sku_code",
+          "header_zh": "SKU 编码",
+          "cell_pointer": "/sku_code",
+          "align": "left",
+          "value_kind": "text",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "hs_code",
+          "header_zh": "HS 编码",
+          "cell_pointer": "/hs_code",
+          "align": "left",
+          "value_kind": "text",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "cif_value_base",
+          "header_zh": "CIF 完税价",
+          "cell_pointer": "/cif_value_base",
+          "align": "right",
+          "value_kind": "currency_decimal",
+          "provenance_kind": "deterministic_op"
+        },
+        {
+          "col_key": "rvc_rate",
+          "header_zh": "RVC 占比",
+          "cell_pointer": "/rvc_rate",
+          "align": "right",
+          "value_kind": "text",
+          "provenance_kind": "deterministic_op"
+        },
+        {
+          "col_key": "effective_tariff_rate",
+          "header_zh": "综合税率",
+          "cell_pointer": "/effective_tariff_rate",
+          "align": "right",
+          "value_kind": "text",
+          "provenance_kind": "deterministic_op"
+        },
+        {
+          "col_key": "net_total_duty_base",
+          "header_zh": "净应缴关税",
+          "cell_pointer": "/net_total_duty_base",
+          "align": "right",
+          "value_kind": "currency_decimal",
+          "provenance_kind": "deterministic_op"
+        },
+        {
+          "col_key": "landed_duty_inclusive_base",
+          "header_zh": "完税落地货值",
+          "cell_pointer": "/landed_duty_inclusive_base",
+          "align": "right",
+          "value_kind": "currency_decimal",
+          "provenance_kind": "deterministic_op"
+        },
+        {
+          "col_key": "origin_status_zh",
+          "header_zh": "原产地判定",
+          "cell_pointer": "/origin_status_zh",
+          "align": "center",
+          "value_kind": "badge",
+          "provenance_kind": "rule_tag"
+        }
+      ]
+    },
+    {
+      "block_id": "hs_permit_table_view",
+      "block_type": "data_table",
+      "title_zh": "HS 强制监管证件齐套率与滞港查验风险明细表",
+      "rows_pointer": "/deterministic_outputs/hs_permit_rows",
+      "empty_text_zh": "本期无 HS 监管证件核验记录",
+      "columns": [
+        {
+          "col_key": "permit_line_id",
+          "header_zh": "证件项号",
+          "cell_pointer": "/permit_line_id",
+          "align": "left",
+          "value_kind": "text",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "sku_code",
+          "header_zh": "SKU 编码",
+          "cell_pointer": "/sku_code",
+          "align": "left",
+          "value_kind": "text",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "hs_code",
+          "header_zh": "HS 编码",
+          "cell_pointer": "/hs_code",
+          "align": "left",
+          "value_kind": "text",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "doc_completeness_rate",
+          "header_zh": "证件齐套率",
+          "cell_pointer": "/doc_completeness_rate",
+          "align": "right",
+          "value_kind": "text",
+          "provenance_kind": "deterministic_op"
+        },
+        {
+          "col_key": "customs_hold_risk_base",
+          "header_zh": "滞港风险成本",
+          "cell_pointer": "/customs_hold_risk_base",
+          "align": "right",
+          "value_kind": "currency_decimal",
+          "provenance_kind": "deterministic_op"
+        },
+        {
+          "col_key": "permit_status_zh",
+          "header_zh": "证件门禁",
+          "cell_pointer": "/permit_status_zh",
+          "align": "center",
+          "value_kind": "badge",
+          "provenance_kind": "rule_tag"
+        }
+      ]
+    },
+    {
+      "block_id": "advisory_actions",
+      "block_type": "action_board",
+      "title_zh": "只读关务申报复核、原产地优化与缺证补齐建议",
+      "actions_pointer": "/deterministic_outputs/action_items",
+      "priority_field_pointer": "/priority",
+      "summary_field_pointer": "/summary_zh",
+      "owner_role_field_pointer": "/owner_role_zh",
+      "impact_field_pointer": "/expected_impact_base",
+      "action_mode": "read_only_advisory",
+      "external_write_buttons_allowed": false
+    },
+    {
+      "block_id": "evidence_passport_card",
+      "block_type": "evidence_passport",
+      "title_zh": "跨境关务 HS 归类、原产地与完税申报门禁证据护照",
+      "dismissible": false,
+      "sample_size_pointer": "/evidence_passport/sample_size_summary",
+      "period_window_pointer": "/evidence_passport/period_window",
+      "methodology_pointer": "/evidence_passport/methodology_zh",
+      "data_completeness_pointer": "/evidence_passport/data_completeness_zh",
+      "abstention_boundaries_pointer": "/evidence_passport/abstention_boundaries_zh",
+      "content_digest_pointer": "/evidence_passport/input_snapshot_sha256",
+      "non_equivalence_statement_zh": "本工作流产出为纯只读跨境关务 HS 归类与完税申报门禁底稿（无外部写操作），不自动发送清关申报报文亦不替代持证报关行正式归类裁定。"
+    },
+    {
+      "block_id": "deliverable_downloads",
+      "block_type": "file_downloads",
+      "title_zh": "关务 HS 归类与完税申报底稿下载",
+      "artifacts": [
+        {
+          "artifact_id": "customs_duty_workbook",
+          "label_zh": "HS 完税价值与原产地 RVC 核算底稿",
+          "deliverable_kind": "workbook",
+          "format": "xlsx",
+          "filename_pointer": "/download_files/workbook_filename"
+        },
+        {
+          "artifact_id": "customs_duty_report",
+          "label_zh": "跨境关务合规与清关风险门禁报告",
+          "deliverable_kind": "report",
+          "format": "md",
+          "filename_pointer": "/download_files/report_filename"
+        },
+        {
+          "artifact_id": "customs_duty_result_json",
+          "label_zh": "结构化关务完税申报结果数据",
+          "deliverable_kind": "result_json",
+          "format": "json",
+          "filename_pointer": "/download_files/result_json_filename"
+        }
+      ]
+    }
+  ]
+}
