@@ -132,6 +132,7 @@ if [[ "$MODE" == "quick" ]]; then
     backend.store_sdp01_multislice_unlock_tests
     backend.commerce.subscription_tests
     backend.reconcile_manual_refund_tests
+    backend.reconcile_daily_billing_tests
     backend.security_tests
     backend.desktop_auth_tests
     backend.desktop_billing_tests
