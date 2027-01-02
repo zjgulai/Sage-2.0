@@ -38,6 +38,10 @@ from .store_v2_skill_packs import (
     get_skill_wire_seat_map,
 )
 from .store_v2_workflow_packs import get_workflow_wire_seat_map
+from .store_v2_wave2_ext_packs import (
+    build_wave2_ext_connector_bundle_payload, build_wave2_extension_bundle_payload,
+    is_wave2_ext_connector_slug, is_wave2_ext_pack_slug,
+)
 
 SAGEPACK_SCHEMA = 'sage.sagepack.v1'
 SAGEPACK_MAX_FILES = 64
@@ -611,10 +615,10 @@ def build_wave2_knowledge_bundle_payload(slug: str, pinned_version: str) -> dict
 
 
 def build_wave2_connector_bundle_payload(slug: str, pinned_version: str) -> dict[str, Any] | None:
-    """Build SDP-01 tool_service connector artifact with Epoch 1.4 sagepackBundle."""
+    """Build SDP-01 or Wave-2 tool_service connector artifact with Epoch 1.4 sagepackBundle."""
     spec = SDP01_CONNECTOR_BUNDLE_SPECS.get(slug)
     if spec is None:
-        return None
+        return build_wave2_ext_connector_bundle_payload(slug, pinned_version)
     return _build_signed_pack_envelope(
         slug, pinned_version, spec,
         artifact_kind='tool_service',
@@ -695,6 +699,8 @@ def build_wave2_component_artifact(slug: str, asset_kind: str, pinned_version: s
         return build_wave2_connector_bundle_payload(slug, pinned_version)
     if asset_kind == 'skill':
         return build_wave2_skill_bundle_payload(slug, pinned_version)
+    if asset_kind == 'extension_package':
+        return build_wave2_extension_bundle_payload(slug, pinned_version)
     return None
 
 
@@ -739,12 +745,15 @@ def build_artifact_delivery_descriptor(
         return descriptor
 
     if asset_kind == 'extension_package':
-        return {
-            'delivery_mode': 'host_extension_bundle',
-            'signature_alg': 'hmac-sha256',
-            'target_mount_subpath': f'extensions/{slug}/manifest.json',
-            'requires_host_restart': True,
-        }
+        if is_wave2_ext_pack_slug(slug):
+            ext_bundle = build_wave2_extension_bundle_payload(slug, pinned_version) if is_admitted else None
+            subpath = f'extensions/{slug}/{slug}.sagepack'
+            assert SAFE_RELATIVE_PATH_RE.fullmatch(subpath)
+            descriptor = {'delivery_mode': 'host_extension_bundle', 'signature_alg': 'ed25519', 'target_mount_subpath': subpath, 'requires_host_restart': False}
+            if ext_bundle is not None:
+                descriptor['artifact_sha256'] = hashlib.sha256(canonical_json_bytes(ext_bundle['sagepackBundle'])).hexdigest()
+            return descriptor
+        return {'delivery_mode': 'host_extension_bundle', 'signature_alg': 'hmac-sha256', 'target_mount_subpath': f'extensions/{slug}/manifest.json', 'requires_host_restart': True}
 
     if asset_kind == 'workbench':
         return {
@@ -754,7 +763,7 @@ def build_artifact_delivery_descriptor(
         }
 
     if asset_kind == 'tool_service':
-        if slug in SDP01_CONNECTOR_BUNDLE_SPECS:
+        if slug in SDP01_CONNECTOR_BUNDLE_SPECS or is_wave2_ext_connector_slug(slug):
             conn_bundle = build_wave2_connector_bundle_payload(slug, pinned_version) if is_admitted else None
             subpath = f'connectors/sage_pack/{slug}.sagepack'
             assert SAFE_RELATIVE_PATH_RE.fullmatch(subpath)

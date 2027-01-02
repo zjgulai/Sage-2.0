@@ -574,7 +574,7 @@ ASSET_REGISTRY: tuple[dict[str, Any], ...] = (
         problem_family='visual_compliance', interface_l4='readonly_pack',
         names=('母婴喂养品类审核规则扩展包', 'Maternity & Baby Feeding Category Rubric Extension'),
         summaries=(
-            '针对吸奶器、婴幼儿与喂养类目叠加年龄适用提示、接触材质措辞边界与安全使用场景细则。',
+            '针对婴幼儿喂养与护理用品、婴幼儿与喂养类目叠加年龄适用提示、接触材质措辞边界与安全使用场景细则。',
             'Adds age-appropriateness notices, food-contact wording boundaries, and safe-use imagery rules for maternity and baby goods.',
         ),
         graph=(
