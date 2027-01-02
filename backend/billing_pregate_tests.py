@@ -12,6 +12,8 @@ Covers:
      triage note validation, and audited resolution actions.
   5. `Dockerfile` exact 4-stage topology and `app`-stage `chmod -R a+rX`
      permission normalization before `USER 10001:10001`.
+  6. Public catalog `mode` fail-closed alignment (`development` when closed,
+     `production` when live checkout gate opens).
 """
 from __future__ import annotations
 
@@ -33,6 +35,8 @@ from django.core.management import CommandError, call_command
 from django.test import TestCase, TransactionTestCase, override_settings
 from django.utils import timezone
 
+from backend.billing import load_catalog
+import backend.billing_prep_v042_tests as prep_v042
 from backend.commerce.billing import account_summary
 from backend.commerce.models import (
     BillingIssue,
@@ -795,3 +799,36 @@ class DockerfileHardeningTests(TestCase):
             self.assertIn(path, chmod_line)
         for forbidden in ('/run/secrets', '/app/media', '/app/store-files', '777', 'a+w'):
             self.assertNotIn(forbidden, chmod_line)
+
+
+class PublicCatalogModeTests(TestCase):
+    def test_catalog_mode_stays_development_when_closed(self):
+        direct = load_catalog()
+        self.assertIs(direct['checkout_enabled'], False)
+        self.assertEqual(direct['mode'], 'development')
+
+        resp = self.client.get('/api/billing/catalog')
+        self.assertEqual(resp.status_code, 200)
+        body = resp.json()
+        self.assertIs(body['checkout_enabled'], False)
+        self.assertEqual(body['mode'], 'development')
+
+    def test_catalog_mode_switches_to_production_when_live_checkout_opens(self):
+        call_command('import_billing_products', str(prep_v042.OFFICIAL_PRODUCTS), '--apply', stdout=StringIO())
+        with override_settings(
+            ENVIRONMENT='test',
+            SAGE_BILLING_PUBLIC_CHECKOUT_ENABLED=True,
+            BILLING_SALES_ENABLED=True,
+            BILLING_APPROVED_CHANNELS=prep_v042.CHANNELS_FIXTURE,
+            BILLING_TERMS_DOCUMENTS=prep_v042.TERMS_FIXTURE,
+            BILLING_CREDITS_PURCHASE_ENABLED=True,
+            BILLING_ALIPAY_SANDBOX={'app_id': 'sandbox-app-1'},
+            BILLING_WECHAT_NATIVE={},
+        ):
+            call_command('publish_billing_products', 'pro:1', 'credits_pack_1k:1', '--apply', stdout=StringIO())
+            resp = self.client.get('/api/billing/catalog')
+            self.assertEqual(resp.status_code, 200)
+            body = resp.json()
+            self.assertIs(body['checkout_enabled'], True)
+            self.assertEqual(body['blockers'], [])
+            self.assertEqual(body['mode'], 'production')

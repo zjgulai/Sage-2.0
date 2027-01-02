@@ -137,6 +137,7 @@ def _resolve_live_checkout_state(catalog):
         else:
             channel.update(enabled=False, recurring=False, capabilities=dict(_DISABLED_CHANNEL_CAPS))
     catalog['checkout_enabled'] = True
+    catalog['mode'] = 'production'
     catalog['blockers'] = []
 
 
@@ -203,6 +204,7 @@ def load_catalog():
         channel_codes.add(channel['code'])
         channel.update(enabled=False, recurring=False, capabilities=dict(_DISABLED_CHANNEL_CAPS))
     catalog['checkout_enabled'] = False
+    catalog['mode'] = 'development'
     catalog['blockers'] = list(_DEFAULT_BLOCKERS)
     _resolve_live_checkout_state(catalog)
     catalog['policy_version'] = billing_policy()['version']

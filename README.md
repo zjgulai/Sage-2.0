@@ -18,7 +18,8 @@
 
 ### 2. Sage Store V2 能力市场（`web-store`，`/store/`）
 
-- `web-store/` 基于 Next.js 15（`next@15.2.4`、React 19、`output: 'export'`、`basePath: '/store'`、`trailingSlash: true`、Node `>=22.0.0 <23.0.0`）构建，源码分公开面 `web-store/src/` 与内部面 `web-store/src-internal/`，承接全店 908 项六大支柱可运行能力（852 款全岗位 Skill、40 条支持 `.xlsx` 表格直传的确定性云端工作流、8 项连接器与工具服务、4 套知识库、2 座工作台与 2 个扩展包；0 筹备占位，6 项 `explicit_gap` 显式缺口追踪）。
+- `web-store/` 基于 Next.js 15（`next@15.2.4`、React 19、`output: 'export'`、`basePath: '/store'`、`trailingSlash: true`、Node `>=22.0.0 <23.0.0`）构建，源码分公开面 `web-store/src/` 与内部面 `web-store/src-internal/`，承接六大能力支柱共 `914` 项目录资产（`908 runnable` / `0 preparing` / `6 explicit_gap`）：`852` 款 Bedrock MECE Skill + `40` 条云端工作流（8 原生 + 32 数据驱动 `workflow_pack.v1`，内置 104 个纯 `Decimal` 算子、8 积木声明式 UI `sage.deliverable_view.v1` 与 `.xlsx` 表格直传）+ `8` 连接器 + `4` 知识库 + `2` 工作台 + `2` 扩展包。
+- 准入与按需装机：累计沉淀 `904` 条三权评审与 `1,808` 份胜任证据（`0` 筹备占位），并提供三轴 `20+53+5` 按需装机包（`GET /api/store/v1/catalog/starter-packs`：20 套场景包 + 53 位数字员工角色 + 5 大品类包）。
 - 公开面：`npm --prefix web-store run build` 输出至 `web-store/out/`，共 **72 个静态 HTML 页面**（52 条中英核心公开路由——五大支柱、18 条控制台子路由、8 条标准工作流详情——连同 Wave 2 与桌面兼容别名预渲染），经 `build.py --release` 同步至 `dist/store/`。
 - 内部评审台（`store-official`）：`npm --prefix web-store run build:internal` 独立输出至 `web-store/out-internal/`，发布至 `dist/internal/store-official/` 并挂载在 `/internal/store-official/`，受 Nginx Basic Auth 与 Django `is_staff` + 三权分立（提报 / 复核 / 裁决互斥）双重保护。
 - 既有 32 个 `/pages/store*.html` 旧路由作为同源保参（`?query` 与 `#hash`）跳转桥。
@@ -32,8 +33,9 @@
   - 个人固定期限订阅（6 档）：`pro:1`（月付 ¥199 / 2000 Credits）、`pro:2`（年付 ¥1990 / 单服务月 2000 Credits × 12 期）、`pro_plus:1`（月付 ¥499 / 6000 Credits）、`pro_plus:2`（年付 ¥4990 / 单服务月 6000 Credits × 12 期）、`ultra:1`（月付 ¥1990 / 26000 Credits）、`ultra:2`（年付 ¥19900 / 单服务月 26000 Credits × 12 期）
   - 企业固定期限订阅（2 档）：`teams:1`（月付 ¥699/席 / 8000 Credits/席）、`teams:2`（年付 ¥6990/席 / 单服务月 8000 Credits/席 × 12 期）
   - 一次性点数包（4 档）：`credits_pack_1k:1`（个人 ¥119 / 1000 点）、`credits_pack_5k:1`（个人 ¥549 / 5000 点）、`credits_pack_10k_biz:1`（企业 ¥990 / 10000 点）、`credits_pack_50k_biz:1`（企业 ¥4690 / 50000 点）
-- 支付与商业开关：已接入支付宝与微信支付 Native 回调（`/api/payments/webhooks/alipay`、`/api/payments/webhooks/wechat`）；`BILLING_SALES_ENABLED`、`BILLING_CREDITS_PURCHASE_ENABLED`、`BILLING_ALIPAY_LIVE_ENABLED`、`BILLING_WECHAT_LIVE_ENABLED` 与公网自助收银总开关 `SAGE_BILLING_PUBLIC_CHECKOUT_ENABLED` 在 `backend/settings.py` 中默认保持 `False`（`SAGE_BILLING_PUBLIC_CHECKOUT_ENABLED` 默认 `'0'`），须按环境配置与发布门禁显式控制；外部店铺高危写穿透保持关闭。
-- 账户、鉴权与运维：Django 会话 + CSRF、Logto OIDC（`/api/auth/oidc/*`）、桌面 Bearer 令牌（`/api/desktop/*`，支持即时吊销）、Store API Key（`sk-sage-...`，库内仅存 SHA-256）与 RFC 8628 设备码流；健康探针 `/health/live`、`/health/ready`；管理命令位于 `backend/management/commands/` 与 `backend/commerce/management/commands/`（如 `publish_billing_products`、`import_billing_products`、`check_billing_integrity`、`close_unpaid_orders`、`reconcile_manual_refund`、`report_billing_facts`、`store_workflow_status` 等）。
+- 支付与商业开关：已接入支付宝与微信支付 Native 回调（`/api/payments/webhooks/alipay`、`/api/payments/webhooks/wechat`）；`SAGE_BILLING_PUBLIC_CHECKOUT_ENABLED` 为公开结账总闸（代码默认 `'0'`，其余 `BILLING_SALES_ENABLED`、`BILLING_CREDITS_PURCHASE_ENABLED`、`BILLING_ALIPAY_LIVE_ENABLED`、`BILLING_WECHAT_LIVE_ENABLED` 默认均为 `False`），仅在总闸、售卖开关、已批渠道、已批条款、渠道凭据全部齐备时，`/api/billing/catalog` 才返回 `checkout_enabled=true` 且 `mode="production"`（生产已开启公开售卖）；外部店铺高危写穿透保持关闭。
+- 账务治理、退单与对账：通过 `bootstrap_sq4_roles` 维护 S-Q4 三权分立角色组（`sage_ops`、`sage_risk`、`sage_finance`，互斥校验与审计落盘）；线上已批退款与线下商户后台手工退单分别由 `execute_approved_refund` 与 `reconcile_manual_refund` 幂等承接；每日北京时间三表余额 + 9 项全账本异常探针只读财务对账由 `reconcile_daily_billing` 执行；官方售后、多席位扩容与发票开具通道为 `support@sagegogo.com`。
+- 账户、鉴权与运维：Django 会话 + CSRF、Logto OIDC（`/api/auth/oidc/*`）、桌面 Bearer 令牌（`/api/desktop/*`，支持即时吊销）、Store API Key（`sk-sage-...`，库内仅存 SHA-256）与 RFC 8628 设备码流；健康探针 `/health/live`、`/health/ready`；管理命令位于 `backend/management/commands/` 与 `backend/commerce/management/commands/`（如 `bootstrap_sq4_roles`、`publish_billing_products`、`import_billing_products`、`check_billing_integrity`、`close_unpaid_orders`、`execute_approved_refund`、`reconcile_manual_refund`、`reconcile_daily_billing`、`report_billing_facts`、`store_workflow_status` 等）。
 
 ### 4. `egress` 白名单出站代理
 
@@ -44,16 +46,16 @@
 
 ### 5. `Sage.app` macOS Apple Silicon（`arm64`）分发与自动更新源 `/releases/`
 
-- 当前版本 `0.4.4`（macOS 13 及以上，仅 Apple Silicon `arm64`，已通过 Apple 公证，Developer ID: `KUCMBTLGS8`）；下载页为 `pages/download.html` / `pages/download-en.html`（源码 `src/pages/download.html`）。
+- 当前版本 `0.4.4`（macOS 13 及以上，仅 Apple Silicon `arm64`），提供 `Sage-0.4.4-arm64.dmg`（`430.2 MB`）与 `Sage-0.4.4-mac.zip`，DMG 与 ZIP 均经 Apple 双公证（Developer ID: `KUCMBTLGS8`）；下载页为 `pages/download.html` / `pages/download-en.html`（源码 `src/pages/download.html`）。
 - 分发与自动更新源挂载于 `/releases/`（网关配置见 `drafts/restricted-deploy/docker-nginx.conf`）：
   - `GET /releases` 返回 `302` 跳转至 `/releases/latest-mac.json`（响应头 `Cache-Control: no-cache`）；
   - `/releases/` 目录索引返回 `404`；
-  - 其余文件按静态资源提供已公证 DMG（`Sage-0.4.4-arm64.dmg`）与 ZIP（`Sage-0.4.4-mac.zip`），支持 HTTP `Range`（`206 Partial Content`）分段与断点续传，供 Squirrel.Mac 自动更新及手动下载使用。
+  - 其余文件按静态资源提供已通过 Apple 双公证的 DMG（`Sage-0.4.4-arm64.dmg`，`430.2 MB`）与 ZIP（`Sage-0.4.4-mac.zip`），支持 HTTP `Range`（`206 Partial Content`）分段与断点续传，供 Squirrel.Mac 自动更新及手动下载使用。
 
 ### 6. 契约对齐（Contract Epoch 1.6）
 
-- `contracts-pin.json` 锁定来自 `Sage-Native-soul` 提交 `028c592d33ce38a5acac14a30cf54d27b2302c96`（`028c592d`、`soul_pin_sha256=35424efddcb97ceb1bd9668a1c50cd0902b08e2c0da9f3112403bca766dab50d`）的 Contract Epoch `1.6`，消费方为 `Store`，共 **51 份受锁跨端契约（51/51 pinned）**，覆盖 `schema`、`fixture`、`validation`、`ruleset`、`binding`、`prose`、`registry`、`catalog` 八类（注册接入、桌面 Bearer、能力绑定与 trace、AccessPlan / Receipt、确定性计算器、D04-05 脱敏、商业目录 `purchase-2026-12`、兼容矩阵、错误码、治理签核、验收账本、经营范围、53 专家与 117 卖家分类及 138 工作包目录、SDP-01 数据底座与桌面身份自动建档 v2 跨端契约等）。
-- Epoch 1.6 新增 3 份桌面首次登录身份自动建档 v2（D-69.1 / D-72）受锁契约（前 48 份契约 SHA-256 零漂移）：
+- `contracts-pin.json` 锁定来自 `Sage-Native-soul` 提交 `028c592d33ce38a5acac14a30cf54d27b2302c96`（`028c592d`、`soul_pin_sha256=35424efddcb97ceb1bd9668a1c50cd0902b08e2c0da9f3112403bca766dab50d`）的 Contract Epoch `1.6`，消费方为 `Store`，共 **51 份受锁跨端契约（51/51 pinned，其中 `27` 份 Schema）**，覆盖 `schema`、`fixture`、`validation`、`ruleset`、`binding`、`prose`、`registry`、`catalog` 八类（注册接入、桌面 Bearer、能力绑定与 trace、AccessPlan / Receipt、确定性计算器、D04-05 脱敏、商业目录 `purchase-2026-12`、兼容矩阵、错误码、治理签核、验收账本、经营范围、53 专家与 117 卖家分类及 138 工作包目录、SDP-01 数据底座与 `D-69.1` 桌面静默建档 v2 契约簇等）。
+- Epoch 1.6 新增索引 `[48..50]` 共 3 份「`D-69.1` 桌面静默建档 v2 契约簇」（含 D-72 撤销补强；前 48 份契约 SHA-256 零漂移）：
   - `docs/contracts/schemas/sage-identity-provisioning-v2.schema.json`：手机号/邮箱无感建档与桌面令牌吊销（v2）Schema。
   - `docs/contracts/fixtures/identity-provisioning/contract-v2.fixtures.json`：身份自动建档 v2 跨端夹具。
   - `docs/contracts/desktop-identity-provisioning-v2.md`：桌面身份自动建档与激活闭环 v2 规范。
