@@ -9,6 +9,7 @@ import {
   resetRunGuardsForTest,
 } from './runtimeConsoleRunActions.ts';
 import { createDeviceActions } from './runtimeConsoleDeviceActions.ts';
+import { upsertRun } from './runtimeConsoleActionHelpers.ts';
 import { registerAccountScopedReset } from './useSessionAccountStore.ts';
 
 export type {
@@ -56,6 +57,15 @@ export const useRuntimeConsoleStore = create<RuntimeConsoleStoreState>(
         pendingQuoteRequestId: null,
         quoteConfirmError: null,
       });
+    },
+
+    applyDeliveredRun(run) {
+      set((state) => ({
+        runs: upsertRun(state.runs, run),
+        activeRunNumber: run.runNumber,
+        runDetailError: null,
+        runActionError: null,
+      }));
     },
 
     ...createConsoleActions(set, get),

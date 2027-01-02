@@ -13,6 +13,7 @@ import {
   CONTENT_REVIEW_CATEGORIES,
   EMPTY_QUOTE,
   mapQuoteEnvelope,
+  type RemoteRunRecordDto,
   validateAndPackDynamicWorkflowInputs,
 } from '@/lib/store-run-mappers';
 import { describeStoreError } from '@/lib/store-http';
@@ -108,6 +109,7 @@ export function WebRunWizardView({
   const setSelectedWorkflowSlug = useRuntimeConsoleStore((s) => s.setSelectedWorkflowSlug);
   const setActiveRunNumber = useRuntimeConsoleStore((s) => s.setActiveRunNumber);
   const applyLoadedQuote = useRuntimeConsoleStore((s) => s.applyLoadedQuote);
+  const applyDeliveredRun = useRuntimeConsoleStore((s) => s.applyDeliveredRun);
   const uploadInputFile = useRuntimeConsoleStore((s) => s.uploadInputFile);
   const estimateSentiment = useRuntimeConsoleStore((s) => s.estimateSentiment);
   const requestQuote = useRuntimeConsoleStore((s) => s.requestQuote);
@@ -382,6 +384,13 @@ export function WebRunWizardView({
     setDynamicValues((prev) => ({ ...prev, [fieldKey]: value }));
   }
 
+  function handleSampleRunDelivered(run: RemoteRunRecordDto): void {
+    setQuoteError(null);
+    setDetailLoadedFor(run.runNumber);
+    applyDeliveredRun(run);
+    setWizardStep(4);
+  }
+
   async function handleCreateQuote(): Promise<void> {
     setQuoteError(null);
     setQuoteVoided(false);
@@ -636,6 +645,9 @@ export function WebRunWizardView({
           onUploadTableSlot={(slotKey, file) =>
             void handleUploadTableSlot(slotKey, file)
           }
+          authenticated={authenticated}
+          authHref={authHref}
+          onSampleRunDelivered={handleSampleRunDelivered}
         />
       )}
 

@@ -7,6 +7,7 @@ import {
   type WorkflowInputPropertyDto,
   type WorkflowInputSchemaDto,
 } from '@/lib/workflow-schema-types';
+import { buildWorkflowXlsxTemplateUrl } from '@/lib/workflow-trial-api';
 import { StatusBadge } from '@/components/ui/Primitives';
 
 export interface WfTableUploadEntry {
@@ -18,6 +19,7 @@ export interface WfTableUploadEntry {
 
 export interface DynamicWorkflowFormProps {
   readonly locale: Locale;
+  readonly workflowSlug?: string;
   readonly schema: WorkflowInputSchemaDto;
   readonly values: Readonly<Record<string, unknown>>;
   readonly uploads: Readonly<Record<string, WfTableUploadEntry>>;
@@ -44,32 +46,44 @@ function fieldLabel(key: string, locale: Locale): string {
   return pair ? (locale === 'en' ? pair[1] : pair[0]) : key.replace(/_/g, ' ');
 }
 
-function isScalarProperty(prop: WorkflowInputPropertyDto): boolean {
+function resolveScalarProperty(prop: WorkflowInputPropertyDto, defs?: Readonly<Record<string, unknown>>): WorkflowInputPropertyDto {
+  if (!prop.$ref || isTabularUploadProperty(prop)) return prop;
+  const refName = prop.$ref.startsWith('#/$defs/') ? prop.$ref.slice(8) : '';
+  const raw = refName ? defs?.[refName] : undefined;
+  const d = raw && typeof raw === 'object' && !Array.isArray(raw) ? (raw as Record<string, unknown>) : null;
+  if (d) {
+    return {
+      ...(typeof d.type === 'string' ? { type: d.type } : {}), ...(typeof d.pattern === 'string' ? { pattern: d.pattern } : {}),
+      ...(typeof d.format === 'string' ? { format: d.format } : {}), ...(d.default !== undefined ? { default: d.default } : {}),
+      ...(Array.isArray(d.enum) ? { enum: d.enum.filter((x): x is string => typeof x === 'string') } : {}),
+      ...(typeof d.minimum === 'number' ? { minimum: d.minimum } : {}), ...(typeof d.maximum === 'number' ? { maximum: d.maximum } : {}),
+      ...prop,
+    };
+  }
+  return prop.$ref.endsWith('/DecimalString') ? { type: 'string', pattern: '^-?(?:0|[1-9]\\d*)(?:\\.\\d{1,6})?$', ...prop } : prop;
+}
+
+export function isScalarProperty(prop: WorkflowInputPropertyDto, defs?: Readonly<Record<string, unknown>>): boolean {
   if (isTabularUploadProperty(prop)) return false;
-  if (Array.isArray(prop.enum) && prop.enum.length > 0) return true;
-  return prop.type === 'string' || prop.type === 'number' || prop.type === 'integer' || prop.type === 'boolean';
+  const r = resolveScalarProperty(prop, defs);
+  return (Array.isArray(r.enum) && r.enum.length > 0) || r.type === 'string' || r.type === 'number' || r.type === 'integer' || r.type === 'boolean';
 }
 
 export function buildInitialDynamicFormValues(schema: WorkflowInputSchemaDto): Record<string, unknown> {
   const initial: Record<string, unknown> = {};
-  for (const [key, prop] of Object.entries(schema.properties)) {
-    if (!isScalarProperty(prop)) continue;
-    if (prop.default !== undefined) {
-      initial[key] = prop.default;
-    } else if (Array.isArray(prop.enum) && prop.enum.length > 0) {
-      initial[key] = prop.enum[0];
-    } else if (prop.type === 'boolean') {
-      initial[key] = false;
-    } else if (prop.type === 'string') {
-      const pat = prop.pattern ?? '';
-      const desc = prop.description ?? '';
-      if (pat.includes('20\\d{2}') || desc.includes('YYYY-MM') || key.includes('period')) {
-        initial[key] = '2026-12';
-      } else if (pat === '^0\\.\\d{2,4}$' || key.includes('materiality') || key.includes('threshold')) {
-        initial[key] = '0.0050';
-      } else {
-        initial[key] = '';
-      }
+  for (const [key, rawProp] of Object.entries(schema.properties)) {
+    if (!isScalarProperty(rawProp, schema.$defs)) continue;
+    const prop = resolveScalarProperty(rawProp, schema.$defs);
+    if (prop.default !== undefined) initial[key] = prop.default;
+    else if (Array.isArray(prop.enum) && prop.enum.length > 0) initial[key] = prop.enum[0];
+    else if (prop.type === 'boolean') initial[key] = false;
+    else if (prop.type === 'string') {
+      const pat = prop.pattern ?? '', desc = prop.description ?? '';
+      if (pat.includes('20\\d{2}') || desc.includes('YYYY-MM') || key.includes('period')) initial[key] = '2026-12';
+      else if (pat === '^0\\.\\d{2,4}$') initial[key] = '0.0050';
+      else if (rawProp.$ref?.endsWith('/DecimalString')) initial[key] = key.includes('rate') ? '0.10' : key.includes('threshold') ? '10.00' : '0.00';
+      else if (key.includes('materiality') || key.includes('threshold')) initial[key] = '0.0050';
+      else initial[key] = '';
     } else if (prop.type === 'number' || prop.type === 'integer') {
       initial[key] = typeof prop.minimum === 'number' ? prop.minimum : '';
     }
@@ -97,6 +111,7 @@ function downloadCsvTemplate(slotKey: string, columns: readonly string[]): void 
 
 export function DynamicWorkflowForm({
   locale,
+  workflowSlug,
   schema,
   values,
   uploads,
@@ -109,7 +124,9 @@ export function DynamicWorkflowForm({
   const isEn = locale === 'en';
   const requiredSet = new Set(schema.required);
   const entries = Object.entries(schema.properties);
-  const scalarEntries = entries.filter(([, prop]) => isScalarProperty(prop));
+  const scalarEntries = entries
+    .filter(([, prop]) => isScalarProperty(prop, schema.$defs))
+    .map(([key, prop]) => [key, resolveScalarProperty(prop, schema.$defs)] as const);
   const tabularEntries = entries.filter(([, prop]) => isTabularUploadProperty(prop));
 
   return (
@@ -177,9 +194,16 @@ export function DynamicWorkflowForm({
                     </StatusBadge>
                   </div>
                   {cols.length > 0 && (
-                    <button type="button" onClick={() => downloadCsvTemplate(slotKey, cols)} className="min-h-[34px] rounded-full border border-border bg-surface px-3 text-xs font-medium text-primary-text hover:bg-surface-tint">
-                      {isEn ? 'Download CSV Template' : '下载标准空模板 CSV'}
-                    </button>
+                    <div className="flex flex-wrap items-center gap-2">
+                      {workflowSlug && (
+                        <a href={buildWorkflowXlsxTemplateUrl(workflowSlug, slotKey, locale)} download data-xlsx-template-slot={slotKey} className="inline-flex min-h-[34px] items-center rounded-full border border-border bg-primary px-3 text-xs font-medium text-on-primary hover:bg-primary-hover">
+                          {isEn ? 'Download .xlsx Template' : '下载标准 .xlsx 模板'}
+                        </a>
+                      )}
+                      <button type="button" onClick={() => downloadCsvTemplate(slotKey, cols)} className="min-h-[34px] rounded-full border border-border bg-surface px-3 text-xs font-medium text-primary-text hover:bg-surface-tint">
+                        {isEn ? 'Download CSV Template' : '下载标准空模板 CSV'}
+                      </button>
+                    </div>
                   )}
                 </div>
                 {prop.description && <p className="mt-1.5 text-xs text-on-surface-muted">{prop.description}</p>}

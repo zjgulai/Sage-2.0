@@ -3,7 +3,7 @@
 import React, { useEffect, useRef } from 'react';
 import type { CatalogAssetDto } from '@/lib/catalog-data';
 import { pickLocale, type Locale } from '@/lib/i18n';
-import { CONTENT_REVIEW_CATEGORIES } from '@/lib/store-run-mappers';
+import { CONTENT_REVIEW_CATEGORIES, type RemoteRunRecordDto } from '@/lib/store-run-mappers';
 import type { WorkflowInputSchemaDto } from '@/lib/workflow-schema-types';
 import { TRIAL_REMOTE_MESSAGES } from '@/locales/trial-remote.messages';
 import type { ActiveQuoteDraftDto } from '@/stores/useRuntimeConsoleStore';
@@ -12,6 +12,7 @@ import {
   DynamicWorkflowForm,
   type WfTableUploadEntry,
 } from '@/components/run/DynamicWorkflowForm';
+import { WorkflowSampleTrialBar } from '@/components/run/WorkflowSampleTrialBar';
 import { CreditsAmount, Numeric } from '@/components/ui/Numeric';
 import { HairlineCard, StatusBadge } from '@/components/ui/Primitives';
 
@@ -100,6 +101,9 @@ export function WebRunUploadStepCard({
   uploadingSlot = null,
   onDynamicChange,
   onUploadTableSlot,
+  authenticated = false,
+  authHref,
+  onSampleRunDelivered,
 }: {
   readonly locale: Locale;
   readonly runnableWorkflows: readonly CatalogAssetDto[];
@@ -129,6 +133,9 @@ export function WebRunUploadStepCard({
   readonly uploadingSlot?: string | null;
   readonly onDynamicChange?: (fieldKey: string, value: unknown) => void;
   readonly onUploadTableSlot?: (slotKey: string, file: File) => void;
+  readonly authenticated?: boolean;
+  readonly authHref?: string;
+  readonly onSampleRunDelivered?: (run: RemoteRunRecordDto) => void;
 }): React.JSX.Element {
   const dict = pickLocale(TRIAL_REMOTE_MESSAGES, locale).wizard.upload;
   const hasDynamicSchema = activeInputSchema !== null;
@@ -160,19 +167,35 @@ export function WebRunUploadStepCard({
       </div>
 
       {hasDynamicSchema && activeInputSchema && (
-        <DynamicWorkflowForm
-          locale={locale}
-          schema={activeInputSchema}
-          values={dynamicValues}
-          uploads={wfTableUploads}
-          slotErrors={slotUploadErrors}
-          uploadingSlot={uploadingSlot}
-          disabled={quotePending}
-          onChange={(fieldKey, value) => onDynamicChange?.(fieldKey, value)}
-          onUploadTableSlot={(slotKey, file) =>
-            onUploadTableSlot?.(slotKey, file)
-          }
-        />
+        <>
+          <WorkflowSampleTrialBar
+            locale={locale}
+            workflowSlug={selectedWorkflowSlug}
+            authenticated={authenticated}
+            authHref={
+              authHref ??
+              (locale === 'en'
+                ? '/pages/auth-en.html?return=%2Fstore%2Fen%2Frun%2F'
+                : '/pages/auth.html?return=%2Fstore%2Frun%2F')
+            }
+            disabled={quotePending}
+            onSampleRunDelivered={(run) => onSampleRunDelivered?.(run)}
+          />
+          <DynamicWorkflowForm
+            locale={locale}
+            workflowSlug={selectedWorkflowSlug}
+            schema={activeInputSchema}
+            values={dynamicValues}
+            uploads={wfTableUploads}
+            slotErrors={slotUploadErrors}
+            uploadingSlot={uploadingSlot}
+            disabled={quotePending}
+            onChange={(fieldKey, value) => onDynamicChange?.(fieldKey, value)}
+            onUploadTableSlot={(slotKey, file) =>
+              onUploadTableSlot?.(slotKey, file)
+            }
+          />
+        </>
       )}
 
       {isContentReview && (

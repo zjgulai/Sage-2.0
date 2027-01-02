@@ -7,7 +7,7 @@ from typing import Any
 from backend.store_wf_calculators import ALLOWED_CURRENCIES, _dec, _op_meta, fmt_dec, indeterminate_missing_input, quantize_rate
 
 _D0, _D1, _D2, _D100, _D365, _Q2, _Q4 = Decimal('0'), Decimal('1'), Decimal('2'), Decimal('100'), Decimal('365'), Decimal('0.01'), Decimal('0.0001')
-_q2, _q4 = (lambda v: v.quantize(_Q2, rounding=ROUND_HALF_UP)), (lambda v: v.quantize(_Q4, rounding=ROUND_HALF_UP))
+_q2, _q4, _b = (lambda v: v.quantize(_Q2, rounding=ROUND_HALF_UP)), (lambda v: v.quantize(_Q4, rounding=ROUND_HALF_UP)), (lambda v: v if isinstance(v, bool) else str(v or '').strip().lower() in ('true', '1', 'yes'))
 _f2, _f4 = (lambda v: fmt_dec(_q2(v))), (lambda v: fmt_dec(_q4(v)))
 _qd = lambda r, k, d='0': _q2(_dec(r.get(k), d))
 _cur = lambda v: str(v or 'USD').upper() if str(v or 'USD').upper() in ALLOWED_CURRENCIES else 'USD'
@@ -219,7 +219,7 @@ def evaluate_economic_nexus_thresholds(sales_norm: dict[str, Any], nexus_rows: l
         sb, win = by_j.get(j, {'net_excl': _D0, 'direct': _D0}), _dec(r.get('window_days'), '365')
         scale = (_D365 / win) if win > 0 else _D1
         ann_s, ann_o = _q2(sb['net_excl'] * scale), int((_dec(r.get('observed_orders')) * scale).quantize(_D1, rounding=ROUND_HALF_UP))
-        s_thr, o_thr, phys = _qd(r, 'sales_threshold_base'), int(_dec(r.get('orders_threshold'))), bool(r.get('has_physical_warehouse'))
+        s_thr, o_thr, phys = _qd(r, 'sales_threshold_base'), int(_dec(r.get('orders_threshold'))), _b(r.get('has_physical_warehouse'))
         econ = (s_thr > 0 and ann_s >= s_thr) or (o_thr > 0 and ann_o >= o_thr)
         basis = '双触发（实体仓+经济门槛）' if (phys and econ) else ('仅实体仓触发' if phys else ('仅经济门槛触发' if econ else '未触发-持续监测'))
         out.append({'jurisdiction_code': j, 'annualized_net_sales_base': _f2(ann_s), 'sales_threshold_base': _f2(s_thr), 'annualized_orders': max(0, ann_o), 'orders_threshold': max(0, o_thr), 'has_physical_warehouse': phys, 'nexus_triggered': phys or econ, 'trigger_basis_zh': basis, 'seller_remit_payable_base': _f2(sb['direct'])})

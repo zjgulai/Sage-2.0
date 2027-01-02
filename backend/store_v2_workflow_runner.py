@@ -1,13 +1,13 @@
 """Declarative 6-stage workflow pack execution runner (`StoreQuote` -> `StoreRun`)."""
 from __future__ import annotations
 
-import hashlib, json, uuid  # noqa: E401
+import hashlib, json, logging, uuid  # noqa: E401
 from pathlib import Path
 from typing import Any
 from django.utils import timezone
 from jsonschema import Draft202012Validator, ValidationError
 
-from . import store_sdp01_adapter, store_wf_calculators as calc, store_wf_tabular as tabular
+from . import store_sdp01_adapter, store_sdp01_workflow_bridge as sdp01_wf_bridge, store_wf_calculators as calc, store_wf_tabular as tabular
 from .models import StoreDeliverable, StoreFile
 from .store_sdp01_bundle_deliverables import sanitize_seller_deliverable_text
 from .store_v2_serializers import D04_05_SELLER_SANITIZATION_RULES, scan_seller_payload_leaks
@@ -15,9 +15,15 @@ from .store_v2_workflow_packs import get_workflow_pack_spec
 from .wf_ops import WF_OPERATOR_REGISTRY, WF_PACK_RUNNERS
 from .wf_ops.view_builders import build_pack_report_md, build_pack_workbook, build_ui_blocks
 
+logger = logging.getLogger('sage')
 SKILL_PACKS_DIR = Path(__file__).resolve().parent / 'skill_packs'
 _ST901_SLUG = 'monthly-settlement-reconciliation'
-_PERIOD_KEYS = ('settlement_period', 'reconciliation_period', 'analysis_period', 'filing_period', 'planning_period', 'planning_week', 'snapshot_period', 'dispatch_period')
+_PERIOD_KEYS = (
+    'settlement_period', 'reconciliation_period', 'analysis_period', 'filing_period',
+    'planning_period', 'planning_week', 'snapshot_period', 'dispatch_period',
+    'audit_period', 'inspection_period', 'negotiation_period', 'review_period',
+    'simulation_window', 'sourcing_period',
+)
 _DELIV_CT = {'workbook': 'application/x-xlsx', 'report': 'text/markdown; charset=utf-8', 'result_json': 'application/json; charset=utf-8', 'ui_blocks': 'application/json; charset=utf-8'}
 
 
@@ -69,6 +75,8 @@ def normalize_workflow_pack_quote_input(account: Any, slug: str, *, file_ids: li
 
 def workflow_pack_quote_summary(quote: Any, lang: str = 'zh') -> str:
     price, ph = quote.unit_price, ((' · 占位价' if lang != 'en' else ' · placeholder price') if quote.price_placeholder else '')
+    if quote.max_credits == 0 and not quote.beta:
+        return ('内置标准示例试跑（消耗 0 credits，不占用账户余额）' if lang != 'en' else 'Built-in standard sample trial (0 credits; no account balance charged)')
     if quote.beta:
         return (f'预计消耗 0 credit（内测期间不收费，原价 {price} credits / 次{ph}）' if lang != 'en' else f'Estimated 0 credits (free during beta; list price {price} credits / run{ph})')
     return (f'预计消耗 {quote.max_credits} credits（{price} credits / 次；缺必填列时触发零扣费拒答保护{ph}）' if lang != 'en' else f'Estimated {quote.max_credits} credits ({price} credits / run; 0 credit if required columns are missing{ph})')
@@ -159,7 +167,10 @@ def _run_st901_canary(clean: dict[str, Any], out_ver: str, period: str, r_note: 
     return result_json, len(o_rows) + len(s_rows)
 
 
-def execute_workflow_pack_payload(spec: dict[str, Any], hydrated_inputs: dict[str, Any]) -> dict[str, Any]:
+def execute_workflow_pack_payload(spec: dict[str, Any], hydrated_inputs: dict[str, Any], *, sample_trial: bool = False, run: Any = None, benchmark_client: Any = None) -> dict[str, Any]:
+    if sample_trial or (isinstance(hydrated_inputs, dict) and '_sage_sample_trial' in hydrated_inputs):
+        from . import store_wf_samples
+        hydrated_inputs = store_wf_samples.strip_sample_meta(hydrated_inputs)
     slug, meta, wf_ir = spec['slug'], spec['meta'], spec['workflow_ir']
     for op_name in (wf_ir['stages']['deterministic_compute'].get('internal_python_ops') or ()):
         if op_name not in WF_OPERATOR_REGISTRY:
@@ -197,13 +208,18 @@ def execute_workflow_pack_payload(spec: dict[str, Any], hydrated_inputs: dict[st
                 'download_files': dl_files,
             })
             sample_count = int(out.get('sample_count') or 0)
+    if sample_trial and result_json.get('verdict') != 'INDETERMINATE_MISSING_INPUT':
+        result_json['settlement_accounting'] = {'run_stop_state': 'completed', 'quota_settlement_state': 'released_zero_credit', 'billable': False}
+    benchmark_trace = sdp01_wf_bridge.apply_supplementary_benchmark(slug, spec, hydrated_inputs, result_json, run=run, client=benchmark_client, sample_trial=sample_trial)
     _assert_cleanroom_24(result_json)
     Draft202012Validator(spec['output_schema']).validate(result_json)
     abstained = result_json['verdict'] == 'INDETERMINATE_MISSING_INPUT'
+    q_state = 'released_zero_credit' if (abstained or sample_trial) else 'settled_full'
     return {'result_json': result_json, 'ui_blocks': build_ui_blocks(spec, result_json), 'report_md': build_pack_report_md(slug, meta['name_zh'], spec, result_json),
             'workbook_bytes': build_pack_workbook(spec, result_json), 'filenames': filenames, 'valid_sample_count': 0 if abstained else sample_count,
             'billable_count': 0 if abstained else 1, 'result_state': 'abstained' if abstained else 'succeeded',
-            'run_stop_state': 'aborted_quality_gate' if abstained else 'completed_ok', 'quota_settlement_state': 'released_zero_credit' if abstained else 'settled_full'}
+            'run_stop_state': 'aborted_quality_gate' if abstained else 'completed_ok', 'quota_settlement_state': q_state,
+            'public_benchmark_trace': benchmark_trace}
 
 
 def _hydrate_run_inputs(run: Any, spec: dict[str, Any]) -> dict[str, Any]:
@@ -226,23 +242,36 @@ def submit_workflow_pack_run(run: Any) -> Any:
     from . import store_runs
     if (spec := get_workflow_pack_spec(run.workflow_id)) is None:
         return store_runs.finalize(run.pk, 'failed', failure='ENGINE_UNAVAILABLE')
+    if timezone.now() - (run.submitted_at or run.created_at) > store_runs.RUN_DEADLINE:
+        return store_runs.finalize(run.pk, 'failed', failure='RUN_TIMEOUT')
+    raw_in = run.engine.get('input') if isinstance(run.engine, dict) and isinstance(run.engine.get('input'), dict) else {}
+    sample_trial = False
+    if raw_in.get('_sage_sample_trial'):
+        from . import store_wf_samples
+        sample_trial = store_wf_samples.is_verified_sample_input(run.workflow_id, raw_in, run.quote.file_ids if run.quote_id else ())
     try:
-        payload = execute_workflow_pack_payload(spec, _hydrate_run_inputs(run, spec))
+        payload = execute_workflow_pack_payload(spec, _hydrate_run_inputs(run, spec), sample_trial=sample_trial, run=run)
+        blobs = {'workbook': payload['workbook_bytes'], 'report': payload['report_md'].encode('utf-8'),
+                 'result_json': json.dumps(payload['result_json'], ensure_ascii=False, indent=2).encode('utf-8'),
+                 'ui_blocks': json.dumps(payload['ui_blocks'], ensure_ascii=False, indent=2).encode('utf-8')}
+        for kind, raw in blobs.items():
+            storage_name = f'{run.account.pk.hex}/{run.pk.hex}-{kind}'
+            store_runs._write(storage_name, raw)
+            StoreDeliverable.objects.update_or_create(run=run, kind=kind, defaults={'filename': payload['filenames'][kind], 'content_type': _DELIV_CT[kind],
+                                                                                    'size': len(raw), 'sha256': hashlib.sha256(raw).hexdigest(), 'storage_name': storage_name})
+        run.job_id, run.submitted_at = run.job_id or f'wfpack-{run.number}', run.submitted_at or timezone.now()
+        eng = {**(run.engine if isinstance(run.engine, dict) else {}), 'valid_sample_count': payload['valid_sample_count'],
+               'billable_count': payload['billable_count'], 'result_state': payload['result_state'],
+               'run_stop_state': payload['run_stop_state'], 'quota_settlement_state': payload['quota_settlement_state'], 'deliverable_view': payload['ui_blocks']}
+        if payload.get('public_benchmark_trace'):
+            eng['sdp01_public_benchmark'] = payload['public_benchmark_trace']
+        run.engine = eng
+        run.save(update_fields=['job_id', 'submitted_at', 'engine', 'updated_at'])
     except (tabular.TabularParseError, ValidationError, ValueError):
         return store_runs.finalize(run.pk, 'failed', failure='INPUT_REJECTED')
-    blobs = {'workbook': payload['workbook_bytes'], 'report': payload['report_md'].encode('utf-8'),
-             'result_json': json.dumps(payload['result_json'], ensure_ascii=False, indent=2).encode('utf-8'),
-             'ui_blocks': json.dumps(payload['ui_blocks'], ensure_ascii=False, indent=2).encode('utf-8')}
-    for kind, raw in blobs.items():
-        storage_name = f'{run.account.pk.hex}/{run.pk.hex}-{kind}'
-        store_runs._write(storage_name, raw)
-        StoreDeliverable.objects.update_or_create(run=run, kind=kind, defaults={'filename': payload['filenames'][kind], 'content_type': _DELIV_CT[kind],
-                                                                                'size': len(raw), 'sha256': hashlib.sha256(raw).hexdigest(), 'storage_name': storage_name})
-    run.job_id, run.submitted_at = run.job_id or f'wfpack-{run.number}', run.submitted_at or timezone.now()
-    run.engine = {**(run.engine if isinstance(run.engine, dict) else {}), 'valid_sample_count': payload['valid_sample_count'],
-                  'billable_count': payload['billable_count'], 'result_state': payload['result_state'],
-                  'run_stop_state': payload['run_stop_state'], 'quota_settlement_state': payload['quota_settlement_state'], 'deliverable_view': payload['ui_blocks']}
-    run.save(update_fields=['job_id', 'submitted_at', 'engine', 'updated_at'])
+    except Exception:
+        logger.exception('workflow_pack_runner_failed run=%s workflow=%s', run.number, run.workflow_id)
+        return store_runs.finalize(run.pk, 'failed', failure='ENGINE_FAILED')
     return store_runs.finalize(run.pk, 'done', failure='' if payload['billable_count'] > 0 else 'INDETERMINATE_MISSING_INPUT')
 
 
@@ -250,6 +279,8 @@ def sync_workflow_pack_run(run: Any) -> Any:
     from . import store_runs
     if run.cancel_requested:
         return store_runs.finalize(run.pk, 'cancelled')
+    if timezone.now() - (run.submitted_at or run.created_at) > store_runs.RUN_DEADLINE:
+        return store_runs.finalize(run.pk, 'failed', failure='RUN_TIMEOUT')
     engine = run.engine if isinstance(run.engine, dict) else {}
     return submit_workflow_pack_run(run) if 'result_state' not in engine else store_runs.finalize(
         run.pk, 'done', failure='' if int(engine.get('billable_count') or 0) > 0 else 'INDETERMINATE_MISSING_INPUT')

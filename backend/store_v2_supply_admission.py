@@ -161,12 +161,16 @@ def verify_sdp01_pack_admission_invariants(
 
 
 def assert_workflow_live_charge_locked() -> None:
-    """Ensure Store workflow metered live-RMB charging remains strictly False until Wave 4."""
+    """Require workflow live-RMB charging to remain False unless explicitly signed off via `STORE_WORKFLOW_LIVE_CHARGE_SIGNOFF_REF`."""
     enabled = [name for name in WORKFLOW_LIVE_CHARGE_SWITCHES if bool(getattr(settings, name, False))]
-    if enabled:
-        raise OfficialReviewPublishRequiredError(
-            f'workflow live-charge switches must remain False ({", ".join(enabled)})'
-        )
+    if not enabled:
+        return
+    signoff_ref = str(getattr(settings, 'STORE_WORKFLOW_LIVE_CHARGE_SIGNOFF_REF', '') or '').strip()
+    if len(signoff_ref) >= 4 and not any(ord(ch) < 32 or 127 <= ord(ch) < 160 for ch in signoff_ref):
+        return
+    raise OfficialReviewPublishRequiredError(
+        f'workflow live-charge switches require STORE_WORKFLOW_LIVE_CHARGE_SIGNOFF_REF ({", ".join(enabled)})'
+    )
 
 
 def assert_supply_activation_enabled() -> None:

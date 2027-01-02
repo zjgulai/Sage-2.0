@@ -171,7 +171,7 @@ class StoreMultisliceUnlockTests(StoreKeyBase):
                     self.account, 'viral-remake', source='web', user=self.owner,
                     product_ref='SYN0000104', extra={'remake_scenario': '商品直拍'},
                 )
-                started, _ = store_runs.start_run(self.account, q.code, user=self.owner)
+                started, _ = store_runs.start_run(self.account, q.code, user=self.owner, confirm_max_credits=300)
                 run = self._drive(started.number)
                 self.assertEqual((run.state, run.failure_code, run.sample_size), ('failed', 'SAMPLE_INSUFFICIENT', 18))
                 self.assertEqual((run.charged, run.refunded), (0, 300))
@@ -231,7 +231,7 @@ class StoreMultisliceUnlockTests(StoreKeyBase):
                     self.account, slug, source='web', user=self.owner,
                     product_ref='SYN0000104', extra={'selling_points': ['轻音续航', '食品级硅胶']},
                 )
-                started, _ = store_runs.start_run(self.account, q.code, user=self.owner)
+                started, _ = store_runs.start_run(self.account, q.code, user=self.owner, confirm_max_credits=300)
                 run = self._drive(started.number)
                 self.assertEqual((run.state, run.charged), ('delivered', 300), slug)
 
@@ -305,7 +305,7 @@ class StoreMultisliceUnlockTests(StoreKeyBase):
                 self.assertNotIn('图', quote['summary'])
 
                 run_res = self.call(key_secret, 'sage_run', {
-                    'quote_id': quote['quote_id'], 'idempotency_key': f'idem-m2a-{slug}-001',
+                    'quote_id': quote['quote_id'], 'idempotency_key': f'idem-m2a-{slug}-001', 'confirm_max_credits': 300,
                 })['structuredContent']
                 self._drive(run_res['run_id'])
 

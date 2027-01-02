@@ -226,6 +226,7 @@ export interface RuntimeConsoleStoreState extends RuntimeConsoleDataSlices {
   setActiveRunNumber: (runNumber: string) => void;
   setActiveQuote: (quote: ActiveQuoteDraftDto) => void;
   applyLoadedQuote: (quote: ActiveQuoteDraftDto) => void;
+  applyDeliveredRun: (run: RemoteRunRecordDto) => void;
 
   loadUsage: (
     group?: UsageGroupTabKey,

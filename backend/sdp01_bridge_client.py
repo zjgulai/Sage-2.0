@@ -27,7 +27,18 @@ StoreDataSubstrateMode = Literal[
     "sdp01_live_primary",
 ]
 
-STORE_WORKFLOW_LIVE_CHARGE_ENABLED: Final[bool] = False
+def _resolve_live_charge_enabled(explicit: bool | None = None) -> bool:
+    if explicit is not None:
+        return bool(explicit)
+    try:
+        from django.conf import settings as django_settings
+        if django_settings.configured:
+            return bool(getattr(django_settings, "STORE_WORKFLOW_LIVE_CHARGE_ENABLED", False))
+    except Exception:
+        pass
+    return False
+
+
 DEFAULT_BASE_URL: Final[str] = "http://sage-bridge.local"
 DEFAULT_TIMEOUT_SECONDS: Final[float] = 5.0
 _BRIDGE_API_PREFIX: Final[str] = "/api/sage-bridge/v1"
@@ -207,7 +218,7 @@ def _build_default_fallback(operation: str, context: dict[str, Any]) -> dict[str
             "dataset_version_id": f"GDS-20261227-{merkle[:8].upper()}", "slice_kind": slice_kind,
             "merkle_sha256": merkle, "operating_scope_sha256": scope_hash, "sample_count": 32,
             "age_hours": 0, "resolved_at": _DEFAULT_FIXED_ISO, "estimated_cost_cny": "0.000000",
-            "live_charge_enabled": STORE_WORKFLOW_LIVE_CHARGE_ENABLED,
+            "live_charge_enabled": _resolve_live_charge_enabled(context.get("live_charge_enabled")),
         }
 
     if operation == "resolve_workflow_bundle":
@@ -280,7 +291,7 @@ def _build_default_fallback(operation: str, context: dict[str, Any]) -> dict[str
             "reserved_credits": 20, "settled_credits": 0, "refunded_credits": 20,
             "unit_credit_cost_cny": "0.000000", "actual_provider_cost_cny": "0.000000",
             "settled_amount_cny": "0.000000", "ledger_authority": "sage_2_0_postgresql",
-            "live_charge_enabled": STORE_WORKFLOW_LIVE_CHARGE_ENABLED,
+            "live_charge_enabled": _resolve_live_charge_enabled(context.get("live_charge_enabled")),
             "reconciliation_required": False, "recorded_at": _DEFAULT_FIXED_ISO,
         }
 
@@ -420,6 +431,7 @@ class SDP01BridgeClient:
         fallback_provider: Callable[[str, dict[str, Any]], dict[str, Any]] | None = None,
         on_shadow_receipt: Callable[[ShadowVerifyReceipt], Any] | None = None,
         time_fn: Callable[[], float] | None = None,
+        live_charge_enabled: bool | None = None,
     ) -> None:
         raw_base = (
             base_url
@@ -459,6 +471,7 @@ class SDP01BridgeClient:
         self._fallback_provider = fallback_provider
         self._on_shadow_receipt = on_shadow_receipt
         self._time_fn: Callable[[], float] = time_fn if time_fn is not None else time.time
+        self._live_charge_enabled: bool | None = live_charge_enabled
 
         self._client: httpx.AsyncClient | None = None
         self.shadow_receipts: list[ShadowVerifyReceipt] = []
@@ -482,7 +495,7 @@ class SDP01BridgeClient:
 
     @property
     def live_charge_enabled(self) -> bool:
-        return STORE_WORKFLOW_LIVE_CHARGE_ENABLED
+        return _resolve_live_charge_enabled(self._live_charge_enabled)
 
     def __repr__(self) -> str:
         return (
@@ -582,7 +595,8 @@ class SDP01BridgeClient:
     ) -> dict[str, Any]:
         if self._fallback_provider is not None:
             return dict(self._fallback_provider(operation, context))
-        return _build_default_fallback(operation, context)
+        fb_ctx = {**context, "live_charge_enabled": self._live_charge_enabled} if self._live_charge_enabled is not None else context
+        return _build_default_fallback(operation, fb_ctx)
 
     async def _send_http(
         self,
@@ -802,6 +816,12 @@ class SDP01BridgeClient:
     async def submit_outcome_feedback(self, payload: dict[str, Any], *, idempotency_key: str | None = None) -> dict[str, Any]:
         """POST ``/api/sage-bridge/v1/outcome-reviews``."""
         return await self._dispatch("submit_outcome_feedback", "POST", f"{_BRIDGE_API_PREFIX}/outcome-reviews", context=payload, payload=payload, idempotency_key=idempotency_key)
+
+
+def __getattr__(name: str) -> Any:
+    if name == "STORE_WORKFLOW_LIVE_CHARGE_ENABLED":
+        return _resolve_live_charge_enabled()
+    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
 
 
 __all__ = [

@@ -1,8 +1,14 @@
 #!/bin/sh
 # /etc/cron.d/sage-prod (Store Slice)
-# 定时关闭超期未支付订单。
+# 定时关闭超期未支付订单、推进挂起运行、回收超时预占并执行 12 探针日终对账。
 SHELL=/bin/bash
 PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
 
 # 每 5 分钟尝试清理 500 个超期订单
 */5 * * * * root /opt/sage-docker-preview/releases/current/drafts/restricted-deploy/prod-20261107/sage-prod-cron.sh close_unpaid_orders --limit 500 >> /var/log/sage-cron.log 2>&1
+# 每分钟推进待同步/待结算的 StoreRun
+*/1 * * * * root /opt/sage-docker-preview/releases/current/drafts/restricted-deploy/prod-20261107/sage-prod-cron.sh store_runs_sync --limit 50 >> /var/log/sage-cron.log 2>&1
+# 每 15 分钟回收超 360 分钟的陈旧预占（默认绝不盲放 unknown_timeout / held_pending_reconcile）
+*/15 * * * * root /opt/sage-docker-preview/releases/current/drafts/restricted-deploy/prod-20261107/sage-prod-cron.sh reclaim_stale_reservations --max-age-minutes 360 --limit 200 --apply --json >> /var/log/sage-cron.log 2>&1
+# 每日 00:15 执行只读 12 探针日终对账（Asia/Shanghai 自然日）
+15 0 * * * root /opt/sage-docker-preview/releases/current/drafts/restricted-deploy/prod-20261107/sage-prod-cron.sh reconcile_daily_billing --json >> /var/log/sage-cron.log 2>&1

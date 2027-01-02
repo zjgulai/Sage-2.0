@@ -179,8 +179,10 @@ def quote_decide(request, member, code, decision):
 def start(request, member):
     from .views import payload
     _query(request, ())
-    data = payload(request, ('quote_id',))
-    run, created = store_runs.start_run(member.account, data['quote_id'], user=request.user, membership=member)
+    data = payload(request, ('quote_id',), optional=('confirm_max_credits',))
+    run, created = store_runs.start_run(
+        member.account, data['quote_id'], user=request.user, membership=member,
+        confirm_max_credits=data.get('confirm_max_credits'))
     if created:
         store_runs.advance(run.pk, force=True)
         run = StoreRun.objects.get(pk=run.pk)

@@ -29,10 +29,12 @@ from .models import (
     Membership,
     StoreRun,
     StoreRunMatterBinding,
+    StoreWorkflow,
 )
 from .store_v2_registry import REGISTRY_BY_SLUG, resolve_registry_slug
 from .store_v2_serializers import seller_json_response
-from .store_v2_workflow_packs import get_workflow_pack_price
+from .store_v2_workflow_packs import get_workflow_pack_price, is_workflow_pack_slug
+from .store_wf_samples import get_cached_guest_preview, strip_sample_meta
 
 SYNTHETIC_FIXTURE_PATH = Path(__file__).resolve().parent / 'fixtures' / 'store_synthetic_v1.json'
 MAX_BODY_BYTES = 16384
@@ -272,7 +274,7 @@ def synthetic_trial_view(request: HttpRequest) -> JsonResponse:
         resp['Allow'] = 'GET'
         return resp
 
-    allowed_params = {'slug', 'instance', 'lang'}
+    allowed_params = {'slug', 'instance', 'lang', 'include_preview'}
     if set(request.GET.keys()) - allowed_params or any(
         len(request.GET.getlist(k)) > 1 for k in request.GET.keys()
     ):
@@ -281,8 +283,9 @@ def synthetic_trial_view(request: HttpRequest) -> JsonResponse:
     raw_slug = request.GET.get('slug', 'content-review').strip()
     instance_key = request.GET.get('instance', 'inst_syn_01').strip()
     lang = request.GET.get('lang', 'zh').strip()
-    if lang not in ('zh', 'en'):
-        return _json_err(request, 'INVALID_REQUEST', 422, 'lang 仅支持 zh 或 en。')
+    include_preview = request.GET.get('include_preview', '0').strip()
+    if lang not in ('zh', 'en') or include_preview not in ('0', '1'):
+        return _json_err(request, 'INVALID_REQUEST', 422, 'lang 仅支持 zh/en，include_preview 仅支持 0/1。')
 
     canonical = resolve_registry_slug(raw_slug)
     if canonical is None:
@@ -352,7 +355,7 @@ def synthetic_trial_view(request: HttpRequest) -> JsonResponse:
     )
     unit_price, placeholder = store_catalog.PRICES.get(canonical) or get_workflow_pack_price(canonical) or (0, True)
 
-    return seller_json_response({
+    payload: dict[str, Any] = {
         'synthetic': True,
         'fixture_standard': fixture.get('fixture_standard', 'D-64-v1'),
         'source_tier': 'SOURCED_SYNTHETIC',
@@ -397,7 +400,61 @@ def synthetic_trial_view(request: HttpRequest) -> JsonResponse:
             'trial_available': trial_avail,
             'target_route': f'/store/remote/?slug={canonical}',
         },
-    })
+    }
+    if include_preview == '1' and is_workflow_pack_slug(canonical):
+        payload['deliverable_view'] = get_cached_guest_preview(canonical)
+        payload['sample_trial_endpoint'] = '/api/store/v1/trials/sample-run'
+        payload['preview_cached'] = True
+        payload['guest_preview_notice'] = (
+            'Preview generated from built-in desensitized sample data (0 credits). Sign in to run and export full .xlsx/.md/.json deliverables.'
+            if is_en
+            else '当前为内置脱敏示例数据的 8 积木完整预览（0 Credits）；登录账户后可一键运行并导出完整 Excel 底稿与诊断报告。'
+        )
+    return seller_json_response(payload)
+
+
+@sensitive_variables()
+def workflow_sample_run_view(request: HttpRequest) -> JsonResponse:
+    """POST /api/store/v1/trials/sample-run (server-sealed 0-credit workflow pack trial)."""
+    if request.method != 'POST':
+        resp = error(request, 'METHOD_NOT_ALLOWED', 405)
+        resp['Allow'] = 'POST'
+        return resp
+    data, parse_err = parse_json_object(request, allowed_keys=frozenset({'workflow', 'lang'}))
+    if parse_err is not None or data is None:
+        return parse_err  # type: ignore[return-value]
+    slug, lang = data.get('workflow'), data.get('lang', 'zh')
+    if not isinstance(slug, str) or not slug.strip() or not isinstance(lang, str) or lang not in ('zh', 'en'):
+        return _json_err(request, 'INVALID_REQUEST', 422, 'workflow 必填且 lang 仅支持 zh 或 en。')
+    slug = slug.strip()
+    if not is_workflow_pack_slug(slug):
+        return _json_err(request, 'WORKFLOW_NOT_FOUND', 404, '未找到支持示例试跑的工作流包。')
+    member, denied = resolve_tenant_member(request, write=True)
+    if denied is not None or member is None:
+        return denied  # type: ignore[return-value]
+    from .views import throttle
+    with transaction.atomic():
+        allowed = throttle('store-wf-sample:' + str(member.account_id), 60)
+    if not allowed:
+        return _json_err(request, 'RATE_LIMITED', 429, '示例试跑请求过于频繁，请稍后再试。')
+    try:
+        entry = REGISTRY_BY_SLUG[slug]
+        StoreWorkflow.objects.get_or_create(
+            pk=slug, defaults={'name_zh': entry['name_zh'][:60], 'name_en': entry['name_en'][:120], 'status': 'preparing'},
+        )
+        quote = store_runs.create_quote(
+            member.account, slug, source='web', user=request.user, membership=member, sample_mode=True,
+        )
+        run, created = store_runs.start_run(member.account, quote.code, user=request.user, membership=member)
+        if created:
+            store_runs.advance(run.pk, force=True)
+            run = StoreRun.objects.select_related('workflow', 'quote', 'started_by', 'confirmed_by', 'key').get(pk=run.pk)
+    except store_runs.StoreError as exc:
+        return _json_err(request, exc.code, exc.status, exc.message, **exc.extra)
+    run_payload = store_runs.run_dict(run, detail=True)
+    if isinstance(run_payload.get('input'), dict):
+        run_payload['input'] = strip_sample_meta(run_payload['input'])
+    return seller_json_response({'sample_trial': True, 'run': run_payload}, status=201)
 
 
 def run_governance_view(request: HttpRequest, number: str) -> JsonResponse:

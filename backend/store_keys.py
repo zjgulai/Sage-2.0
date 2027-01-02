@@ -244,17 +244,19 @@ def _name(value, limit=60):
 def _workflows(value, current=(), account=None):
     """Only listed (or beta, for this account) workflows can be newly enabled; ones already on the key may stay."""
     from .store_runs import beta_slugs
-    if not isinstance(value, list) or len(value) > len(_ORDER) or any(not isinstance(slug, str) for slug in value):
-        raise ValueError('INVALID_REQUEST')
-    value = [canonical_workflow_slug(slug) for slug in value]
-    if len(set(value)) != len(value):
+    if not isinstance(value, list) or len(value) > 512 or any(not isinstance(slug, str) for slug in value):
         raise ValueError('INVALID_REQUEST')
     listed = set(StoreWorkflow.objects.filter(status='listed').values_list('slug', flat=True))
     if account is not None:
         listed |= beta_slugs(account)
+    if len(value) > max(len(_ORDER), len(listed | set(current))):
+        raise ValueError('INVALID_REQUEST')
+    value = [canonical_workflow_slug(slug) for slug in value]
+    if len(set(value)) != len(value):
+        raise ValueError('INVALID_REQUEST')
     if any(slug not in listed and slug not in current for slug in value):
         raise ValueError('INVALID_REQUEST')
-    return sorted(value, key=lambda slug: _ORDER.get(slug, len(_ORDER)))
+    return sorted(value, key=lambda slug: (_ORDER.get(slug, len(_ORDER)), slug))
 
 
 def _key_settings(data, account=None):

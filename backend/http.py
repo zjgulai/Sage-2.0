@@ -86,5 +86,7 @@ class RequestContextMiddleware:
                 response['X-Frame-Options'] = 'DENY'
                 if is_callback:
                     response['Referrer-Policy'] = 'no-referrer'
-            response['Cache-Control'] = 'no-store'
+            if not (response.status_code == 200 and request.path.startswith('/api/store/v1/catalog/')
+                    and request.path.endswith('.xlsx') and str(response.get('Cache-Control') or '').startswith('public,')):
+                response['Cache-Control'] = 'no-store'
         return response

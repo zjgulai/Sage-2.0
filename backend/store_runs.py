@@ -23,7 +23,7 @@ from .models import (BillingAccount, ExecutionLedger, LoginIdentity, StoreAccoun
                      StoreWorkflow)
 
 logger = logging.getLogger('sage')
-from . import store_v13_executors, store_sdp01_adapter, store_sdp01_bundle_deliverables, store_v2_workflow_packs, store_v2_workflow_runner, store_wf_tabular
+from . import store_credit_guard, store_v13_executors, store_sdp01_adapter, store_sdp01_bundle_deliverables, store_v2_workflow_packs, store_v2_workflow_runner, store_wf_tabular
 SENTIMENT_SLUG = 'user-sentiment-analysis'
 AD_DIAGNOSIS_SLUG = 'ad-diagnosis'
 V13_SLUGS = store_v13_executors.V13_SLUGS
@@ -106,14 +106,20 @@ def _synthetic_demo_input(input_json):
     return isinstance(input_json, dict) and store_sentiment.is_synthetic_demo_ref(input_json.get('product_ref'))
 
 
+def _wf_pack_sample_ok(slug, inp, file_ids):
+    if not (isinstance(inp, dict) and inp.get('_sage_sample_trial') and store_v2_workflow_packs.is_workflow_pack_slug(slug)):
+        return False
+    from . import store_wf_samples
+    return store_wf_samples.is_verified_sample_input(slug, inp, file_ids)
+
+
 def _synthetic_demo_quote(quote):
-    return quote.workflow_id == SENTIMENT_SLUG and _synthetic_demo_input(quote.input_json)
+    return _synthetic_demo_input(quote.input_json) if quote.workflow_id == SENTIMENT_SLUG else _wf_pack_sample_ok(quote.workflow_id, quote.input_json, quote.file_ids)
 
 
 def _synthetic_demo_run(run):
-    if run.workflow_id != SENTIMENT_SLUG:
-        return False
-    return _synthetic_demo_input(run.engine.get('input') if isinstance(run.engine, dict) else None)
+    inp = run.engine.get('input') if isinstance(run.engine, dict) else None
+    return _synthetic_demo_input(inp) if run.workflow_id == SENTIMENT_SLUG else _wf_pack_sample_ok(run.workflow_id, inp, run.quote.file_ids if run.quote_id else ())
 
 
 # ---- Files ----
@@ -458,7 +464,7 @@ def _sentiment_input(product_ref, review_window_days):
 
 
 def create_quote(account, slug, *, source, user=None, key=None, membership=None, category=None, file_ids=(),
-                 product_ref=None, review_window_days=None, diagnosis_input=None, extra=None):
+                 product_ref=None, review_window_days=None, diagnosis_input=None, extra=None, sample_mode=False):
     row = workflow_row(slug)
     if store_sdp01_adapter.is_explicit_gap_workflow(slug) or (
             row is not None and store_sdp01_adapter.is_explicit_gap_workflow(row.slug)):
@@ -471,7 +477,7 @@ def create_quote(account, slug, *, source, user=None, key=None, membership=None,
     if row is None or (row.slug not in store_catalog.DETAILS and not store_v2_workflow_packs.is_workflow_pack_slug(row.slug)):
         raise StoreError('WORKFLOW_NOT_FOUND', 404, '没有这个工作流编号。')
     state = access(account, row)
-    demo_candidate = row.slug == SENTIMENT_SLUG and store_sentiment.is_synthetic_demo_ref(product_ref)
+    demo_candidate = (row.slug == SENTIMENT_SLUG and store_sentiment.is_synthetic_demo_ref(product_ref)) or (sample_mode and store_v2_workflow_packs.is_workflow_pack_slug(row.slug))
     if state == 'preparing' and not demo_candidate:
         raise StoreError('WORKFLOW_NOT_READY', 409, '这个工作流正在准备，暂不能报价，请到网页登记需求。')
     if key is not None and row.slug not in key.workflows:
@@ -509,8 +515,12 @@ def create_quote(account, slug, *, source, user=None, key=None, membership=None,
         files = []
         trial = 0
     elif store_v2_workflow_packs.is_workflow_pack_slug(row.slug):
-        input_json, files, units, normalized = store_v2_workflow_runner.normalize_workflow_pack_quote_input(
-            account, row.slug, file_ids=list(file_ids), extra=extra, user=user, key=key)
+        if sample_mode:
+            from . import store_wf_samples
+            input_json, files, units, normalized, synthetic_demo = store_wf_samples.build_sample_quote_input(row.slug), [], 1, '', True
+        else:
+            input_json, files, units, normalized = store_v2_workflow_runner.normalize_workflow_pack_quote_input(
+                account, row.slug, file_ids=list(file_ids), extra=extra, user=user, key=key)
         trial = 0
     else:
         input_json = {}
@@ -668,7 +678,7 @@ def _reserve(run, quote, membership):
     return reservation['id'], membership_id
 
 
-def start_run(account, code, *, user=None, key=None, membership=None, idempotency_key=''):
+def start_run(account, code, *, user=None, key=None, membership=None, idempotency_key='', confirm_max_credits=None):
     """Hold the quoted maximum and create the run; submission happens after commit via advance()."""
     with transaction.atomic():
         BillingAccount.objects.select_for_update().get(pk=account.pk)
@@ -724,6 +734,9 @@ def start_run(account, code, *, user=None, key=None, membership=None, idempotenc
         elif quote.workflow_id == SENTIMENT_SLUG and not synthetic_demo:
             _check_daily(account, quote.units, workflow=SENTIMENT_SLUG)
         now = timezone.now()
+        if not synthetic_demo and quote.max_credits > 0:
+            store_credit_guard.enforce_run_credit_guard(
+                account=account, quote=quote, key=key, confirm_max_credits=confirm_max_credits, now=now, synthetic_demo=synthetic_demo)
         run = StoreRun(
             number=_code('R', 9), account=account, workflow=quote.workflow, quote=quote, key=key,
             source=quote.source, started_by=user, confirmed_by=quote.decided_by if quote.decision else None,
@@ -1264,13 +1277,14 @@ def finalize(run_id, outcome, *, failure=''):
             )
             delivered = outcome != 'cancelled' and succeeded and billable_count > 0 and not sdp01_low
             charged_units = min(billable_count, run.units) if delivered else 0
+            is_free = run.beta or _synthetic_demo_run(run)
             for unit in units:
                 unit.state = 'reviewed' if delivered else ('cancelled' if outcome == 'cancelled' else 'failed')
                 unit.billable = delivered
-                unit.free = delivered and run.beta
+                unit.free = delivered and is_free
                 unit.save(update_fields=['state', 'billable', 'free'])
-            free = charged_units if delivered and run.beta else 0
-            list_charge = 0 if run.beta else (charged_units * run.unit_price if delivered else 0)
+            free = charged_units if delivered and is_free else 0
+            list_charge = 0 if is_free else (charged_units * run.unit_price if delivered else 0)
             charge = list_charge
             run.sample_size = min(valid_count, 32767)
             run.sample_tier = (

@@ -181,8 +181,20 @@ def _project_compact_item(
     return dto
 
 
-def _trim_full_list_item(dto: dict[str, Any], lang: str) -> dict[str, Any]:
+def _trim_full_list_item(dto: dict[str, Any], lang: str, *, workflow_list_slim: bool = False) -> dict[str, Any]:
     """Keep required list-mode structural keys while trimming repetitive detail prose."""
+    if isinstance(pr := dto.get('pricing'), dict):
+        dto['pricing'] = {k: pr[k] for k in _LIST_PRICING_KEYS if k in pr}
+    if workflow_list_slim:
+        for k in ('gates_7d', 'deliverable_anatomy', 'competency_evidence', 'negative_boundaries', 'dependencies'):
+            dto.pop(k, None)
+        if dto.get('demand_signup') is None:
+            dto.pop('demand_signup', None)
+        if isinstance(wr := dto.get('workspace_reuse'), dict):
+            dto['workspace_reuse'] = {k: wr[k] for k in ('evaluated', 'reused_count', 'delta_count') if k in wr}
+        if isinstance(cg := dto.get('capability_graph'), dict):
+            dto['capability_graph'] = {k: cg[k] for k in ('l1_domain', 'l1_domain_zh', 'l1_domain_en', 'l2_value_stream') if k in cg}
+        return dto
     lk, bk, sk = ('label_en', 'badge_label_en', 'public_summary_en') if lang == 'en' else ('label_zh', 'badge_label_zh', 'public_summary_zh')
     if isinstance(gates := dto.get('gates_7d'), list):
         dto['gates_7d'] = [{'dimension': g['dimension'], 'order': g['order'], 'state': g['state']} if g.get('state') in ('passed', 'not_applicable') else {'dimension': g['dimension'], 'order': g['order'], 'state': g['state'], 'owner_role': g['owner_role'], 'blocker_reason': _LIST_GATE_REASONS.get(a['action_code'], g['blocker_reason']) if isinstance(a, dict) else g['blocker_reason'], 'remediation_action': {'action_code': a['action_code'], lk: a[lk], 'target_route': a['target_route']} if isinstance(a, dict) else None} for g in gates for a in (g.get('remediation_action'),)]
@@ -190,8 +202,6 @@ def _trim_full_list_item(dto: dict[str, Any], lang: str) -> dict[str, Any]:
         dto['deliverable_anatomy'] = {'synthetic': da['synthetic'], 'fixture_ref': da['fixture_ref'], 'benchmark_states': [{'verdict_state': b['verdict_state'], bk: b[bk], 'clause_code': b['clause_code']} for b in da.get('benchmark_states') or ()]}
     if isinstance(nb := dto.get('negative_boundaries'), dict):
         dto['negative_boundaries'] = {'not_done': nb['not_done']}
-    if isinstance(pr := dto.get('pricing'), dict):
-        dto['pricing'] = {k: pr[k] for k in _LIST_PRICING_KEYS if k in pr}
     if isinstance(ev := dto.get('competency_evidence'), list):
         dto['competency_evidence'] = [{'evidence_kind': e['evidence_kind'], 'verdict': e['verdict'], sk: e[sk]} for e in ev]
     return dto
@@ -245,7 +255,7 @@ def execute_catalog_search(request: HttpRequest) -> JsonResponse:
     sliced = matched[(page - 1) * page_size : page * page_size]
     items = (
         [_project_compact_item(e, state=st, role_slug=rs, lang=cfg['lang'], include_trace=cfg['include_trace'], ctx=ctx, runnable_slugs=runnable_slugs) for e, st, rs in sliced]
-        if is_compact else [_trim_full_list_item(_project_catalog_item(e, lang=cfg['lang'], include_trace=cfg['include_trace'], ctx=ctx), cfg['lang']) for e, _, _ in sliced]
+        if is_compact else [_trim_full_list_item(_project_catalog_item(e, lang=cfg['lang'], include_trace=cfg['include_trace'], ctx=ctx), cfg['lang'], workflow_list_slim=(cfg['kind'] == 'workflow')) for e, _, _ in sliced]
     )
     payload: dict[str, Any] = {
         'authenticated': bool(getattr(request, 'user', None) and request.user.is_authenticated),

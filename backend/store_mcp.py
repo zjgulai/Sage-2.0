@@ -61,7 +61,8 @@ ALL_TOOLS = (
               'file_ids': {'type': 'array', 'items': {'type': 'string'}, 'description': 'sage_upload 返回的文件编号，1–20 个'}},
              ('workflow', 'inputs')), False),
     ('sage_run', '按报价发起运行。同一幂等键 24 小时内重复调用返回同一运行。',
-     _schema({'quote_id': {'type': 'string'}, 'idempotency_key': {'type': 'string'}},
+     _schema({'quote_id': {'type': 'string'}, 'idempotency_key': {'type': 'string'},
+              'confirm_max_credits': {'type': 'integer', 'description': '当预计最高消耗超过单次确认阈值时，需传入与 quote.max_credits 精确相等的整数以确认'}},
              ('quote_id', 'idempotency_key')), False),
     ('sage_provide_input', '运行需要补充输入时（NEED_INPUT），提交用户的回答后继续运行。',
      _schema({'run_id': _RUN, 'answers': {'type': 'object'}}, ('run_id', 'answers')), False),
@@ -125,7 +126,7 @@ def _check_arguments(name, arguments):
     for field in schema['required']:
         if field not in arguments:
             raise ToolError('INVALID_ARGUMENTS', f'缺少参数 {field}。')
-    types = {'string': str, 'boolean': bool, 'object': dict, 'array': list}
+    types = {'string': str, 'boolean': bool, 'integer': int, 'object': dict, 'array': list}
     for field, value in arguments.items():
         expected = types[schema['properties'][field]['type']]
         limit = MAX_UPLOAD_BODY if field == 'content_base64' else 2000
@@ -199,8 +200,15 @@ def _not_open(message):
     raise ToolError('WORKFLOW_NOT_READY', message)
 
 
+_TOOL_ERROR_EXTRA_KEYS = (
+    'confirm_url', 'needed', 'funding', 'confirm_threshold', 'required_confirm_max_credits',
+    'window', 'used', 'limit', 'burst_used', 'burst_limit', 'daily_used', 'daily_limit',
+    'monthly_used', 'monthly_limit', 'reset_at', 'retry_after',
+)
+
+
 def _tool_error(exc):
-    extra = {key: value for key, value in exc.extra.items() if key in ('confirm_url', 'needed', 'funding')}
+    extra = {key: value for key, value in exc.extra.items() if key in _TOOL_ERROR_EXTRA_KEYS}
     return ToolError(exc.code, exc.message, **extra)
 
 
@@ -332,7 +340,9 @@ def sage_run(key, args):
     if not 8 <= len(idempotency) <= 128:
         raise ToolError('INVALID_ARGUMENTS', 'idempotency_key 需要 8–128 个字符。')
     try:
-        run, created = store_runs.start_run(key.account, args['quote_id'], key=key, idempotency_key=idempotency)
+        run, created = store_runs.start_run(
+            key.account, args['quote_id'], key=key, idempotency_key=idempotency,
+            confirm_max_credits=args.get('confirm_max_credits'))
     except store_runs.StoreError as exc:
         raise _tool_error(exc) from None
     if created:

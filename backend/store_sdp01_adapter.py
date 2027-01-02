@@ -51,6 +51,7 @@ WORKFLOW_PROFILE_BY_SLUG: dict[str, str] = {
     'user-sentiment-analysis': 'user-sentiment-analysis', 'ad-diagnosis': 'ad_creative_diagnosis',
     'content-review': 'content_compliance_audit', 'data-collect': 'data-collect',
 }
+_LOCKED_GENERIC_PROFILES: frozenset[str] = frozenset({'voc_opportunity_chain', 'content_compliance_audit', 'ad_creative_diagnosis', 'product_storyboard_pack', 'viral_remake_pack'})
 VALID_MODALITY_VALUES: frozenset[str] = frozenset({'not_applicable', 'caption_only', 'transcript_grounded', 'multimodal_frames'})
 ALLOWED_RUN_STOP_STATES: tuple[str, ...] = ('running', 'completed_ok', 'stopped_by_user_pre_dispatch', 'stopped_by_user_mid_flight', 'aborted_upstream_error', 'aborted_quality_gate', 'unknown_timeout')
 ALLOWED_QUOTA_SETTLEMENT_STATES: tuple[str, ...] = ('reserved_locked', 'held_pending_reconcile', 'settled_full', 'settled_partial', 'released_zero_credit', 'released_low_sample_zero_credit', 'refunded_post_appeal')
@@ -389,7 +390,7 @@ def _normalize_shadow_payload(operation: str, payload: dict[str, Any], *, run: A
             norm_in['slice_kind'] = payload['slice_kind']
         return _build_resolve_payload(effective_slug, norm_in, run=run)
     if operation == 'resolve_workflow_bundle' and ('tenant_id' not in payload or 'max_staleness_hours' not in payload):
-        norm_in = {k: payload[k] for k in ('operating_scope', 'operating_scope_sha256', 'modality_and_safety_guard', *BRIDGE_OPTION_KEYS) if k in payload and payload[k] is not None}
+        norm_in = {k: payload[k] for k in ('operating_scope', 'operating_scope_sha256', 'modality_and_safety_guard', 'workflow_profile_override', *BRIDGE_OPTION_KEYS) if k in payload and payload[k] is not None}
         built = _build_bundle_payload(effective_slug, norm_in, run=run, quoted_credits=int(payload.get('quoted_credits') or getattr(run, 'unit_price', 200) or 200), max_budget_cny=payload.get('max_budget_cny'))
         if isinstance(payload.get('workflow_profile'), str) and payload['workflow_profile'].strip():
             prof = payload['workflow_profile'].strip()
@@ -467,10 +468,13 @@ def _build_bundle_payload(slug: str, input_json: dict[str, Any], *, run: Any = N
     scope, scope_hash = build_operating_scope(slug, input_json)
     tenant_id = _safe_uuid(getattr(run, 'account_id', None), 'sage-tenant:default')
     validate_modality_and_safety_guard(input_json.get('modality_and_safety_guard'), default_modality='caption_only' if slug in MULTISLICE_BUNDLE_SLUGS else 'not_applicable')
+    raw_ov = str(input_json.get('workflow_profile_override') or '').strip()
+    profile = raw_ov if raw_ov in _LOCKED_GENERIC_PROFILES else WORKFLOW_PROFILE_BY_SLUG.get(slug, slug)
+    slice_kinds = _sdk().WORKFLOW_PROFILE_SLICE_KINDS.get(profile) if raw_ov in _LOCKED_GENERIC_PROFILES else WORKFLOW_BUNDLE_SLICES.get(slug)
     return {
-        'workflow_profile': WORKFLOW_PROFILE_BY_SLUG.get(slug, slug), 'tenant_id': tenant_id, 'billing_account_id': tenant_id,
+        'workflow_profile': profile, 'tenant_id': tenant_id, 'billing_account_id': tenant_id,
         'operating_scope': scope, 'operating_scope_sha256': scope_hash, 'quoted_credits': max(10, int(quoted_credits)),
-        'max_budget_cny': str(budget), 'max_staleness_hours': live_policy.resolve_max_staleness_hours(input_json.get('max_staleness_hours'), WORKFLOW_BUNDLE_SLICES.get(slug)),
+        'max_budget_cny': str(budget), 'max_staleness_hours': live_policy.resolve_max_staleness_hours(input_json.get('max_staleness_hours'), slice_kinds),
         'execution_mode': live_policy.select_bundle_execution_mode(input_json, substrate_mode=get_substrate_mode()),
     }
 
@@ -674,8 +678,10 @@ def build_store_run_7x7_settlement(run: Any, *, run_stop_state: str | None = Non
     raw_sample = getattr(run, 'sample_size', None)
     sample_count = int(raw_sample if raw_sample is not None else (engine.get('valid_sample_count') or engine.get('valid_review_count') or 0))
     wf_slug = str(getattr(run, 'workflow_id', '') or '')
-    effective_slice = slice_kind or str(engine.get('slice_kind') or WORKFLOW_BUNDLE_SLICES.get(wf_slug, ('ReviewSlice',))[0])
-    has_review_slice = effective_slice == 'ReviewSlice' or 'ReviewSlice' in WORKFLOW_BUNDLE_SLICES.get(wf_slug, ())
+    bound_slices = WORKFLOW_BUNDLE_SLICES.get(wf_slug)
+    default_slice = bound_slices[0] if bound_slices else ('ReviewSlice' if engine.get('substrate_mode') == 'sdp01_live_primary' else 'private_tabular')
+    effective_slice = slice_kind or str(engine.get('slice_kind') or default_slice)
+    has_review_slice = effective_slice == 'ReviewSlice' or 'ReviewSlice' in (bound_slices or ())
     low_sample = bool(engine.get('low_sample_zero_credit_triggered') or (has_review_slice and state != 'queued' and failure_code == 'SAMPLE_INSUFFICIENT'))
     reconcile_hit = is_run_reconciliation_pending(run)
 

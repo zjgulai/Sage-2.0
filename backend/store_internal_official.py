@@ -863,7 +863,7 @@ def review_decide(request: HttpRequest, review_number: str) -> JsonResponse:
                 request,
                 'STORE_WORKFLOW_LIVE_CHARGE_LOCKED',
                 409,
-                '实扣计费总闸必须保持关闭（STORE_WORKFLOW_LIVE_CHARGE_ENABLED=False），禁止在开闸态签发上架。',
+                '实扣计费总闸必须保持关闭（STORE_WORKFLOW_LIVE_CHARGE_ENABLED=False），或显式配置审批签发单号（STORE_WORKFLOW_LIVE_CHARGE_SIGNOFF_REF）后才可签发上架。',
             )
 
         try:

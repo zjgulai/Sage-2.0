@@ -469,7 +469,7 @@ class SDP01WorkflowsBundlesAndGapTests(StoreKeyBase):
 
             for slug, expected_file in (('storyboard', 'storyboard-kit.md'), ('viral-remake', 'viral-remake-kit.md')):
                 q = store_runs.create_quote(self.account, slug, source='web', user=self.owner, product_ref='SYN0000104')
-                started, _ = store_runs.start_run(self.account, q.code, user=self.owner)
+                started, _ = store_runs.start_run(self.account, q.code, user=self.owner, confirm_max_credits=300)
                 run = self._drive(started.number)
                 self.assertEqual((run.state, run.charged), ('delivered', 300), slug)
                 self.assertTrue(run.engine['modality_and_safety_guard']['visual_frames_abstained'])
