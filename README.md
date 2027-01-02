@@ -18,7 +18,7 @@
 
 ### 2. Sage Store V2 能力市场（`web-store`，`/store/`）
 
-- `web-store/` 基于 Next.js 15（`next@15.2.4`、React 19、`output: 'export'`、`basePath: '/store'`、`trailingSlash: true`、Node `>=22.0.0 <23.0.0`）构建，源码分公开面 `web-store/src/` 与内部面 `web-store/src-internal/`，承接 852 款全岗位 Skill 与 40 条确定性云端工作流。
+- `web-store/` 基于 Next.js 15（`next@15.2.4`、React 19、`output: 'export'`、`basePath: '/store'`、`trailingSlash: true`、Node `>=22.0.0 <23.0.0`）构建，源码分公开面 `web-store/src/` 与内部面 `web-store/src-internal/`，承接全店 908 项六大支柱可运行能力（852 款全岗位 Skill、40 条支持 `.xlsx` 表格直传的确定性云端工作流、8 项连接器与工具服务、4 套知识库、2 座工作台与 2 个扩展包；0 筹备占位，6 项 `explicit_gap` 显式缺口追踪）。
 - 公开面：`npm --prefix web-store run build` 输出至 `web-store/out/`，共 **72 个静态 HTML 页面**（52 条中英核心公开路由——五大支柱、18 条控制台子路由、8 条标准工作流详情——连同 Wave 2 与桌面兼容别名预渲染），经 `build.py --release` 同步至 `dist/store/`。
 - 内部评审台（`store-official`）：`npm --prefix web-store run build:internal` 独立输出至 `web-store/out-internal/`，发布至 `dist/internal/store-official/` 并挂载在 `/internal/store-official/`，受 Nginx Basic Auth 与 Django `is_staff` + 三权分立（提报 / 复核 / 裁决互斥）双重保护。
 - 既有 32 个 `/pages/store*.html` 旧路由作为同源保参（`?query` 与 `#hash`）跳转桥。
@@ -44,11 +44,11 @@
 
 ### 5. `Sage.app` macOS Apple Silicon（`arm64`）分发与自动更新源 `/releases/`
 
-- 当前版本 `0.4.3`（macOS 13 及以上，仅 Apple Silicon `arm64`，已通过 Apple 公证，Developer ID: `KUCMBTLGS8`）；下载页为 `pages/download.html` / `pages/download-en.html`（源码 `src/pages/download.html`）。
+- 当前版本 `0.4.4`（macOS 13 及以上，仅 Apple Silicon `arm64`，已通过 Apple 公证，Developer ID: `KUCMBTLGS8`）；下载页为 `pages/download.html` / `pages/download-en.html`（源码 `src/pages/download.html`）。
 - 分发与自动更新源挂载于 `/releases/`（网关配置见 `drafts/restricted-deploy/docker-nginx.conf`）：
   - `GET /releases` 返回 `302` 跳转至 `/releases/latest-mac.json`（响应头 `Cache-Control: no-cache`）；
   - `/releases/` 目录索引返回 `404`；
-  - 其余文件按静态资源提供已公证 DMG（`Sage-0.4.3-arm64.dmg`）与 ZIP（`Sage-0.4.3-mac.zip`），支持 HTTP `Range`（`206 Partial Content`）分段与断点续传，供 Squirrel.Mac 自动更新及手动下载使用。
+  - 其余文件按静态资源提供已公证 DMG（`Sage-0.4.4-arm64.dmg`）与 ZIP（`Sage-0.4.4-mac.zip`），支持 HTTP `Range`（`206 Partial Content`）分段与断点续传，供 Squirrel.Mac 自动更新及手动下载使用。
 
 ### 6. 契约对齐（Contract Epoch 1.6）
 

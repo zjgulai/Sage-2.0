@@ -2,11 +2,25 @@
 title: 官网前后端实现审计与开发计划
 date: 2026-10-06
 updated: 2027-01-02
-status: Wave WF-8A 准备就绪：桌面单一版本源升至 v0.4.3（431.8 MB、KUCMBTLGS8、Contract Epoch 1.6 51/51），同步 pricing/download/docs/README 的 852 款全岗位 Skill + 40 条确定性云端工作流双语文案与 4 份已核验交付物摘要，纳入 reconcile_manual_refund.py 线下手工退费对账命令；生产公网收银总开关保持 0（checkout_enabled: false），所有计费/实扣开关代码默认值保持 False，STORE-09 验签描述严格保留
+status: Wave WF-10A 准备就绪：桌面单一版本源升至 v0.4.4（430.2 MB、KUCMBTLGS8、Contract Epoch 1.6 51/51），同步 pricing/download/docs/README 的 908 项六大支柱可运行能力（852+40+8+4+2+2 / 0 筹备 / 6 explicit_gap）、原生 8 积木交付舞台、.xlsx 表格直传与 / 中文技能模糊检索双语文案及 4 份已核验交付物摘要，compose.sales.yaml 显式补齐 3 项公网收银与退款环境变量透传（默认 0）；生产公网收银总开关保持 0（checkout_enabled: false），所有计费/实扣开关代码默认值保持 False，STORE-09 验签描述严格保留
 scope: 全官网、账户与 Sage Store V2 的商业上线演进；早期排除支付与录屏的范围仅为历史
 ---
 
 # 结论与审计边界
+
+## Wave WF-10A · Sage v0.4.4-Cloud 双公证切流、908 六大支柱双语文案同步与 compose.sales 3-Env 透传台账 · 2027-01-02
+
+- **桌面版本与双语文案同步**：将唯一桌面版本源 `src/desktop-release.json` 切换至 `0.4.4`（`430.2 MB`、`KUCMBTLGS8`），对齐 Contract Epoch `1.6`（`51/51 pinned`），涵盖原生 8 积木交付舞台、40 条云端工作流 `.xlsx` 表格直传与 `/` 中文技能模糊检索；同步更新 `src/pages/docs.html`、`src/pages/docs-articles-v2.js`、`src/pages/docs-articles-en-v2.js`、`src/v2_en_dict.py`、`src/pages/download-v2.css`、`src/pages/download.html`、`src/pages/pricing.html` 与 `README.md`，统一 Sage Store 全店 `908` 项六大支柱可运行能力（`852` 款全岗位 Skill、`40` 条确定性云端工作流、`8` 项连接器与工具服务、`4` 套知识库、`2` 座工作台与 `2` 个扩展包，`0` 筹备占位，`6` 项 `explicit_gap`）与 `Sage v0.4.4` 协同口径。
+- **已核验 0.4.4 交付物（4/4）**：
+  - `Sage-0.4.4-arm64.dmg`：`451094590` bytes，SHA-256 `ea4aef11ade253c8153dff7ea9f1f972f3c0ef69ef65208a77d752725710ecaa`
+  - `Sage-0.4.4-mac.zip`：`324894517` bytes，SHA-256 `8fda80d70b806ec1e7ad5d66360c5629d0c8c697e2170c4664a504ec22537ade`
+  - `latest-mac.json`：`1007` bytes，SHA-256 `1f9b55f849859970bb18ffc4e90dc21764884999b3cfe787561f40bf55f18cc1`
+  - `sanbao-v2-crowdtest-0.4.4.tar.gz`：`3978422` bytes，SHA-256 `14fdd8370c1f50613f001e906097b5db7d407ab5d4542950b38d691202b4b5e4`
+- **构建与 Apple 公证凭证**：
+  - `buildCommit`：`fb006598041561ff0397e168f939827048d00fbe`
+  - `appSubmissionId`：`f1b9a82f-9842-4c6a-97f4-cbb407d1f02c`
+  - `dmgSubmissionId`：`66af8276-4e3f-4509-8e8a-9aff01d92341`
+- **部署透传与质量红线**：`drafts/restricted-deploy/compose.sales.yaml` 显式透传 `SAGE_BILLING_PUBLIC_CHECKOUT_ENABLED`、`SAGE_BILLING_ALIPAY_LIVE_REFUND_ENABLED` 与 `SAGE_BILLING_WECHAT_LIVE_REFUND_ENABLED`（默认均为 `0`），由 `tests/deployment-artifact-audit.py` 静态回归锁定；生产公网收银总开关与全部计费/实扣开关默认值保持关闭；`STORE-09` 验签描述严格保留 `AccessPlan HMAC-SHA256` 与 `.sagepack Ed25519`，中英文双语零泄漏且 `docs-articles` 保持 1:1 结构对齐，`pricing.html` 12 档冻结 SKU 价目、`#credits` 链接与中性 `<noscript>` 零改动。
 
 ## Wave WF-8A · Sage v0.4.3-Cloud 双公证切流、852+40 双语文案同步与商业治理合流台账 · 2027-01-02
 

@@ -1,15 +1,15 @@
 /* Sage Documentation Corpus v2 (EN) — 1:1 parity with SAGE_DOCS_V2,
-   calibrated to Sage 0.4.3, 12 frozen SKUs, 852 Store Skills, 40 cloud workflows, 53 open expert seats, and live Store MCP. */
+   calibrated to Sage 0.4.4, 12 frozen SKUs, 908 six-pillar runnable capabilities (852 Store Skills, 40 cloud workflows, 8 connectors, 4 knowledge bases, 2 workbenches, 2 extension packages), 53 open expert seats, and live Store MCP. */
 window.SAGE_DOCS_EN_V2 = [
   /* 1. Getting Started */
   ["what-is-sage", "Getting Started", "What is Sage", "Product lineup, 53 open expert seats (102-seat expansion blueprint), 10 core business scenarios, and boundaries.", [
-    ["", "Sage is an AI operations collaboration system for global commerce brands. Across 10 core business scenarios—including existing GMV growth, new products, restock, market entry, Shopify ops, and Brand building and social growth—you state goals in plain business language while one lead expert coordinates specialist roles, files, and tools under your authorization.", "Sage App (v0.4.3), Sage Store (/store/en/, offering 852 cross-role Skills and 40 deterministic cloud workflows), and Web Workbenches share one account, metric model, and permission layer."],
+    ["", "Sage is an AI operations collaboration system for global commerce brands. Across 10 core business scenarios—including existing GMV growth, new products, restock, market entry, Shopify ops, and Brand building and social growth—you state goals in plain business language while one lead expert coordinates specialist roles, files, and tools under your authorization.", "Sage App (v0.4.4, with native 8-block deliverable stage and / Chinese fuzzy skill search), Sage Store (/store/en/, offering 908 runnable capabilities across six pillars: 852 cross-role Skills, 40 deterministic cloud workflows with direct .xlsx upload, 8 tool connectors, 4 knowledge bases, 2 workbenches, and 2 extension packages; 0 preparing), and Web Workbenches share one account, metric model, and permission layer."],
     ["Product Lineup", {
       table: {
         headers: ["Product", "What It Is"],
         rows: [
-          ["Sage App", "macOS desktop hub (/pages/download-en.html): tasks, 53 open expert seats, local knowledge, and four deterministic calculators in one window."],
-          ["Sage Store", "Pay-per-outcome capability marketplace (/store/en/): hosts 852 cross-role Skills and 40 deterministic cloud workflows; run on the web, inside Sage App, or connect external AIs via /install/market.md and https://store.sagegogo.com/mcp/v1."],
+          ["Sage App", "macOS desktop hub (/pages/download-en.html): tasks, 53 open expert seats, native 8-block deliverable stage, / Chinese fuzzy skill search, local knowledge, and four deterministic calculators in one window."],
+          ["Sage Store", "Pay-per-outcome capability marketplace (/store/en/): hosts 908 runnable capabilities across six pillars (852 cross-role Skills, 40 deterministic cloud workflows with direct .xlsx upload, 8 tool connectors, 4 knowledge bases, 2 workbenches, and 2 extension packages; 0 preparing); run on the web, inside Sage App, or connect external AIs via /install/market.md and https://store.sagegogo.com/mcp/v1."],
           ["Workbenches", "Web collaboration modules: VOC Insights, Ad Growth, Shopify Ops, Content Audit, Social & Creators, AIGC Video."]
         ]
       }
@@ -52,10 +52,10 @@ window.SAGE_DOCS_EN_V2 = [
   ]],
 
   /* 2. Desktop & Connectors */
-  ["desktop-install", "Desktop & Connectors", "Desktop Install & Notarization Check", "Install Sage 0.4.3 on Apple Silicon macOS and verify SHA-256 integrity.", [
-    ["System Requirements", "Current general-availability release is Sage 0.4.3 for macOS 13+ on Apple Silicon (431.8 MB installer). Download the official package from /pages/download-en.html. Intel Macs and Windows are not supported yet."],
+  ["desktop-install", "Desktop & Connectors", "Desktop Install & Notarization Check", "Install Sage 0.4.4 on Apple Silicon macOS (with native 8-block deliverable stage, direct .xlsx upload, and / Chinese fuzzy skill search) and verify SHA-256 integrity.", [
+    ["System Requirements", "Current general-availability release is Sage 0.4.4 for macOS 13+ on Apple Silicon (430.2 MB installer), featuring the native 8-block deliverable stage, direct .xlsx upload across 40 cloud workflows, / Chinese fuzzy skill search, and one-click mounting of 908 runnable capabilities across all six Sage Store pillars. Download the official package from /pages/download-en.html. Intel Macs and Windows are not supported yet."],
     ["Apple Notarization", "The installer is officially Apple-notarized (Developer ID: KUCMBTLGS8) and opens normally with a double-click. Only if macOS shows an unexpected prompt, verify the Developer ID in System Settings > Privacy & Security matches KUCMBTLGS8 and never bypass source verification."],
-    ["SHA-256 Verification", "After downloading Sage-0.4.3-arm64.dmg, run shasum -a 256 Sage-0.4.3-arm64.dmg in Terminal and compare it digit-for-digit against the official digest published on /pages/download-en.html (e6751714...faf94) to confirm integrity."]
+    ["SHA-256 Verification", "After downloading Sage-0.4.4-arm64.dmg, run shasum -a 256 Sage-0.4.4-arm64.dmg in Terminal and compare it digit-for-digit against the official digest published on /pages/download-en.html (ea4aef11...10ecaa) to confirm integrity."]
   ]],
   ["readonly-connectors", "Desktop & Connectors", "Read-Only Platform Connectors", "Enable read-only access and align metrics before considering write access.", [
     ["State vs. Authorization", "Sage strictly separates four connector states: Installed, Connected, Authorized, and Enabled. Completing OAuth or key setup never lets AI write back to live stores automatically."],
@@ -197,12 +197,12 @@ window.SAGE_DOCS_EN_V2 = [
     ["Rule Codification", "Verified learnings update workspace rules or playbooks only after review—never altering permissions automatically."]
   ]],
   ["sage-store-api", "Playbooks & Store", "Store Capabilities via API & MCP", "Endpoint, setup guide, five core tools, and quote-before-run billing.", [
-    ["Endpoint & Setup Guide", "Remote MCP endpoint: https://store.sagegogo.com/mcp/v1. Read /install/market.md for device-code authorization and client setup, or browse 40 cloud workflows across eight commercial engines and 852 cross-role Skills at /store/en/. Connect from Claude, Cursor, or your own agent with an API Key—no Sage App install needed."],
+    ["Endpoint & Setup Guide", "Remote MCP endpoint: https://store.sagegogo.com/mcp/v1. Read /install/market.md for device-code authorization and client setup, or browse 908 runnable capabilities across all six pillars at /store/en/ (852 cross-role Skills, 40 cloud workflows across eight commercial engines with direct .xlsx upload, 8 tool connectors, 4 knowledge bases, 2 workbenches, and 2 extension packages; 0 preparing). Connect from Claude, Cursor, or your own agent with an API Key—no Sage App install needed."],
     ["Five Core Tools", {
       list: [
-        "sage_search: discover listed and upcoming workflows.",
+        "sage_search: discover runnable capabilities and workflows across all six pillars.",
         "sage_describe: inspect input schemas, checks, and output deliverables.",
-        "sage_upload: upload source spreadsheets, briefs, or product imagery.",
+        "sage_upload: upload source .xlsx spreadsheets, briefs, or product imagery.",
         "sage_quote: return an exact pre-run price quote for your confirmation.",
         "sage_run: execute with the approved quote and return verifiable outputs."
       ],
@@ -255,7 +255,7 @@ window.SAGE_DOCS_EN_V2 = [
   ]],
 
   /* 7. Plans & Credits */
-  ["plans", "Plans & Credits", "Plans & 12 Frozen SKUs", "Transparent CNY tax-inclusive pricing covering tiered Store Skill access (Free 24 / Pro 240 / Pro+ 540 / Ultra & Teams 852), 40 cloud workflows, and Sage v0.4.3 with zero auto-renewal; see /pages/pricing-en.html.", [
+  ["plans", "Plans & Credits", "Plans & 12 Frozen SKUs", "Transparent CNY tax-inclusive pricing covering 908 runnable capabilities across all six Sage Store pillars (tiered Store Skill access Free 24 / Pro 240 / Pro+ 540 / Ultra & Teams 852, 40 cloud workflows with direct .xlsx upload, plus connectors, knowledge bases, workbenches, and extension packages; 0 preparing) and Sage v0.4.4 with zero auto-renewal; see /pages/pricing-en.html.", [
     ["Personal Plans (Pro / Pro+ / Ultra)", {
       table: {
         headers: ["Plan", "Monthly", "Annual", "Monthly Credits"],
@@ -287,7 +287,7 @@ window.SAGE_DOCS_EN_V2 = [
         ]
       }
     }],
-    ["Cross-Surface Access & Billing Entity", "Cross-role Store Skills unlock by tier (Free 24 / Pro 240 / Pro+ 540 / Ultra & Teams all 852) alongside on-demand access to 40 cloud workflows across eight commercial engines; entitlements apply across Sage App v0.4.3 (/pages/download-en.html), Sage Store (/store/en/), and Web Workbenches. See /pages/pricing-en.html for full plan details or book enterprise scoping at /pages/enterprise-en.html. Tax-inclusive CNY billed by Shenzhen Zhongmiao Zhimen Tech Co., Ltd."]
+    ["Cross-Surface Access & Billing Entity", "All 908 runnable capabilities across six Sage Store pillars (0 preparing): cross-role Store Skills unlock by tier (Free 24 / Pro 240 / Pro+ 540 / Ultra & Teams all 852) alongside on-demand access to 40 cloud workflows across eight commercial engines with direct .xlsx upload, 8 tool connectors, 4 knowledge bases, 2 workbenches, and 2 extension packages; entitlements apply across Sage App v0.4.4 (/pages/download-en.html, featuring the native 8-block deliverable stage and / Chinese fuzzy skill search), Sage Store (/store/en/), and Web Workbenches. See /pages/pricing-en.html for full plan details or book enterprise scoping at /pages/enterprise-en.html. Tax-inclusive CNY billed by Shenzhen Zhongmiao Zhimen Tech Co., Ltd."]
   ]],
   ["credits", "Plans & Credits", "Credits Usage, Validity & Top-Up Packs", "Monthly plan Credits reset each cycle; one-time packs last 1 month from credit.", [
     ["Validity & Deduction Order", "Monthly plan Credits grant each cycle and expire at month-end without rollover. Need more capacity? Add any of the four one-time top-up packs (Personal: 1,000 Credits / ¥119, 5,000 Credits / ¥549; Business Shared: 10,000 Credits / ¥990, 50,000 Credits / ¥4,690), each valid for 1 month from credit. Earliest-expiring Credits deduct first."],

@@ -627,7 +627,20 @@ def main():
     assert positions == sorted(positions), 'overlays must be prepended in reverse order'
     assert 'compose.public.yaml' not in helper
     assert 'Unknown compose overlay' in helper
+    assert re.search(r'^\s*set -a;\s*\.\s+"\$\{SAGE_DEPLOYMENT_ENV', helper, re.M), (
+        'sage-compose.sh must keep set -a; before sourcing SAGE_DEPLOYMENT_ENV'
+    )
     assert (PROD / 'sage-compose.sh').stat().st_mode & 0o111
+
+    sales_overlay = contents(DEPLOY / 'compose.sales.yaml')
+    for expected_mapping in (
+        'SAGE_BILLING_PUBLIC_CHECKOUT_ENABLED: "${SAGE_BILLING_PUBLIC_CHECKOUT_ENABLED:-0}"',
+        'SAGE_BILLING_ALIPAY_LIVE_REFUND_ENABLED: "${SAGE_BILLING_ALIPAY_LIVE_REFUND_ENABLED:-0}"',
+        'SAGE_BILLING_WECHAT_LIVE_REFUND_ENABLED: "${SAGE_BILLING_WECHAT_LIVE_REFUND_ENABLED:-0}"',
+    ):
+        assert expected_mapping in sales_overlay, (
+            f'compose.sales.yaml missing {expected_mapping}'
+        )
 
     compose = contents(DEPLOY / 'compose.yaml')
     egress = contents(DEPLOY / 'compose.egress.yaml')
