@@ -1,0 +1,144 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://sage.store/schemas/workflows/annual-budget-rolling-forecast.input.v1.schema.json",
+  "title": "Multinational Annual Budget Articulation & Rolling Forecast Reconciliation Input",
+  "description": "Read-only offline input contract for multinational three-statement budget articulation, Actual+To-Go rolling forecast reconciliation, and EBIT assumption stress testing.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "base_currency",
+    "analysis_period",
+    "budget_three_statement_table",
+    "rolling_forecast_period_table",
+    "assumption_shock_table"
+  ],
+  "properties": {
+    "base_currency": {
+      "type": "string",
+      "enum": [
+        "USD",
+        "EUR",
+        "GBP",
+        "JPY"
+      ]
+    },
+    "analysis_period": {
+      "type": "string",
+      "pattern": "^20\\d{2}-(0[1-9]|1[0-2])$"
+    },
+    "group_alias": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 80
+    },
+    "budget_cycle_label": {
+      "type": "string",
+      "minLength": 2,
+      "maxLength": 60
+    },
+    "budget_three_statement_table": {
+      "$ref": "#/$defs/TabularUploadSlot",
+      "description": "Entity-level annual budget P&L and cash bridge lines for three-statement articulation.",
+      "x-required-columns": [
+        "entity_line_id",
+        "market_code",
+        "entity_code",
+        "net_revenue_base",
+        "cogs_base",
+        "fulfillment_base",
+        "marketing_base",
+        "opex_base",
+        "delta_wc_base",
+        "capex_base",
+        "tax_paid_base",
+        "beg_cash_base",
+        "end_cash_base"
+      ],
+      "x-missing-column-policy": "INDETERMINATE_MISSING_INPUT"
+    },
+    "rolling_forecast_period_table": {
+      "$ref": "#/$defs/TabularUploadSlot",
+      "description": "Closed-actual and open-to-go monthly/quarterly revenue lines vs full-year budget.",
+      "x-required-columns": [
+        "period_line_id",
+        "market_code",
+        "period_code",
+        "period_status",
+        "fy_budget_base",
+        "actual_rev_base",
+        "togo_forecast_base"
+      ],
+      "x-missing-column-policy": "INDETERMINATE_MISSING_INPUT"
+    },
+    "assumption_shock_table": {
+      "$ref": "#/$defs/TabularUploadSlot",
+      "description": "Sensitivity shock scenarios on GMV, contribution margin, freight, and ad spend.",
+      "x-required-columns": [
+        "scenario_id",
+        "scenario_name_zh",
+        "base_ebit_base",
+        "delta_gmv_base",
+        "cm_rate",
+        "delta_freight_cost_base",
+        "delta_ad_spend_base"
+      ],
+      "x-missing-column-policy": "INDETERMINATE_MISSING_INPUT"
+    }
+  },
+  "$defs": {
+    "DecimalString": {
+      "type": "string",
+      "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d{1,6})?$"
+    },
+    "TabularUploadSlot": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "columns",
+        "rows"
+      ],
+      "properties": {
+        "file_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "format": {
+          "type": "string",
+          "enum": [
+            "csv",
+            "xlsx"
+          ]
+        },
+        "filename": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 180
+        },
+        "columns": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "uniqueItems": true
+        },
+        "rows": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": {
+              "type": [
+                "string",
+                "number",
+                "boolean",
+                "null"
+              ]
+            }
+          }
+        }
+      }
+    }
+  }
+}

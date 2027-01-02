@@ -1,0 +1,519 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://sage.store/schemas/workflows/retail-data-quality-lineage-gate.output.v1.schema.json",
+  "title": "Cross-Border Retail Master Data Lineage, Metric Catalog & Data Quality Gate Output",
+  "description": "Deterministic six-dimension data quality composite score, lineage blast-radius GMV exposure, Tier-0 SLA breach ratio, OMS/WMS/ERP cross-table drift, and zero-residual closure.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "verdict",
+    "headline_zh",
+    "status_tone",
+    "severity_grade",
+    "missing_fields",
+    "settlement_accounting",
+    "deterministic_outputs",
+    "evidence_passport",
+    "download_files"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "retail_data_quality_lineage_gate.output.v1"
+    },
+    "verdict": {
+      "type": "string",
+      "enum": [
+        "DATA_GOVERNANCE_READY",
+        "LINEAGE_DRIFT_WATCH_ADVISORY",
+        "MIGRATION_BLAST_RADIUS_BLOCKED",
+        "INDETERMINATE_MISSING_INPUT"
+      ]
+    },
+    "headline_zh": {
+      "type": "string",
+      "minLength": 4,
+      "maxLength": 240
+    },
+    "status_tone": {
+      "type": "string",
+      "enum": [
+        "positive",
+        "warning",
+        "neutral"
+      ]
+    },
+    "severity_grade": {
+      "type": "string",
+      "enum": [
+        "NONE",
+        "MINOR",
+        "MODERATE",
+        "MAJOR",
+        "ABSTAINED"
+      ]
+    },
+    "missing_fields": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 120
+      },
+      "uniqueItems": true
+    },
+    "settlement_accounting": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "run_stop_state",
+        "quota_settlement_state",
+        "billable"
+      ],
+      "properties": {
+        "run_stop_state": {
+          "type": "string",
+          "enum": [
+            "completed",
+            "completed_abstained",
+            "unknown_timeout",
+            "failed"
+          ]
+        },
+        "quota_settlement_state": {
+          "type": "string",
+          "enum": [
+            "captured",
+            "released_zero_credit",
+            "released_low_sample_zero_credit",
+            "held_pending_reconcile"
+          ]
+        },
+        "billable": {
+          "type": "boolean"
+        }
+      }
+    },
+    "deterministic_outputs": {
+      "anyOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kpis",
+            "governance_diff_pairs",
+            "dq_dimension_rows",
+            "lineage_blast_rows",
+            "cross_system_recon_rows",
+            "action_items"
+          ],
+          "properties": {
+            "kpis": {
+              "$ref": "#/$defs/DataGovernanceKpis"
+            },
+            "governance_diff_pairs": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "$ref": "#/$defs/DiffPair"
+              }
+            },
+            "dq_dimension_rows": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "$ref": "#/$defs/DqDimensionRow"
+              }
+            },
+            "lineage_blast_rows": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "$ref": "#/$defs/LineageBlastRow"
+              }
+            },
+            "cross_system_recon_rows": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "$ref": "#/$defs/CrossSystemReconRow"
+              }
+            },
+            "action_items": {
+              "type": "array",
+              "minItems": 0,
+              "items": {
+                "$ref": "#/$defs/ActionItem"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "evidence_passport": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "sample_size_summary",
+        "period_window",
+        "methodology_zh",
+        "data_completeness_zh",
+        "abstention_boundaries_zh",
+        "input_snapshot_sha256"
+      ],
+      "properties": {
+        "sample_size_summary": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 240
+        },
+        "period_window": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 80
+        },
+        "methodology_zh": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 500
+        },
+        "data_completeness_zh": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 300
+        },
+        "abstention_boundaries_zh": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 400
+        },
+        "input_snapshot_sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        }
+      }
+    },
+    "download_files": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "workbook_filename",
+        "report_filename",
+        "result_json_filename"
+      ],
+      "properties": {
+        "workbook_filename": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 160
+        },
+        "report_filename": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 160
+        },
+        "result_json_filename": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 160
+        }
+      }
+    }
+  },
+  "$defs": {
+    "DecimalString": {
+      "type": "string",
+      "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d{2,6})?$"
+    },
+    "DiffPair": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "pair_label_zh",
+        "left_amount",
+        "right_amount",
+        "delta_amount"
+      ],
+      "properties": {
+        "pair_label_zh": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "left_amount": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "right_amount": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "delta_amount": {
+          "$ref": "#/$defs/DecimalString"
+        }
+      }
+    },
+    "ActionItem": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "priority",
+        "summary_zh",
+        "owner_role_zh",
+        "expected_impact_base"
+      ],
+      "properties": {
+        "priority": {
+          "type": "string",
+          "enum": [
+            "P0",
+            "P1",
+            "P2"
+          ]
+        },
+        "summary_zh": {
+          "type": "string",
+          "minLength": 6,
+          "maxLength": 240
+        },
+        "owner_role_zh": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 60
+        },
+        "expected_impact_base": {
+          "$ref": "#/$defs/DecimalString"
+        }
+      }
+    },
+    "DataGovernanceKpis": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "base_currency",
+        "evaluated_dq_dim_count",
+        "passed_dq_dim_count",
+        "impacted_lineage_node_count",
+        "total_tier0_metrics_count",
+        "impacted_tier0_metrics_count",
+        "recon_breach_count",
+        "composite_dq_score",
+        "total_blast_gmv_exposure_base",
+        "overall_sla_breach_ratio",
+        "total_oms_order_sum_base",
+        "total_wms_ship_sum_base",
+        "total_abs_drift_amount_base",
+        "blended_cross_table_drift_rate",
+        "data_governance_closure_delta"
+      ],
+      "properties": {
+        "base_currency": {
+          "type": "string",
+          "enum": [
+            "USD",
+            "EUR",
+            "GBP",
+            "JPY"
+          ]
+        },
+        "evaluated_dq_dim_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "passed_dq_dim_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "impacted_lineage_node_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "total_tier0_metrics_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "impacted_tier0_metrics_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "recon_breach_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "composite_dq_score": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "total_blast_gmv_exposure_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "overall_sla_breach_ratio": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "total_oms_order_sum_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "total_wms_ship_sum_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "total_abs_drift_amount_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "blended_cross_table_drift_rate": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "data_governance_closure_delta": {
+          "$ref": "#/$defs/DecimalString"
+        }
+      }
+    },
+    "DqDimensionRow": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "dim_rule_id",
+        "dq_dimension",
+        "dim_weight",
+        "total_rows",
+        "failed_rows",
+        "pass_rate",
+        "weighted_score_contrib",
+        "dim_gate_passed",
+        "dim_status_zh"
+      ],
+      "properties": {
+        "dim_rule_id": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 64
+        },
+        "dq_dimension": {
+          "type": "string",
+          "enum": [
+            "completeness",
+            "uniqueness",
+            "timeliness",
+            "validity",
+            "consistency",
+            "accuracy"
+          ]
+        },
+        "dim_weight": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "total_rows": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "failed_rows": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "pass_rate": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "weighted_score_contrib": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "dim_gate_passed": {
+          "type": "boolean"
+        },
+        "dim_status_zh": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 40
+        }
+      }
+    },
+    "LineageBlastRow": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "lineage_edge_id",
+        "upstream_table",
+        "downstream_report",
+        "upstream_broken_flag",
+        "blast_gmv_exposure_base",
+        "sla_breach_ratio",
+        "blast_tier_zh"
+      ],
+      "properties": {
+        "lineage_edge_id": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 64
+        },
+        "upstream_table": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "downstream_report": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "upstream_broken_flag": {
+          "type": "boolean"
+        },
+        "blast_gmv_exposure_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "sla_breach_ratio": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "blast_tier_zh": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 40
+        }
+      }
+    },
+    "CrossSystemReconRow": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "recon_id",
+        "domain_entity",
+        "oms_order_sum_base",
+        "wms_ship_sum_base",
+        "abs_drift_amount_base",
+        "drift_rate",
+        "drift_gate_passed",
+        "recon_status_zh"
+      ],
+      "properties": {
+        "recon_id": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 64
+        },
+        "domain_entity": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "oms_order_sum_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "wms_ship_sum_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "abs_drift_amount_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "drift_rate": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "drift_gate_passed": {
+          "type": "boolean"
+        },
+        "recon_status_zh": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 40
+        }
+      }
+    }
+  }
+}

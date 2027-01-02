@@ -1,0 +1,360 @@
+{
+  "schema_version": "sage.deliverable_view.v1",
+  "workflow_slug": "group-kpi-variance-correction",
+  "title_zh": "跨国经营目标拆解、毛利偏差与绩效纠偏交付视图",
+  "title_en": "Cross-Border Group KPI Rollup, Margin PVM Variance & Correction View",
+  "action_ceiling": "WR-L0",
+  "external_write_authorized": false,
+  "auto_create_matter_allowed": false,
+  "constitutional_notices": {
+    "matter_outcome_non_equivalence": true,
+    "non_equivalence_banner_zh": "本交付视图严格限定为纯只读跨国经营目标守恒校验、量价毛利偏差归因与纠偏测算（无外部写操作），不自动改写财务预算系统或下发考核审批。",
+    "deterministic_arithmetic_only": true,
+    "indeterminate_verdict_token": "INDETERMINATE_MISSING_INPUT"
+  },
+  "indeterminate_fallback": {
+    "when_verdict_pointer": "/verdict",
+    "banner_title_zh": "事业部目标偏差表或纠偏举措表必填列缺失，已触发零扣费拒答保护",
+    "missing_fields_pointer": "/missing_fields",
+    "suppress_derived_numeric_blocks": true
+  },
+  "blocks": [
+    {
+      "block_id": "verdict_summary",
+      "block_type": "verdict_banner",
+      "title_zh": "跨国经营目标守恒与毛利偏差纠偏裁决",
+      "verdict_pointer": "/verdict",
+      "headline_pointer": "/headline_zh",
+      "status_tone_pointer": "/status_tone",
+      "severity_pointer": "/severity_grade"
+    },
+    {
+      "block_id": "group_kpi_strip",
+      "block_type": "kpi_strip",
+      "title_zh": "集团目标守恒、营收与毛利量价偏差及缺口覆盖核心指标",
+      "items": [
+        {
+          "kpi_id": "evaluated_dept_count",
+          "label_zh": "核验事业部数",
+          "value_pointer": "/deterministic_outputs/kpis/evaluated_dept_count",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "verify_department_kpi_rollup_conservation",
+          "format_kind": "integer"
+        },
+        {
+          "kpi_id": "critical_gap_dept_count",
+          "label_zh": "严重缺口单元数",
+          "value_pointer": "/deterministic_outputs/kpis/critical_gap_dept_count",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "decompose_revenue_margin_price_volume_mix",
+          "format_kind": "integer"
+        },
+        {
+          "kpi_id": "group_gmv_target_base",
+          "label_zh": "集团GMV目标(守恒)",
+          "value_pointer": "/deterministic_outputs/kpis/group_gmv_target_base",
+          "currency_pointer": "/deterministic_outputs/kpis/base_currency",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "verify_department_kpi_rollup_conservation",
+          "format_kind": "currency_decimal"
+        },
+        {
+          "kpi_id": "group_ebit_target_base",
+          "label_zh": "集团EBIT目标(守恒)",
+          "value_pointer": "/deterministic_outputs/kpis/group_ebit_target_base",
+          "currency_pointer": "/deterministic_outputs/kpis/base_currency",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "verify_department_kpi_rollup_conservation",
+          "format_kind": "currency_decimal"
+        },
+        {
+          "kpi_id": "total_rev_vol_effect_base",
+          "label_zh": "营收销量效应",
+          "value_pointer": "/deterministic_outputs/kpis/total_rev_vol_effect_base",
+          "currency_pointer": "/deterministic_outputs/kpis/base_currency",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "decompose_revenue_margin_price_volume_mix",
+          "format_kind": "currency_decimal"
+        },
+        {
+          "kpi_id": "total_rev_price_effect_base",
+          "label_zh": "营收价格效应",
+          "value_pointer": "/deterministic_outputs/kpis/total_rev_price_effect_base",
+          "currency_pointer": "/deterministic_outputs/kpis/base_currency",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "decompose_revenue_margin_price_volume_mix",
+          "format_kind": "currency_decimal"
+        },
+        {
+          "kpi_id": "total_gm_vol_effect_base",
+          "label_zh": "毛利销量效应",
+          "value_pointer": "/deterministic_outputs/kpis/total_gm_vol_effect_base",
+          "currency_pointer": "/deterministic_outputs/kpis/base_currency",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "gross_margin_breakeven_roas",
+          "format_kind": "currency_decimal"
+        },
+        {
+          "kpi_id": "total_gm_rate_effect_base",
+          "label_zh": "毛利单件贡献效应",
+          "value_pointer": "/deterministic_outputs/kpis/total_gm_rate_effect_base",
+          "currency_pointer": "/deterministic_outputs/kpis/base_currency",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "gross_margin_breakeven_roas",
+          "format_kind": "currency_decimal"
+        },
+        {
+          "kpi_id": "total_margin_shortfall_base",
+          "label_zh": "亏损单元毛利总缺口",
+          "value_pointer": "/deterministic_outputs/kpis/total_margin_shortfall_base",
+          "currency_pointer": "/deterministic_outputs/kpis/base_currency",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "size_gap_closure_lever_actions",
+          "format_kind": "currency_decimal"
+        },
+        {
+          "kpi_id": "total_lever_risk_adj_margin_base",
+          "label_zh": "纠偏风险调整增量毛利",
+          "value_pointer": "/deterministic_outputs/kpis/total_lever_risk_adj_margin_base",
+          "currency_pointer": "/deterministic_outputs/kpis/base_currency",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "size_gap_closure_lever_actions",
+          "format_kind": "currency_decimal"
+        },
+        {
+          "kpi_id": "gap_closure_rate",
+          "label_zh": "毛利缺口闭环覆盖率",
+          "value_pointer": "/deterministic_outputs/kpis/gap_closure_rate",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "size_gap_closure_lever_actions",
+          "format_kind": "ratio_decimal"
+        },
+        {
+          "kpi_id": "kpi_variance_closure_delta",
+          "label_zh": "守恒与量价闭合尾差",
+          "value_pointer": "/deterministic_outputs/kpis/kpi_variance_closure_delta",
+          "currency_pointer": "/deterministic_outputs/kpis/base_currency",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "verify_department_kpi_rollup_conservation",
+          "format_kind": "currency_decimal"
+        }
+      ]
+    },
+    {
+      "block_id": "dept_gm_variance_chart",
+      "block_type": "chart_spec",
+      "title_zh": "各跨境事业部实际对比预算毛利偏差柱状对比",
+      "chart_type": "bar",
+      "series_pointer": "/deterministic_outputs/dept_variance_rows",
+      "x_field_pointer": "/dept_code",
+      "y_field_pointer": "/gm_variance_base",
+      "currency_pointer": "/deterministic_outputs/kpis/base_currency",
+      "provenance_kind": "deterministic_op",
+      "allow_gradients": false
+    },
+    {
+      "block_id": "pvm_bridge_diff_panel",
+      "block_type": "diff_panel",
+      "title_zh": "营收、毛利预算对比实际及纠偏缺口覆盖对照",
+      "pairs_pointer": "/deterministic_outputs/pvm_bridge_diff_pairs",
+      "label_field_pointer": "/pair_label_zh",
+      "left_label_zh": "实际/纠偏增量",
+      "left_value_pointer": "/left_amount",
+      "right_label_zh": "预算/毛利缺口",
+      "right_value_pointer": "/right_amount",
+      "delta_value_pointer": "/delta_amount",
+      "provenance_kind": "deterministic_op"
+    },
+    {
+      "block_id": "dept_variance_table_view",
+      "block_type": "data_table",
+      "title_zh": "各事业部指标守恒与营收/毛利量价结构偏差明细",
+      "rows_pointer": "/deterministic_outputs/dept_variance_rows",
+      "empty_text_zh": "本期无事业部经营偏差记录",
+      "columns": [
+        {
+          "col_key": "dept_code",
+          "header_zh": "事业部代码",
+          "cell_pointer": "/dept_code",
+          "align": "center",
+          "value_kind": "badge",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "region_code",
+          "header_zh": "站点区域",
+          "cell_pointer": "/region_code",
+          "align": "center",
+          "value_kind": "badge",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "rev_vol_effect_base",
+          "header_zh": "营收销量效应",
+          "cell_pointer": "/rev_vol_effect_base",
+          "align": "right",
+          "value_kind": "currency_decimal",
+          "provenance_kind": "deterministic_op"
+        },
+        {
+          "col_key": "rev_price_effect_base",
+          "header_zh": "营收价格效应",
+          "cell_pointer": "/rev_price_effect_base",
+          "align": "right",
+          "value_kind": "currency_decimal",
+          "provenance_kind": "deterministic_op"
+        },
+        {
+          "col_key": "gm_vol_effect_base",
+          "header_zh": "毛利销量效应",
+          "cell_pointer": "/gm_vol_effect_base",
+          "align": "right",
+          "value_kind": "currency_decimal",
+          "provenance_kind": "deterministic_op"
+        },
+        {
+          "col_key": "gm_rate_effect_base",
+          "header_zh": "毛利单件效应",
+          "cell_pointer": "/gm_rate_effect_base",
+          "align": "right",
+          "value_kind": "currency_decimal",
+          "provenance_kind": "deterministic_op"
+        },
+        {
+          "col_key": "gm_variance_base",
+          "header_zh": "毛利总偏差",
+          "cell_pointer": "/gm_variance_base",
+          "align": "right",
+          "value_kind": "currency_decimal",
+          "provenance_kind": "deterministic_op"
+        },
+        {
+          "col_key": "dept_status_zh",
+          "header_zh": "偏差状态",
+          "cell_pointer": "/dept_status_zh",
+          "align": "center",
+          "value_kind": "badge",
+          "provenance_kind": "rule_tag"
+        }
+      ]
+    },
+    {
+      "block_id": "gap_closure_lever_table_view",
+      "block_type": "data_table",
+      "title_zh": "毛利缺口纠偏举措增量毛利与置信度加权测算表",
+      "rows_pointer": "/deterministic_outputs/gap_closure_lever_rows",
+      "empty_text_zh": "本期无纠偏举措测算记录",
+      "columns": [
+        {
+          "col_key": "dept_code",
+          "header_zh": "对应事业部",
+          "cell_pointer": "/dept_code",
+          "align": "center",
+          "value_kind": "badge",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "lever_type",
+          "header_zh": "纠偏举措类型",
+          "cell_pointer": "/lever_type",
+          "align": "left",
+          "value_kind": "text",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "incremental_units",
+          "header_zh": "增量件数",
+          "cell_pointer": "/incremental_units",
+          "align": "right",
+          "value_kind": "integer",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "net_incremental_margin_base",
+          "header_zh": "净增量毛利",
+          "cell_pointer": "/net_incremental_margin_base",
+          "align": "right",
+          "value_kind": "currency_decimal",
+          "provenance_kind": "deterministic_op"
+        },
+        {
+          "col_key": "confidence_rate",
+          "header_zh": "兑现置信度",
+          "cell_pointer": "/confidence_rate",
+          "align": "right",
+          "value_kind": "text",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "risk_adjusted_margin_base",
+          "header_zh": "风险调整增量毛利",
+          "cell_pointer": "/risk_adjusted_margin_base",
+          "align": "right",
+          "value_kind": "currency_decimal",
+          "provenance_kind": "deterministic_op"
+        },
+        {
+          "col_key": "lever_roi",
+          "header_zh": "举措净ROI",
+          "cell_pointer": "/lever_roi",
+          "align": "right",
+          "value_kind": "text",
+          "provenance_kind": "deterministic_op"
+        }
+      ]
+    },
+    {
+      "block_id": "advisory_actions",
+      "block_type": "action_board",
+      "title_zh": "只读经营目标复盘与毛利纠偏作战建议",
+      "actions_pointer": "/deterministic_outputs/action_items",
+      "priority_field_pointer": "/priority",
+      "summary_field_pointer": "/summary_zh",
+      "owner_role_field_pointer": "/owner_role_zh",
+      "impact_field_pointer": "/expected_impact_base",
+      "action_mode": "read_only_advisory",
+      "external_write_buttons_allowed": false
+    },
+    {
+      "block_id": "evidence_passport_card",
+      "block_type": "evidence_passport",
+      "title_zh": "跨国经营目标守恒与毛利偏差证据护照",
+      "dismissible": false,
+      "sample_size_pointer": "/evidence_passport/sample_size_summary",
+      "period_window_pointer": "/evidence_passport/period_window",
+      "methodology_pointer": "/evidence_passport/methodology_zh",
+      "data_completeness_pointer": "/evidence_passport/data_completeness_zh",
+      "abstention_boundaries_pointer": "/evidence_passport/abstention_boundaries_zh",
+      "content_digest_pointer": "/evidence_passport/input_snapshot_sha256",
+      "non_equivalence_statement_zh": "本工作流产出为纯只读跨国经营目标守恒与毛利量价偏差底稿（无外部写操作），不自动修改预算系统、不触发绩效审批写入。"
+    },
+    {
+      "block_id": "deliverable_downloads",
+      "block_type": "file_downloads",
+      "title_zh": "经营目标偏差与纠偏测算底稿下载",
+      "artifacts": [
+        {
+          "artifact_id": "kpi_variance_workbook",
+          "label_zh": "跨部门目标守恒与PVM归因底稿",
+          "deliverable_kind": "workbook",
+          "format": "xlsx",
+          "filename_pointer": "/download_files/workbook_filename"
+        },
+        {
+          "artifact_id": "kpi_variance_report",
+          "label_zh": "跨国经营绩效复盘与纠偏报告",
+          "deliverable_kind": "report",
+          "format": "md",
+          "filename_pointer": "/download_files/report_filename"
+        },
+        {
+          "artifact_id": "kpi_variance_result_json",
+          "label_zh": "结构化经营偏差与纠偏结果数据",
+          "deliverable_kind": "result_json",
+          "format": "json",
+          "filename_pointer": "/download_files/result_json_filename"
+        }
+      ]
+    }
+  ]
+}

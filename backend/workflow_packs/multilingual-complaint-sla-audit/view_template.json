@@ -1,0 +1,308 @@
+{
+  "schema_version": "sage.deliverable_view.v1",
+  "workflow_slug": "multilingual-complaint-sla-audit",
+  "title_zh": "跨境多语客诉 SLA 分级、定责与服务补救核算交付视图",
+  "title_en": "Cross-Border Multilingual Complaint SLA Audit & Remedy Cap View",
+  "action_ceiling": "WR-L0",
+  "external_write_authorized": false,
+  "auto_create_matter_allowed": false,
+  "constitutional_notices": {
+    "matter_outcome_non_equivalence": true,
+    "non_equivalence_banner_zh": "本交付视图严格限定为纯只读多语客诉 SLA 分级、定责与补救红线核算（无外部写操作，已剥离提交客户补偿审批），不自动发起退款或提交外部审批单。",
+    "deterministic_arithmetic_only": true,
+    "indeterminate_verdict_token": "INDETERMINATE_MISSING_INPUT"
+  },
+  "indeterminate_fallback": {
+    "when_verdict_pointer": "/verdict",
+    "banner_title_zh": "客诉工单 SLA 表或责任归属矩阵表必填列缺失，已触发零扣费拒答保护",
+    "missing_fields_pointer": "/missing_fields",
+    "suppress_derived_numeric_blocks": true
+  },
+  "blocks": [
+    {
+      "block_id": "verdict_summary",
+      "block_type": "verdict_banner",
+      "title_zh": "跨境多语客诉 SLA 分级与服务补救红线裁决",
+      "verdict_pointer": "/verdict",
+      "headline_pointer": "/headline_zh",
+      "status_tone_pointer": "/status_tone",
+      "severity_pointer": "/severity_grade"
+    },
+    {
+      "block_id": "complaint_audit_kpis",
+      "block_type": "kpi_strip",
+      "title_zh": "客诉准时率、拒付升级敞口、责任分摊闭合与补救红线余量",
+      "items": [
+        {
+          "kpi_id": "evaluated_ticket_count",
+          "label_zh": "核验客诉工单数",
+          "value_pointer": "/deterministic_outputs/kpis/evaluated_ticket_count",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "compute_complaint_sla_and_escalation_exposure",
+          "format_kind": "integer"
+        },
+        {
+          "kpi_id": "overdue_sla_ticket_count",
+          "label_zh": "超时 SLA 工单数",
+          "value_pointer": "/deterministic_outputs/kpis/overdue_sla_ticket_count",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "compute_complaint_sla_and_escalation_exposure",
+          "format_kind": "integer"
+        },
+        {
+          "kpi_id": "on_time_sla_rate",
+          "label_zh": "客诉 SLA 准时率",
+          "value_pointer": "/deterministic_outputs/kpis/on_time_sla_rate",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "compute_complaint_sla_and_escalation_exposure",
+          "format_kind": "ratio_decimal"
+        },
+        {
+          "kpi_id": "total_chargeback_risk_cost_base",
+          "label_zh": "升级拒付风险敞口",
+          "value_pointer": "/deterministic_outputs/kpis/total_chargeback_risk_cost_base",
+          "currency_pointer": "/deterministic_outputs/kpis/base_currency",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "compute_complaint_sla_and_escalation_exposure",
+          "format_kind": "currency_decimal"
+        },
+        {
+          "kpi_id": "total_recommended_remedy_cap_base",
+          "label_zh": "建议补救红线上限",
+          "value_pointer": "/deterministic_outputs/kpis/total_recommended_remedy_cap_base",
+          "currency_pointer": "/deterministic_outputs/kpis/base_currency",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "optimize_remedy_cap_vs_clv_retention",
+          "format_kind": "currency_decimal"
+        },
+        {
+          "kpi_id": "total_attributed_remedy_cost_base",
+          "label_zh": "定责分摊补救总额",
+          "value_pointer": "/deterministic_outputs/kpis/total_attributed_remedy_cost_base",
+          "currency_pointer": "/deterministic_outputs/kpis/base_currency",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "attribute_complaint_root_cause_cost_matrix",
+          "format_kind": "currency_decimal"
+        },
+        {
+          "kpi_id": "fault_share_sum_rate",
+          "label_zh": "责任占比闭合和",
+          "value_pointer": "/deterministic_outputs/kpis/fault_share_sum_rate",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "attribute_complaint_root_cause_cost_matrix",
+          "format_kind": "ratio_decimal"
+        },
+        {
+          "kpi_id": "remedy_cap_headroom_base",
+          "label_zh": "补救红线余量",
+          "value_pointer": "/deterministic_outputs/kpis/remedy_cap_headroom_base",
+          "currency_pointer": "/deterministic_outputs/kpis/base_currency",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "gross_margin_breakeven_roas",
+          "format_kind": "currency_decimal"
+        },
+        {
+          "kpi_id": "complaint_audit_closure_delta",
+          "label_zh": "客诉定责闭合尾差",
+          "value_pointer": "/deterministic_outputs/kpis/complaint_audit_closure_delta",
+          "currency_pointer": "/deterministic_outputs/kpis/base_currency",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "attribute_complaint_root_cause_cost_matrix",
+          "format_kind": "currency_decimal"
+        }
+      ]
+    },
+    {
+      "block_id": "fault_cost_bar_chart",
+      "block_type": "chart_spec",
+      "title_zh": "各责任主体客诉补救成本分摊柱状图",
+      "chart_type": "bar",
+      "series_pointer": "/deterministic_outputs/fault_attribution_rows",
+      "x_field_pointer": "/fault_owner_code",
+      "y_field_pointer": "/remedy_cost_base",
+      "currency_pointer": "/deterministic_outputs/kpis/base_currency",
+      "provenance_kind": "deterministic_op",
+      "allow_gradients": false
+    },
+    {
+      "block_id": "remedy_risk_diff_panel",
+      "block_type": "diff_panel",
+      "title_zh": "补救红线上限 vs 定责实耗及拒付风险敞口对照",
+      "pairs_pointer": "/deterministic_outputs/remedy_risk_diff_pairs",
+      "label_field_pointer": "/pair_label_zh",
+      "left_label_zh": "红线上限/风险敞口",
+      "left_value_pointer": "/left_amount",
+      "right_label_zh": "定责成本/红线上限",
+      "right_value_pointer": "/right_amount",
+      "delta_value_pointer": "/delta_amount",
+      "provenance_kind": "deterministic_op"
+    },
+    {
+      "block_id": "complaint_sla_table_view",
+      "block_type": "data_table",
+      "title_zh": "多语客诉工单 SLA 风险敞口与 CLV 补救红线明细",
+      "rows_pointer": "/deterministic_outputs/complaint_sla_rows",
+      "empty_text_zh": "本期无多语客诉工单记录",
+      "columns": [
+        {
+          "col_key": "locale_code",
+          "header_zh": "语种",
+          "cell_pointer": "/locale_code",
+          "align": "center",
+          "value_kind": "badge",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "dispute_channel",
+          "header_zh": "渠道争议类型",
+          "cell_pointer": "/dispute_channel",
+          "align": "left",
+          "value_kind": "text",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "order_value_base",
+          "header_zh": "订单金额",
+          "cell_pointer": "/order_value_base",
+          "align": "right",
+          "value_kind": "currency_decimal",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "chargeback_risk_cost_base",
+          "header_zh": "拒付风险敞口",
+          "cell_pointer": "/chargeback_risk_cost_base",
+          "align": "right",
+          "value_kind": "currency_decimal",
+          "provenance_kind": "deterministic_op"
+        },
+        {
+          "col_key": "clv_remedy_ceiling_base",
+          "header_zh": "CLV 补救上限",
+          "cell_pointer": "/clv_remedy_ceiling_base",
+          "align": "right",
+          "value_kind": "currency_decimal",
+          "provenance_kind": "deterministic_op"
+        },
+        {
+          "col_key": "recommended_remedy_cap_base",
+          "header_zh": "建议补救红线",
+          "cell_pointer": "/recommended_remedy_cap_base",
+          "align": "right",
+          "value_kind": "currency_decimal",
+          "provenance_kind": "deterministic_op"
+        },
+        {
+          "col_key": "sla_triage_label_zh",
+          "header_zh": "SLA 风险分级",
+          "cell_pointer": "/sla_triage_label_zh",
+          "align": "center",
+          "value_kind": "badge",
+          "provenance_kind": "rule_tag"
+        }
+      ]
+    },
+    {
+      "block_id": "fault_attribution_table_view",
+      "block_type": "data_table",
+      "title_zh": "客诉责任归属分摊矩阵（物流/工厂/运营/买家）",
+      "rows_pointer": "/deterministic_outputs/fault_attribution_rows",
+      "empty_text_zh": "本期无责任归属分摊记录",
+      "columns": [
+        {
+          "col_key": "fault_owner_code",
+          "header_zh": "责任方编码",
+          "cell_pointer": "/fault_owner_code",
+          "align": "center",
+          "value_kind": "badge",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "fault_owner_label_zh",
+          "header_zh": "责任归属分类",
+          "cell_pointer": "/fault_owner_label_zh",
+          "align": "left",
+          "value_kind": "text",
+          "provenance_kind": "rule_tag"
+        },
+        {
+          "col_key": "attributed_ticket_count",
+          "header_zh": "归因工单数",
+          "cell_pointer": "/attributed_ticket_count",
+          "align": "right",
+          "value_kind": "integer",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "remedy_cost_base",
+          "header_zh": "归因补救成本",
+          "cell_pointer": "/remedy_cost_base",
+          "align": "right",
+          "value_kind": "currency_decimal",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "fault_share_rate",
+          "header_zh": "责任成本占比",
+          "cell_pointer": "/fault_share_rate",
+          "align": "right",
+          "value_kind": "text",
+          "provenance_kind": "deterministic_op"
+        }
+      ]
+    },
+    {
+      "block_id": "advisory_actions",
+      "block_type": "action_board",
+      "title_zh": "只读客诉止血、责任追偿与补救红线建议",
+      "actions_pointer": "/deterministic_outputs/action_items",
+      "priority_field_pointer": "/priority",
+      "summary_field_pointer": "/summary_zh",
+      "owner_role_field_pointer": "/owner_role_zh",
+      "impact_field_pointer": "/expected_impact_base",
+      "action_mode": "read_only_advisory",
+      "external_write_buttons_allowed": false
+    },
+    {
+      "block_id": "evidence_passport_card",
+      "block_type": "evidence_passport",
+      "title_zh": "跨境多语客诉定责与补救红线证据护照",
+      "dismissible": false,
+      "sample_size_pointer": "/evidence_passport/sample_size_summary",
+      "period_window_pointer": "/evidence_passport/period_window",
+      "methodology_pointer": "/evidence_passport/methodology_zh",
+      "data_completeness_pointer": "/evidence_passport/data_completeness_zh",
+      "abstention_boundaries_pointer": "/evidence_passport/abstention_boundaries_zh",
+      "content_digest_pointer": "/evidence_passport/input_snapshot_sha256",
+      "non_equivalence_statement_zh": "本工作流产出为纯只读多语客诉 SLA 分级、定责与补救红线测算底稿（无外部写操作，已剥离提交客户补偿审批），不自动执行退款或审批写入。"
+    },
+    {
+      "block_id": "deliverable_downloads",
+      "block_type": "file_downloads",
+      "title_zh": "多语客诉 SLA 与补救红线底稿下载",
+      "artifacts": [
+        {
+          "artifact_id": "complaint_audit_workbook",
+          "label_zh": "多语客诉定责与补救红线测算底稿",
+          "deliverable_kind": "workbook",
+          "format": "xlsx",
+          "filename_pointer": "/download_files/workbook_filename"
+        },
+        {
+          "artifact_id": "complaint_audit_report",
+          "label_zh": "跨境多语客诉 SLA 与防拒付复盘报告",
+          "deliverable_kind": "report",
+          "format": "md",
+          "filename_pointer": "/download_files/report_filename"
+        },
+        {
+          "artifact_id": "complaint_audit_result_json",
+          "label_zh": "结构化客诉定责与补救红线结果数据",
+          "deliverable_kind": "result_json",
+          "format": "json",
+          "filename_pointer": "/download_files/result_json_filename"
+        }
+      ]
+    }
+  ]
+}

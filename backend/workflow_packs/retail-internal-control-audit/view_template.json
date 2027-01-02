@@ -1,0 +1,355 @@
+{
+  "schema_version": "sage.deliverable_view.v1",
+  "workflow_slug": "retail-internal-control-audit",
+  "title_zh": "跨境零售关键内控测试与反舞弊缺陷审计交付视图",
+  "title_en": "Cross-Border Retail Key Internal Control Testing & Anti-Fraud Audit View",
+  "action_ceiling": "WR-L0",
+  "external_write_authorized": false,
+  "auto_create_matter_allowed": false,
+  "constitutional_notices": {
+    "matter_outcome_non_equivalence": true,
+    "non_equivalence_banner_zh": "本交付视图严格限定为纯只读跨境零售内控属性抽样、三单匹配与职责分离审计底稿（无外部写操作），不自动冻结资金账户、不修改 ERP 权限或触发处置指令。",
+    "deterministic_arithmetic_only": true,
+    "indeterminate_verdict_token": "INDETERMINATE_MISSING_INPUT"
+  },
+  "indeterminate_fallback": {
+    "when_verdict_pointer": "/verdict",
+    "banner_title_zh": "关键内控抽样表或采购三单职责分离表必填列缺失，已触发零扣费拒答保护",
+    "missing_fields_pointer": "/missing_fields",
+    "suppress_derived_numeric_blocks": true
+  },
+  "blocks": [
+    {
+      "block_id": "verdict_summary",
+      "block_type": "verdict_banner",
+      "title_zh": "跨境零售关键内控有效性与反舞弊缺陷定级裁决",
+      "verdict_pointer": "/verdict",
+      "headline_pointer": "/headline_zh",
+      "status_tone_pointer": "/status_tone",
+      "severity_pointer": "/severity_grade"
+    },
+    {
+      "block_id": "ic_audit_kpis",
+      "block_type": "kpi_strip",
+      "title_zh": "关键控制测试、偏差率、SoD冲突与审计风险敞口核心指标",
+      "items": [
+        {
+          "kpi_id": "evaluated_control_count",
+          "label_zh": "测试控制点数",
+          "value_pointer": "/deterministic_outputs/kpis/evaluated_control_count",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "compute_attribute_sampling_size_and_deviation_rate",
+          "format_kind": "integer"
+        },
+        {
+          "kpi_id": "material_weakness_count",
+          "label_zh": "重大缺陷数",
+          "value_pointer": "/deterministic_outputs/kpis/material_weakness_count",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "classify_ic_deficiency_severity_and_aging",
+          "format_kind": "integer"
+        },
+        {
+          "kpi_id": "significant_deficiency_count",
+          "label_zh": "重要缺陷数",
+          "value_pointer": "/deterministic_outputs/kpis/significant_deficiency_count",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "classify_ic_deficiency_severity_and_aging",
+          "format_kind": "integer"
+        },
+        {
+          "kpi_id": "total_tested_samples",
+          "label_zh": "抽样总笔数",
+          "value_pointer": "/deterministic_outputs/kpis/total_tested_samples",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "compute_attribute_sampling_size_and_deviation_rate",
+          "format_kind": "integer"
+        },
+        {
+          "kpi_id": "total_failed_samples",
+          "label_zh": "异常样本笔数",
+          "value_pointer": "/deterministic_outputs/kpis/total_failed_samples",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "compute_attribute_sampling_size_and_deviation_rate",
+          "format_kind": "integer"
+        },
+        {
+          "kpi_id": "blended_deviation_rate",
+          "label_zh": "综合属性偏差率",
+          "value_pointer": "/deterministic_outputs/kpis/blended_deviation_rate",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "compute_attribute_sampling_size_and_deviation_rate",
+          "format_kind": "ratio_decimal"
+        },
+        {
+          "kpi_id": "evaluated_tx_count",
+          "label_zh": "核验采购交易数",
+          "value_pointer": "/deterministic_outputs/kpis/evaluated_tx_count",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "audit_procurement_three_way_match_and_sod",
+          "format_kind": "integer"
+        },
+        {
+          "kpi_id": "sod_violation_count",
+          "label_zh": "SoD冲突笔数",
+          "value_pointer": "/deterministic_outputs/kpis/sod_violation_count",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "audit_procurement_three_way_match_and_sod",
+          "format_kind": "integer"
+        },
+        {
+          "kpi_id": "total_match_variance_base",
+          "label_zh": "三单匹配总偏差额",
+          "value_pointer": "/deterministic_outputs/kpis/total_match_variance_base",
+          "currency_pointer": "/deterministic_outputs/kpis/base_currency",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "audit_procurement_three_way_match_and_sod",
+          "format_kind": "currency_decimal"
+        },
+        {
+          "kpi_id": "total_potential_exposure_base",
+          "label_zh": "内控潜在财务敞口",
+          "value_pointer": "/deterministic_outputs/kpis/total_potential_exposure_base",
+          "currency_pointer": "/deterministic_outputs/kpis/base_currency",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "classify_ic_deficiency_severity_and_aging",
+          "format_kind": "currency_decimal"
+        },
+        {
+          "kpi_id": "total_audit_risk_exposure_base",
+          "label_zh": "审计综合风险敞口",
+          "value_pointer": "/deterministic_outputs/kpis/total_audit_risk_exposure_base",
+          "currency_pointer": "/deterministic_outputs/kpis/base_currency",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "listing_compliance_threshold",
+          "format_kind": "currency_decimal"
+        },
+        {
+          "kpi_id": "ic_audit_closure_delta",
+          "label_zh": "内控审计闭合尾差",
+          "value_pointer": "/deterministic_outputs/kpis/ic_audit_closure_delta",
+          "currency_pointer": "/deterministic_outputs/kpis/base_currency",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "classify_ic_deficiency_severity_and_aging",
+          "format_kind": "currency_decimal"
+        }
+      ]
+    },
+    {
+      "block_id": "control_exposure_chart",
+      "block_type": "chart_spec",
+      "title_zh": "各关键控制点潜在财务敞口柱状分布",
+      "chart_type": "bar",
+      "series_pointer": "/deterministic_outputs/control_test_rows",
+      "x_field_pointer": "/control_id",
+      "y_field_pointer": "/potential_financial_exposure_base",
+      "currency_pointer": "/deterministic_outputs/kpis/base_currency",
+      "provenance_kind": "deterministic_op",
+      "allow_gradients": false
+    },
+    {
+      "block_id": "ic_audit_diff_panel",
+      "block_type": "diff_panel",
+      "title_zh": "采购发票 vs 订单总额及内控敞口 vs 重要性阈值对照",
+      "pairs_pointer": "/deterministic_outputs/ic_audit_diff_pairs",
+      "label_field_pointer": "/pair_label_zh",
+      "left_label_zh": "发票额/敞口额",
+      "left_value_pointer": "/left_amount",
+      "right_label_zh": "订单额/重要性阈值",
+      "right_value_pointer": "/right_amount",
+      "delta_value_pointer": "/delta_amount",
+      "provenance_kind": "deterministic_op"
+    },
+    {
+      "block_id": "control_test_table_view",
+      "block_type": "data_table",
+      "title_zh": "COSO/SOX 关键内控属性抽样偏差率与缺陷定级表",
+      "rows_pointer": "/deterministic_outputs/control_test_rows",
+      "empty_text_zh": "本期无关键内控测试记录",
+      "columns": [
+        {
+          "col_key": "control_id",
+          "header_zh": "控制编号",
+          "cell_pointer": "/control_id",
+          "align": "center",
+          "value_kind": "badge",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "process_domain",
+          "header_zh": "业务流程域",
+          "cell_pointer": "/process_domain",
+          "align": "left",
+          "value_kind": "text",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "tested_samples",
+          "header_zh": "抽样数",
+          "cell_pointer": "/tested_samples",
+          "align": "right",
+          "value_kind": "integer",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "failed_samples",
+          "header_zh": "异常数",
+          "cell_pointer": "/failed_samples",
+          "align": "right",
+          "value_kind": "integer",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "deviation_rate",
+          "header_zh": "样本偏差率",
+          "cell_pointer": "/deviation_rate",
+          "align": "right",
+          "value_kind": "text",
+          "provenance_kind": "deterministic_op"
+        },
+        {
+          "col_key": "upper_error_limit",
+          "header_zh": "误差上限(UEL)",
+          "cell_pointer": "/upper_error_limit",
+          "align": "right",
+          "value_kind": "text",
+          "provenance_kind": "deterministic_op"
+        },
+        {
+          "col_key": "potential_financial_exposure_base",
+          "header_zh": "潜在财务敞口",
+          "cell_pointer": "/potential_financial_exposure_base",
+          "align": "right",
+          "value_kind": "currency_decimal",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "deficiency_grade_zh",
+          "header_zh": "缺陷定级",
+          "cell_pointer": "/deficiency_grade_zh",
+          "align": "center",
+          "value_kind": "badge",
+          "provenance_kind": "rule_tag"
+        }
+      ]
+    },
+    {
+      "block_id": "procurement_sod_table_view",
+      "block_type": "data_table",
+      "title_zh": "采购三单匹配偏差与职责分离（SoD）反舞弊核验表",
+      "rows_pointer": "/deterministic_outputs/procurement_sod_rows",
+      "empty_text_zh": "本期无采购三单与职责分离核验记录",
+      "columns": [
+        {
+          "col_key": "tx_id",
+          "header_zh": "交易流水号",
+          "cell_pointer": "/tx_id",
+          "align": "center",
+          "value_kind": "badge",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "entity_code",
+          "header_zh": "实体代码",
+          "cell_pointer": "/entity_code",
+          "align": "center",
+          "value_kind": "badge",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "po_amount_base",
+          "header_zh": "订单金额",
+          "cell_pointer": "/po_amount_base",
+          "align": "right",
+          "value_kind": "currency_decimal",
+          "provenance_kind": "deterministic_op"
+        },
+        {
+          "col_key": "invoice_amt_base",
+          "header_zh": "发票金额",
+          "cell_pointer": "/invoice_amt_base",
+          "align": "right",
+          "value_kind": "currency_decimal",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "match_variance_base",
+          "header_zh": "三单金额偏差",
+          "cell_pointer": "/match_variance_base",
+          "align": "right",
+          "value_kind": "currency_decimal",
+          "provenance_kind": "deterministic_op"
+        },
+        {
+          "col_key": "qty_variance",
+          "header_zh": "收货数量差",
+          "cell_pointer": "/qty_variance",
+          "align": "right",
+          "value_kind": "integer",
+          "provenance_kind": "deterministic_op"
+        },
+        {
+          "col_key": "tx_audit_status_zh",
+          "header_zh": "审计状态",
+          "cell_pointer": "/tx_audit_status_zh",
+          "align": "center",
+          "value_kind": "badge",
+          "provenance_kind": "rule_tag"
+        }
+      ]
+    },
+    {
+      "block_id": "advisory_actions",
+      "block_type": "action_board",
+      "title_zh": "只读内控缺陷整改路线与反舞弊复核建议",
+      "actions_pointer": "/deterministic_outputs/action_items",
+      "priority_field_pointer": "/priority",
+      "summary_field_pointer": "/summary_zh",
+      "owner_role_field_pointer": "/owner_role_zh",
+      "impact_field_pointer": "/expected_impact_base",
+      "action_mode": "read_only_advisory",
+      "external_write_buttons_allowed": false
+    },
+    {
+      "block_id": "evidence_passport_card",
+      "block_type": "evidence_passport",
+      "title_zh": "跨境零售关键内控与反舞弊审计证据护照",
+      "dismissible": false,
+      "sample_size_pointer": "/evidence_passport/sample_size_summary",
+      "period_window_pointer": "/evidence_passport/period_window",
+      "methodology_pointer": "/evidence_passport/methodology_zh",
+      "data_completeness_pointer": "/evidence_passport/data_completeness_zh",
+      "abstention_boundaries_pointer": "/evidence_passport/abstention_boundaries_zh",
+      "content_digest_pointer": "/evidence_passport/input_snapshot_sha256",
+      "non_equivalence_statement_zh": "本工作流产出为纯只读 COSO/SOX 内控测试与反舞弊审计底稿（无外部写操作），不自动执行权限撤销、资金冻结或纪律流程写入。"
+    },
+    {
+      "block_id": "deliverable_downloads",
+      "block_type": "file_downloads",
+      "title_zh": "内控测试底稿与缺陷整改追踪下载",
+      "artifacts": [
+        {
+          "artifact_id": "ic_audit_workbook",
+          "label_zh": "内控属性抽样与SoD核验底稿",
+          "deliverable_kind": "workbook",
+          "format": "xlsx",
+          "filename_pointer": "/download_files/workbook_filename"
+        },
+        {
+          "artifact_id": "ic_audit_report",
+          "label_zh": "跨境零售关键内控与反舞弊审计报告",
+          "deliverable_kind": "report",
+          "format": "md",
+          "filename_pointer": "/download_files/report_filename"
+        },
+        {
+          "artifact_id": "ic_audit_result_json",
+          "label_zh": "结构化内控缺陷审计结果数据",
+          "deliverable_kind": "result_json",
+          "format": "json",
+          "filename_pointer": "/download_files/result_json_filename"
+        }
+      ]
+    }
+  ]
+}

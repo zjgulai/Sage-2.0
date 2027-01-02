@@ -1,0 +1,524 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://sage.store/schemas/workflows/group-kpi-variance-correction.output.v1.schema.json",
+  "title": "Cross-Border Group KPI Rollup, Margin PVM Variance & Corrective Action Output",
+  "description": "Deterministic department target conservation, PVM revenue/margin variance decomposition, risk-adjusted gap closure sizing, and zero-residual closure.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "verdict",
+    "headline_zh",
+    "status_tone",
+    "severity_grade",
+    "missing_fields",
+    "settlement_accounting",
+    "deterministic_outputs",
+    "evidence_passport",
+    "download_files"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "group_kpi_variance_correction.output.v1"
+    },
+    "verdict": {
+      "type": "string",
+      "enum": [
+        "KPI_ON_TRACK_CONSERVED",
+        "KPI_VARIANCE_CORRECTION_PLAN_READY",
+        "KPI_GAP_UNCOVERED_ESCALATE",
+        "INDETERMINATE_MISSING_INPUT"
+      ]
+    },
+    "headline_zh": {
+      "type": "string",
+      "minLength": 4,
+      "maxLength": 240
+    },
+    "status_tone": {
+      "type": "string",
+      "enum": [
+        "positive",
+        "warning",
+        "neutral"
+      ]
+    },
+    "severity_grade": {
+      "type": "string",
+      "enum": [
+        "NONE",
+        "MINOR",
+        "MODERATE",
+        "MAJOR",
+        "ABSTAINED"
+      ]
+    },
+    "missing_fields": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 120
+      },
+      "uniqueItems": true
+    },
+    "settlement_accounting": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "run_stop_state",
+        "quota_settlement_state",
+        "billable"
+      ],
+      "properties": {
+        "run_stop_state": {
+          "type": "string",
+          "enum": [
+            "completed",
+            "completed_abstained",
+            "unknown_timeout",
+            "failed"
+          ]
+        },
+        "quota_settlement_state": {
+          "type": "string",
+          "enum": [
+            "captured",
+            "released_zero_credit",
+            "released_low_sample_zero_credit",
+            "held_pending_reconcile"
+          ]
+        },
+        "billable": {
+          "type": "boolean"
+        }
+      }
+    },
+    "deterministic_outputs": {
+      "anyOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kpis",
+            "pvm_bridge_diff_pairs",
+            "dept_variance_rows",
+            "gap_closure_lever_rows",
+            "action_items"
+          ],
+          "properties": {
+            "kpis": {
+              "$ref": "#/$defs/GroupKpiVarianceKpis"
+            },
+            "pvm_bridge_diff_pairs": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "$ref": "#/$defs/DiffPair"
+              }
+            },
+            "dept_variance_rows": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "$ref": "#/$defs/DeptVarianceRow"
+              }
+            },
+            "gap_closure_lever_rows": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "$ref": "#/$defs/GapClosureLeverRow"
+              }
+            },
+            "action_items": {
+              "type": "array",
+              "minItems": 0,
+              "items": {
+                "$ref": "#/$defs/ActionItem"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "evidence_passport": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "sample_size_summary",
+        "period_window",
+        "methodology_zh",
+        "data_completeness_zh",
+        "abstention_boundaries_zh",
+        "input_snapshot_sha256"
+      ],
+      "properties": {
+        "sample_size_summary": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 240
+        },
+        "period_window": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 80
+        },
+        "methodology_zh": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 500
+        },
+        "data_completeness_zh": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 300
+        },
+        "abstention_boundaries_zh": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 400
+        },
+        "input_snapshot_sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        }
+      }
+    },
+    "download_files": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "workbook_filename",
+        "report_filename",
+        "result_json_filename"
+      ],
+      "properties": {
+        "workbook_filename": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 160
+        },
+        "report_filename": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 160
+        },
+        "result_json_filename": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 160
+        }
+      }
+    }
+  },
+  "$defs": {
+    "DecimalString": {
+      "type": "string",
+      "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d{2,6})?$"
+    },
+    "DiffPair": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "pair_label_zh",
+        "left_amount",
+        "right_amount",
+        "delta_amount"
+      ],
+      "properties": {
+        "pair_label_zh": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "left_amount": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "right_amount": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "delta_amount": {
+          "$ref": "#/$defs/DecimalString"
+        }
+      }
+    },
+    "ActionItem": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "priority",
+        "summary_zh",
+        "owner_role_zh",
+        "expected_impact_base"
+      ],
+      "properties": {
+        "priority": {
+          "type": "string",
+          "enum": [
+            "P0",
+            "P1",
+            "P2"
+          ]
+        },
+        "summary_zh": {
+          "type": "string",
+          "minLength": 6,
+          "maxLength": 240
+        },
+        "owner_role_zh": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 60
+        },
+        "expected_impact_base": {
+          "$ref": "#/$defs/DecimalString"
+        }
+      }
+    },
+    "GroupKpiVarianceKpis": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "base_currency",
+        "evaluated_dept_count",
+        "evaluated_lever_count",
+        "critical_gap_dept_count",
+        "group_gmv_target_base",
+        "group_ebit_target_base",
+        "total_budget_rev_base",
+        "total_actual_rev_base",
+        "total_rev_vol_effect_base",
+        "total_rev_price_effect_base",
+        "total_rev_variance_base",
+        "total_budget_gm_base",
+        "total_actual_gm_base",
+        "total_gm_vol_effect_base",
+        "total_gm_rate_effect_base",
+        "total_gm_variance_base",
+        "total_margin_shortfall_base",
+        "total_lever_risk_adj_margin_base",
+        "gap_closure_rate",
+        "kpi_variance_closure_delta"
+      ],
+      "properties": {
+        "base_currency": {
+          "type": "string",
+          "enum": [
+            "USD",
+            "EUR",
+            "GBP",
+            "JPY"
+          ]
+        },
+        "evaluated_dept_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "evaluated_lever_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "critical_gap_dept_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "group_gmv_target_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "group_ebit_target_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "total_budget_rev_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "total_actual_rev_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "total_rev_vol_effect_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "total_rev_price_effect_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "total_rev_variance_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "total_budget_gm_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "total_actual_gm_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "total_gm_vol_effect_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "total_gm_rate_effect_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "total_gm_variance_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "total_margin_shortfall_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "total_lever_risk_adj_margin_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "gap_closure_rate": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "kpi_variance_closure_delta": {
+          "$ref": "#/$defs/DecimalString"
+        }
+      }
+    },
+    "DeptVarianceRow": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "dept_id",
+        "dept_code",
+        "region_code",
+        "dept_gmv_target_base",
+        "dept_ebit_target_base",
+        "budget_rev_base",
+        "actual_rev_base",
+        "rev_vol_effect_base",
+        "rev_price_effect_base",
+        "rev_variance_base",
+        "budget_gm_base",
+        "actual_gm_base",
+        "gm_vol_effect_base",
+        "gm_rate_effect_base",
+        "gm_variance_base",
+        "dept_status",
+        "dept_status_zh"
+      ],
+      "properties": {
+        "dept_id": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 48
+        },
+        "dept_code": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 32
+        },
+        "region_code": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 16
+        },
+        "dept_gmv_target_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "dept_ebit_target_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "budget_rev_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "actual_rev_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "rev_vol_effect_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "rev_price_effect_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "rev_variance_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "budget_gm_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "actual_gm_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "gm_vol_effect_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "gm_rate_effect_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "gm_variance_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "dept_status": {
+          "type": "string",
+          "enum": [
+            "ON_TARGET",
+            "WATCH_GAP",
+            "CRITICAL_GAP"
+          ]
+        },
+        "dept_status_zh": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 24
+        }
+      }
+    },
+    "GapClosureLeverRow": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "lever_id",
+        "dept_code",
+        "lever_type",
+        "incremental_units",
+        "gross_margin_lift_base",
+        "execution_cost_base",
+        "net_incremental_margin_base",
+        "confidence_rate",
+        "risk_adjusted_margin_base",
+        "lever_roi"
+      ],
+      "properties": {
+        "lever_id": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 48
+        },
+        "dept_code": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 32
+        },
+        "lever_type": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 48
+        },
+        "incremental_units": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "gross_margin_lift_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "execution_cost_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "net_incremental_margin_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "confidence_rate": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "risk_adjusted_margin_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "lever_roi": {
+          "$ref": "#/$defs/DecimalString"
+        }
+      }
+    }
+  }
+}

@@ -280,7 +280,7 @@ class SDP01BridgeClientAndRoutingTests(StoreKeyBase):
     def test_wire_protocol_impedances_6_fixes_regression(self):
         # 1. _build_bundle_payload strict 9 keys, clamped quoted_credits, no modality_and_safety_guard
         bp = adapter._build_bundle_payload('storyboard', {'product_ref': 'SYN0000104', 'max_staleness_hours': 48, 'execution_mode': 'live_controlled'}, quoted_credits=5)
-        self.assertEqual(set(bp.keys()), {'workflow_profile', 'tenant_id', 'billing_account_id', 'operating_scope', 'operating_scope_sha256', 'quoted_credits', 'max_budget_cny', 'max_staleness_hours', 'execution_mode'})
+        self.assertEqual(set(bp.keys()), {'workflow_profile', 'tenant_id', 'billing_account_id', 'operating_scope', 'operating_scope_sha256', 'quoted_credits', 'max_budget_cny', 'max_staleness_hours', 'execution_mode', 'provider_route'})
         self.assertEqual((bp['quoted_credits'], bp['max_staleness_hours'], bp['execution_mode']), (10, 48, 'live_controlled'))
         # 2. run_shadow_probe normalizes partial 3-key dicts for resolve and resolve_workflow_bundle
         captured: list[dict] = []
@@ -427,7 +427,7 @@ class SDP01WorkflowsBundlesAndGapTests(StoreKeyBase):
             payload = json.loads(req.content.decode('utf-8'))
             self.assertEqual(set(payload.keys()), {
                 'workflow_profile', 'tenant_id', 'billing_account_id', 'operating_scope',
-                'operating_scope_sha256', 'quoted_credits', 'max_budget_cny', 'max_staleness_hours', 'execution_mode',
+                'operating_scope_sha256', 'quoted_credits', 'max_budget_cny', 'max_staleness_hours', 'execution_mode', 'provider_route',
             })
             self.assertNotIn('modality_and_safety_guard', payload)
             seen_profiles.append(payload['workflow_profile'])

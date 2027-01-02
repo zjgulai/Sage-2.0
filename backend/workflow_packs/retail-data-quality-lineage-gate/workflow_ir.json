@@ -1,0 +1,152 @@
+{
+  "schema_version": "workflow_ir.v1",
+  "slug": "retail-data-quality-lineage-gate",
+  "pipeline_version": "1.0.0",
+  "execution_mode": "declarative_6_stage_deterministic",
+  "stage_order": [
+    "input_gate",
+    "sanitization",
+    "deterministic_compute",
+    "expert_reasoning",
+    "cleanroom_honesty_gate",
+    "deliverable_packager"
+  ],
+  "stages": {
+    "input_gate": {
+      "input_schema_ref": "input.schema.json",
+      "on_missing_required_columns": "INDETERMINATE_MISSING_INPUT",
+      "tabular_uploads": [
+        {
+          "slot": "dq_dimension_audit_table",
+          "purpose": "wf_table",
+          "required": true,
+          "allowed_formats": [
+            "csv",
+            "xlsx"
+          ],
+          "max_rows": 50000,
+          "required_columns": [
+            "dim_rule_id",
+            "dq_dimension",
+            "dim_weight",
+            "total_rows",
+            "failed_rows",
+            "pass_threshold_rate"
+          ]
+        },
+        {
+          "slot": "lineage_blast_radius_table",
+          "purpose": "wf_table",
+          "required": true,
+          "allowed_formats": [
+            "csv",
+            "xlsx"
+          ],
+          "max_rows": 50000,
+          "required_columns": [
+            "lineage_edge_id",
+            "upstream_table",
+            "downstream_report",
+            "upstream_broken_flag",
+            "downstream_report_gmv_base",
+            "total_tier0_metrics",
+            "impacted_tier0_metrics"
+          ]
+        },
+        {
+          "slot": "cross_system_recon_table",
+          "purpose": "wf_table",
+          "required": true,
+          "allowed_formats": [
+            "csv",
+            "xlsx"
+          ],
+          "max_rows": 50000,
+          "required_columns": [
+            "recon_id",
+            "domain_entity",
+            "oms_order_sum_base",
+            "wms_ship_sum_base",
+            "max_drift_tolerance_rate"
+          ]
+        }
+      ]
+    },
+    "sanitization": {
+      "strip_html_and_bidi": true,
+      "xlsx_formula_injection_neutralization": true,
+      "sdp01_optional_slice_profile": null
+    },
+    "deterministic_compute": {
+      "decimal_rounding": "ROUND_HALF_UP",
+      "iso4217_zero_minor_currencies": [
+        "JPY",
+        "KRW",
+        "VND"
+      ],
+      "required_calculators": [
+        "listing_compliance_threshold"
+      ],
+      "internal_python_ops": [
+        "compute_six_dim_data_quality_scorecard",
+        "trace_lineage_downstream_blast_radius",
+        "reconcile_oms_wms_erp_cross_table_drift"
+      ],
+      "llm_freehand_arithmetic_allowed": false,
+      "missing_input_verdict": "INDETERMINATE_MISSING_INPUT"
+    },
+    "expert_reasoning": {
+      "attached_skill_rubrics": [
+        "da-data-quality-eight-checks-gate",
+        "rd-data-kg-gov-lineage",
+        "combo-metric-contract-data-product"
+      ],
+      "narrative_numeric_lock": "bind_deterministic_outputs_only",
+      "abstain_when_indeterminate": true
+    },
+    "cleanroom_honesty_gate": {
+      "enforce_d04_05_24_rules": true,
+      "enforce_cross_border_cleanroom_r01_r10": true,
+      "require_evidence_passport": true,
+      "action_ceiling": "WR-L0",
+      "external_write_authorized": false
+    },
+    "deliverable_packager": {
+      "output_schema_ref": "output.schema.json",
+      "view_template_ref": "view_template.json",
+      "deliverable_kinds": [
+        "workbook",
+        "report",
+        "result_json",
+        "ui_blocks"
+      ],
+      "settlement_matrix": {
+        "completed_verified": {
+          "run_stop_state": "completed",
+          "quota_settlement_state": "captured",
+          "billable": true
+        },
+        "indeterminate_missing_input": {
+          "run_stop_state": "completed_abstained",
+          "quota_settlement_state": "released_zero_credit",
+          "billable": false
+        },
+        "low_sample_abstained": {
+          "run_stop_state": "completed_abstained",
+          "quota_settlement_state": "released_low_sample_zero_credit",
+          "billable": false
+        },
+        "unknown_timeout": {
+          "run_stop_state": "unknown_timeout",
+          "quota_settlement_state": "held_pending_reconcile",
+          "billable": false
+        },
+        "failed_validation": {
+          "run_stop_state": "failed",
+          "quota_settlement_state": "released_zero_credit",
+          "billable": false
+        }
+      }
+    }
+  }
+}

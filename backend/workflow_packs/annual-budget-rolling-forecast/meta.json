@@ -1,0 +1,65 @@
+{
+  "schema_version": "workflow_pack.v1",
+  "slug": "annual-budget-rolling-forecast",
+  "pinned_version": "1.0.0",
+  "capability_standard_version": "1.0.0",
+  "asset_kind": "workflow",
+  "engine_interface_version": "mcp-v1",
+  "sanbao_bucket": "工作流",
+  "permission_tier": "read_only",
+  "automation_slot": false,
+  "billing_mode": "per_run_credits",
+  "unit_price_credits": 120,
+  "price_placeholder": false,
+  "name_zh": "跨国集团年度预算编制与滚动预测勾稽",
+  "name_en": "Multinational Annual Budget Articulation & Rolling Forecast Reconciliation",
+  "summary_zh": "纯只读跨国集团年度预算编制与滚动预测勾稽（无外部写操作，不含提交经营预算审批）：精确核验美欧日多站点经营损益与三表勾稽现金变动闭合，测算已结账实际叠加未结账滚动预测（Actual+To-Go）对比年度预算偏差，并量化 GMV、头程运费与广告投放假设冲击对息税前利润（EBIT）的敏感性。",
+  "summary_en": "Read-only multinational annual budget articulation and rolling forecast reconciliation (zero external write actions, excludes budget approval submission): verifies multi-market EBITDA and three-statement cash-bridge articulation, computes closed-actual plus open-to-go rolling forecast variances vs annual budget, and stress-tests GMV, freight and ad spend shocks on EBIT.",
+  "biz_domain_id": 7,
+  "problem_family": "跨国集团年度预算编制与滚动预测勾稽",
+  "channels": [
+    "Amazon US",
+    "Amazon EU",
+    "Amazon UK",
+    "Amazon JP",
+    "Shopify DTC"
+  ],
+  "markets": [
+    "US",
+    "DE",
+    "GB",
+    "JP",
+    "*"
+  ],
+  "delivery": {
+    "delivery_mode": "remote_managed_run",
+    "signature_alg": "none_remote_ref",
+    "requires_host_restart": false,
+    "seat_id": "AGT-041",
+    "reviewer_seat_id": "AGT-001",
+    "duty_slot_ids": [],
+    "required_calculators": [
+      "gross_margin_breakeven_roas"
+    ],
+    "knowledge_evidence_tier": "accounting_standard",
+    "half_life_days": 180
+  },
+  "_internal_trace_meta": {
+    "store_id": "ST-941",
+    "ssl_id": "SSL-941",
+    "wp_id": "WP-ST-941",
+    "soul_capability_ids": [
+      "D09-03",
+      "D09-01",
+      "D06-11"
+    ],
+    "batch": "wf_batch7_treasury_cs",
+    "source_l2_name": "年度预算与滚动预测工作流"
+  },
+  "file_sha256": {
+    "workflow_ir.json": "04690c0fdca6b0ae354248c8564ac13d37c000ad015089eca18053e45057123c",
+    "input.schema.json": "266b22704d4c53cfbd09a404b45a729a041b3cfda1bfa1cd6cfb1abbe7ef3110",
+    "output.schema.json": "3a636ce5bcbc392c28052c4161c184e53e182cbb83fa32af2a34636fe091baee",
+    "view_template.json": "4ec848fa931462f246545ebbc771ccd3f3ee0c5fde5969021d9265d574783dc5"
+  }
+}

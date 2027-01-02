@@ -1,4 +1,4 @@
-"""Dual-sheet standard `.xlsx` template generator and public download endpoint for 40 workflow packs."""
+"""Dual-sheet standard `.xlsx` template generator and public download endpoint for 48 workflow packs."""
 from __future__ import annotations
 
 from decimal import Decimal
@@ -28,6 +28,7 @@ _ACRONYMS = frozenset({
     'CAPEX', 'OPEX', 'COGS', 'MDF', 'PR', 'AVS', 'CVV', 'BIN', 'QC', 'PO', 'CM',
     'CM1', 'TCO', 'BOM', 'EXW', 'USD', 'EUR', 'GBP', 'JPY', 'US', 'EU', 'UK',
     'AOV', 'CTR', 'CVR', 'FOB', 'FTA', 'MFN', 'RVC', 'GPM', 'PSI', 'KS', 'CRO', 'ICE', 'MDE', 'PRD', 'PDP',
+    'EBIT', 'WC', 'FY', 'CCY', 'GRN', 'KB', 'TZ', 'DQ', 'OMS', 'WMS', 'KPI', 'SOD', 'TX',
 })
 _ZH_TOKENS: dict[str, str] = {
     'account': '账户', 'actual': '实际', 'ad': '广告', 'adj': '调整', 'age': '库龄', 'ahr': 'AHR健康分', 'aligned': '一致',
@@ -116,6 +117,19 @@ _ZH_TOKENS: dict[str, str] = {
     'regulation': '法规', 'rolling': '滚动', 'rule': '规则', 'rvc': '区域价值成分', 'sellable': '可售', 'sessions': '会话数',
     'slot': '坑位', 'step': '步骤', 'subscription': '订阅', 't0': '基线期', 'takedown': '下架', 'title': '标题',
     'trailing': '近时', 'var': '变动', 'viewers': '在线观众', 'views': '观看数', 'z': 'Z值',
+    'actor': '经办人', 'alias': '别名', 'amt': '金额', 'approver': '审批人', 'attributed': '归因', 'audit': '审计', 'audited': '已抽检', 'avg': '平均',
+    'beg': '期初', 'brand': '品牌', 'broken': '中断', 'cash': '现金', 'ccy': '原币', 'claims': '宣称数', 'compliant': '合规', 'coverage': '报道',
+    'delta': '变动', 'dept': '部门', 'deviation': '偏差', 'dimension': '维度', 'domain': '域', 'downstream': '下游', 'dq': '数据质量', 'draft': '稿件',
+    'drift': '漂移', 'ebit': '息税前利润', 'edge': '血缘边', 'end': '期末', 'entity': '主体', 'errors': '差错数', 'escalated': '升级', 'escalation': '升级',
+    'exposure': '敞口', 'failed': '异常', 'fault': '责任', 'financial': '财务', 'first': '首', 'forward': '远期', 'fx': '外汇', 'fy': '全财年',
+    'grn': '收货单', 'hedge': '套保', 'hits': '命中数', 'home': '本国', 'impacted': '受影响', 'invoice': '发票', 'kb': '知识库', 'leg': '程',
+    'lever': '纠偏杠杆', 'lineage': '血缘', 'local': '当地', 'locale': '语种区域', 'marketing': '营销', 'media': '媒体', 'mentions': '提及数', 'metrics': '指标数',
+    'neg': '负面', 'oms': 'OMS', 'outlet': '媒体机构', 'overdue': '超时', 'owner': '归属方', 'pass': '通过', 'payables': '应付', 'payer': '付款人',
+    'potential': '潜在', 'pr': '公关', 'precision': '抽样精度', 'prevented': '拦截', 'process': '流程', 'prohibited': '违禁', 'queue': '队列', 'receivables': '应收',
+    'recoverable': '可抵扣', 'remedy': '补偿', 'replies': '回复数', 'reprice': '调价', 'reputational': '声誉', 'retained': '留存', 'revenue': '收入', 'rows': '行数',
+    'scenario': '情景', 'section': '章节', 'signoff': '签批', 'spot': '即期', 'spread': '点差', 'status': '状态', 'sum': '汇总', 'table': '表',
+    'tested': '测试', 'tickets': '工单数', 'tier0': '核心零级', 'tier1': '一级', 'togo': '剩余期', 'tolerable': '可容忍', 'tone': '情感分', 'tx': '交易',
+    'tz': '时区', 'upstream': '上游', 'wc': '营运资金', 'with': '含', 'within': '范围内', 'wms': 'WMS',
 }
 
 
@@ -148,7 +162,7 @@ def _type_hint(col: str, sample: Any) -> str:
     return '文本 Text (UTF-8 脱敏业务值)'
 
 
-@lru_cache(maxsize=256)
+@lru_cache(maxsize=320)
 def build_slot_template_xlsx(slug: str, slot: str, lang: str = 'zh') -> bytes:
     """Build a dual-sheet `.xlsx` template workbook for `(slug, slot)`."""
     cols, typed_rows = get_slot_typed_rows(slug, slot)

@@ -7,7 +7,7 @@ Decouples Store executors, catalog, and settlement logic from the vendored
 
 from __future__ import annotations
 
-import asyncio, concurrent.futures, hashlib, hmac, html, logging, re, time, uuid  # noqa: E401
+import asyncio, concurrent.futures, contextlib, hashlib, hmac, html, logging, re, time, uuid  # noqa: E401
 from datetime import datetime, timezone
 from decimal import Decimal, InvalidOperation
 from typing import Any
@@ -137,13 +137,13 @@ def substrate_live_ready(slug: str | None = None) -> bool:
 
 
 def build_bridge_client(*, mode: str | None = None, transport: Any = None, billing_account_id: str | None = None,
-                        on_shadow_receipt: Any = None, fallback_provider: Any = None, time_fn: Any = None):
+                        on_shadow_receipt: Any = None, fallback_provider: Any = None, time_fn: Any = None, timeout_seconds: float | None = None):
     return _sdk().SDP01BridgeClient(
         base_url=str(getattr(settings, 'SAGE_BRIDGE_BASE_URL', '') or '').strip() or None,
         bearer_token=str(getattr(settings, 'SAGE_BRIDGE_API_KEY', '') or '').strip() or None,
         hmac_secret=str(getattr(settings, 'SAGE_BRIDGE_HMAC_SECRET', '') or '').strip() or None,
         mode=mode if mode is not None else get_substrate_mode(), billing_account_id=billing_account_id,
-        timeout_seconds=float(getattr(settings, 'SAGE_BRIDGE_TIMEOUT_SECONDS', 15.0) or 15.0),
+        timeout_seconds=float(timeout_seconds) if timeout_seconds is not None else float(getattr(settings, 'SAGE_BRIDGE_TIMEOUT_SECONDS', 15.0) or 15.0),
         transport=transport, on_shadow_receipt=on_shadow_receipt, fallback_provider=fallback_provider, time_fn=time_fn,
     )
 
@@ -399,17 +399,23 @@ def _normalize_shadow_payload(operation: str, payload: dict[str, Any], *, run: A
     return payload
 
 
+def _pooled_ctx(client: Any, timeout_seconds: float | None):
+    return client.session(timeout_seconds=timeout_seconds) if isinstance(client, _sdk().SDP01BridgeClient) else contextlib.nullcontext()
+
+
 def run_shadow_probe(operation: str, payload: dict[str, Any], *, run: Any = None,
-                     slug: str | None = None, client: Any = None) -> Any:
+                     slug: str | None = None, client: Any = None, timeout_seconds: float | None = None) -> Any:
     """Strictly fail-open shadow probe against Sage Bridge v1."""
     receipt = None
     try:
         if slug is not None and is_explicit_gap_workflow(slug):
             return None
         wire_payload = _normalize_shadow_payload(operation, payload, run=run, slug=slug)
-        shadow_client = client if client is not None else build_bridge_client(
-            mode='sdp01_shadow_verify', billing_account_id=str(run.account_id) if run is not None else None)
-        run_bridge_coro(getattr(shadow_client, operation)(wire_payload))
+        shadow_client = client if client is not None else build_bridge_client(mode='sdp01_shadow_verify', billing_account_id=str(run.account_id) if run is not None else None, timeout_seconds=timeout_seconds)
+        async def _call_shadow():
+            async with _pooled_ctx(shadow_client, timeout_seconds):
+                return await getattr(shadow_client, operation)(wire_payload)
+        run_bridge_coro(_call_shadow())
         receipt = getattr(shadow_client, 'last_shadow_receipt', None)
     except Exception as exc:  # noqa: BLE001 - shadow mode is 100% fail-open
         try:
@@ -434,6 +440,8 @@ def _build_resolve_payload(slug: str, input_json: dict[str, Any], *, run: Any = 
     slice_kind = raw_sk if isinstance(raw_sk, str) and raw_sk in DEFAULT_DR_BY_SLICE_KIND else WORKFLOW_BUNDLE_SLICES.get(slug, ('ReviewSlice',))[0]
     default_fid, default_sku = DEFAULT_DR_BY_SLICE_KIND.get(slice_kind, ('DR-01', 'SKU-SYNTH-01'))
     execution_mode, provider_route, fixture_id = live_policy.select_resolve_mode_and_route(slice_kind, input_json, substrate_mode=get_substrate_mode(), default_fid=default_fid)
+    if get_substrate_mode() in live_policy.LIVE_SUBSTRATE_MODES and not bool(getattr(settings, 'STORE_WORKFLOW_LIVE_CHARGE_ENABLED', False)):
+        provider_route = 'lake_cache_only'
     tenant_id = _safe_uuid(getattr(run, 'account_id', None), 'sage-tenant:default')
     explicit_idem = input_json.get('idempotency_key')
     if isinstance(explicit_idem, str) and explicit_idem.strip():
@@ -471,46 +479,52 @@ def _build_bundle_payload(slug: str, input_json: dict[str, Any], *, run: Any = N
     raw_ov = str(input_json.get('workflow_profile_override') or '').strip()
     profile = raw_ov if raw_ov in _LOCKED_GENERIC_PROFILES else WORKFLOW_PROFILE_BY_SLUG.get(slug, slug)
     slice_kinds = _sdk().WORKFLOW_PROFILE_SLICE_KINDS.get(profile) if raw_ov in _LOCKED_GENERIC_PROFILES else WORKFLOW_BUNDLE_SLICES.get(slug)
+    live_charge = bool(getattr(settings, 'STORE_WORKFLOW_LIVE_CHARGE_ENABLED', False))
+    explicit_route, cfg_route = str(input_json.get('provider_route') or '').strip(), str(getattr(settings, 'SAGE_BRIDGE_DEFAULT_PROVIDER_ROUTE', 'lake_cache_only') or 'lake_cache_only').strip()
+    provider_route = 'lake_cache_only' if not live_charge else (explicit_route if explicit_route in live_policy.VALID_PROVIDER_ROUTES else (cfg_route if cfg_route in live_policy.VALID_PROVIDER_ROUTES else 'lake_cache_only'))
     return {
         'workflow_profile': profile, 'tenant_id': tenant_id, 'billing_account_id': tenant_id,
         'operating_scope': scope, 'operating_scope_sha256': scope_hash, 'quoted_credits': max(10, int(quoted_credits)),
         'max_budget_cny': str(budget), 'max_staleness_hours': live_policy.resolve_max_staleness_hours(input_json.get('max_staleness_hours'), slice_kinds),
-        'execution_mode': live_policy.select_bundle_execution_mode(input_json, substrate_mode=get_substrate_mode()),
+        'execution_mode': live_policy.select_bundle_execution_mode(input_json, substrate_mode=get_substrate_mode()), 'provider_route': provider_route,
     }
 
 
 def resolve_live_slice(slug: str, input_json: dict[str, Any] | None = None, *, run: Any = None,
-                       client: Any = None, use_bundle: bool = False) -> dict[str, Any]:
+                       client: Any = None, use_bundle: bool = False, timeout_seconds: float | None = None) -> dict[str, Any]:
     assert_not_explicit_gap(slug)
     data_in = input_json if isinstance(input_json, dict) else {}
-    live_client = client if client is not None else build_bridge_client(
-        mode='sdp01_live_primary', billing_account_id=str(run.account_id) if run is not None else None)
+    live_client = client if client is not None else build_bridge_client(mode='sdp01_live_primary', billing_account_id=str(run.account_id) if run is not None else None, timeout_seconds=timeout_seconds)
     is_bundle = use_bundle or len(WORKFLOW_BUNDLE_SLICES.get(slug, ())) > 1
     qc = int(data_in.get('quoted_credits') or getattr(run, 'unit_price', 200) or 200)
     build = (lambda d: _build_bundle_payload(slug, d, run=run, quoted_credits=qc, max_budget_cny=d.get('max_budget_cny'))) if is_bundle else (lambda d: _build_resolve_payload(slug, d, run=run))
     call = live_client.resolve_workflow_bundle if is_bundle else live_client.resolve
-    payload, dr_fallback, sdk_err = build(data_in), False, _sdk().SDP01BridgeClientError
-    req_mode = str(payload.get('execution_mode') or 'offline')
-    try:
-        resp = run_bridge_coro(call(payload))
-    except sdk_err as exc:
-        if not (req_mode == 'live_controlled' and live_policy.is_lake_cache_miss_error(exc) and live_policy.allow_lake_miss_fallback(data_in)):
-            raise _map_sdk_error(exc) from None
-        fb = build({**data_in, 'execution_mode': 'offline'})
-        if not is_bundle:
-            fb['request_id'] = str(uuid.uuid4())
-            fb['idempotency_key'] = f"{str(payload.get('idempotency_key') or slug)[:118]}:dr-fb"
-        try:
-            resp = run_bridge_coro(call(fb))
-        except sdk_err as fb_exc:
-            raise _map_sdk_error(fb_exc) from None
-        dr_fallback, req_mode = True, 'offline'
+    payload, sdk_err = build(data_in), _sdk().SDP01BridgeClientError
+    async def _run_pooled() -> tuple[dict[str, Any], bool, str, dict[tuple[str, str], Any]]:
+        dr_fb, mode_now, prefetched = False, str(payload.get('execution_mode') or 'offline'), {}
+        async with _pooled_ctx(live_client, timeout_seconds):
+            try:
+                try:
+                    resp_d = await call(payload)
+                except sdk_err as exc:
+                    if not (mode_now == 'live_controlled' and live_policy.is_lake_cache_miss_error(exc) and live_policy.allow_lake_miss_fallback(data_in)):
+                        raise
+                    fb = build({**data_in, 'execution_mode': 'offline'})
+                    if not is_bundle:
+                        fb['request_id'], fb['idempotency_key'] = str(uuid.uuid4()), f"{str(payload.get('idempotency_key') or slug)[:118]}:dr-fb"
+                    resp_d, dr_fb, mode_now = await call(fb), True, 'offline'
+                if not is_async_accepted(resp_d) and hasattr(live_client, 'fetch_response_slices'):
+                    prefetched = await live_client.fetch_response_slices(resp_d)
+            except sdk_err as exc:
+                raise _map_sdk_error(exc) from None
+        return resp_d, dr_fb, mode_now, prefetched
+    resp, dr_fallback, req_mode, prefetched = run_bridge_coro(_run_pooled())
     if dr_fallback and isinstance(resp, dict):
         resp['lake_cache_miss_fallback'] = True
     if is_async_accepted(resp):
-        return {'status': 'accepted', 'job_id': async_job_id_from_response(resp),
-                'poll_after_seconds': int(resp.get('poll_after_seconds') or 15), 'raw': resp}
-    blocks, meta = _hydrate_with_meta(live_client, resp, requested_mode=req_mode, dr_fallback=dr_fallback)
+        return {'status': 'accepted', 'job_id': async_job_id_from_response(resp), 'poll_after_seconds': int(resp.get('poll_after_seconds') or 15), 'raw': resp}
+    hyd_c = type('_Pre', (), {'get_slice': staticmethod(lambda sk, dvid: prefetched.get((sk, dvid)))})() if prefetched else live_client
+    blocks, meta = live_policy.hydrate_slice_evidence_with_meta(hyd_c, resp, run_coro=(lambda x: x) if prefetched else run_bridge_coro, extract_raw=_extract_raw_evidence, sanitize_blocks=sanitize_untrusted_evidence_blocks, sdk_error_cls=sdk_err, map_sdk_error=_map_sdk_error, error_cls=AdapterError, requested_mode=req_mode, dr_fallback=dr_fallback)
     sample_count = _extract_sample_count(resp, blocks, slug=slug, slice_sample_counts=meta.get('slice_sample_counts'))
     return {'status': 'ready', 'raw': resp, 'evidence_blocks': blocks, 'sample_count': sample_count, **meta}
 

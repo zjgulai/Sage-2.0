@@ -1,0 +1,135 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://sage.store/schemas/workflows/retail-data-quality-lineage-gate.input.v1.schema.json",
+  "title": "Cross-Border Retail Master Data Lineage, Metric Catalog & Data Quality Gate Input",
+  "description": "Read-only offline input contract for six-dimension data quality scorecard auditing, downstream lineage blast-radius GMV exposure, and OMS/WMS/ERP cross-table drift reconciliation.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "base_currency",
+    "analysis_period",
+    "dq_dimension_audit_table",
+    "lineage_blast_radius_table",
+    "cross_system_recon_table"
+  ],
+  "properties": {
+    "base_currency": {
+      "type": "string",
+      "enum": [
+        "USD",
+        "EUR",
+        "GBP",
+        "JPY"
+      ]
+    },
+    "analysis_period": {
+      "type": "string",
+      "pattern": "^20\\d{2}-(0[1-9]|1[0-2])$"
+    },
+    "warehouse_alias": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 80
+    },
+    "migration_wave_label": {
+      "type": "string",
+      "minLength": 2,
+      "maxLength": 80
+    },
+    "dq_dimension_audit_table": {
+      "$ref": "#/$defs/TabularUploadSlot",
+      "description": "Six-dimension data quality check counts across completeness, uniqueness, timeliness, validity, consistency, and accuracy.",
+      "x-required-columns": [
+        "dim_rule_id",
+        "dq_dimension",
+        "dim_weight",
+        "total_rows",
+        "failed_rows",
+        "pass_threshold_rate"
+      ],
+      "x-missing-column-policy": "INDETERMINATE_MISSING_INPUT"
+    },
+    "lineage_blast_radius_table": {
+      "$ref": "#/$defs/TabularUploadSlot",
+      "description": "Upstream-to-downstream data lineage edges with broken-node flags, exposed report GMV, and Tier-0 KPI counts.",
+      "x-required-columns": [
+        "lineage_edge_id",
+        "upstream_table",
+        "downstream_report",
+        "upstream_broken_flag",
+        "downstream_report_gmv_base",
+        "total_tier0_metrics",
+        "impacted_tier0_metrics"
+      ],
+      "x-missing-column-policy": "INDETERMINATE_MISSING_INPUT"
+    },
+    "cross_system_recon_table": {
+      "$ref": "#/$defs/TabularUploadSlot",
+      "description": "OMS/WMS/ERP cross-table value totals and drift tolerance thresholds for migration reconciliation.",
+      "x-required-columns": [
+        "recon_id",
+        "domain_entity",
+        "oms_order_sum_base",
+        "wms_ship_sum_base",
+        "max_drift_tolerance_rate"
+      ],
+      "x-missing-column-policy": "INDETERMINATE_MISSING_INPUT"
+    }
+  },
+  "$defs": {
+    "DecimalString": {
+      "type": "string",
+      "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d{1,6})?$"
+    },
+    "TabularUploadSlot": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "columns",
+        "rows"
+      ],
+      "properties": {
+        "file_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "format": {
+          "type": "string",
+          "enum": [
+            "csv",
+            "xlsx"
+          ]
+        },
+        "filename": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 180
+        },
+        "columns": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "uniqueItems": true
+        },
+        "rows": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": {
+              "type": [
+                "string",
+                "number",
+                "boolean",
+                "null"
+              ]
+            }
+          }
+        }
+      }
+    }
+  }
+}

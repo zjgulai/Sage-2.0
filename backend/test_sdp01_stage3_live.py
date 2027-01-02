@@ -367,7 +367,7 @@ class SDP01Stage3LivePrimaryTests(StoreKeyBase):
         bundle_9_keys = {
             'workflow_profile', 'tenant_id', 'billing_account_id',
             'operating_scope', 'operating_scope_sha256', 'quoted_credits',
-            'max_budget_cny', 'max_staleness_hours', 'execution_mode',
+            'max_budget_cny', 'max_staleness_hours', 'execution_mode', 'provider_route',
         }
         self.assertEqual(live_policy.MAX_STALENESS_HOURS_CEILING, 2160)
         self.assertEqual(

@@ -1,0 +1,331 @@
+{
+  "schema_version": "sage.deliverable_view.v1",
+  "workflow_slug": "presale-advisory-routing-guard",
+  "title_zh": "跨境售前多语导购防错、意图分流与合规答复门禁交付视图",
+  "title_en": "Cross-Border Pre-Sale Advisory Routing & Reply Compliance Guard View",
+  "action_ceiling": "WR-L0",
+  "external_write_authorized": false,
+  "auto_create_matter_allowed": false,
+  "constitutional_notices": {
+    "matter_outcome_non_equivalence": true,
+    "non_equivalence_banner_zh": "本交付视图严格限定为纯只读售前多语导购防错与答复合规门禁（无外部写操作），不自动发送客户回复、不下发路由规则或写入外部客服工单系统。",
+    "deterministic_arithmetic_only": true,
+    "indeterminate_verdict_token": "INDETERMINATE_MISSING_INPUT"
+  },
+  "indeterminate_fallback": {
+    "when_verdict_pointer": "/verdict",
+    "banner_title_zh": "售前路由 SLA 表或答复合规抽检表必填列缺失，已触发零扣费拒答保护",
+    "missing_fields_pointer": "/missing_fields",
+    "suppress_derived_numeric_blocks": true
+  },
+  "blocks": [
+    {
+      "block_id": "verdict_summary",
+      "block_type": "verdict_banner",
+      "title_zh": "跨境售前导购 SLA 与合规答复门禁裁决",
+      "verdict_pointer": "/verdict",
+      "headline_pointer": "/headline_zh",
+      "status_tone_pointer": "/status_tone",
+      "severity_pointer": "/severity_grade"
+    },
+    {
+      "block_id": "presale_guard_kpis",
+      "block_type": "kpi_strip",
+      "title_zh": "多语队列 SLA 达标率、答复合规通过率与防错净保护价值",
+      "items": [
+        {
+          "kpi_id": "evaluated_queue_count",
+          "label_zh": "评估多语队列数",
+          "value_pointer": "/deterministic_outputs/kpis/evaluated_queue_count",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "compute_multilingual_sla_breach_and_routing_rate",
+          "format_kind": "integer"
+        },
+        {
+          "kpi_id": "total_presale_tickets",
+          "label_zh": "售前咨询工单总量",
+          "value_pointer": "/deterministic_outputs/kpis/total_presale_tickets",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "compute_multilingual_sla_breach_and_routing_rate",
+          "format_kind": "integer"
+        },
+        {
+          "kpi_id": "overall_sla_pass_rate",
+          "label_zh": "综合跨时区 SLA 达标率",
+          "value_pointer": "/deterministic_outputs/kpis/overall_sla_pass_rate",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "compute_multilingual_sla_breach_and_routing_rate",
+          "format_kind": "ratio_decimal"
+        },
+        {
+          "kpi_id": "overall_escalation_rate",
+          "label_zh": "复杂工单升级分流率",
+          "value_pointer": "/deterministic_outputs/kpis/overall_escalation_rate",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "compute_multilingual_sla_breach_and_routing_rate",
+          "format_kind": "ratio_decimal"
+        },
+        {
+          "kpi_id": "overall_compliance_pass_rate",
+          "label_zh": "答复知识库合规通过率",
+          "value_pointer": "/deterministic_outputs/kpis/overall_compliance_pass_rate",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "audit_presale_reply_claim_guardrail",
+          "format_kind": "ratio_decimal"
+        },
+        {
+          "kpi_id": "total_prohibited_claim_hits",
+          "label_zh": "禁限宣称命中条数",
+          "value_pointer": "/deterministic_outputs/kpis/total_prohibited_claim_hits",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "listing_compliance_threshold",
+          "format_kind": "integer"
+        },
+        {
+          "kpi_id": "total_avoided_return_cost_base",
+          "label_zh": "尺码防错节省逆向成本",
+          "value_pointer": "/deterministic_outputs/kpis/total_avoided_return_cost_base",
+          "currency_pointer": "/deterministic_outputs/kpis/base_currency",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "quantify_presale_conversion_lift_and_return_avoidance",
+          "format_kind": "currency_decimal"
+        },
+        {
+          "kpi_id": "total_prohibited_claim_exposure_base",
+          "label_zh": "违规宣称风险敞口",
+          "value_pointer": "/deterministic_outputs/kpis/total_prohibited_claim_exposure_base",
+          "currency_pointer": "/deterministic_outputs/kpis/base_currency",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "audit_presale_reply_claim_guardrail",
+          "format_kind": "currency_decimal"
+        },
+        {
+          "kpi_id": "net_advisory_protection_value_base",
+          "label_zh": "售前导购净保护价值",
+          "value_pointer": "/deterministic_outputs/kpis/net_advisory_protection_value_base",
+          "currency_pointer": "/deterministic_outputs/kpis/base_currency",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "quantify_presale_conversion_lift_and_return_avoidance",
+          "format_kind": "currency_decimal"
+        },
+        {
+          "kpi_id": "presale_guard_closure_delta",
+          "label_zh": "售前防错闭合尾差",
+          "value_pointer": "/deterministic_outputs/kpis/presale_guard_closure_delta",
+          "currency_pointer": "/deterministic_outputs/kpis/base_currency",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "quantify_presale_conversion_lift_and_return_avoidance",
+          "format_kind": "currency_decimal"
+        }
+      ]
+    },
+    {
+      "block_id": "avoided_return_cost_bar_chart",
+      "block_type": "chart_spec",
+      "title_zh": "各多语队列尺码防错节省逆向退货成本对比",
+      "chart_type": "bar",
+      "series_pointer": "/deterministic_outputs/presale_routing_rows",
+      "x_field_pointer": "/locale_code",
+      "y_field_pointer": "/avoided_return_cost_base",
+      "currency_pointer": "/deterministic_outputs/kpis/base_currency",
+      "provenance_kind": "deterministic_op",
+      "allow_gradients": false
+    },
+    {
+      "block_id": "advisory_value_diff_panel",
+      "block_type": "diff_panel",
+      "title_zh": "防错节省成本 vs 违规宣称敞口及达标率对照",
+      "pairs_pointer": "/deterministic_outputs/advisory_value_diff_pairs",
+      "label_field_pointer": "/pair_label_zh",
+      "left_label_zh": "防错收益/SLA 达标",
+      "left_value_pointer": "/left_amount",
+      "right_label_zh": "违规敞口/合规率",
+      "right_value_pointer": "/right_amount",
+      "delta_value_pointer": "/delta_amount",
+      "provenance_kind": "deterministic_op"
+    },
+    {
+      "block_id": "presale_routing_table_view",
+      "block_type": "data_table",
+      "title_zh": "跨时区多语售前路由 SLA 与退货规避明细",
+      "rows_pointer": "/deterministic_outputs/presale_routing_rows",
+      "empty_text_zh": "本期无多语售前路由记录",
+      "columns": [
+        {
+          "col_key": "locale_code",
+          "header_zh": "站点语种",
+          "cell_pointer": "/locale_code",
+          "align": "center",
+          "value_kind": "badge",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "fulfillment_mode",
+          "header_zh": "履约模式",
+          "cell_pointer": "/fulfillment_mode",
+          "align": "left",
+          "value_kind": "text",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "total_tickets",
+          "header_zh": "总咨询量",
+          "cell_pointer": "/total_tickets",
+          "align": "right",
+          "value_kind": "integer",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "sla_pass_rate",
+          "header_zh": "SLA 达标率",
+          "cell_pointer": "/sla_pass_rate",
+          "align": "right",
+          "value_kind": "text",
+          "provenance_kind": "deterministic_op"
+        },
+        {
+          "col_key": "escalation_rate",
+          "header_zh": "升级分流率",
+          "cell_pointer": "/escalation_rate",
+          "align": "right",
+          "value_kind": "text",
+          "provenance_kind": "deterministic_op"
+        },
+        {
+          "col_key": "avoided_return_cost_base",
+          "header_zh": "规避退货成本",
+          "cell_pointer": "/avoided_return_cost_base",
+          "align": "right",
+          "value_kind": "currency_decimal",
+          "provenance_kind": "deterministic_op"
+        },
+        {
+          "col_key": "sla_health_label_zh",
+          "header_zh": "时效健康度",
+          "cell_pointer": "/sla_health_label_zh",
+          "align": "center",
+          "value_kind": "badge",
+          "provenance_kind": "rule_tag"
+        }
+      ]
+    },
+    {
+      "block_id": "reply_guardrail_table_view",
+      "block_type": "data_table",
+      "title_zh": "售前答复知识库引用与禁限宣称防错抽检表",
+      "rows_pointer": "/deterministic_outputs/reply_guardrail_rows",
+      "empty_text_zh": "本期无答复合规抽检记录",
+      "columns": [
+        {
+          "col_key": "locale_code",
+          "header_zh": "语种",
+          "cell_pointer": "/locale_code",
+          "align": "center",
+          "value_kind": "badge",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "claim_category",
+          "header_zh": "咨询主题类目",
+          "cell_pointer": "/claim_category",
+          "align": "left",
+          "value_kind": "text",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "audited_replies",
+          "header_zh": "抽检答复数",
+          "cell_pointer": "/audited_replies",
+          "align": "right",
+          "value_kind": "integer",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "compliance_pass_rate",
+          "header_zh": "合规通过率",
+          "cell_pointer": "/compliance_pass_rate",
+          "align": "right",
+          "value_kind": "text",
+          "provenance_kind": "deterministic_op"
+        },
+        {
+          "col_key": "prohibited_claim_hits",
+          "header_zh": "违禁命中数",
+          "cell_pointer": "/prohibited_claim_hits",
+          "align": "right",
+          "value_kind": "integer",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "prohibited_claim_exposure_base",
+          "header_zh": "合规风险敞口",
+          "cell_pointer": "/prohibited_claim_exposure_base",
+          "align": "right",
+          "value_kind": "currency_decimal",
+          "provenance_kind": "deterministic_op"
+        },
+        {
+          "col_key": "guardrail_status_zh",
+          "header_zh": "门禁状态",
+          "cell_pointer": "/guardrail_status_zh",
+          "align": "center",
+          "value_kind": "badge",
+          "provenance_kind": "rule_tag"
+        }
+      ]
+    },
+    {
+      "block_id": "advisory_actions",
+      "block_type": "action_board",
+      "title_zh": "只读售前话术修订与跨时区排班路由建议",
+      "actions_pointer": "/deterministic_outputs/action_items",
+      "priority_field_pointer": "/priority",
+      "summary_field_pointer": "/summary_zh",
+      "owner_role_field_pointer": "/owner_role_zh",
+      "impact_field_pointer": "/expected_impact_base",
+      "action_mode": "read_only_advisory",
+      "external_write_buttons_allowed": false
+    },
+    {
+      "block_id": "evidence_passport_card",
+      "block_type": "evidence_passport",
+      "title_zh": "跨境售前导购防错与路由合规证据护照",
+      "dismissible": false,
+      "sample_size_pointer": "/evidence_passport/sample_size_summary",
+      "period_window_pointer": "/evidence_passport/period_window",
+      "methodology_pointer": "/evidence_passport/methodology_zh",
+      "data_completeness_pointer": "/evidence_passport/data_completeness_zh",
+      "abstention_boundaries_pointer": "/evidence_passport/abstention_boundaries_zh",
+      "content_digest_pointer": "/evidence_passport/input_snapshot_sha256",
+      "non_equivalence_statement_zh": "本工作流产出为纯只读售前导购防错与意图分流评估底稿（无外部写操作），不自动发送客户答复或修改客服系统路由策略。"
+    },
+    {
+      "block_id": "deliverable_downloads",
+      "block_type": "file_downloads",
+      "title_zh": "售前导购防错与路由合规底稿下载",
+      "artifacts": [
+        {
+          "artifact_id": "presale_guard_workbook",
+          "label_zh": "多语售前 SLA 与合规防错测算底稿",
+          "deliverable_kind": "workbook",
+          "format": "xlsx",
+          "filename_pointer": "/download_files/workbook_filename"
+        },
+        {
+          "artifact_id": "presale_guard_report",
+          "label_zh": "跨境售前导购路由合规复盘报告",
+          "deliverable_kind": "report",
+          "format": "md",
+          "filename_pointer": "/download_files/report_filename"
+        },
+        {
+          "artifact_id": "presale_guard_result_json",
+          "label_zh": "结构化售前防错门禁结果数据",
+          "deliverable_kind": "result_json",
+          "format": "json",
+          "filename_pointer": "/download_files/result_json_filename"
+        }
+      ]
+    }
+  ]
+}

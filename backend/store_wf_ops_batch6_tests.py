@@ -323,7 +323,7 @@ class StoreWfOpsBatch6Tests(TestCase):
         gaps = sum(1 for it in items if it['declared_supply_state'] == 'explicit_gap')
         print(f'\n[wf7-catalog] items={len(items)} runnable={runnable} gap={gaps} raw_bytes={raw_bytes}')
         self.assertEqual((resp.status_code, len(items), runnable, gaps, scan_seller_payload_leaks(body)), (200, len(legacy_slugs) + len(ALL_FORTY_PACKS) + 1, len(legacy_slugs) + len(ALL_FORTY_PACKS), 1, []))
-        self.assertTrue(len(items) >= 49 and 'composition_previews' not in body and raw_bytes < 95_000 and raw_bytes < 262_144, f'catalog bytes={raw_bytes}')
+        self.assertTrue(len(items) >= 49 and 'composition_previews' not in body and raw_bytes < 105_000 and raw_bytes < 262_144, f'catalog bytes={raw_bytes}')
         d_hdrs = self._desktop_headers()
         full = Client().get('/api/desktop/store/workflows', **d_hdrs)
         full_body, full_bytes = full.json(), len(full.content)

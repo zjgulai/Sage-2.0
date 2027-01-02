@@ -1,0 +1,135 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://sage.store/schemas/workflows/group-kpi-variance-correction.input.v1.schema.json",
+  "title": "Cross-Border Group KPI Rollup, Margin PVM Variance & Corrective Action Input",
+  "description": "Read-only offline input contract for multi-region department GMV/EBIT target conservation, actual-vs-budget PVM variance decomposition, and corrective margin lever sizing.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "base_currency",
+    "analysis_period",
+    "group_gmv_target_base",
+    "group_ebit_target_base",
+    "dept_kpi_rollup_table",
+    "gap_closure_lever_table"
+  ],
+  "properties": {
+    "base_currency": {
+      "type": "string",
+      "enum": [
+        "USD",
+        "EUR",
+        "GBP",
+        "JPY"
+      ]
+    },
+    "analysis_period": {
+      "type": "string",
+      "pattern": "^20\\d{2}-(0[1-9]|1[0-2])$"
+    },
+    "group_alias": {
+      "type": "string",
+      "minLength": 2,
+      "maxLength": 80
+    },
+    "review_cycle_label": {
+      "type": "string",
+      "minLength": 2,
+      "maxLength": 64
+    },
+    "group_gmv_target_base": {
+      "$ref": "#/$defs/DecimalString"
+    },
+    "group_ebit_target_base": {
+      "$ref": "#/$defs/DecimalString"
+    },
+    "dept_kpi_rollup_table": {
+      "$ref": "#/$defs/TabularUploadSlot",
+      "description": "Department-level GMV/EBIT targets alongside budgeted vs actual units, ASP, and unit gross margin.",
+      "x-required-columns": [
+        "dept_id",
+        "dept_code",
+        "region_code",
+        "dept_gmv_target_base",
+        "dept_ebit_target_base",
+        "budget_units",
+        "actual_units",
+        "budget_asp_base",
+        "actual_asp_base",
+        "budget_unit_margin_base",
+        "actual_unit_margin_base"
+      ],
+      "x-missing-column-policy": "INDETERMINATE_MISSING_INPUT"
+    },
+    "gap_closure_lever_table": {
+      "$ref": "#/$defs/TabularUploadSlot",
+      "description": "Candidate corrective levers with incremental units, unit margin lift, execution cost, and realization confidence.",
+      "x-required-columns": [
+        "lever_id",
+        "dept_code",
+        "lever_type",
+        "incremental_units",
+        "unit_margin_lift_base",
+        "execution_cost_base",
+        "confidence_rate"
+      ],
+      "x-missing-column-policy": "INDETERMINATE_MISSING_INPUT"
+    }
+  },
+  "$defs": {
+    "DecimalString": {
+      "type": "string",
+      "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d{1,6})?$"
+    },
+    "TabularUploadSlot": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "columns",
+        "rows"
+      ],
+      "properties": {
+        "file_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "format": {
+          "type": "string",
+          "enum": [
+            "csv",
+            "xlsx"
+          ]
+        },
+        "filename": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 180
+        },
+        "columns": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "uniqueItems": true
+        },
+        "rows": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": {
+              "type": [
+                "string",
+                "number",
+                "boolean",
+                "null"
+              ]
+            }
+          }
+        }
+      }
+    }
+  }
+}

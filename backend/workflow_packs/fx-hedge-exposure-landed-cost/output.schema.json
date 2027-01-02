@@ -1,0 +1,519 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://sage.store/schemas/workflows/fx-hedge-exposure-landed-cost.output.v1.schema.json",
+  "title": "Multicurrency FX Exposure, Forward Hedge PnL & Landed Cost Stack Output",
+  "description": "Deterministic net FX exposure, forward hedge PnL protection, breakeven FX repricing thresholds, full landed cost stack, and zero-residual closure.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "verdict",
+    "headline_zh",
+    "status_tone",
+    "severity_grade",
+    "missing_fields",
+    "settlement_accounting",
+    "deterministic_outputs",
+    "evidence_passport",
+    "download_files"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "fx_hedge_exposure_landed_cost.output.v1"
+    },
+    "verdict": {
+      "type": "string",
+      "enum": [
+        "FX_HEDGE_PROTECTED_ON_TARGET",
+        "FX_REPRICING_BUFFER_ADVISORY",
+        "FX_EXPOSURE_UNHEDGED_BREACH",
+        "INDETERMINATE_MISSING_INPUT"
+      ]
+    },
+    "headline_zh": {
+      "type": "string",
+      "minLength": 4,
+      "maxLength": 240
+    },
+    "status_tone": {
+      "type": "string",
+      "enum": [
+        "positive",
+        "warning",
+        "neutral"
+      ]
+    },
+    "severity_grade": {
+      "type": "string",
+      "enum": [
+        "NONE",
+        "MINOR",
+        "MODERATE",
+        "MAJOR",
+        "ABSTAINED"
+      ]
+    },
+    "missing_fields": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 120
+      },
+      "uniqueItems": true
+    },
+    "settlement_accounting": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "run_stop_state",
+        "quota_settlement_state",
+        "billable"
+      ],
+      "properties": {
+        "run_stop_state": {
+          "type": "string",
+          "enum": [
+            "completed",
+            "completed_abstained",
+            "unknown_timeout",
+            "failed"
+          ]
+        },
+        "quota_settlement_state": {
+          "type": "string",
+          "enum": [
+            "captured",
+            "released_zero_credit",
+            "released_low_sample_zero_credit",
+            "held_pending_reconcile"
+          ]
+        },
+        "billable": {
+          "type": "boolean"
+        }
+      }
+    },
+    "deterministic_outputs": {
+      "anyOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kpis",
+            "fx_hedge_diff_pairs",
+            "fx_exposure_rows",
+            "fx_repricing_rows",
+            "landed_cost_rows",
+            "action_items"
+          ],
+          "properties": {
+            "kpis": {
+              "$ref": "#/$defs/FxLandedKpis"
+            },
+            "fx_hedge_diff_pairs": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "$ref": "#/$defs/DiffPair"
+              }
+            },
+            "fx_exposure_rows": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "$ref": "#/$defs/FxExposureRow"
+              }
+            },
+            "fx_repricing_rows": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "$ref": "#/$defs/FxRepricingRow"
+              }
+            },
+            "landed_cost_rows": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "$ref": "#/$defs/LandedCostRow"
+              }
+            },
+            "action_items": {
+              "type": "array",
+              "minItems": 0,
+              "items": {
+                "$ref": "#/$defs/ActionItem"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "evidence_passport": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "sample_size_summary",
+        "period_window",
+        "methodology_zh",
+        "data_completeness_zh",
+        "abstention_boundaries_zh",
+        "input_snapshot_sha256"
+      ],
+      "properties": {
+        "sample_size_summary": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 240
+        },
+        "period_window": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 80
+        },
+        "methodology_zh": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 500
+        },
+        "data_completeness_zh": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 300
+        },
+        "abstention_boundaries_zh": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 400
+        },
+        "input_snapshot_sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        }
+      }
+    },
+    "download_files": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "workbook_filename",
+        "report_filename",
+        "result_json_filename"
+      ],
+      "properties": {
+        "workbook_filename": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 160
+        },
+        "report_filename": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 160
+        },
+        "result_json_filename": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 160
+        }
+      }
+    }
+  },
+  "$defs": {
+    "DecimalString": {
+      "type": "string",
+      "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d{2,6})?$"
+    },
+    "DiffPair": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "pair_label_zh",
+        "left_amount",
+        "right_amount",
+        "delta_amount"
+      ],
+      "properties": {
+        "pair_label_zh": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "left_amount": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "right_amount": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "delta_amount": {
+          "$ref": "#/$defs/DecimalString"
+        }
+      }
+    },
+    "ActionItem": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "priority",
+        "summary_zh",
+        "owner_role_zh",
+        "expected_impact_base"
+      ],
+      "properties": {
+        "priority": {
+          "type": "string",
+          "enum": [
+            "P0",
+            "P1",
+            "P2"
+          ]
+        },
+        "summary_zh": {
+          "type": "string",
+          "minLength": 6,
+          "maxLength": 240
+        },
+        "owner_role_zh": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 60
+        },
+        "expected_impact_base": {
+          "$ref": "#/$defs/DecimalString"
+        }
+      }
+    },
+    "FxLandedKpis": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "base_currency",
+        "evaluated_exposure_count",
+        "evaluated_repricing_sku_count",
+        "repricing_triggered_sku_count",
+        "evaluated_landed_sku_count",
+        "total_unhedged_fx_pnl_base",
+        "total_hedged_fx_pnl_base",
+        "total_hedge_protection_delta_base",
+        "total_exw_cost_base",
+        "total_first_leg_freight_base",
+        "total_customs_duty_base",
+        "total_non_recoverable_vat_base",
+        "total_fx_conversion_spread_base",
+        "total_landed_cost_base",
+        "blended_duty_vat_fx_share_pct",
+        "fx_landed_closure_delta"
+      ],
+      "properties": {
+        "base_currency": {
+          "type": "string",
+          "enum": [
+            "USD",
+            "EUR",
+            "GBP",
+            "JPY"
+          ]
+        },
+        "evaluated_exposure_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "evaluated_repricing_sku_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "repricing_triggered_sku_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "evaluated_landed_sku_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "total_unhedged_fx_pnl_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "total_hedged_fx_pnl_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "total_hedge_protection_delta_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "total_exw_cost_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "total_first_leg_freight_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "total_customs_duty_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "total_non_recoverable_vat_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "total_fx_conversion_spread_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "total_landed_cost_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "blended_duty_vat_fx_share_pct": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "fx_landed_closure_delta": {
+          "$ref": "#/$defs/DecimalString"
+        }
+      }
+    },
+    "FxExposureRow": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "exposure_id",
+        "market_code",
+        "foreign_currency",
+        "net_exposure_ccy",
+        "hedge_ratio",
+        "unhedged_pnl_base",
+        "hedged_pnl_base",
+        "hedge_protection_delta_base",
+        "hedge_status_zh"
+      ],
+      "properties": {
+        "exposure_id": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 64
+        },
+        "market_code": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 16
+        },
+        "foreign_currency": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 8
+        },
+        "net_exposure_ccy": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "hedge_ratio": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "unhedged_pnl_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "hedged_pnl_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "hedge_protection_delta_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "hedge_status_zh": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 40
+        }
+      }
+    },
+    "FxRepricingRow": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "reprice_line_id",
+        "sku_code",
+        "local_currency",
+        "fx_floor_rate",
+        "current_spot_rate",
+        "fx_buffer_rate",
+        "repricing_triggered",
+        "repricing_status_zh"
+      ],
+      "properties": {
+        "reprice_line_id": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 64
+        },
+        "sku_code": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 64
+        },
+        "local_currency": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 8
+        },
+        "fx_floor_rate": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "current_spot_rate": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "fx_buffer_rate": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "repricing_triggered": {
+          "type": "boolean"
+        },
+        "repricing_status_zh": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 40
+        }
+      }
+    },
+    "LandedCostRow": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "cost_line_id",
+        "sku_code",
+        "destination_market",
+        "exw_cost_base",
+        "first_leg_freight_base",
+        "duty_vat_fx_overhead_base",
+        "landed_cost_base",
+        "overhead_share_pct"
+      ],
+      "properties": {
+        "cost_line_id": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 64
+        },
+        "sku_code": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 64
+        },
+        "destination_market": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 16
+        },
+        "exw_cost_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "first_leg_freight_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "duty_vat_fx_overhead_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "landed_cost_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "overhead_share_pct": {
+          "$ref": "#/$defs/DecimalString"
+        }
+      }
+    }
+  }
+}

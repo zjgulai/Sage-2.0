@@ -1,0 +1,519 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://sage.store/schemas/workflows/presale-advisory-routing-guard.output.v1.schema.json",
+  "title": "Cross-Border Pre-Sale Multilingual Advisory, Intent Routing & Reply Compliance Guard Output",
+  "description": "Deterministic cross-timezone pre-sale SLA routing metrics, reply claim compliance rates, avoided return costs, and zero-residual closure.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "verdict",
+    "headline_zh",
+    "status_tone",
+    "severity_grade",
+    "missing_fields",
+    "settlement_accounting",
+    "deterministic_outputs",
+    "evidence_passport",
+    "download_files"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "presale_advisory_routing_guard.output.v1"
+    },
+    "verdict": {
+      "type": "string",
+      "enum": [
+        "PRESALE_GUARD_READY",
+        "PRESALE_ROUTING_SLA_ADVISORY",
+        "PRESALE_COMPLIANCE_HOLD_BLOCKED",
+        "INDETERMINATE_MISSING_INPUT"
+      ]
+    },
+    "headline_zh": {
+      "type": "string",
+      "minLength": 4,
+      "maxLength": 240
+    },
+    "status_tone": {
+      "type": "string",
+      "enum": [
+        "positive",
+        "warning",
+        "neutral"
+      ]
+    },
+    "severity_grade": {
+      "type": "string",
+      "enum": [
+        "NONE",
+        "MINOR",
+        "MODERATE",
+        "MAJOR",
+        "ABSTAINED"
+      ]
+    },
+    "missing_fields": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 120
+      },
+      "uniqueItems": true
+    },
+    "settlement_accounting": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "run_stop_state",
+        "quota_settlement_state",
+        "billable"
+      ],
+      "properties": {
+        "run_stop_state": {
+          "type": "string",
+          "enum": [
+            "completed",
+            "completed_abstained",
+            "unknown_timeout",
+            "failed"
+          ]
+        },
+        "quota_settlement_state": {
+          "type": "string",
+          "enum": [
+            "captured",
+            "released_zero_credit",
+            "released_low_sample_zero_credit",
+            "held_pending_reconcile"
+          ]
+        },
+        "billable": {
+          "type": "boolean"
+        }
+      }
+    },
+    "deterministic_outputs": {
+      "anyOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kpis",
+            "advisory_value_diff_pairs",
+            "presale_routing_rows",
+            "reply_guardrail_rows",
+            "action_items"
+          ],
+          "properties": {
+            "kpis": {
+              "$ref": "#/$defs/PresaleGuardKpis"
+            },
+            "advisory_value_diff_pairs": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "$ref": "#/$defs/DiffPair"
+              }
+            },
+            "presale_routing_rows": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "$ref": "#/$defs/PresaleRoutingRow"
+              }
+            },
+            "reply_guardrail_rows": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "$ref": "#/$defs/ReplyGuardrailRow"
+              }
+            },
+            "action_items": {
+              "type": "array",
+              "minItems": 0,
+              "items": {
+                "$ref": "#/$defs/ActionItem"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "evidence_passport": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "sample_size_summary",
+        "period_window",
+        "methodology_zh",
+        "data_completeness_zh",
+        "abstention_boundaries_zh",
+        "input_snapshot_sha256"
+      ],
+      "properties": {
+        "sample_size_summary": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 240
+        },
+        "period_window": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 80
+        },
+        "methodology_zh": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 500
+        },
+        "data_completeness_zh": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 300
+        },
+        "abstention_boundaries_zh": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 400
+        },
+        "input_snapshot_sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        }
+      }
+    },
+    "download_files": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "workbook_filename",
+        "report_filename",
+        "result_json_filename"
+      ],
+      "properties": {
+        "workbook_filename": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 160
+        },
+        "report_filename": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 160
+        },
+        "result_json_filename": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 160
+        }
+      }
+    }
+  },
+  "$defs": {
+    "DecimalString": {
+      "type": "string",
+      "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d{2,6})?$"
+    },
+    "DiffPair": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "pair_label_zh",
+        "left_amount",
+        "right_amount",
+        "delta_amount"
+      ],
+      "properties": {
+        "pair_label_zh": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "left_amount": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "right_amount": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "delta_amount": {
+          "$ref": "#/$defs/DecimalString"
+        }
+      }
+    },
+    "ActionItem": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "priority",
+        "summary_zh",
+        "owner_role_zh",
+        "expected_impact_base"
+      ],
+      "properties": {
+        "priority": {
+          "type": "string",
+          "enum": [
+            "P0",
+            "P1",
+            "P2"
+          ]
+        },
+        "summary_zh": {
+          "type": "string",
+          "minLength": 6,
+          "maxLength": 240
+        },
+        "owner_role_zh": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 60
+        },
+        "expected_impact_base": {
+          "$ref": "#/$defs/DecimalString"
+        }
+      }
+    },
+    "PresaleGuardKpis": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "base_currency",
+        "evaluated_queue_count",
+        "total_presale_tickets",
+        "total_within_sla_tickets",
+        "total_escalated_tickets",
+        "overall_sla_pass_rate",
+        "overall_escalation_rate",
+        "total_prevented_size_spec_errors",
+        "total_avoided_return_cost_base",
+        "total_audited_replies",
+        "total_compliant_kb_replies",
+        "total_prohibited_claim_hits",
+        "blocked_guardrail_group_count",
+        "overall_compliance_pass_rate",
+        "total_prohibited_claim_exposure_base",
+        "net_advisory_protection_value_base",
+        "presale_guard_closure_delta"
+      ],
+      "properties": {
+        "base_currency": {
+          "type": "string",
+          "enum": [
+            "USD",
+            "EUR",
+            "GBP",
+            "JPY"
+          ]
+        },
+        "evaluated_queue_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "total_presale_tickets": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "total_within_sla_tickets": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "total_escalated_tickets": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "overall_sla_pass_rate": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "overall_escalation_rate": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "total_prevented_size_spec_errors": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "total_avoided_return_cost_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "total_audited_replies": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "total_compliant_kb_replies": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "total_prohibited_claim_hits": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "blocked_guardrail_group_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "overall_compliance_pass_rate": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "total_prohibited_claim_exposure_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "net_advisory_protection_value_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "presale_guard_closure_delta": {
+          "$ref": "#/$defs/DecimalString"
+        }
+      }
+    },
+    "PresaleRoutingRow": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "queue_id",
+        "locale_code",
+        "fulfillment_mode",
+        "total_tickets",
+        "tickets_within_tz_sla",
+        "escalated_tickets",
+        "sla_pass_rate",
+        "escalation_rate",
+        "size_spec_prevented_errors",
+        "avg_reverse_rma_cost_base",
+        "avoided_return_cost_base",
+        "sla_health_tier",
+        "sla_health_label_zh"
+      ],
+      "properties": {
+        "queue_id": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 48
+        },
+        "locale_code": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 16
+        },
+        "fulfillment_mode": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 48
+        },
+        "total_tickets": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "tickets_within_tz_sla": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "escalated_tickets": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "sla_pass_rate": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "escalation_rate": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "size_spec_prevented_errors": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "avg_reverse_rma_cost_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "avoided_return_cost_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "sla_health_tier": {
+          "type": "string",
+          "enum": [
+            "SLA_HEALTHY",
+            "SLA_WATCH",
+            "SLA_BREACH"
+          ]
+        },
+        "sla_health_label_zh": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 32
+        }
+      }
+    },
+    "ReplyGuardrailRow": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "audit_id",
+        "locale_code",
+        "claim_category",
+        "audited_replies",
+        "compliant_kb_replies",
+        "non_compliant_replies",
+        "prohibited_claim_hits",
+        "compliance_pass_rate",
+        "prohibited_claim_exposure_base",
+        "guardrail_status",
+        "guardrail_status_zh"
+      ],
+      "properties": {
+        "audit_id": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 48
+        },
+        "locale_code": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 16
+        },
+        "claim_category": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 48
+        },
+        "audited_replies": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "compliant_kb_replies": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "non_compliant_replies": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "prohibited_claim_hits": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "compliance_pass_rate": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "prohibited_claim_exposure_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "guardrail_status": {
+          "type": "string",
+          "enum": [
+            "PASS",
+            "BLOCK"
+          ]
+        },
+        "guardrail_status_zh": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 24
+        }
+      }
+    }
+  }
+}

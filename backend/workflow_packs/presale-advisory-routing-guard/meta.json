@@ -1,0 +1,65 @@
+{
+  "schema_version": "workflow_pack.v1",
+  "slug": "presale-advisory-routing-guard",
+  "pinned_version": "1.0.0",
+  "capability_standard_version": "1.0.0",
+  "asset_kind": "workflow",
+  "engine_interface_version": "mcp-v1",
+  "sanbao_bucket": "工作流",
+  "permission_tier": "read_only",
+  "automation_slot": false,
+  "billing_mode": "per_run_credits",
+  "unit_price_credits": 100,
+  "price_placeholder": false,
+  "name_zh": "跨境售前多语导购防错、意图分流与合规答复门禁",
+  "name_en": "Cross-Border Pre-Sale Multilingual Advisory, Intent Routing & Reply Compliance Guard",
+  "summary_zh": "纯只读跨境售前多语导购防错、意图分流与合规答复门禁（无外部写操作）：面向英/德/日/法多语种售前尺码、材质与目的国关税咨询，核验海外仓与跨境直邮跨时区 SLA 达标率、复杂问题升级分流率及知识库引用合规通过率，并量化尺码规格防错节省的逆向退货成本与违禁宣称敞口。",
+  "summary_en": "Read-only cross-border pre-sale multilingual advisory routing and reply compliance guard (zero external write actions): audits cross-timezone SLA compliance and escalation routing across overseas warehouse and direct-parcel queues, checks knowledge-base citation and prohibited-claim guardrails, and quantifies avoided reverse-return costs.",
+  "biz_domain_id": 6,
+  "problem_family": "跨境售前多语导购防错与答复合规门禁",
+  "channels": [
+    "Amazon US Messaging",
+    "Amazon EU Messaging",
+    "Shopify Live Inbox",
+    "Multilingual Helpdesk"
+  ],
+  "markets": [
+    "US",
+    "DE",
+    "GB",
+    "JP",
+    "FR",
+    "*"
+  ],
+  "delivery": {
+    "delivery_mode": "remote_managed_run",
+    "signature_alg": "none_remote_ref",
+    "requires_host_restart": false,
+    "seat_id": "AGT-036",
+    "reviewer_seat_id": "AGT-044",
+    "duty_slot_ids": [],
+    "required_calculators": [
+      "listing_compliance_threshold"
+    ],
+    "knowledge_evidence_tier": "verified_enterprise_sop",
+    "half_life_days": 90
+  },
+  "_internal_trace_meta": {
+    "store_id": "ST-945",
+    "ssl_id": "SSL-945",
+    "wp_id": "WP-ST-945",
+    "soul_capability_ids": [
+      "D04-12",
+      "D07-05",
+      "D09-07"
+    ],
+    "batch": "wf_batch7_treasury_cs",
+    "source_l2_name": "客户咨询处理工作流"
+  },
+  "file_sha256": {
+    "workflow_ir.json": "2dc61750d6c4325a333979cd2ae6f6f43b8215a1c92d2c0c1ab158fb91e9371d",
+    "input.schema.json": "43b79219951b98c44e591e0db9fba56a5c7af0905053d491ea12038be27b6c30",
+    "output.schema.json": "f5007c9b91ecdce7e454a9855a4ff1236793a706916f2543c6f0c7605c1d91b2",
+    "view_template.json": "f4e92a08f07a7026b99cdf8e9085704bb99ff42141daeb293ad7553e3fe1dba6"
+  }
+}

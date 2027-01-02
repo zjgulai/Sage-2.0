@@ -1,0 +1,64 @@
+{
+  "schema_version": "workflow_pack.v1",
+  "slug": "group-kpi-variance-correction",
+  "pinned_version": "1.0.0",
+  "capability_standard_version": "1.0.0",
+  "asset_kind": "workflow",
+  "engine_interface_version": "mcp-v1",
+  "sanbao_bucket": "工作流",
+  "permission_tier": "read_only",
+  "automation_slot": false,
+  "billing_mode": "per_run_credits",
+  "unit_price_credits": 120,
+  "price_placeholder": false,
+  "name_zh": "跨国经营目标拆解、毛利偏差与绩效纠偏",
+  "name_en": "Cross-Border Group KPI Rollup, Margin PVM Variance & Corrective Action Sizing",
+  "summary_zh": "纯只读跨国经营目标拆解、毛利偏差与绩效纠偏（无外部写操作）：核验集团与多站点事业部 GMV/EBIT 指标守恒拆解，对实际与预算营收及毛利执行量价结构（PVM）确定性归因，并量化纠偏举措对毛利缺口的置信度加权闭环覆盖率。",
+  "summary_en": "Read-only cross-border group KPI rollup, margin PVM variance and corrective action sizing (zero external write actions): verifies strict GMV and EBIT target conservation across regional units, decomposes actual vs budget revenue and gross margin into volume and price/rate effects, and sizes risk-adjusted corrective levers against margin shortfalls.",
+  "biz_domain_id": 7,
+  "problem_family": "跨国经营目标拆解、毛利偏差与绩效纠偏",
+  "channels": [
+    "Amazon US FBA",
+    "Amazon EU FBA",
+    "Amazon UK FBA",
+    "Shopify DTC Global"
+  ],
+  "markets": [
+    "US",
+    "DE",
+    "GB",
+    "JP",
+    "*"
+  ],
+  "delivery": {
+    "delivery_mode": "remote_managed_run",
+    "signature_alg": "none_remote_ref",
+    "requires_host_restart": false,
+    "seat_id": "AGT-001",
+    "reviewer_seat_id": "AGT-041",
+    "duty_slot_ids": [],
+    "required_calculators": [
+      "gross_margin_breakeven_roas"
+    ],
+    "knowledge_evidence_tier": "verified_enterprise_sop",
+    "half_life_days": 90
+  },
+  "_internal_trace_meta": {
+    "store_id": "ST-943",
+    "ssl_id": "SSL-943",
+    "wp_id": "WP-ST-943",
+    "soul_capability_ids": [
+      "D09-03",
+      "D09-05",
+      "D01-09"
+    ],
+    "batch": "wf_batch7_treasury_cs",
+    "source_l2_name": "经营目标与绩效复盘工作流"
+  },
+  "file_sha256": {
+    "workflow_ir.json": "9d5ffd3c105479486393e7da137619a63afed9464a4348af2e30d1c7a184b7ba",
+    "input.schema.json": "edb8c74ef0c028303f33b0b96fc7438a81b2c0a86709ee94a338a5fca1925b36",
+    "output.schema.json": "3358aed984419c5b82c494ced744d78f3f6f90d86e91c3dba10b960a95b045f1",
+    "view_template.json": "a157ae674602f9f924ccc22542503e573285c5b391aea8b0618632396ba72cd4"
+  }
+}

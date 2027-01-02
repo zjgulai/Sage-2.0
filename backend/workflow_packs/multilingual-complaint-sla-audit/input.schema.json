@@ -1,0 +1,123 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://sage.store/schemas/workflows/multilingual-complaint-sla-audit.input.v1.schema.json",
+  "title": "Cross-Border Multilingual Complaint SLA Triage, Fault Attribution & Remedy Cap Audit Input",
+  "description": "Read-only offline input contract for multilingual complaint SLA triage, A-to-Z/PayPal chargeback exposure calculation, root-cause fault attribution matrix, and CLV-constrained remedy cap auditing.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "base_currency",
+    "analysis_period",
+    "complaint_sla_ticket_table",
+    "fault_attribution_table"
+  ],
+  "properties": {
+    "base_currency": {
+      "type": "string",
+      "enum": [
+        "USD",
+        "EUR",
+        "GBP",
+        "JPY"
+      ]
+    },
+    "analysis_period": {
+      "type": "string",
+      "pattern": "^20\\d{2}-(0[1-9]|1[0-2])$"
+    },
+    "desk_alias": {
+      "type": "string",
+      "minLength": 2,
+      "maxLength": 80
+    },
+    "storefront_alias": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 80
+    },
+    "complaint_sla_ticket_table": {
+      "$ref": "#/$defs/TabularUploadSlot",
+      "description": "Multilingual complaint tickets across Amazon A-to-Z, PayPal Dispute, and Shopify support queues with SLA overdue flags, escalation probabilities, policy caps, and retained CLV estimates.",
+      "x-required-columns": [
+        "ticket_id",
+        "locale_code",
+        "dispute_channel",
+        "order_value_base",
+        "is_overdue_sla",
+        "escalation_prob_rate",
+        "dispute_fee_base",
+        "policy_tier_cap_base",
+        "expected_retained_clv_base",
+        "max_remedy_clv_ratio"
+      ],
+      "x-missing-column-policy": "INDETERMINATE_MISSING_INPUT"
+    },
+    "fault_attribution_table": {
+      "$ref": "#/$defs/TabularUploadSlot",
+      "description": "Complaint remedy cost matrix attributed across logistics carrier, factory quality, operations listing, and buyer usage owners.",
+      "x-required-columns": [
+        "fault_id",
+        "fault_owner_code",
+        "attributed_ticket_count",
+        "remedy_cost_base"
+      ],
+      "x-missing-column-policy": "INDETERMINATE_MISSING_INPUT"
+    }
+  },
+  "$defs": {
+    "DecimalString": {
+      "type": "string",
+      "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d{1,6})?$"
+    },
+    "TabularUploadSlot": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "columns",
+        "rows"
+      ],
+      "properties": {
+        "file_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "format": {
+          "type": "string",
+          "enum": [
+            "csv",
+            "xlsx"
+          ]
+        },
+        "filename": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 180
+        },
+        "columns": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "uniqueItems": true
+        },
+        "rows": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": {
+              "type": [
+                "string",
+                "number",
+                "boolean",
+                "null"
+              ]
+            }
+          }
+        }
+      }
+    }
+  }
+}

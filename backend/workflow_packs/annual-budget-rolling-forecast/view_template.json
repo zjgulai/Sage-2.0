@@ -1,0 +1,417 @@
+{
+  "schema_version": "sage.deliverable_view.v1",
+  "workflow_slug": "annual-budget-rolling-forecast",
+  "title_zh": "跨国集团年度预算编制与滚动预测勾稽交付视图",
+  "title_en": "Multinational Annual Budget Articulation & Rolling Forecast View",
+  "action_ceiling": "WR-L0",
+  "external_write_authorized": false,
+  "auto_create_matter_allowed": false,
+  "constitutional_notices": {
+    "matter_outcome_non_equivalence": true,
+    "non_equivalence_banner_zh": "本交付视图严格限定为纯只读跨国年度预算与滚动预测三表勾稽核验（无外部写操作，不含提交经营预算审批），不自动回写财务预算系统亦不触发线上审批流。",
+    "deterministic_arithmetic_only": true,
+    "indeterminate_verdict_token": "INDETERMINATE_MISSING_INPUT"
+  },
+  "indeterminate_fallback": {
+    "when_verdict_pointer": "/verdict",
+    "banner_title_zh": "年度预算三表勾稽、滚动预测或假设压测表必填列缺失，已触发零扣费拒答保护",
+    "missing_fields_pointer": "/missing_fields",
+    "suppress_derived_numeric_blocks": true
+  },
+  "blocks": [
+    {
+      "block_id": "verdict_summary",
+      "block_type": "verdict_banner",
+      "title_zh": "年度预算三表勾稽、滚动预测与压力测试裁决",
+      "verdict_pointer": "/verdict",
+      "headline_pointer": "/headline_zh",
+      "status_tone_pointer": "/status_tone",
+      "severity_pointer": "/severity_grade"
+    },
+    {
+      "block_id": "budget_forecast_kpis",
+      "block_type": "kpi_strip",
+      "title_zh": "三表勾稽、滚动预测偏差与 EBIT 压测核心指标",
+      "items": [
+        {
+          "kpi_id": "evaluated_entity_count",
+          "label_zh": "核验实体数",
+          "value_pointer": "/deterministic_outputs/kpis/evaluated_entity_count",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "reconcile_budget_three_statement_articulation",
+          "format_kind": "integer"
+        },
+        {
+          "kpi_id": "articulation_passed_count",
+          "label_zh": "三表闭合实体",
+          "value_pointer": "/deterministic_outputs/kpis/articulation_passed_count",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "reconcile_budget_three_statement_articulation",
+          "format_kind": "integer"
+        },
+        {
+          "kpi_id": "stress_breach_scenario_count",
+          "label_zh": "EBIT 击穿情景",
+          "value_pointer": "/deterministic_outputs/kpis/stress_breach_scenario_count",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "stress_test_budget_assumptions_matrix",
+          "format_kind": "integer"
+        },
+        {
+          "kpi_id": "total_net_revenue_base",
+          "label_zh": "年度净收入预算",
+          "value_pointer": "/deterministic_outputs/kpis/total_net_revenue_base",
+          "currency_pointer": "/deterministic_outputs/kpis/base_currency",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "gross_margin_breakeven_roas",
+          "format_kind": "currency_decimal"
+        },
+        {
+          "kpi_id": "total_ebitda_base",
+          "label_zh": "预算 EBITDA",
+          "value_pointer": "/deterministic_outputs/kpis/total_ebitda_base",
+          "currency_pointer": "/deterministic_outputs/kpis/base_currency",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "reconcile_budget_three_statement_articulation",
+          "format_kind": "currency_decimal"
+        },
+        {
+          "kpi_id": "total_implied_cash_delta_base",
+          "label_zh": "推算现金变动",
+          "value_pointer": "/deterministic_outputs/kpis/total_implied_cash_delta_base",
+          "currency_pointer": "/deterministic_outputs/kpis/base_currency",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "reconcile_budget_three_statement_articulation",
+          "format_kind": "currency_decimal"
+        },
+        {
+          "kpi_id": "total_articulation_gap_base",
+          "label_zh": "三表勾稽差额",
+          "value_pointer": "/deterministic_outputs/kpis/total_articulation_gap_base",
+          "currency_pointer": "/deterministic_outputs/kpis/base_currency",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "reconcile_budget_three_statement_articulation",
+          "format_kind": "currency_decimal"
+        },
+        {
+          "kpi_id": "total_fy_budget_base",
+          "label_zh": "全财年预算收入",
+          "value_pointer": "/deterministic_outputs/kpis/total_fy_budget_base",
+          "currency_pointer": "/deterministic_outputs/kpis/base_currency",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "compute_rolling_forecast_actual_plus_togo",
+          "format_kind": "currency_decimal"
+        },
+        {
+          "kpi_id": "total_fy_rolling_forecast_base",
+          "label_zh": "滚动预测总收入",
+          "value_pointer": "/deterministic_outputs/kpis/total_fy_rolling_forecast_base",
+          "currency_pointer": "/deterministic_outputs/kpis/base_currency",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "compute_rolling_forecast_actual_plus_togo",
+          "format_kind": "currency_decimal"
+        },
+        {
+          "kpi_id": "total_rf_var_vs_budget_base",
+          "label_zh": "滚动预测预算差",
+          "value_pointer": "/deterministic_outputs/kpis/total_rf_var_vs_budget_base",
+          "currency_pointer": "/deterministic_outputs/kpis/base_currency",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "compute_rolling_forecast_actual_plus_togo",
+          "format_kind": "currency_decimal"
+        },
+        {
+          "kpi_id": "worst_case_shocked_ebit_base",
+          "label_zh": "最差压测 EBIT",
+          "value_pointer": "/deterministic_outputs/kpis/worst_case_shocked_ebit_base",
+          "currency_pointer": "/deterministic_outputs/kpis/base_currency",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "stress_test_budget_assumptions_matrix",
+          "format_kind": "currency_decimal"
+        },
+        {
+          "kpi_id": "budget_closure_delta",
+          "label_zh": "预算勾稽闭合尾差",
+          "value_pointer": "/deterministic_outputs/kpis/budget_closure_delta",
+          "currency_pointer": "/deterministic_outputs/kpis/base_currency",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "reconcile_budget_three_statement_articulation",
+          "format_kind": "currency_decimal"
+        }
+      ]
+    },
+    {
+      "block_id": "rolling_forecast_bar_chart",
+      "block_type": "chart_spec",
+      "title_zh": "各期间 Actual+To-Go 有效滚动预测收入柱状对比",
+      "chart_type": "bar",
+      "series_pointer": "/deterministic_outputs/rolling_forecast_rows",
+      "x_field_pointer": "/period_code",
+      "y_field_pointer": "/effective_rf_base",
+      "currency_pointer": "/deterministic_outputs/kpis/base_currency",
+      "provenance_kind": "deterministic_op",
+      "allow_gradients": false
+    },
+    {
+      "block_id": "budget_diff_panel",
+      "block_type": "diff_panel",
+      "title_zh": "三表现金变动勾稽与滚动预测对比年度预算差异",
+      "pairs_pointer": "/deterministic_outputs/budget_diff_pairs",
+      "label_field_pointer": "/pair_label_zh",
+      "left_label_zh": "推算/滚动预测值",
+      "left_value_pointer": "/left_amount",
+      "right_label_zh": "报表/年度预算值",
+      "right_value_pointer": "/right_amount",
+      "delta_value_pointer": "/delta_amount",
+      "provenance_kind": "deterministic_op"
+    },
+    {
+      "block_id": "three_statement_table_view",
+      "block_type": "data_table",
+      "title_zh": "各站点实体年度预算 EBITDA 与三表现金流勾稽表",
+      "rows_pointer": "/deterministic_outputs/three_statement_rows",
+      "empty_text_zh": "本期无待核验三表勾稽实体记录",
+      "columns": [
+        {
+          "col_key": "entity_line_id",
+          "header_zh": "实体项号",
+          "cell_pointer": "/entity_line_id",
+          "align": "left",
+          "value_kind": "text",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "market_code",
+          "header_zh": "市场",
+          "cell_pointer": "/market_code",
+          "align": "center",
+          "value_kind": "text",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "entity_code",
+          "header_zh": "实体代码",
+          "cell_pointer": "/entity_code",
+          "align": "left",
+          "value_kind": "text",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "ebitda_base",
+          "header_zh": "预算 EBITDA",
+          "cell_pointer": "/ebitda_base",
+          "align": "right",
+          "value_kind": "currency_decimal",
+          "provenance_kind": "deterministic_op"
+        },
+        {
+          "col_key": "implied_cash_delta_base",
+          "header_zh": "推算现金变动",
+          "cell_pointer": "/implied_cash_delta_base",
+          "align": "right",
+          "value_kind": "currency_decimal",
+          "provenance_kind": "deterministic_op"
+        },
+        {
+          "col_key": "reported_cash_delta_base",
+          "header_zh": "资产负债表现金变动",
+          "cell_pointer": "/reported_cash_delta_base",
+          "align": "right",
+          "value_kind": "currency_decimal",
+          "provenance_kind": "deterministic_op"
+        },
+        {
+          "col_key": "articulation_gap_base",
+          "header_zh": "勾稽差额",
+          "cell_pointer": "/articulation_gap_base",
+          "align": "right",
+          "value_kind": "currency_decimal",
+          "provenance_kind": "deterministic_op"
+        },
+        {
+          "col_key": "articulation_status_zh",
+          "header_zh": "勾稽判定",
+          "cell_pointer": "/articulation_status_zh",
+          "align": "center",
+          "value_kind": "badge",
+          "provenance_kind": "rule_tag"
+        }
+      ]
+    },
+    {
+      "block_id": "rolling_forecast_table_view",
+      "block_type": "data_table",
+      "title_zh": "已结账实际 + 未结账滚动预测（Actual+To-Go）达成明细表",
+      "rows_pointer": "/deterministic_outputs/rolling_forecast_rows",
+      "empty_text_zh": "本期无滚动预测期间明细",
+      "columns": [
+        {
+          "col_key": "period_line_id",
+          "header_zh": "期间项号",
+          "cell_pointer": "/period_line_id",
+          "align": "left",
+          "value_kind": "text",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "period_code",
+          "header_zh": "期间",
+          "cell_pointer": "/period_code",
+          "align": "left",
+          "value_kind": "text",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "period_status",
+          "header_zh": "结账状态",
+          "cell_pointer": "/period_status",
+          "align": "center",
+          "value_kind": "badge",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "fy_budget_base",
+          "header_zh": "年度预算",
+          "cell_pointer": "/fy_budget_base",
+          "align": "right",
+          "value_kind": "currency_decimal",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "effective_rf_base",
+          "header_zh": "有效滚动预测",
+          "cell_pointer": "/effective_rf_base",
+          "align": "right",
+          "value_kind": "currency_decimal",
+          "provenance_kind": "deterministic_op"
+        },
+        {
+          "col_key": "var_vs_budget_base",
+          "header_zh": "预算偏差",
+          "cell_pointer": "/var_vs_budget_base",
+          "align": "right",
+          "value_kind": "currency_decimal",
+          "provenance_kind": "deterministic_op"
+        },
+        {
+          "col_key": "attainment_pct",
+          "header_zh": "预算达成率%",
+          "cell_pointer": "/attainment_pct",
+          "align": "right",
+          "value_kind": "percent_decimal",
+          "provenance_kind": "deterministic_op"
+        }
+      ]
+    },
+    {
+      "block_id": "stress_scenario_table_view",
+      "block_type": "data_table",
+      "title_zh": "GMV、运费与广告投放假设冲击 EBIT 敏感性矩阵",
+      "rows_pointer": "/deterministic_outputs/stress_scenario_rows",
+      "empty_text_zh": "本期无预算压力测试情景",
+      "columns": [
+        {
+          "col_key": "scenario_id",
+          "header_zh": "情景编号",
+          "cell_pointer": "/scenario_id",
+          "align": "left",
+          "value_kind": "text",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "scenario_name_zh",
+          "header_zh": "压测情景",
+          "cell_pointer": "/scenario_name_zh",
+          "align": "left",
+          "value_kind": "text",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "base_ebit_base",
+          "header_zh": "基准 EBIT",
+          "cell_pointer": "/base_ebit_base",
+          "align": "right",
+          "value_kind": "currency_decimal",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "gmv_cm_impact_base",
+          "header_zh": "GMV 边际影响",
+          "cell_pointer": "/gmv_cm_impact_base",
+          "align": "right",
+          "value_kind": "currency_decimal",
+          "provenance_kind": "deterministic_op"
+        },
+        {
+          "col_key": "shocked_ebit_base",
+          "header_zh": "冲击后 EBIT",
+          "cell_pointer": "/shocked_ebit_base",
+          "align": "right",
+          "value_kind": "currency_decimal",
+          "provenance_kind": "deterministic_op"
+        },
+        {
+          "col_key": "ebit_resilience_tier",
+          "header_zh": "承压等级",
+          "cell_pointer": "/ebit_resilience_tier",
+          "align": "center",
+          "value_kind": "badge",
+          "provenance_kind": "rule_tag"
+        }
+      ]
+    },
+    {
+      "block_id": "advisory_actions",
+      "block_type": "action_board",
+      "title_zh": "只读预算勾稽修复、费用管控与滚动预测校准建议",
+      "actions_pointer": "/deterministic_outputs/action_items",
+      "priority_field_pointer": "/priority",
+      "summary_field_pointer": "/summary_zh",
+      "owner_role_field_pointer": "/owner_role_zh",
+      "impact_field_pointer": "/expected_impact_base",
+      "action_mode": "read_only_advisory",
+      "external_write_buttons_allowed": false
+    },
+    {
+      "block_id": "evidence_passport_card",
+      "block_type": "evidence_passport",
+      "title_zh": "跨国年度预算编制与滚动预测勾稽证据护照",
+      "dismissible": false,
+      "sample_size_pointer": "/evidence_passport/sample_size_summary",
+      "period_window_pointer": "/evidence_passport/period_window",
+      "methodology_pointer": "/evidence_passport/methodology_zh",
+      "data_completeness_pointer": "/evidence_passport/data_completeness_zh",
+      "abstention_boundaries_pointer": "/evidence_passport/abstention_boundaries_zh",
+      "content_digest_pointer": "/evidence_passport/input_snapshot_sha256",
+      "non_equivalence_statement_zh": "本工作流产出为纯只读跨国集团年度预算与滚动预测勾稽底稿（无外部写操作，不含提交经营预算审批），不自动向财务系统写入预算版本亦不替代管理层正式审批。"
+    },
+    {
+      "block_id": "deliverable_downloads",
+      "block_type": "file_downloads",
+      "title_zh": "年度预算三表勾稽与滚动预测底稿下载",
+      "artifacts": [
+        {
+          "artifact_id": "budget_rf_workbook",
+          "label_zh": "年度预算三表勾稽与滚动预测核算底稿",
+          "deliverable_kind": "workbook",
+          "format": "xlsx",
+          "filename_pointer": "/download_files/workbook_filename"
+        },
+        {
+          "artifact_id": "budget_rf_report",
+          "label_zh": "跨国预算偏差与 EBIT 压测分析报告",
+          "deliverable_kind": "report",
+          "format": "md",
+          "filename_pointer": "/download_files/report_filename"
+        },
+        {
+          "artifact_id": "budget_rf_result_json",
+          "label_zh": "结构化预算勾稽与滚动预测结果数据",
+          "deliverable_kind": "result_json",
+          "format": "json",
+          "filename_pointer": "/download_files/result_json_filename"
+        }
+      ]
+    }
+  ]
+}

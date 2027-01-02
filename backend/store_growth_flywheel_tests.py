@@ -277,7 +277,7 @@ class StoreGrowthFlywheelTests(TestCase):
         for lang in ('zh', 'en'):
             resp = self.client.get(f'/api/store/v1/catalog?asset_type=workflow&lang={lang}')
             self.assertEqual(resp.status_code, 200)
-            self.assertLess(len(resp.content), 95_000, f'lang={lang} bytes={len(resp.content)}')
+            self.assertLess(len(resp.content), 105_000, f'lang={lang} bytes={len(resp.content)}')
             body = resp.json()
             self.assertEqual(len(body['items']), len(store.WORKFLOW_CATALOG) + len(ALL_PACKS) + 1)
             for item in body['items']:
@@ -304,7 +304,7 @@ class StoreGrowthFlywheelTests(TestCase):
         self.assertIsNone(off_out['public_benchmark_trace'])
         live_res = {
             'status': 'ready', 'bundle_id': 'bnd-gf-001', 'merkle_sha256': 'a' * 64,
-            'resolution_tier': 'gold_cached', 'source_evidence_grade': 'E2', 'cache_disposition': 'hit',
+            'resolution_tier': 'gold_cached', 'source_evidence_grade': 'L3_live_single', 'cache_disposition': 'hit',
             'sample_count': 48, 'estimated_cost_cny': '0.000000',
             'raw': {'bundle_id': 'bnd-gf-001', 'merkle_sha256': 'a' * 64, 'slice_refs': [{'dataset_version_id': 'dv-gf-01'}]},
         }

@@ -1,0 +1,498 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://sage.store/schemas/workflows/retail-internal-control-audit.output.v1.schema.json",
+  "title": "Cross-Border Retail Key Internal Control Testing & Anti-Fraud Audit Output",
+  "description": "Deterministic attribute sampling deviation rates, upper error limits, procurement three-way match/SoD findings, deficiency grading, and zero-residual closure.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "verdict",
+    "headline_zh",
+    "status_tone",
+    "severity_grade",
+    "missing_fields",
+    "settlement_accounting",
+    "deterministic_outputs",
+    "evidence_passport",
+    "download_files"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "retail_internal_control_audit.output.v1"
+    },
+    "verdict": {
+      "type": "string",
+      "enum": [
+        "INTERNAL_CONTROL_EFFECTIVE",
+        "INTERNAL_CONTROL_DEFICIENCY_REMEDIATE",
+        "MATERIAL_WEAKNESS_HOLD_ESCALATE",
+        "INDETERMINATE_MISSING_INPUT"
+      ]
+    },
+    "headline_zh": {
+      "type": "string",
+      "minLength": 4,
+      "maxLength": 240
+    },
+    "status_tone": {
+      "type": "string",
+      "enum": [
+        "positive",
+        "warning",
+        "neutral"
+      ]
+    },
+    "severity_grade": {
+      "type": "string",
+      "enum": [
+        "NONE",
+        "MINOR",
+        "MODERATE",
+        "MAJOR",
+        "ABSTAINED"
+      ]
+    },
+    "missing_fields": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 120
+      },
+      "uniqueItems": true
+    },
+    "settlement_accounting": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "run_stop_state",
+        "quota_settlement_state",
+        "billable"
+      ],
+      "properties": {
+        "run_stop_state": {
+          "type": "string",
+          "enum": [
+            "completed",
+            "completed_abstained",
+            "unknown_timeout",
+            "failed"
+          ]
+        },
+        "quota_settlement_state": {
+          "type": "string",
+          "enum": [
+            "captured",
+            "released_zero_credit",
+            "released_low_sample_zero_credit",
+            "held_pending_reconcile"
+          ]
+        },
+        "billable": {
+          "type": "boolean"
+        }
+      }
+    },
+    "deterministic_outputs": {
+      "anyOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kpis",
+            "ic_audit_diff_pairs",
+            "control_test_rows",
+            "procurement_sod_rows",
+            "action_items"
+          ],
+          "properties": {
+            "kpis": {
+              "$ref": "#/$defs/InternalControlKpis"
+            },
+            "ic_audit_diff_pairs": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "$ref": "#/$defs/DiffPair"
+              }
+            },
+            "control_test_rows": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "$ref": "#/$defs/ControlTestRow"
+              }
+            },
+            "procurement_sod_rows": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "$ref": "#/$defs/ProcurementSodRow"
+              }
+            },
+            "action_items": {
+              "type": "array",
+              "minItems": 0,
+              "items": {
+                "$ref": "#/$defs/ActionItem"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "evidence_passport": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "sample_size_summary",
+        "period_window",
+        "methodology_zh",
+        "data_completeness_zh",
+        "abstention_boundaries_zh",
+        "input_snapshot_sha256"
+      ],
+      "properties": {
+        "sample_size_summary": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 240
+        },
+        "period_window": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 80
+        },
+        "methodology_zh": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 500
+        },
+        "data_completeness_zh": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 300
+        },
+        "abstention_boundaries_zh": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 400
+        },
+        "input_snapshot_sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        }
+      }
+    },
+    "download_files": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "workbook_filename",
+        "report_filename",
+        "result_json_filename"
+      ],
+      "properties": {
+        "workbook_filename": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 160
+        },
+        "report_filename": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 160
+        },
+        "result_json_filename": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 160
+        }
+      }
+    }
+  },
+  "$defs": {
+    "DecimalString": {
+      "type": "string",
+      "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d{2,6})?$"
+    },
+    "DiffPair": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "pair_label_zh",
+        "left_amount",
+        "right_amount",
+        "delta_amount"
+      ],
+      "properties": {
+        "pair_label_zh": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "left_amount": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "right_amount": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "delta_amount": {
+          "$ref": "#/$defs/DecimalString"
+        }
+      }
+    },
+    "ActionItem": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "priority",
+        "summary_zh",
+        "owner_role_zh",
+        "expected_impact_base"
+      ],
+      "properties": {
+        "priority": {
+          "type": "string",
+          "enum": [
+            "P0",
+            "P1",
+            "P2"
+          ]
+        },
+        "summary_zh": {
+          "type": "string",
+          "minLength": 6,
+          "maxLength": 240
+        },
+        "owner_role_zh": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 60
+        },
+        "expected_impact_base": {
+          "$ref": "#/$defs/DecimalString"
+        }
+      }
+    },
+    "InternalControlKpis": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "base_currency",
+        "evaluated_control_count",
+        "material_weakness_count",
+        "significant_deficiency_count",
+        "total_tested_samples",
+        "total_failed_samples",
+        "blended_deviation_rate",
+        "evaluated_tx_count",
+        "sod_violation_count",
+        "total_po_amount_base",
+        "total_invoice_amount_base",
+        "total_match_variance_base",
+        "total_potential_exposure_base",
+        "total_audit_risk_exposure_base",
+        "ic_audit_closure_delta"
+      ],
+      "properties": {
+        "base_currency": {
+          "type": "string",
+          "enum": [
+            "USD",
+            "EUR",
+            "GBP",
+            "JPY"
+          ]
+        },
+        "evaluated_control_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "material_weakness_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "significant_deficiency_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "total_tested_samples": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "total_failed_samples": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "blended_deviation_rate": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "evaluated_tx_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "sod_violation_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "total_po_amount_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "total_invoice_amount_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "total_match_variance_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "total_potential_exposure_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "total_audit_risk_exposure_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "ic_audit_closure_delta": {
+          "$ref": "#/$defs/DecimalString"
+        }
+      }
+    },
+    "ControlTestRow": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "control_id",
+        "process_domain",
+        "tested_samples",
+        "failed_samples",
+        "deviation_rate",
+        "upper_error_limit",
+        "tolerable_deviation_rate",
+        "potential_financial_exposure_base",
+        "remediation_age_days",
+        "material_weakness",
+        "control_effective",
+        "deficiency_grade",
+        "deficiency_grade_zh"
+      ],
+      "properties": {
+        "control_id": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 48
+        },
+        "process_domain": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 64
+        },
+        "tested_samples": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "failed_samples": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "deviation_rate": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "upper_error_limit": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "tolerable_deviation_rate": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "potential_financial_exposure_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "remediation_age_days": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "material_weakness": {
+          "type": "boolean"
+        },
+        "control_effective": {
+          "type": "boolean"
+        },
+        "deficiency_grade": {
+          "type": "string",
+          "enum": [
+            "EFFECTIVE",
+            "SIGNIFICANT_DEFICIENCY",
+            "MATERIAL_WEAKNESS"
+          ]
+        },
+        "deficiency_grade_zh": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 32
+        }
+      }
+    },
+    "ProcurementSodRow": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "tx_id",
+        "entity_code",
+        "po_amount_base",
+        "grn_amount_base",
+        "invoice_amt_base",
+        "match_variance_base",
+        "qty_variance",
+        "sod_violation",
+        "tx_audit_status",
+        "tx_audit_status_zh"
+      ],
+      "properties": {
+        "tx_id": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 48
+        },
+        "entity_code": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 32
+        },
+        "po_amount_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "grn_amount_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "invoice_amt_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "match_variance_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "qty_variance": {
+          "type": "integer"
+        },
+        "sod_violation": {
+          "type": "boolean"
+        },
+        "tx_audit_status": {
+          "type": "string",
+          "enum": [
+            "PASS",
+            "FAIL_THREE_WAY_MATCH",
+            "FAIL_SOD",
+            "FAIL_SOD_AND_MATCH"
+          ]
+        },
+        "tx_audit_status_zh": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 32
+        }
+      }
+    }
+  }
+}

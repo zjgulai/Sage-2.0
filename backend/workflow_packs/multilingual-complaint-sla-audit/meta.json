@@ -1,0 +1,64 @@
+{
+  "schema_version": "workflow_pack.v1",
+  "slug": "multilingual-complaint-sla-audit",
+  "pinned_version": "1.0.0",
+  "capability_standard_version": "1.0.0",
+  "asset_kind": "workflow",
+  "engine_interface_version": "mcp-v1",
+  "sanbao_bucket": "工作流",
+  "permission_tier": "read_only",
+  "automation_slot": false,
+  "billing_mode": "per_run_credits",
+  "unit_price_credits": 100,
+  "price_placeholder": false,
+  "name_zh": "跨境多语客诉 SLA 分级、定责与服务补救核算",
+  "name_en": "Cross-Border Multilingual Complaint SLA Triage, Fault Attribution & Remedy Cap Audit",
+  "summary_zh": "纯只读跨境多语客诉 SLA 分级、定责与服务补救核算（无外部写操作，剥离提交客户补偿审批）：覆盖 Amazon A-to-Z、PayPal Dispute 与 Shopify 多语客诉工单事实核验、超时升级拒付风险敞口量化、物流/工厂/运营/买家四方责任成本占比闭合及 CLV 约束下的补救额度红线建议。",
+  "summary_en": "Read-only cross-border multilingual complaint SLA audit and remedy cap advisor (zero external write actions; excludes submitting compensation approvals): quantifies overdue A-to-Z/PayPal/Shopify escalation chargeback exposure, attributes root-cause remedy costs across logistics/factory/ops/buyer owners, and computes CLV-bounded remedy ceilings.",
+  "biz_domain_id": 6,
+  "problem_family": "跨境多语客诉 SLA 分级定责与服务补救红线核算",
+  "channels": [
+    "Amazon A-to-Z Guarantee",
+    "PayPal Dispute Center",
+    "Shopify Support Desk",
+    "Multilingual After-Sales Queue"
+  ],
+  "markets": [
+    "US",
+    "DE",
+    "GB",
+    "JP",
+    "*"
+  ],
+  "delivery": {
+    "delivery_mode": "remote_managed_run",
+    "signature_alg": "none_remote_ref",
+    "requires_host_restart": false,
+    "seat_id": "AGT-037",
+    "reviewer_seat_id": "AGT-005",
+    "duty_slot_ids": [],
+    "required_calculators": [
+      "gross_margin_breakeven_roas"
+    ],
+    "knowledge_evidence_tier": "verified_enterprise_sop",
+    "half_life_days": 90
+  },
+  "_internal_trace_meta": {
+    "store_id": "ST-946",
+    "ssl_id": "SSL-946",
+    "wp_id": "WP-ST-946",
+    "soul_capability_ids": [
+      "D04-12",
+      "D07-05",
+      "D09-07"
+    ],
+    "batch": "wf_batch7_treasury_cs",
+    "source_l2_name": "客户投诉处理工作流"
+  },
+  "file_sha256": {
+    "workflow_ir.json": "c0e044603f5f4aa9e8f5bb1532e2c16aee736c2a40cecd0477b4300e627f4fc9",
+    "input.schema.json": "61098c9fdb4a53b3954628cd7113566e5874da8384a6717a3a12724198f6a61e",
+    "output.schema.json": "e603a15cc4b16b672ec62a52e238c4cdbdfe7338755255a4b87ee88611d07e96",
+    "view_template.json": "637e86556177058f7f08c295e935a6980988e68b96e8331e5faf81588f844617"
+  }
+}

@@ -1,0 +1,130 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://sage.store/schemas/workflows/retail-internal-control-audit.input.v1.schema.json",
+  "title": "Cross-Border Retail Key Internal Control Testing & Anti-Fraud Audit Input",
+  "description": "Read-only offline input contract for COSO/SOX attribute sampling deviation testing, procurement three-way match and SoD conflict verification, and deficiency severity grading.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "base_currency",
+    "analysis_period",
+    "materiality_threshold_base",
+    "control_sampling_table",
+    "procurement_sod_table"
+  ],
+  "properties": {
+    "base_currency": {
+      "type": "string",
+      "enum": [
+        "USD",
+        "EUR",
+        "GBP",
+        "JPY"
+      ]
+    },
+    "analysis_period": {
+      "type": "string",
+      "pattern": "^20\\d{2}-(0[1-9]|1[0-2])$"
+    },
+    "entity_group_alias": {
+      "type": "string",
+      "minLength": 2,
+      "maxLength": 80
+    },
+    "audit_contact_alias": {
+      "type": "string",
+      "minLength": 5,
+      "maxLength": 100
+    },
+    "materiality_threshold_base": {
+      "$ref": "#/$defs/DecimalString"
+    },
+    "control_sampling_table": {
+      "$ref": "#/$defs/TabularUploadSlot",
+      "description": "Key control attribute sampling test counts, precision allowances, tolerable rates, potential exposures, and remediation aging days.",
+      "x-required-columns": [
+        "control_id",
+        "process_domain",
+        "tested_samples",
+        "failed_samples",
+        "precision_allowance",
+        "tolerable_deviation_rate",
+        "potential_financial_exposure_base",
+        "remediation_age_days"
+      ],
+      "x-missing-column-policy": "INDETERMINATE_MISSING_INPUT"
+    },
+    "procurement_sod_table": {
+      "$ref": "#/$defs/TabularUploadSlot",
+      "description": "Synthetic procurement and disbursement records for three-way match (PO/GRN/Invoice) and Segregation of Duties (SoD) conflict auditing.",
+      "x-required-columns": [
+        "tx_id",
+        "entity_code",
+        "creator_actor_id",
+        "approver_actor_id",
+        "payer_actor_id",
+        "po_qty",
+        "po_unit_price_base",
+        "grn_qty",
+        "invoice_amt_base"
+      ],
+      "x-missing-column-policy": "INDETERMINATE_MISSING_INPUT"
+    }
+  },
+  "$defs": {
+    "DecimalString": {
+      "type": "string",
+      "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d{1,6})?$"
+    },
+    "TabularUploadSlot": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "columns",
+        "rows"
+      ],
+      "properties": {
+        "file_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "format": {
+          "type": "string",
+          "enum": [
+            "csv",
+            "xlsx"
+          ]
+        },
+        "filename": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 180
+        },
+        "columns": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "uniqueItems": true
+        },
+        "rows": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": {
+              "type": [
+                "string",
+                "number",
+                "boolean",
+                "null"
+              ]
+            }
+          }
+        }
+      }
+    }
+  }
+}

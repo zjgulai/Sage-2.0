@@ -1,0 +1,417 @@
+{
+  "schema_version": "sage.deliverable_view.v1",
+  "workflow_slug": "fx-hedge-exposure-landed-cost",
+  "title_zh": "多币种汇率敞口、锁汇对冲与到岸成本核算交付视图",
+  "title_en": "Multicurrency FX Exposure, Forward Hedge PnL & Landed Cost Stack View",
+  "action_ceiling": "WR-L0",
+  "external_write_authorized": false,
+  "auto_create_matter_allowed": false,
+  "constitutional_notices": {
+    "matter_outcome_non_equivalence": true,
+    "non_equivalence_banner_zh": "本交付视图严格限定为纯只读多币种汇率敞口、远期锁汇损益与全链路到岸成本核算（无外部写操作），不自动下达银行锁汇指令亦不自动修改站内售价。",
+    "deterministic_arithmetic_only": true,
+    "indeterminate_verdict_token": "INDETERMINATE_MISSING_INPUT"
+  },
+  "indeterminate_fallback": {
+    "when_verdict_pointer": "/verdict",
+    "banner_title_zh": "汇率敞口表、调价阈值表或到岸成本表必填列缺失，已触发零扣费拒答保护",
+    "missing_fields_pointer": "/missing_fields",
+    "suppress_derived_numeric_blocks": true
+  },
+  "blocks": [
+    {
+      "block_id": "verdict_summary",
+      "block_type": "verdict_banner",
+      "title_zh": "多币种汇率敞口、锁汇对冲与调价门禁裁决",
+      "verdict_pointer": "/verdict",
+      "headline_pointer": "/headline_zh",
+      "status_tone_pointer": "/status_tone",
+      "severity_pointer": "/severity_grade"
+    },
+    {
+      "block_id": "fx_landed_kpis",
+      "block_type": "kpi_strip",
+      "title_zh": "锁汇损益保护、调价触发 SKU 与全链路到岸成本核心指标",
+      "items": [
+        {
+          "kpi_id": "evaluated_exposure_count",
+          "label_zh": "核验敞口币种",
+          "value_pointer": "/deterministic_outputs/kpis/evaluated_exposure_count",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "compute_multicurrency_net_fx_exposure_and_hedge_pnl",
+          "format_kind": "integer"
+        },
+        {
+          "kpi_id": "repricing_triggered_sku_count",
+          "label_zh": "触发调价 SKU",
+          "value_pointer": "/deterministic_outputs/kpis/repricing_triggered_sku_count",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "solve_fx_breakeven_repricing_threshold",
+          "format_kind": "integer"
+        },
+        {
+          "kpi_id": "total_unhedged_fx_pnl_base",
+          "label_zh": "未锁汇汇兑损益",
+          "value_pointer": "/deterministic_outputs/kpis/total_unhedged_fx_pnl_base",
+          "currency_pointer": "/deterministic_outputs/kpis/base_currency",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "compute_multicurrency_net_fx_exposure_and_hedge_pnl",
+          "format_kind": "currency_decimal"
+        },
+        {
+          "kpi_id": "total_hedged_fx_pnl_base",
+          "label_zh": "远期锁汇后损益",
+          "value_pointer": "/deterministic_outputs/kpis/total_hedged_fx_pnl_base",
+          "currency_pointer": "/deterministic_outputs/kpis/base_currency",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "compute_multicurrency_net_fx_exposure_and_hedge_pnl",
+          "format_kind": "currency_decimal"
+        },
+        {
+          "kpi_id": "total_hedge_protection_delta_base",
+          "label_zh": "锁汇净保护差额",
+          "value_pointer": "/deterministic_outputs/kpis/total_hedge_protection_delta_base",
+          "currency_pointer": "/deterministic_outputs/kpis/base_currency",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "compute_multicurrency_net_fx_exposure_and_hedge_pnl",
+          "format_kind": "currency_decimal"
+        },
+        {
+          "kpi_id": "total_exw_cost_base",
+          "label_zh": "出厂 EXW 总成本",
+          "value_pointer": "/deterministic_outputs/kpis/total_exw_cost_base",
+          "currency_pointer": "/deterministic_outputs/kpis/base_currency",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "compute_crossborder_landed_duty_vat_cost_stack",
+          "format_kind": "currency_decimal"
+        },
+        {
+          "kpi_id": "total_first_leg_freight_base",
+          "label_zh": "头程运费总额",
+          "value_pointer": "/deterministic_outputs/kpis/total_first_leg_freight_base",
+          "currency_pointer": "/deterministic_outputs/kpis/base_currency",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "first_leg_dimensional_freight",
+          "format_kind": "currency_decimal"
+        },
+        {
+          "kpi_id": "total_customs_duty_base",
+          "label_zh": "关税成本总额",
+          "value_pointer": "/deterministic_outputs/kpis/total_customs_duty_base",
+          "currency_pointer": "/deterministic_outputs/kpis/base_currency",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "compute_crossborder_landed_duty_vat_cost_stack",
+          "format_kind": "currency_decimal"
+        },
+        {
+          "kpi_id": "total_non_recoverable_vat_base",
+          "label_zh": "不可抵扣 VAT",
+          "value_pointer": "/deterministic_outputs/kpis/total_non_recoverable_vat_base",
+          "currency_pointer": "/deterministic_outputs/kpis/base_currency",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "compute_crossborder_landed_duty_vat_cost_stack",
+          "format_kind": "currency_decimal"
+        },
+        {
+          "kpi_id": "total_landed_cost_base",
+          "label_zh": "全链路到岸总成本",
+          "value_pointer": "/deterministic_outputs/kpis/total_landed_cost_base",
+          "currency_pointer": "/deterministic_outputs/kpis/base_currency",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "gross_margin_breakeven_roas",
+          "format_kind": "currency_decimal"
+        },
+        {
+          "kpi_id": "blended_duty_vat_fx_share_pct",
+          "label_zh": "税费汇差占比%",
+          "value_pointer": "/deterministic_outputs/kpis/blended_duty_vat_fx_share_pct",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "compute_crossborder_landed_duty_vat_cost_stack",
+          "format_kind": "percent_decimal"
+        },
+        {
+          "kpi_id": "fx_landed_closure_delta",
+          "label_zh": "汇兑成本闭合尾差",
+          "value_pointer": "/deterministic_outputs/kpis/fx_landed_closure_delta",
+          "currency_pointer": "/deterministic_outputs/kpis/base_currency",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "compute_crossborder_landed_duty_vat_cost_stack",
+          "format_kind": "currency_decimal"
+        }
+      ]
+    },
+    {
+      "block_id": "landed_cost_bar_chart",
+      "block_type": "chart_spec",
+      "title_zh": "各 SKU 全链路到岸成本柱状对比",
+      "chart_type": "bar",
+      "series_pointer": "/deterministic_outputs/landed_cost_rows",
+      "x_field_pointer": "/sku_code",
+      "y_field_pointer": "/landed_cost_base",
+      "currency_pointer": "/deterministic_outputs/kpis/base_currency",
+      "provenance_kind": "deterministic_op",
+      "allow_gradients": false
+    },
+    {
+      "block_id": "fx_hedge_diff_panel",
+      "block_type": "diff_panel",
+      "title_zh": "锁汇后 vs 未锁汇汇兑损益及到岸成本 vs EXW 增量对照",
+      "pairs_pointer": "/deterministic_outputs/fx_hedge_diff_pairs",
+      "label_field_pointer": "/pair_label_zh",
+      "left_label_zh": "锁汇后/到岸总额",
+      "left_value_pointer": "/left_amount",
+      "right_label_zh": "未锁汇/EXW基数",
+      "right_value_pointer": "/right_amount",
+      "delta_value_pointer": "/delta_amount",
+      "provenance_kind": "deterministic_op"
+    },
+    {
+      "block_id": "fx_exposure_table_view",
+      "block_type": "data_table",
+      "title_zh": "多币种资金池净敞口与远期锁汇对冲损益明细表",
+      "rows_pointer": "/deterministic_outputs/fx_exposure_rows",
+      "empty_text_zh": "本期无多币种汇率敞口记录",
+      "columns": [
+        {
+          "col_key": "exposure_id",
+          "header_zh": "敞口编号",
+          "cell_pointer": "/exposure_id",
+          "align": "left",
+          "value_kind": "text",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "foreign_currency",
+          "header_zh": "敞口币种",
+          "cell_pointer": "/foreign_currency",
+          "align": "center",
+          "value_kind": "text",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "net_exposure_ccy",
+          "header_zh": "原币净敞口",
+          "cell_pointer": "/net_exposure_ccy",
+          "align": "right",
+          "value_kind": "currency_decimal",
+          "provenance_kind": "deterministic_op"
+        },
+        {
+          "col_key": "unhedged_pnl_base",
+          "header_zh": "未锁汇损益",
+          "cell_pointer": "/unhedged_pnl_base",
+          "align": "right",
+          "value_kind": "currency_decimal",
+          "provenance_kind": "deterministic_op"
+        },
+        {
+          "col_key": "hedged_pnl_base",
+          "header_zh": "锁汇后损益",
+          "cell_pointer": "/hedged_pnl_base",
+          "align": "right",
+          "value_kind": "currency_decimal",
+          "provenance_kind": "deterministic_op"
+        },
+        {
+          "col_key": "hedge_protection_delta_base",
+          "header_zh": "锁汇保护差额",
+          "cell_pointer": "/hedge_protection_delta_base",
+          "align": "right",
+          "value_kind": "currency_decimal",
+          "provenance_kind": "deterministic_op"
+        },
+        {
+          "col_key": "hedge_status_zh",
+          "header_zh": "对冲判定",
+          "cell_pointer": "/hedge_status_zh",
+          "align": "center",
+          "value_kind": "badge",
+          "provenance_kind": "rule_tag"
+        }
+      ]
+    },
+    {
+      "block_id": "fx_repricing_table_view",
+      "block_type": "data_table",
+      "title_zh": "汇率波动保底毛利调价临界点监控表",
+      "rows_pointer": "/deterministic_outputs/fx_repricing_rows",
+      "empty_text_zh": "本期无调价阈值监控 SKU",
+      "columns": [
+        {
+          "col_key": "reprice_line_id",
+          "header_zh": "监控项号",
+          "cell_pointer": "/reprice_line_id",
+          "align": "left",
+          "value_kind": "text",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "sku_code",
+          "header_zh": "SKU 编码",
+          "cell_pointer": "/sku_code",
+          "align": "left",
+          "value_kind": "text",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "local_currency",
+          "header_zh": "售价币种",
+          "cell_pointer": "/local_currency",
+          "align": "center",
+          "value_kind": "text",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "fx_floor_rate",
+          "header_zh": "调价临界汇率",
+          "cell_pointer": "/fx_floor_rate",
+          "align": "right",
+          "value_kind": "text",
+          "provenance_kind": "deterministic_op"
+        },
+        {
+          "col_key": "current_spot_rate",
+          "header_zh": "当前即期汇率",
+          "cell_pointer": "/current_spot_rate",
+          "align": "right",
+          "value_kind": "text",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "fx_buffer_rate",
+          "header_zh": "汇率安全缓冲",
+          "cell_pointer": "/fx_buffer_rate",
+          "align": "right",
+          "value_kind": "text",
+          "provenance_kind": "deterministic_op"
+        },
+        {
+          "col_key": "repricing_status_zh",
+          "header_zh": "调价门禁",
+          "cell_pointer": "/repricing_status_zh",
+          "align": "center",
+          "value_kind": "badge",
+          "provenance_kind": "rule_tag"
+        }
+      ]
+    },
+    {
+      "block_id": "landed_cost_table_view",
+      "block_type": "data_table",
+      "title_zh": "跨境关税、不可抵扣 VAT 与换汇点差全链路到岸成本明细表",
+      "rows_pointer": "/deterministic_outputs/landed_cost_rows",
+      "empty_text_zh": "本期无到岸成本核算记录",
+      "columns": [
+        {
+          "col_key": "cost_line_id",
+          "header_zh": "成本项号",
+          "cell_pointer": "/cost_line_id",
+          "align": "left",
+          "value_kind": "text",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "sku_code",
+          "header_zh": "SKU 编码",
+          "cell_pointer": "/sku_code",
+          "align": "left",
+          "value_kind": "text",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "exw_cost_base",
+          "header_zh": "出厂 EXW",
+          "cell_pointer": "/exw_cost_base",
+          "align": "right",
+          "value_kind": "currency_decimal",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "first_leg_freight_base",
+          "header_zh": "头程运费",
+          "cell_pointer": "/first_leg_freight_base",
+          "align": "right",
+          "value_kind": "currency_decimal",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "duty_vat_fx_overhead_base",
+          "header_zh": "关税VAT及汇差",
+          "cell_pointer": "/duty_vat_fx_overhead_base",
+          "align": "right",
+          "value_kind": "currency_decimal",
+          "provenance_kind": "deterministic_op"
+        },
+        {
+          "col_key": "landed_cost_base",
+          "header_zh": "到岸总成本",
+          "cell_pointer": "/landed_cost_base",
+          "align": "right",
+          "value_kind": "currency_decimal",
+          "provenance_kind": "deterministic_op"
+        },
+        {
+          "col_key": "overhead_share_pct",
+          "header_zh": "税费汇差占比%",
+          "cell_pointer": "/overhead_share_pct",
+          "align": "right",
+          "value_kind": "percent_decimal",
+          "provenance_kind": "deterministic_op"
+        }
+      ]
+    },
+    {
+      "block_id": "advisory_actions",
+      "block_type": "action_board",
+      "title_zh": "只读远期锁汇比例优化、站内调价与税费压降建议",
+      "actions_pointer": "/deterministic_outputs/action_items",
+      "priority_field_pointer": "/priority",
+      "summary_field_pointer": "/summary_zh",
+      "owner_role_field_pointer": "/owner_role_zh",
+      "impact_field_pointer": "/expected_impact_base",
+      "action_mode": "read_only_advisory",
+      "external_write_buttons_allowed": false
+    },
+    {
+      "block_id": "evidence_passport_card",
+      "block_type": "evidence_passport",
+      "title_zh": "多币种汇率敞口、锁汇对冲与到岸成本核算证据护照",
+      "dismissible": false,
+      "sample_size_pointer": "/evidence_passport/sample_size_summary",
+      "period_window_pointer": "/evidence_passport/period_window",
+      "methodology_pointer": "/evidence_passport/methodology_zh",
+      "data_completeness_pointer": "/evidence_passport/data_completeness_zh",
+      "abstention_boundaries_pointer": "/evidence_passport/abstention_boundaries_zh",
+      "content_digest_pointer": "/evidence_passport/input_snapshot_sha256",
+      "non_equivalence_statement_zh": "本工作流产出为纯只读多币种汇率敞口、锁汇损益与到岸成本核算底稿（无外部写操作），不自动执行银行锁汇交易亦不修改电商平台价格。"
+    },
+    {
+      "block_id": "deliverable_downloads",
+      "block_type": "file_downloads",
+      "title_zh": "多币种锁汇与到岸成本底稿下载",
+      "artifacts": [
+        {
+          "artifact_id": "fx_landed_workbook",
+          "label_zh": "多币种汇率敞口与到岸成本核算底稿",
+          "deliverable_kind": "workbook",
+          "format": "xlsx",
+          "filename_pointer": "/download_files/workbook_filename"
+        },
+        {
+          "artifact_id": "fx_landed_report",
+          "label_zh": "远期锁汇损益与调价临界点诊断报告",
+          "deliverable_kind": "report",
+          "format": "md",
+          "filename_pointer": "/download_files/report_filename"
+        },
+        {
+          "artifact_id": "fx_landed_result_json",
+          "label_zh": "结构化汇率敞口与到岸成本结果数据",
+          "deliverable_kind": "result_json",
+          "format": "json",
+          "filename_pointer": "/download_files/result_json_filename"
+        }
+      ]
+    }
+  ]
+}

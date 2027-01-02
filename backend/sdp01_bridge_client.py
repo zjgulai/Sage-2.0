@@ -15,6 +15,7 @@ import time
 import urllib.parse
 import uuid
 from collections.abc import Callable
+from contextlib import asynccontextmanager
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from typing import Any, Final, Literal, NoReturn, cast
@@ -497,6 +498,10 @@ class SDP01BridgeClient:
     def live_charge_enabled(self) -> bool:
         return _resolve_live_charge_enabled(self._live_charge_enabled)
 
+    @property
+    def timeout_seconds(self) -> float:
+        return self._timeout_seconds
+
     def __repr__(self) -> str:
         return (
             f"SDP01BridgeClient(base_url={self._base_url!r}, "
@@ -506,13 +511,47 @@ class SDP01BridgeClient:
             f"has_hmac_secret={bool(self._hmac_secret)})"
         )
 
-    def _create_http_client(self) -> httpx.AsyncClient:
+    def _create_http_client(self, *, timeout_seconds: float | None = None) -> httpx.AsyncClient:
+        timeout = float(timeout_seconds) if timeout_seconds is not None else self._timeout_seconds
         # httpx 0.28.x rejects passing transport and proxy simultaneously.
         if self._transport is not None:
-            return httpx.AsyncClient(base_url=self._http_base_url, timeout=self._timeout_seconds, transport=self._transport, trust_env=False)
+            return httpx.AsyncClient(base_url=self._http_base_url, timeout=timeout, transport=self._transport, trust_env=False)
         if self._https_proxy is not None:
-            return httpx.AsyncClient(base_url=self._http_base_url, timeout=self._timeout_seconds, proxy=self._https_proxy, trust_env=False)
-        return httpx.AsyncClient(base_url=self._http_base_url, timeout=self._timeout_seconds, trust_env=False)
+            return httpx.AsyncClient(base_url=self._http_base_url, timeout=timeout, proxy=self._https_proxy, trust_env=False)
+        return httpx.AsyncClient(base_url=self._http_base_url, timeout=timeout, trust_env=False)
+
+    @asynccontextmanager
+    async def session(self, *, timeout_seconds: float | None = None):
+        owned = self._client is None or timeout_seconds is not None
+        prev_client = self._client
+        if owned:
+            self._client = self._create_http_client(timeout_seconds=timeout_seconds)
+        try:
+            yield self
+        finally:
+            if owned:
+                cur, self._client = self._client, prev_client
+                if cur is not None:
+                    await cur.aclose()
+
+    async def fetch_response_slices(self, resp: dict[str, Any]) -> dict[tuple[str, str], Any]:
+        if resp.get("untrusted_evidence_blocks") is not None or isinstance(resp.get("untrusted_evidence_excerpt"), dict):
+            return {}
+        refs = resp.get("slice_refs")
+        pairs = (
+            [(str(r["slice_kind"]), str(r["dataset_version_id"])) for r in refs if isinstance(r, dict) and r.get("slice_kind") and r.get("dataset_version_id")]
+            if isinstance(refs, list) and refs
+            else ([(str(resp["slice_kind"]), str(resp["dataset_version_id"]))] if resp.get("slice_kind") and resp.get("dataset_version_id") else [])
+        )
+        out: dict[tuple[str, str], Any] = {}
+        for sk, dvid in pairs:
+            try:
+                out[(sk, dvid)] = await self.get_slice(sk, dvid)
+            except SDP01BridgeClientError as exc:
+                if exc.status_code != 404:
+                    raise
+                out[(sk, dvid)] = None
+        return out
 
     async def __aenter__(self) -> SDP01BridgeClient:
         if self._client is None:

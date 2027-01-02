@@ -1,0 +1,142 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://sage.store/schemas/workflows/fx-hedge-exposure-landed-cost.input.v1.schema.json",
+  "title": "Multicurrency FX Exposure, Forward Hedge PnL & Landed Cost Stack Input",
+  "description": "Read-only offline input contract for multicurrency receivables/payables net FX exposure, forward hedge PnL simulation, breakeven FX repricing threshold, and full duty/VAT/spread landed cost stack.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "base_currency",
+    "analysis_period",
+    "fx_exposure_hedge_table",
+    "fx_repricing_threshold_table",
+    "landed_cost_stack_table"
+  ],
+  "properties": {
+    "base_currency": {
+      "type": "string",
+      "enum": [
+        "USD",
+        "EUR",
+        "GBP",
+        "JPY"
+      ]
+    },
+    "analysis_period": {
+      "type": "string",
+      "pattern": "^20\\d{2}-(0[1-9]|1[0-2])$"
+    },
+    "treasury_alias": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 80
+    },
+    "fx_cycle_label": {
+      "type": "string",
+      "minLength": 2,
+      "maxLength": 60
+    },
+    "fx_exposure_hedge_table": {
+      "$ref": "#/$defs/TabularUploadSlot",
+      "description": "Multicurrency receivables, payables, spot T0/T1 rates, forward rates, and hedge ratios.",
+      "x-required-columns": [
+        "exposure_id",
+        "market_code",
+        "foreign_currency",
+        "receivables_ccy",
+        "payables_ccy",
+        "spot_t0_rate",
+        "spot_t1_rate",
+        "forward_rate",
+        "hedge_ratio"
+      ],
+      "x-missing-column-policy": "INDETERMINATE_MISSING_INPUT"
+    },
+    "fx_repricing_threshold_table": {
+      "$ref": "#/$defs/TabularUploadSlot",
+      "description": "SKU-level home landed cost, local net selling price, target margin floor, fee rate, and current spot FX rate.",
+      "x-required-columns": [
+        "reprice_line_id",
+        "sku_code",
+        "local_currency",
+        "home_landed_cost_base",
+        "local_net_price",
+        "target_margin_floor",
+        "platform_fee_rate",
+        "current_spot_rate"
+      ],
+      "x-missing-column-policy": "INDETERMINATE_MISSING_INPUT"
+    },
+    "landed_cost_stack_table": {
+      "$ref": "#/$defs/TabularUploadSlot",
+      "description": "SKU-level EXW cost, first-leg freight, customs duty, non-recoverable VAT, and FX conversion spread.",
+      "x-required-columns": [
+        "cost_line_id",
+        "sku_code",
+        "destination_market",
+        "exw_cost_base",
+        "first_leg_freight_base",
+        "customs_duty_base",
+        "non_recoverable_vat_base",
+        "fx_conversion_spread_base"
+      ],
+      "x-missing-column-policy": "INDETERMINATE_MISSING_INPUT"
+    }
+  },
+  "$defs": {
+    "DecimalString": {
+      "type": "string",
+      "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d{1,6})?$"
+    },
+    "TabularUploadSlot": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "columns",
+        "rows"
+      ],
+      "properties": {
+        "file_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "format": {
+          "type": "string",
+          "enum": [
+            "csv",
+            "xlsx"
+          ]
+        },
+        "filename": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 180
+        },
+        "columns": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "uniqueItems": true
+        },
+        "rows": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": {
+              "type": [
+                "string",
+                "number",
+                "boolean",
+                "null"
+              ]
+            }
+          }
+        }
+      }
+    }
+  }
+}

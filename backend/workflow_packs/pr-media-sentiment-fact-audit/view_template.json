@@ -1,0 +1,344 @@
+{
+  "schema_version": "sage.deliverable_view.v1",
+  "workflow_slug": "pr-media-sentiment-fact-audit",
+  "title_zh": "海外媒体报道倾向监测、事实核验与公关口径管理交付视图",
+  "title_en": "Overseas Media Sentiment Monitoring, Fact Verification & PR Messaging Audit View",
+  "action_ceiling": "WR-L0",
+  "external_write_authorized": false,
+  "auto_create_matter_allowed": false,
+  "constitutional_notices": {
+    "matter_outcome_non_equivalence": true,
+    "non_equivalence_banner_zh": "本交付视图严格限定为纯只读海外媒体倾向监测与公关事实核验门禁（无外部写操作），不自动向媒体发稿、不代回复记者质询亦不创建公关事项工单。",
+    "deterministic_arithmetic_only": true,
+    "indeterminate_verdict_token": "INDETERMINATE_MISSING_INPUT"
+  },
+  "indeterminate_fallback": {
+    "when_verdict_pointer": "/verdict",
+    "banner_title_zh": "媒体监测表或公关通稿事实核验表必填列缺失，已触发零扣费拒答保护",
+    "missing_fields_pointer": "/missing_fields",
+    "suppress_derived_numeric_blocks": true
+  },
+  "blocks": [
+    {
+      "block_id": "verdict_summary",
+      "block_type": "verdict_banner",
+      "title_zh": "海外媒体倾向监测、事实核验与公关口径放行裁决",
+      "verdict_pointer": "/verdict",
+      "headline_pointer": "/headline_zh",
+      "status_tone_pointer": "/status_tone",
+      "severity_pointer": "/severity_grade"
+    },
+    {
+      "block_id": "pr_media_kpis",
+      "block_type": "kpi_strip",
+      "title_zh": "媒体加权倾向、声量占比、扩散速率与事实核验关键指标",
+      "items": [
+        {
+          "kpi_id": "evaluated_outlet_count",
+          "label_zh": "监测媒体数",
+          "value_pointer": "/deterministic_outputs/kpis/evaluated_outlet_count",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "compute_weighted_media_share_of_voice_and_tone",
+          "format_kind": "integer"
+        },
+        {
+          "kpi_id": "escalation_alert_count",
+          "label_zh": "扩散预警媒体数",
+          "value_pointer": "/deterministic_outputs/kpis/escalation_alert_count",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "score_media_issue_escalation_velocity",
+          "format_kind": "integer"
+        },
+        {
+          "kpi_id": "passed_claim_section_count",
+          "label_zh": "核验放行章节",
+          "value_pointer": "/deterministic_outputs/kpis/passed_claim_section_count",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "audit_pr_fact_sheet_verification_rate",
+          "format_kind": "integer"
+        },
+        {
+          "kpi_id": "blocked_claim_section_count",
+          "label_zh": "事实阻断章节",
+          "value_pointer": "/deterministic_outputs/kpis/blocked_claim_section_count",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "audit_pr_fact_sheet_verification_rate",
+          "format_kind": "integer"
+        },
+        {
+          "kpi_id": "total_unverified_claims_count",
+          "label_zh": "缺源主张条数",
+          "value_pointer": "/deterministic_outputs/kpis/total_unverified_claims_count",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "audit_pr_fact_sheet_verification_rate",
+          "format_kind": "integer"
+        },
+        {
+          "kpi_id": "weighted_media_tone_score",
+          "label_zh": "加权媒体倾向分",
+          "value_pointer": "/deterministic_outputs/kpis/weighted_media_tone_score",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "compute_weighted_media_share_of_voice_and_tone",
+          "format_kind": "ratio_decimal"
+        },
+        {
+          "kpi_id": "blended_share_of_voice_pct",
+          "label_zh": "综合声量占比",
+          "value_pointer": "/deterministic_outputs/kpis/blended_share_of_voice_pct",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "compute_weighted_media_share_of_voice_and_tone",
+          "format_kind": "percent_decimal"
+        },
+        {
+          "kpi_id": "max_escalation_velocity_index",
+          "label_zh": "峰值扩散速率",
+          "value_pointer": "/deterministic_outputs/kpis/max_escalation_velocity_index",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "score_media_issue_escalation_velocity",
+          "format_kind": "ratio_decimal"
+        },
+        {
+          "kpi_id": "overall_fact_verified_rate",
+          "label_zh": "通稿事实核验率",
+          "value_pointer": "/deterministic_outputs/kpis/overall_fact_verified_rate",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "audit_pr_fact_sheet_verification_rate",
+          "format_kind": "ratio_decimal"
+        },
+        {
+          "kpi_id": "total_unverified_risk_exposure_base",
+          "label_zh": "未核验披露敞口",
+          "value_pointer": "/deterministic_outputs/kpis/total_unverified_risk_exposure_base",
+          "currency_pointer": "/deterministic_outputs/kpis/base_currency",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "listing_compliance_threshold",
+          "format_kind": "currency_decimal"
+        },
+        {
+          "kpi_id": "pr_fact_audit_closure_delta",
+          "label_zh": "公关核算闭合尾差",
+          "value_pointer": "/deterministic_outputs/kpis/pr_fact_audit_closure_delta",
+          "currency_pointer": "/deterministic_outputs/kpis/base_currency",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "audit_pr_fact_sheet_verification_rate",
+          "format_kind": "currency_decimal"
+        }
+      ]
+    },
+    {
+      "block_id": "media_velocity_chart",
+      "block_type": "chart_spec",
+      "title_zh": "各监测媒体 24 小时负面扩散速率柱状对比",
+      "chart_type": "bar",
+      "series_pointer": "/deterministic_outputs/media_coverage_rows",
+      "x_field_pointer": "/outlet_alias",
+      "y_field_pointer": "/velocity_index",
+      "provenance_kind": "deterministic_op",
+      "allow_gradients": false
+    },
+    {
+      "block_id": "pr_audit_diff_panel",
+      "block_type": "diff_panel",
+      "title_zh": "通稿核验覆盖与未核验披露敞口对照",
+      "pairs_pointer": "/deterministic_outputs/pr_audit_diff_pairs",
+      "label_field_pointer": "/pair_label_zh",
+      "left_label_zh": "实际核验/申报敞口",
+      "left_value_pointer": "/left_amount",
+      "right_label_zh": "放行基线/零缺口目标",
+      "right_value_pointer": "/right_amount",
+      "delta_value_pointer": "/delta_amount",
+      "provenance_kind": "deterministic_op"
+    },
+    {
+      "block_id": "media_coverage_table_view",
+      "block_type": "data_table",
+      "title_zh": "海外媒体报道倾向、声量占比与 24 小时扩散速率明细表",
+      "rows_pointer": "/deterministic_outputs/media_coverage_rows",
+      "empty_text_zh": "本期无待监测海外媒体报道记录",
+      "columns": [
+        {
+          "col_key": "coverage_id",
+          "header_zh": "监测编号",
+          "cell_pointer": "/coverage_id",
+          "align": "left",
+          "value_kind": "text",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "outlet_alias",
+          "header_zh": "合成媒体席位",
+          "cell_pointer": "/outlet_alias",
+          "align": "left",
+          "value_kind": "text",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "media_tier",
+          "header_zh": "媒体层级",
+          "cell_pointer": "/media_tier",
+          "align": "center",
+          "value_kind": "badge",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "tone_score",
+          "header_zh": "倾向评分",
+          "cell_pointer": "/tone_score",
+          "align": "right",
+          "value_kind": "text",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "weighted_tone_contrib",
+          "header_zh": "加权贡献",
+          "cell_pointer": "/weighted_tone_contrib",
+          "align": "right",
+          "value_kind": "text",
+          "provenance_kind": "deterministic_op"
+        },
+        {
+          "col_key": "share_of_voice_pct",
+          "header_zh": "声量占比",
+          "cell_pointer": "/share_of_voice_pct",
+          "align": "right",
+          "value_kind": "percent_decimal",
+          "provenance_kind": "deterministic_op"
+        },
+        {
+          "col_key": "velocity_index",
+          "header_zh": "扩散速率",
+          "cell_pointer": "/velocity_index",
+          "align": "right",
+          "value_kind": "text",
+          "provenance_kind": "deterministic_op"
+        },
+        {
+          "col_key": "tone_band_zh",
+          "header_zh": "倾向判定",
+          "cell_pointer": "/tone_band_zh",
+          "align": "center",
+          "value_kind": "badge",
+          "provenance_kind": "rule_tag"
+        }
+      ]
+    },
+    {
+      "block_id": "pr_fact_claim_table_view",
+      "block_type": "data_table",
+      "title_zh": "公关通稿主张一手信源核验与法务复核门禁明细表",
+      "rows_pointer": "/deterministic_outputs/pr_fact_claim_rows",
+      "empty_text_zh": "本期无待核验公关通稿章节",
+      "columns": [
+        {
+          "col_key": "claim_id",
+          "header_zh": "章节编号",
+          "cell_pointer": "/claim_id",
+          "align": "left",
+          "value_kind": "text",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "draft_section",
+          "header_zh": "通稿章节",
+          "cell_pointer": "/draft_section",
+          "align": "left",
+          "value_kind": "text",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "total_pr_claims",
+          "header_zh": "总主张数",
+          "cell_pointer": "/total_pr_claims",
+          "align": "right",
+          "value_kind": "integer",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "unverified_claim_count",
+          "header_zh": "缺源主张",
+          "cell_pointer": "/unverified_claim_count",
+          "align": "right",
+          "value_kind": "integer",
+          "provenance_kind": "deterministic_op"
+        },
+        {
+          "col_key": "fact_verified_rate",
+          "header_zh": "事实核验率",
+          "cell_pointer": "/fact_verified_rate",
+          "align": "right",
+          "value_kind": "text",
+          "provenance_kind": "deterministic_op"
+        },
+        {
+          "col_key": "unverified_risk_exposure_base",
+          "header_zh": "披露敞口",
+          "cell_pointer": "/unverified_risk_exposure_base",
+          "align": "right",
+          "value_kind": "currency_decimal",
+          "provenance_kind": "deterministic_op"
+        },
+        {
+          "col_key": "fact_status_zh",
+          "header_zh": "放行门禁",
+          "cell_pointer": "/fact_status_zh",
+          "align": "center",
+          "value_kind": "badge",
+          "provenance_kind": "rule_tag"
+        }
+      ]
+    },
+    {
+      "block_id": "advisory_actions",
+      "block_type": "action_board",
+      "title_zh": "只读公关口径修订、事实补证与法务复核建议",
+      "actions_pointer": "/deterministic_outputs/action_items",
+      "priority_field_pointer": "/priority",
+      "summary_field_pointer": "/summary_zh",
+      "owner_role_field_pointer": "/owner_role_zh",
+      "impact_field_pointer": "/expected_impact_base",
+      "action_mode": "read_only_advisory",
+      "external_write_buttons_allowed": false
+    },
+    {
+      "block_id": "evidence_passport_card",
+      "block_type": "evidence_passport",
+      "title_zh": "海外媒体倾向监测、事实核验与公关口径管理证据护照",
+      "dismissible": false,
+      "sample_size_pointer": "/evidence_passport/sample_size_summary",
+      "period_window_pointer": "/evidence_passport/period_window",
+      "methodology_pointer": "/evidence_passport/methodology_zh",
+      "data_completeness_pointer": "/evidence_passport/data_completeness_zh",
+      "abstention_boundaries_pointer": "/evidence_passport/abstention_boundaries_zh",
+      "content_digest_pointer": "/evidence_passport/input_snapshot_sha256",
+      "non_equivalence_statement_zh": "本工作流产出为纯只读海外媒体倾向监测与公关通稿事实核验底稿（无外部写操作），不自动发布新闻稿亦不替代法务团队正式对外签署意见。"
+    },
+    {
+      "block_id": "deliverable_downloads",
+      "block_type": "file_downloads",
+      "title_zh": "媒体监测与公关事实核验底稿下载",
+      "artifacts": [
+        {
+          "artifact_id": "pr_audit_workbook",
+          "label_zh": "媒体加权倾向与事实核验核算底稿",
+          "deliverable_kind": "workbook",
+          "format": "xlsx",
+          "filename_pointer": "/download_files/workbook_filename"
+        },
+        {
+          "artifact_id": "pr_audit_report",
+          "label_zh": "海外公关口径与危机扩散门禁报告",
+          "deliverable_kind": "report",
+          "format": "md",
+          "filename_pointer": "/download_files/report_filename"
+        },
+        {
+          "artifact_id": "pr_audit_result_json",
+          "label_zh": "结构化媒体监测与核验结果数据",
+          "deliverable_kind": "result_json",
+          "format": "json",
+          "filename_pointer": "/download_files/result_json_filename"
+        }
+      ]
+    }
+  ]
+}

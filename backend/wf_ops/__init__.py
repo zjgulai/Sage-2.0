@@ -1,4 +1,4 @@
-"""Modular deterministic operator registry and Wave WF-2/WF-3/WF-5/WF-6/WF-7 pack dispatchers."""
+"""Modular deterministic operator registry and Wave WF-2..WF-8 pack dispatchers."""
 from __future__ import annotations
 
 from typing import Any, Callable
@@ -8,8 +8,8 @@ from ..store_wf_calculators import (
     reconcile_dual_basis_revenue, safety_stock_reorder_point,
 )
 from . import (
-    finance_ops, growth_ops, live_cro_ops, logistics_ops, merch_ops,
-    omnichannel_ops, rd_cert_ops, risk_ops, sourcing_ops, supply_ops,
+    cs_gov_ops, finance_ops, growth_ops, live_cro_ops, logistics_ops, merch_ops,
+    omnichannel_ops, rd_cert_ops, risk_ops, sourcing_ops, supply_ops, treasury_audit_ops,
 )
 from .growth_merch_views import (
     WF3_GROWTH_MERCH_SLUGS, assemble_growth_merch_deliverables,
@@ -26,6 +26,10 @@ from .risk_omni_views import (
 from .src_3pl_views import (
     WF5_SRC_3PL_SLUGS, assemble_src_3pl_deliverables,
     build_src_3pl_ui_blocks, build_src_3pl_workbook, validate_src_3pl_view_guards,
+)
+from .treasury_cs_views import (
+    WF8_TREASURY_CS_SLUGS, assemble_treasury_cs_deliverables,
+    build_treasury_cs_ui_blocks, build_treasury_cs_workbook, validate_treasury_cs_view_guards,
 )
 
 WF_OPERATOR_REGISTRY: dict[str, Callable[..., dict[str, Any]]] = {
@@ -157,6 +161,30 @@ WF_OPERATOR_REGISTRY: dict[str, Callable[..., dict[str, Any]]] = {
     'compute_pdp_checkout_funnel_dropoff_value': live_cro_ops.compute_pdp_checkout_funnel_dropoff_value,
     'solve_ab_sample_size_and_mde_power': live_cro_ops.solve_ab_sample_size_and_mde_power,
     'score_cro_creative_ice_priority': live_cro_ops.score_cro_creative_ice_priority,
+    'reconcile_budget_three_statement_articulation': treasury_audit_ops.reconcile_budget_three_statement_articulation,
+    'compute_rolling_forecast_actual_plus_togo': treasury_audit_ops.compute_rolling_forecast_actual_plus_togo,
+    'stress_test_budget_assumptions_matrix': treasury_audit_ops.stress_test_budget_assumptions_matrix,
+    'compute_multicurrency_net_fx_exposure_and_hedge_pnl': treasury_audit_ops.compute_multicurrency_net_fx_exposure_and_hedge_pnl,
+    'solve_fx_breakeven_repricing_threshold': treasury_audit_ops.solve_fx_breakeven_repricing_threshold,
+    'compute_crossborder_landed_duty_vat_cost_stack': treasury_audit_ops.compute_crossborder_landed_duty_vat_cost_stack,
+    'decompose_revenue_margin_price_volume_mix': treasury_audit_ops.decompose_revenue_margin_price_volume_mix,
+    'verify_department_kpi_rollup_conservation': treasury_audit_ops.verify_department_kpi_rollup_conservation,
+    'size_gap_closure_lever_actions': treasury_audit_ops.size_gap_closure_lever_actions,
+    'compute_attribute_sampling_size_and_deviation_rate': treasury_audit_ops.compute_attribute_sampling_size_and_deviation_rate,
+    'audit_procurement_three_way_match_and_sod': treasury_audit_ops.audit_procurement_three_way_match_and_sod,
+    'classify_ic_deficiency_severity_and_aging': treasury_audit_ops.classify_ic_deficiency_severity_and_aging,
+    'compute_multilingual_sla_breach_and_routing_rate': cs_gov_ops.compute_multilingual_sla_breach_and_routing_rate,
+    'audit_presale_reply_claim_guardrail': cs_gov_ops.audit_presale_reply_claim_guardrail,
+    'quantify_presale_conversion_lift_and_return_avoidance': cs_gov_ops.quantify_presale_conversion_lift_and_return_avoidance,
+    'compute_complaint_sla_and_escalation_exposure': cs_gov_ops.compute_complaint_sla_and_escalation_exposure,
+    'attribute_complaint_root_cause_cost_matrix': cs_gov_ops.attribute_complaint_root_cause_cost_matrix,
+    'optimize_remedy_cap_vs_clv_retention': cs_gov_ops.optimize_remedy_cap_vs_clv_retention,
+    'compute_weighted_media_share_of_voice_and_tone': cs_gov_ops.compute_weighted_media_share_of_voice_and_tone,
+    'audit_pr_fact_sheet_verification_rate': cs_gov_ops.audit_pr_fact_sheet_verification_rate,
+    'score_media_issue_escalation_velocity': cs_gov_ops.score_media_issue_escalation_velocity,
+    'compute_six_dim_data_quality_scorecard': cs_gov_ops.compute_six_dim_data_quality_scorecard,
+    'trace_lineage_downstream_blast_radius': cs_gov_ops.trace_lineage_downstream_blast_radius,
+    'reconcile_oms_wms_erp_cross_table_drift': cs_gov_ops.reconcile_oms_wms_erp_cross_table_drift,
 }
 
 WF_PACK_RUNNERS: dict[str, Callable[[dict[str, Any]], dict[str, Any]]] = {
@@ -199,6 +227,14 @@ WF_PACK_RUNNERS: dict[str, Callable[[dict[str, Any]], dict[str, Any]]] = {
     'mega-promo-war-room-margin-pnl': live_cro_ops.run_mega_promo_war_room_margin_pnl,
     'member-tier-perks-cost-roi': live_cro_ops.run_member_tier_perks_cost_roi,
     'pdp-video-cro-funnel-experiment': live_cro_ops.run_pdp_video_cro_funnel_experiment,
+    'annual-budget-rolling-forecast': treasury_audit_ops.run_annual_budget_rolling_forecast,
+    'fx-hedge-exposure-landed-cost': treasury_audit_ops.run_fx_hedge_exposure_landed_cost,
+    'group-kpi-variance-correction': treasury_audit_ops.run_group_kpi_variance_correction,
+    'retail-internal-control-audit': treasury_audit_ops.run_retail_internal_control_audit,
+    'presale-advisory-routing-guard': cs_gov_ops.run_presale_advisory_routing_guard,
+    'multilingual-complaint-sla-audit': cs_gov_ops.run_multilingual_complaint_sla_audit,
+    'pr-media-sentiment-fact-audit': cs_gov_ops.run_pr_media_sentiment_fact_audit,
+    'retail-data-quality-lineage-gate': cs_gov_ops.run_retail_data_quality_lineage_gate,
 }
 
 
@@ -209,14 +245,13 @@ def dispatch_wf_operator(name: str, *args: Any, **kwargs: Any) -> dict[str, Any]
 
 
 __all__ = [
-    'WF3_GROWTH_MERCH_SLUGS', 'WF5_SRC_3PL_SLUGS', 'WF6_RISK_OMNI_SLUGS', 'WF7_RD_LIVE_SLUGS',
+    'WF3_GROWTH_MERCH_SLUGS', 'WF5_SRC_3PL_SLUGS', 'WF6_RISK_OMNI_SLUGS', 'WF7_RD_LIVE_SLUGS', 'WF8_TREASURY_CS_SLUGS',
     'WF_OPERATOR_REGISTRY', 'WF_PACK_RUNNERS',
-    'assemble_growth_merch_deliverables', 'assemble_rd_live_deliverables',
-    'assemble_risk_omni_deliverables', 'assemble_src_3pl_deliverables',
-    'build_growth_merch_ui_blocks', 'build_growth_merch_workbook',
-    'build_rd_live_ui_blocks', 'build_rd_live_workbook',
-    'build_risk_omni_ui_blocks', 'build_risk_omni_workbook',
-    'build_src_3pl_ui_blocks', 'build_src_3pl_workbook', 'dispatch_wf_operator',
-    'validate_growth_merch_view_guards', 'validate_rd_live_view_guards',
-    'validate_risk_omni_view_guards', 'validate_src_3pl_view_guards',
+    'assemble_growth_merch_deliverables', 'assemble_rd_live_deliverables', 'assemble_risk_omni_deliverables',
+    'assemble_src_3pl_deliverables', 'assemble_treasury_cs_deliverables',
+    'build_growth_merch_ui_blocks', 'build_growth_merch_workbook', 'build_rd_live_ui_blocks', 'build_rd_live_workbook',
+    'build_risk_omni_ui_blocks', 'build_risk_omni_workbook', 'build_src_3pl_ui_blocks', 'build_src_3pl_workbook',
+    'build_treasury_cs_ui_blocks', 'build_treasury_cs_workbook', 'dispatch_wf_operator',
+    'validate_growth_merch_view_guards', 'validate_rd_live_view_guards', 'validate_risk_omni_view_guards',
+    'validate_src_3pl_view_guards', 'validate_treasury_cs_view_guards',
 ]

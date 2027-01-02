@@ -1,0 +1,539 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://sage.store/schemas/workflows/annual-budget-rolling-forecast.output.v1.schema.json",
+  "title": "Multinational Annual Budget Articulation & Rolling Forecast Reconciliation Output",
+  "description": "Deterministic three-statement cash bridge articulation, Actual+To-Go rolling forecast variance, EBIT stress matrix, and zero-residual closure.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "verdict",
+    "headline_zh",
+    "status_tone",
+    "severity_grade",
+    "missing_fields",
+    "settlement_accounting",
+    "deterministic_outputs",
+    "evidence_passport",
+    "download_files"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "annual_budget_rolling_forecast.output.v1"
+    },
+    "verdict": {
+      "type": "string",
+      "enum": [
+        "BUDGET_ARTICULATED_ON_TRACK",
+        "FORECAST_VARIANCE_WATCH",
+        "ARTICULATION_GAP_AND_STRESS_BREACH",
+        "INDETERMINATE_MISSING_INPUT"
+      ]
+    },
+    "headline_zh": {
+      "type": "string",
+      "minLength": 4,
+      "maxLength": 240
+    },
+    "status_tone": {
+      "type": "string",
+      "enum": [
+        "positive",
+        "warning",
+        "neutral"
+      ]
+    },
+    "severity_grade": {
+      "type": "string",
+      "enum": [
+        "NONE",
+        "MINOR",
+        "MODERATE",
+        "MAJOR",
+        "ABSTAINED"
+      ]
+    },
+    "missing_fields": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 120
+      },
+      "uniqueItems": true
+    },
+    "settlement_accounting": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "run_stop_state",
+        "quota_settlement_state",
+        "billable"
+      ],
+      "properties": {
+        "run_stop_state": {
+          "type": "string",
+          "enum": [
+            "completed",
+            "completed_abstained",
+            "unknown_timeout",
+            "failed"
+          ]
+        },
+        "quota_settlement_state": {
+          "type": "string",
+          "enum": [
+            "captured",
+            "released_zero_credit",
+            "released_low_sample_zero_credit",
+            "held_pending_reconcile"
+          ]
+        },
+        "billable": {
+          "type": "boolean"
+        }
+      }
+    },
+    "deterministic_outputs": {
+      "anyOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kpis",
+            "budget_diff_pairs",
+            "three_statement_rows",
+            "rolling_forecast_rows",
+            "stress_scenario_rows",
+            "action_items"
+          ],
+          "properties": {
+            "kpis": {
+              "$ref": "#/$defs/BudgetForecastKpis"
+            },
+            "budget_diff_pairs": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "$ref": "#/$defs/DiffPair"
+              }
+            },
+            "three_statement_rows": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "$ref": "#/$defs/ThreeStatementRow"
+              }
+            },
+            "rolling_forecast_rows": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "$ref": "#/$defs/RollingForecastRow"
+              }
+            },
+            "stress_scenario_rows": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "$ref": "#/$defs/StressScenarioRow"
+              }
+            },
+            "action_items": {
+              "type": "array",
+              "minItems": 0,
+              "items": {
+                "$ref": "#/$defs/ActionItem"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "evidence_passport": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "sample_size_summary",
+        "period_window",
+        "methodology_zh",
+        "data_completeness_zh",
+        "abstention_boundaries_zh",
+        "input_snapshot_sha256"
+      ],
+      "properties": {
+        "sample_size_summary": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 240
+        },
+        "period_window": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 80
+        },
+        "methodology_zh": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 500
+        },
+        "data_completeness_zh": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 300
+        },
+        "abstention_boundaries_zh": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 400
+        },
+        "input_snapshot_sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        }
+      }
+    },
+    "download_files": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "workbook_filename",
+        "report_filename",
+        "result_json_filename"
+      ],
+      "properties": {
+        "workbook_filename": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 160
+        },
+        "report_filename": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 160
+        },
+        "result_json_filename": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 160
+        }
+      }
+    }
+  },
+  "$defs": {
+    "DecimalString": {
+      "type": "string",
+      "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d{2,6})?$"
+    },
+    "DiffPair": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "pair_label_zh",
+        "left_amount",
+        "right_amount",
+        "delta_amount"
+      ],
+      "properties": {
+        "pair_label_zh": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "left_amount": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "right_amount": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "delta_amount": {
+          "$ref": "#/$defs/DecimalString"
+        }
+      }
+    },
+    "ActionItem": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "priority",
+        "summary_zh",
+        "owner_role_zh",
+        "expected_impact_base"
+      ],
+      "properties": {
+        "priority": {
+          "type": "string",
+          "enum": [
+            "P0",
+            "P1",
+            "P2"
+          ]
+        },
+        "summary_zh": {
+          "type": "string",
+          "minLength": 6,
+          "maxLength": 240
+        },
+        "owner_role_zh": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 60
+        },
+        "expected_impact_base": {
+          "$ref": "#/$defs/DecimalString"
+        }
+      }
+    },
+    "BudgetForecastKpis": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "base_currency",
+        "evaluated_entity_count",
+        "articulation_passed_count",
+        "closed_period_count",
+        "open_period_count",
+        "stress_breach_scenario_count",
+        "total_net_revenue_base",
+        "total_ebitda_base",
+        "total_implied_cash_delta_base",
+        "total_reported_cash_delta_base",
+        "total_articulation_gap_base",
+        "total_fy_budget_base",
+        "total_closed_actual_base",
+        "total_open_togo_base",
+        "total_fy_rolling_forecast_base",
+        "total_rf_var_vs_budget_base",
+        "worst_case_shocked_ebit_base",
+        "budget_closure_delta"
+      ],
+      "properties": {
+        "base_currency": {
+          "type": "string",
+          "enum": [
+            "USD",
+            "EUR",
+            "GBP",
+            "JPY"
+          ]
+        },
+        "evaluated_entity_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "articulation_passed_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "closed_period_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "open_period_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "stress_breach_scenario_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "total_net_revenue_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "total_ebitda_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "total_implied_cash_delta_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "total_reported_cash_delta_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "total_articulation_gap_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "total_fy_budget_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "total_closed_actual_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "total_open_togo_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "total_fy_rolling_forecast_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "total_rf_var_vs_budget_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "worst_case_shocked_ebit_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "budget_closure_delta": {
+          "$ref": "#/$defs/DecimalString"
+        }
+      }
+    },
+    "ThreeStatementRow": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "entity_line_id",
+        "market_code",
+        "entity_code",
+        "net_revenue_base",
+        "ebitda_base",
+        "implied_cash_delta_base",
+        "reported_cash_delta_base",
+        "articulation_gap_base",
+        "articulation_passed",
+        "articulation_status_zh"
+      ],
+      "properties": {
+        "entity_line_id": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 64
+        },
+        "market_code": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 16
+        },
+        "entity_code": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 64
+        },
+        "net_revenue_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "ebitda_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "implied_cash_delta_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "reported_cash_delta_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "articulation_gap_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "articulation_passed": {
+          "type": "boolean"
+        },
+        "articulation_status_zh": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 40
+        }
+      }
+    },
+    "RollingForecastRow": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "period_line_id",
+        "market_code",
+        "period_code",
+        "period_status",
+        "fy_budget_base",
+        "effective_rf_base",
+        "var_vs_budget_base",
+        "attainment_pct",
+        "rf_status_zh"
+      ],
+      "properties": {
+        "period_line_id": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 64
+        },
+        "market_code": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 16
+        },
+        "period_code": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 32
+        },
+        "period_status": {
+          "type": "string",
+          "enum": [
+            "CLOSED",
+            "OPEN"
+          ]
+        },
+        "fy_budget_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "effective_rf_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "var_vs_budget_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "attainment_pct": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "rf_status_zh": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 40
+        }
+      }
+    },
+    "StressScenarioRow": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "scenario_id",
+        "scenario_name_zh",
+        "base_ebit_base",
+        "gmv_cm_impact_base",
+        "shocked_ebit_base",
+        "ebit_delta_base",
+        "ebit_resilience_tier"
+      ],
+      "properties": {
+        "scenario_id": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 64
+        },
+        "scenario_name_zh": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "base_ebit_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "gmv_cm_impact_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "shocked_ebit_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "ebit_delta_base": {
+          "$ref": "#/$defs/DecimalString"
+        },
+        "ebit_resilience_tier": {
+          "type": "string",
+          "enum": [
+            "RESILIENT",
+            "BUFFER_WATCH",
+            "LOSS_BREACH"
+          ]
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,411 @@
+{
+  "schema_version": "sage.deliverable_view.v1",
+  "workflow_slug": "retail-data-quality-lineage-gate",
+  "title_zh": "跨境零售主数据血缘、指标目录与数据质量治理交付视图",
+  "title_en": "Cross-Border Retail Master Data Lineage, Metric Catalog & Data Quality Gate View",
+  "action_ceiling": "WR-L0",
+  "external_write_authorized": false,
+  "auto_create_matter_allowed": false,
+  "constitutional_notices": {
+    "matter_outcome_non_equivalence": true,
+    "non_equivalence_banner_zh": "本交付视图严格限定为纯只读跨境零售数据质量与血缘治理门禁（无外部写操作），已剪除数据访问权限分配写动作，不修改数仓 DDL/ACL 或触发 ETL 作业。",
+    "deterministic_arithmetic_only": true,
+    "indeterminate_verdict_token": "INDETERMINATE_MISSING_INPUT"
+  },
+  "indeterminate_fallback": {
+    "when_verdict_pointer": "/verdict",
+    "banner_title_zh": "数据质量表、血缘影响表或跨系统对账表必填列缺失，已触发零扣费拒答保护",
+    "missing_fields_pointer": "/missing_fields",
+    "suppress_derived_numeric_blocks": true
+  },
+  "blocks": [
+    {
+      "block_id": "verdict_summary",
+      "block_type": "verdict_banner",
+      "title_zh": "跨境零售主数据血缘、指标目录与数据质量放行裁决",
+      "verdict_pointer": "/verdict",
+      "headline_pointer": "/headline_zh",
+      "status_tone_pointer": "/status_tone",
+      "severity_pointer": "/severity_grade"
+    },
+    {
+      "block_id": "data_governance_kpis",
+      "block_type": "kpi_strip",
+      "title_zh": "六维数据质量总分、血缘影响半径与 OMS/WMS 跨表漂移指标",
+      "items": [
+        {
+          "kpi_id": "evaluated_dq_dim_count",
+          "label_zh": "核验质量维度",
+          "value_pointer": "/deterministic_outputs/kpis/evaluated_dq_dim_count",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "compute_six_dim_data_quality_scorecard",
+          "format_kind": "integer"
+        },
+        {
+          "kpi_id": "passed_dq_dim_count",
+          "label_zh": "达标质量维度",
+          "value_pointer": "/deterministic_outputs/kpis/passed_dq_dim_count",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "compute_six_dim_data_quality_scorecard",
+          "format_kind": "integer"
+        },
+        {
+          "kpi_id": "impacted_lineage_node_count",
+          "label_zh": "受累血缘链路",
+          "value_pointer": "/deterministic_outputs/kpis/impacted_lineage_node_count",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "trace_lineage_downstream_blast_radius",
+          "format_kind": "integer"
+        },
+        {
+          "kpi_id": "impacted_tier0_metrics_count",
+          "label_zh": "受影响核心指标",
+          "value_pointer": "/deterministic_outputs/kpis/impacted_tier0_metrics_count",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "trace_lineage_downstream_blast_radius",
+          "format_kind": "integer"
+        },
+        {
+          "kpi_id": "recon_breach_count",
+          "label_zh": "跨表漂移超阈项",
+          "value_pointer": "/deterministic_outputs/kpis/recon_breach_count",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "reconcile_oms_wms_erp_cross_table_drift",
+          "format_kind": "integer"
+        },
+        {
+          "kpi_id": "composite_dq_score",
+          "label_zh": "六维质量综合分",
+          "value_pointer": "/deterministic_outputs/kpis/composite_dq_score",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "compute_six_dim_data_quality_scorecard",
+          "format_kind": "ratio_decimal"
+        },
+        {
+          "kpi_id": "total_blast_gmv_exposure_base",
+          "label_zh": "血缘 GMV 敞口",
+          "value_pointer": "/deterministic_outputs/kpis/total_blast_gmv_exposure_base",
+          "currency_pointer": "/deterministic_outputs/kpis/base_currency",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "trace_lineage_downstream_blast_radius",
+          "format_kind": "currency_decimal"
+        },
+        {
+          "kpi_id": "overall_sla_breach_ratio",
+          "label_zh": "核心指标违约率",
+          "value_pointer": "/deterministic_outputs/kpis/overall_sla_breach_ratio",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "trace_lineage_downstream_blast_radius",
+          "format_kind": "ratio_decimal"
+        },
+        {
+          "kpi_id": "total_oms_order_sum_base",
+          "label_zh": "OMS 订单总额",
+          "value_pointer": "/deterministic_outputs/kpis/total_oms_order_sum_base",
+          "currency_pointer": "/deterministic_outputs/kpis/base_currency",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "reconcile_oms_wms_erp_cross_table_drift",
+          "format_kind": "currency_decimal"
+        },
+        {
+          "kpi_id": "total_abs_drift_amount_base",
+          "label_zh": "跨表绝对漂移额",
+          "value_pointer": "/deterministic_outputs/kpis/total_abs_drift_amount_base",
+          "currency_pointer": "/deterministic_outputs/kpis/base_currency",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "reconcile_oms_wms_erp_cross_table_drift",
+          "format_kind": "currency_decimal"
+        },
+        {
+          "kpi_id": "blended_cross_table_drift_rate",
+          "label_zh": "综合跨表漂移率",
+          "value_pointer": "/deterministic_outputs/kpis/blended_cross_table_drift_rate",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "listing_compliance_threshold",
+          "format_kind": "ratio_decimal"
+        },
+        {
+          "kpi_id": "data_governance_closure_delta",
+          "label_zh": "治理核算闭合尾差",
+          "value_pointer": "/deterministic_outputs/kpis/data_governance_closure_delta",
+          "currency_pointer": "/deterministic_outputs/kpis/base_currency",
+          "provenance_kind": "deterministic_op",
+          "operator_ref": "reconcile_oms_wms_erp_cross_table_drift",
+          "format_kind": "currency_decimal"
+        }
+      ]
+    },
+    {
+      "block_id": "dq_pass_rate_chart",
+      "block_type": "chart_spec",
+      "title_zh": "六维数据质量通过率柱状对比",
+      "chart_type": "bar",
+      "series_pointer": "/deterministic_outputs/dq_dimension_rows",
+      "x_field_pointer": "/dq_dimension",
+      "y_field_pointer": "/pass_rate",
+      "provenance_kind": "deterministic_op",
+      "allow_gradients": false
+    },
+    {
+      "block_id": "governance_diff_panel",
+      "block_type": "diff_panel",
+      "title_zh": "OMS 订单总额 vs WMS 出库总额及质量基线对照",
+      "pairs_pointer": "/deterministic_outputs/governance_diff_pairs",
+      "label_field_pointer": "/pair_label_zh",
+      "left_label_zh": "OMS 总额/质量分",
+      "left_value_pointer": "/left_amount",
+      "right_label_zh": "WMS 总额/满分基线",
+      "right_value_pointer": "/right_amount",
+      "delta_value_pointer": "/delta_amount",
+      "provenance_kind": "deterministic_op"
+    },
+    {
+      "block_id": "dq_dimension_table_view",
+      "block_type": "data_table",
+      "title_zh": "六维数据质量规则加权评分明细表",
+      "rows_pointer": "/deterministic_outputs/dq_dimension_rows",
+      "empty_text_zh": "本期无数据质量维度核验记录",
+      "columns": [
+        {
+          "col_key": "dim_rule_id",
+          "header_zh": "规则编号",
+          "cell_pointer": "/dim_rule_id",
+          "align": "left",
+          "value_kind": "text",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "dq_dimension",
+          "header_zh": "质量维度",
+          "cell_pointer": "/dq_dimension",
+          "align": "left",
+          "value_kind": "text",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "dim_weight",
+          "header_zh": "维度权重",
+          "cell_pointer": "/dim_weight",
+          "align": "right",
+          "value_kind": "text",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "total_rows",
+          "header_zh": "抽检行数",
+          "cell_pointer": "/total_rows",
+          "align": "right",
+          "value_kind": "integer",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "failed_rows",
+          "header_zh": "异常行数",
+          "cell_pointer": "/failed_rows",
+          "align": "right",
+          "value_kind": "integer",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "pass_rate",
+          "header_zh": "通过率",
+          "cell_pointer": "/pass_rate",
+          "align": "right",
+          "value_kind": "text",
+          "provenance_kind": "deterministic_op"
+        },
+        {
+          "col_key": "weighted_score_contrib",
+          "header_zh": "加权分值",
+          "cell_pointer": "/weighted_score_contrib",
+          "align": "right",
+          "value_kind": "text",
+          "provenance_kind": "deterministic_op"
+        },
+        {
+          "col_key": "dim_status_zh",
+          "header_zh": "维度门禁",
+          "cell_pointer": "/dim_status_zh",
+          "align": "center",
+          "value_kind": "badge",
+          "provenance_kind": "rule_tag"
+        }
+      ]
+    },
+    {
+      "block_id": "lineage_blast_table_view",
+      "block_type": "data_table",
+      "title_zh": "下游血缘影响半径与核心指标 SLA 违约明细表",
+      "rows_pointer": "/deterministic_outputs/lineage_blast_rows",
+      "empty_text_zh": "本期无下游血缘影响记录",
+      "columns": [
+        {
+          "col_key": "lineage_edge_id",
+          "header_zh": "血缘边号",
+          "cell_pointer": "/lineage_edge_id",
+          "align": "left",
+          "value_kind": "text",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "upstream_table",
+          "header_zh": "上游物理表",
+          "cell_pointer": "/upstream_table",
+          "align": "left",
+          "value_kind": "text",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "downstream_report",
+          "header_zh": "下游经营报表",
+          "cell_pointer": "/downstream_report",
+          "align": "left",
+          "value_kind": "text",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "blast_gmv_exposure_base",
+          "header_zh": "GMV 影响敞口",
+          "cell_pointer": "/blast_gmv_exposure_base",
+          "align": "right",
+          "value_kind": "currency_decimal",
+          "provenance_kind": "deterministic_op"
+        },
+        {
+          "col_key": "sla_breach_ratio",
+          "header_zh": "SLA 违约率",
+          "cell_pointer": "/sla_breach_ratio",
+          "align": "right",
+          "value_kind": "text",
+          "provenance_kind": "deterministic_op"
+        },
+        {
+          "col_key": "blast_tier_zh",
+          "header_zh": "影响等级",
+          "cell_pointer": "/blast_tier_zh",
+          "align": "center",
+          "value_kind": "badge",
+          "provenance_kind": "rule_tag"
+        }
+      ]
+    },
+    {
+      "block_id": "cross_system_recon_table_view",
+      "block_type": "data_table",
+      "title_zh": "OMS/WMS/ERP 跨系统对账漂移明细表",
+      "rows_pointer": "/deterministic_outputs/cross_system_recon_rows",
+      "empty_text_zh": "本期无跨系统对账记录",
+      "columns": [
+        {
+          "col_key": "recon_id",
+          "header_zh": "对账编号",
+          "cell_pointer": "/recon_id",
+          "align": "left",
+          "value_kind": "text",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "domain_entity",
+          "header_zh": "履约域实体",
+          "cell_pointer": "/domain_entity",
+          "align": "left",
+          "value_kind": "text",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "oms_order_sum_base",
+          "header_zh": "OMS 总额",
+          "cell_pointer": "/oms_order_sum_base",
+          "align": "right",
+          "value_kind": "currency_decimal",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "wms_ship_sum_base",
+          "header_zh": "WMS 总额",
+          "cell_pointer": "/wms_ship_sum_base",
+          "align": "right",
+          "value_kind": "currency_decimal",
+          "provenance_kind": "input_echo"
+        },
+        {
+          "col_key": "abs_drift_amount_base",
+          "header_zh": "绝对漂移额",
+          "cell_pointer": "/abs_drift_amount_base",
+          "align": "right",
+          "value_kind": "currency_decimal",
+          "provenance_kind": "deterministic_op"
+        },
+        {
+          "col_key": "drift_rate",
+          "header_zh": "跨表漂移率",
+          "cell_pointer": "/drift_rate",
+          "align": "right",
+          "value_kind": "text",
+          "provenance_kind": "deterministic_op"
+        },
+        {
+          "col_key": "recon_status_zh",
+          "header_zh": "对账门禁",
+          "cell_pointer": "/recon_status_zh",
+          "align": "center",
+          "value_kind": "badge",
+          "provenance_kind": "rule_tag"
+        }
+      ]
+    },
+    {
+      "block_id": "advisory_actions",
+      "block_type": "action_board",
+      "title_zh": "只读数据治理整改、血缘止血与口径目录复核建议",
+      "actions_pointer": "/deterministic_outputs/action_items",
+      "priority_field_pointer": "/priority",
+      "summary_field_pointer": "/summary_zh",
+      "owner_role_field_pointer": "/owner_role_zh",
+      "impact_field_pointer": "/expected_impact_base",
+      "action_mode": "read_only_advisory",
+      "external_write_buttons_allowed": false
+    },
+    {
+      "block_id": "evidence_passport_card",
+      "block_type": "evidence_passport",
+      "title_zh": "跨境零售主数据血缘与数据质量治理证据护照",
+      "dismissible": false,
+      "sample_size_pointer": "/evidence_passport/sample_size_summary",
+      "period_window_pointer": "/evidence_passport/period_window",
+      "methodology_pointer": "/evidence_passport/methodology_zh",
+      "data_completeness_pointer": "/evidence_passport/data_completeness_zh",
+      "abstention_boundaries_pointer": "/evidence_passport/abstention_boundaries_zh",
+      "content_digest_pointer": "/evidence_passport/input_snapshot_sha256",
+      "non_equivalence_statement_zh": "本工作流产出为纯只读跨境零售数据血缘与六维质量审计底稿（无外部写操作），已剪除数据访问权限分配动作，不修改数仓表权限或在线任务配置。"
+    },
+    {
+      "block_id": "deliverable_downloads",
+      "block_type": "file_downloads",
+      "title_zh": "零售数据质量与血缘治理底稿下载",
+      "artifacts": [
+        {
+          "artifact_id": "dq_lineage_workbook",
+          "label_zh": "六维质量评分与 OMS/WMS 漂移对账底稿",
+          "deliverable_kind": "workbook",
+          "format": "xlsx",
+          "filename_pointer": "/download_files/workbook_filename"
+        },
+        {
+          "artifact_id": "dq_lineage_report",
+          "label_zh": "零售主数据血缘与指标口径审计报告",
+          "deliverable_kind": "report",
+          "format": "md",
+          "filename_pointer": "/download_files/report_filename"
+        },
+        {
+          "artifact_id": "dq_lineage_result_json",
+          "label_zh": "结构化数据质量与血缘治理结果数据",
+          "deliverable_kind": "result_json",
+          "format": "json",
+          "filename_pointer": "/download_files/result_json_filename"
+        }
+      ]
+    }
+  ]
+}
